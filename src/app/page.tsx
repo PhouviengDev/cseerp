@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -8,13 +9,45 @@ import { TaskList } from '@/components/TaskList';
 import { TaskListSkeleton } from '@/components/TaskListSkeleton';
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from '@/lib/supabase';
+import { AuthSession } from '@supabase/supabase-js';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
 
 export default function Home() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
+  const [session, setSession] = useState<AuthSession | null>(null);
   const { toast } = useToast();
+  
+  useEffect(() => {
+    const getSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      setSession(session);
+      setLoading(false);
+    };
 
-  const getTasks = useCallback(async () => {
+    getSession();
+
+    const { data: authListener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        setSession(session);
+        if (_event === 'SIGNED_IN') {
+           getTasks(session);
+        }
+        if (_event === 'SIGNED_OUT') {
+           setTasks([]);
+        }
+      }
+    );
+
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
+  }, []);
+
+
+  const getTasks = useCallback(async (currentSession: AuthSession | null) => {
+    if (!currentSession) return;
     try {
       setLoading(true);
       const { data, error } = await supabase
@@ -42,14 +75,20 @@ export default function Home() {
 
 
   useEffect(() => {
-    getTasks();
-  }, [getTasks]);
+    if (session) {
+      getTasks(session);
+    }
+  }, [session, getTasks]);
 
   const handleAddTask = async (title: string, description?: string) => {
+    if (!session) {
+      toast({ title: "Not authenticated", description: "You must be logged in to add a task.", variant: "destructive" });
+      return;
+    }
     try {
       const { data, error } = await supabase
         .from('tasks')
-        .insert([{ title, description, completed: false }])
+        .insert([{ title, description, completed: false, user_id: session.user.id }])
         .select();
 
        if (error) {
@@ -137,13 +176,25 @@ export default function Home() {
   
   return (
     <main className="container mx-auto max-w-3xl p-4 sm:p-8">
-      <Header />
+       <Header session={session} />
       <div className="mt-8 space-y-8">
-        <TaskForm onAddTask={handleAddTask} />
-        {loading ? (
-          <TaskListSkeleton />
+        {!session ? (
+          <div className="text-center">
+            <h2 className="text-2xl font-semibold">Welcome to TaskScribe</h2>
+            <p className="mt-2 text-muted-foreground">Please sign in to manage your tasks.</p>
+            <Button asChild className="mt-4">
+              <Link href="/login">Sign In</Link>
+            </Button>
+          </div>
         ) : (
-          <TaskList tasks={tasks} onToggle={handleToggleTask} onDelete={handleDeleteTask} />
+          <>
+            <TaskForm onAddTask={handleAddTask} />
+            {loading ? (
+              <TaskListSkeleton />
+            ) : (
+              <TaskList tasks={tasks} onToggle={handleToggleTask} onDelete={handleDeleteTask} />
+            )}
+          </>
         )}
       </div>
     </main>
