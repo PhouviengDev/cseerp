@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -84,10 +85,12 @@ export function TaskForm({ onAddTask }: TaskFormProps) {
                 </FormItem>
               )}
             />
-            <Button type="submit" className="w-full sm:w-auto" variant="outline">
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Add Task
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" className="flex-grow sm:flex-grow-0" variant="outline">
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add Task
+              </Button>
+            </div>
           </form>
         </Form>
       </CardContent>
