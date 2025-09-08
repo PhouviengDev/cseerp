@@ -1,26 +1,35 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { Task } from '@/types';
 import { Header } from '@/components/Header';
 import { TaskForm } from '@/components/TaskForm';
 import { TaskList } from '@/components/TaskList';
 import { TaskListSkeleton } from '@/components/TaskListSkeleton';
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from '@/lib/supabase';
 
 export default function Home() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  useEffect(() => {
+  const getTasks = useCallback(async () => {
     try {
-      const storedTasks = localStorage.getItem('tasks');
-      if (storedTasks) {
-        setTasks(JSON.parse(storedTasks));
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('tasks')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        throw error;
+      }
+      if (data) {
+        setTasks(data);
       }
     } catch (error) {
-      console.error("Failed to parse tasks from localStorage", error);
+       console.error("Failed to fetch tasks from Supabase", error);
        toast({
         title: "Error",
         description: "Could not load your tasks.",
@@ -29,59 +38,99 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [toast]);
+
 
   useEffect(() => {
-    if (!loading) {
-      try {
-        localStorage.setItem('tasks', JSON.stringify(tasks));
-      } catch (error) {
-        console.error("Failed to save tasks to localStorage", error);
-        toast({
-          title: "Error",
-          description: "Could not save your tasks.",
-          variant: "destructive",
+    getTasks();
+  }, [getTasks]);
+
+  const handleAddTask = async (title: string, description?: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('tasks')
+        .insert([{ title, description, completed: false }])
+        .select();
+
+       if (error) {
+        throw error;
+      }
+      if(data) {
+         setTasks((prevTasks) => [data[0], ...prevTasks]);
+         toast({
+          title: "Task Added",
+          description: `"${title}" has been added to your list.`,
         });
       }
+    } catch (error) {
+      console.error("Failed to add task to Supabase", error);
+      toast({
+        title: "Error",
+        description: "Could not add your task.",
+        variant: "destructive",
+      });
     }
-  }, [tasks, loading, toast]);
-
-  const handleAddTask = (title: string, description?: string) => {
-    const newTask: Task = {
-      id: crypto.randomUUID(),
-      title,
-      description,
-      completed: false,
-    };
-    setTasks((prevTasks) => [newTask, ...prevTasks]);
-    toast({
-      title: "Task Added",
-      description: `"${title}" has been added to your list.`,
-    });
   };
 
-  const handleToggleTask = (id: string) => {
+  const handleToggleTask = async (id: string) => {
     const taskToToggle = tasks.find(t => t.id === id);
-    setTasks((prevTasks) =>
-      prevTasks.map((task) =>
-        task.id === id ? { ...task, completed: !task.completed } : task
-      )
-    );
-     if(taskToToggle) {
-        toast({
+    if (!taskToToggle) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('tasks')
+        .update({ completed: !taskToToggle.completed })
+        .eq('id', id)
+        .select();
+
+      if (error) {
+        throw error;
+      }
+      if(data) {
+        setTasks((prevTasks) =>
+          prevTasks.map((task) =>
+            task.id === id ? { ...task, completed: !task.completed } : task
+          )
+        );
+         toast({
             title: `Task ${!taskToToggle.completed ? 'Completed' : 'Marked To-Do'}`,
             description: `"${taskToToggle.title}" has been updated.`,
         });
+      }
+    } catch (error) {
+       console.error("Failed to toggle task in Supabase", error);
+        toast({
+          title: "Error",
+          description: "Could not update your task.",
+          variant: "destructive",
+        });
     }
   };
 
-  const handleDeleteTask = (id: string) => {
+  const handleDeleteTask = async (id: string) => {
     const taskToDelete = tasks.find(t => t.id === id);
-    setTasks((prevTasks) => prevTasks.filter((task) => task.id !== id));
-    if (taskToDelete) {
+    if (!taskToDelete) return;
+
+    try {
+       const { error } = await supabase
+        .from('tasks')
+        .delete()
+        .eq('id', id);
+
+      if (error) {
+        throw error;
+      }
+      setTasks((prevTasks) => prevTasks.filter((task) => task.id !== id));
       toast({
         title: "Task Deleted",
         description: `"${taskToDelete.title}" has been removed.`,
+      });
+    } catch (error) {
+      console.error("Failed to delete task from Supabase", error);
+      toast({
+        title: "Error",
+        description: "Could not delete your task.",
+        variant: "destructive",
       });
     }
   };
