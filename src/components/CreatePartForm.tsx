@@ -344,7 +344,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select a currency" />
-                      </Trigger>
+                      </SelectTrigger>
                     </FormControl>
                     <SelectContent>
                       <SelectItem value="USD">USD</SelectItem>
