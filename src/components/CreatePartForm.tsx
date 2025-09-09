@@ -21,7 +21,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import { CalendarIcon, Upload } from 'lucide-react';
@@ -86,9 +85,15 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
       } = await supabase.auth.getUser();
       if (!user) throw new Error('You must be logged in to create a part.');
 
+      // Format the date to a string that Supabase can handle (ISO 8601)
+      const submissionValues = {
+        ...values,
+        record_date: values.record_date ? values.record_date.toISOString() : null,
+      };
+
       const { error } = await supabase
         .from('spare_parts')
-        .insert([{ ...values, user_id: user.id }]);
+        .insert([{ ...submissionValues, user_id: user.id }]);
 
       if (error) throw error;
 
@@ -247,10 +252,6 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 </FormItem>
               )}
             />
-          </div>
-
-          {/* Column 2 */}
-          <div className="space-y-4">
              <FormField
               control={form.control}
               name="stock_code"
@@ -264,6 +265,10 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 </FormItem>
               )}
             />
+          </div>
+
+          {/* Column 2 */}
+          <div className="space-y-4">
              <FormField
               control={form.control}
               name="opening_balance_quantity"
@@ -390,10 +395,6 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 </FormItem>
               )}
             />
-          </div>
-
-          {/* Column 3 */}
-          <div className="space-y-4">
              <FormField
               control={form.control}
               name="equivalent_in_usd"
@@ -407,6 +408,10 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 </FormItem>
               )}
             />
+          </div>
+
+          {/* Column 3 */}
+          <div className="space-y-4">
              <FormField
               control={form.control}
               name="unit_price_usd"
