@@ -17,7 +17,6 @@ import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
-import { Upload } from 'lucide-react';
 import type { SparePart } from '@/types';
 
 interface ImportDialogProps {
@@ -30,6 +29,15 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
   const [file, setFile] = useState<File | null>(null);
   const [isImporting, setIsImporting] = useState(false);
   const { toast } = useToast();
+  
+  const orderedHeaders = [
+    "category_code", "category_name", "group_code", "group_name", "item_code", "item_name",
+    "image_url", "location_code", "location_name", "stock_name", "stock_code",
+    "opening_balance_quantity", "opening_balance_value", "received_quantity", "total_quantity",
+    "unit_of_measure", "original_currency", "monthly_received_value", "cumulative_received_value",
+    "exchange_rate", "equivalent_in_usd", "unit_price_usd", "issued_quantity", "issued_value_usd",
+    "remaining_quantity", "remaining_value_usd", "status", "item_barcode", "recorded_by", "record_date"
+  ];
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files) {
@@ -38,15 +46,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
   };
   
   const handleDownloadTemplate = () => {
-    const headers = [
-      "stock_code", "stock_name", "spare_part_type_code", "spare_part_type_name", "group_code", "group_name",
-      "category_code", "category_name", "pr_code", "received_quantity", "unit_of_measure",
-      "unit_price", "total_price", "total_price_lak", "currency", "exchange_input",
-      "exchange_multiplier", "equivalent_in_usd", "received_by", "receiving_type",
-      "location_code", "receiving_date_time", "status", "approver_email",
-      "approval_date", "exchange_id", "remarks", "image_url"
-    ];
-    const csv = Papa.unparse([headers]);
+    const csv = Papa.unparse([orderedHeaders]);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
@@ -83,19 +83,25 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
       complete: async (results) => {
         const parsedData = results.data as any[];
 
+        const numericFields = [
+          'opening_balance_quantity', 'opening_balance_value', 'received_quantity', 'total_quantity',
+          'monthly_received_value', 'cumulative_received_value', 'exchange_rate', 'equivalent_in_usd',
+          'unit_price_usd', 'issued_quantity', 'issued_value_usd', 'remaining_quantity', 'remaining_value_usd'
+        ];
+        const dateFields = ['record_date'];
+
         const cleanData = parsedData.map(row => {
             const newRow: Partial<SparePart> = { user_id: user.id };
             for (const key in row) {
                 const trimmedKey = key.trim() as keyof SparePart;
-                if(row[trimmedKey] !== null && row[trimmedKey] !== '' && row[trimmedKey] !== undefined) {
-                    if (['received_quantity', 'unit_price', 'total_price', 'total_price_lak', 'exchange_input', 'exchange_multiplier', 'equivalent_in_usd'].includes(trimmedKey)) {
+                if (orderedHeaders.includes(trimmedKey) && row[trimmedKey] !== null && row[trimmedKey] !== '' && row[trimmedKey] !== undefined) {
+                    if (numericFields.includes(trimmedKey)) {
                         const num = Number(row[trimmedKey]);
-                        if(!isNaN(num)) (newRow as any)[trimmedKey] = num;
-                    } else if (['receiving_date_time', 'approval_date'].includes(trimmedKey)) {
+                        if (!isNaN(num)) (newRow as any)[trimmedKey] = num;
+                    } else if (dateFields.includes(trimmedKey)) {
                          const date = new Date(row[trimmedKey]);
                          if (!isNaN(date.getTime())) (newRow as any)[trimmedKey] = date.toISOString();
-                    }
-                    else {
+                    } else {
                         (newRow as any)[trimmedKey] = row[trimmedKey];
                     }
                 }

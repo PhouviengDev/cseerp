@@ -48,7 +48,7 @@ function CatalogSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(8)].map((_, i) => (
+              {[...Array(12)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -58,7 +58,7 @@ function CatalogSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(8)].map((_, j) => (
+                {[...Array(12)].map((_, j) => (
                   <TableCell key={j}>
                     <Skeleton className="h-5 w-full" />
                   </TableCell>
@@ -145,7 +145,24 @@ export default function CatalogPage() {
       toast({ title: 'No data to export', description: 'There are no parts in the catalog.' });
       return;
     }
-    const csv = Papa.unparse(parts);
+    // We will use the type definition to get the headers, but we need to reorder them as requested.
+    const orderedHeaders = [
+      "category_code", "category_name", "group_code", "group_name", "item_code", "item_name",
+      "image_url", "location_code", "location_name", "stock_name", "stock_code",
+      "opening_balance_quantity", "opening_balance_value", "received_quantity", "total_quantity",
+      "unit_of_measure", "original_currency", "monthly_received_value", "cumulative_received_value",
+      "exchange_rate", "equivalent_in_usd", "unit_price_usd", "issued_quantity", "issued_value_usd",
+      "remaining_quantity", "remaining_value_usd", "status", "item_barcode", "recorded_by", "record_date"
+    ];
+    const csvData = parts.map(part => {
+        const row: any = {};
+        orderedHeaders.forEach(header => {
+            row[header] = (part as any)[header];
+        });
+        return row;
+    });
+
+    const csv = Papa.unparse(csvData, { columns: orderedHeaders });
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
@@ -204,14 +221,17 @@ export default function CatalogPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Stock Code</TableHead>
-                <TableHead>Stock Name</TableHead>
-                <TableHead>Item Name</TableHead>
-                <TableHead>Item Code</TableHead>
+                <TableHead>Category Code</TableHead>
                 <TableHead>Category Name</TableHead>
+                <TableHead>Group Code</TableHead>
+                <TableHead>Group Name</TableHead>
+                <TableHead>Item Code</TableHead>
+                <TableHead>Item Name</TableHead>
+                <TableHead>Location Code</TableHead>
+                <TableHead>Stock Code</TableHead>
+                <TableHead>Received Quantity</TableHead>
+                <TableHead>Total Quantity</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Quantity</TableHead>
-                <TableHead>Location</TableHead>
                 <TableHead>
                   <span className="sr-only">Actions</span>
                 </TableHead>
@@ -221,24 +241,21 @@ export default function CatalogPage() {
               {parts.length > 0 ? (
                 parts.map((part) => (
                   <TableRow key={part.id}>
-                    <TableCell className="font-medium">
-                      {part.stock_code || 'N/A'}
-                    </TableCell>
-                    <TableCell className="font-medium">
-                      {part.stock_name || 'N/A'}
-                    </TableCell>
-                    <TableCell className="font-medium">
-                      {part.spare_part_type_name || 'N/A'}
-                    </TableCell>
-                     <TableCell>{part.spare_part_type_code || 'N/A'}</TableCell>
+                    <TableCell>{part.category_code || 'N/A'}</TableCell>
                     <TableCell>{part.category_name || 'N/A'}</TableCell>
+                    <TableCell>{part.group_code || 'N/A'}</TableCell>
+                    <TableCell>{part.group_name || 'N/A'}</TableCell>
+                    <TableCell>{part.item_code || 'N/A'}</TableCell>
+                    <TableCell className="font-medium">{part.item_name || 'N/A'}</TableCell>
+                    <TableCell>{part.location_code || 'N/A'}</TableCell>
+                    <TableCell className="font-medium">{part.stock_code || 'N/A'}</TableCell>
+                    <TableCell>{part.received_quantity || 0}</TableCell>
+                    <TableCell>{part.total_quantity || 0}</TableCell>
                     <TableCell>
                       <Badge variant={part.status === 'Approved' ? 'default' : 'secondary'}>
                         {part.status}
                       </Badge>
                     </TableCell>
-                    <TableCell>{part.received_quantity || 0}</TableCell>
-                    <TableCell>{part.location_code || 'N/A'}</TableCell>
                     <TableCell>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -258,7 +275,7 @@ export default function CatalogPage() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={9} className="h-24 text-center">
+                  <TableCell colSpan={12} className="h-24 text-center">
                     No spare parts found.
                   </TableCell>
                 </TableRow>

@@ -24,7 +24,6 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import type { ApprovalStatus } from '@/types';
 import { CalendarIcon, Upload } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
@@ -32,34 +31,36 @@ import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 
 const formSchema = z.object({
-  stock_code: z.string().optional(),
-  stock_name: z.string().optional(),
-  spare_part_type_code: z.string().optional(),
-  spare_part_type_name: z.string().min(2, 'Item Name must be at least 2 characters.'),
-  group_code: z.string().optional(),
-  group_name: z.string().optional(),
   category_code: z.string().optional(),
   category_name: z.string().optional(),
-  pr_code: z.string().optional(),
-  received_quantity: z.coerce.number().optional(),
-  unit_of_measure: z.string().optional(),
-  unit_price: z.coerce.number().optional(),
-  total_price: z.coerce.number().optional(),
-  total_price_lak: z.coerce.number().optional(),
-  currency: z.string().optional(),
-  exchange_input: z.coerce.number().optional(),
-  exchange_multiplier: z.coerce.number().optional(),
-  equivalent_in_usd: z.coerce.number().optional(),
-  received_by: z.string().optional(),
-  receiving_type: z.string().optional(),
-  location_code: z.string().optional(),
-  receiving_date_time: z.date().optional(),
-  status: z.enum(['Pending', 'Approved', 'Rejected']).default('Pending'),
-  approver_email: z.string().email().optional().or(z.literal('')),
-  approval_date: z.date().optional(),
-  exchange_id: z.string().optional(),
-  remarks: z.string().optional(),
+  group_code: z.string().optional(),
+  group_name: z.string().optional(),
+  item_code: z.string().optional(),
+  item_name: z.string().min(2, 'Item Name must be at least 2 characters.'),
   image_url: z.string().url().optional().or(z.literal('')),
+  location_code: z.string().optional(),
+  location_name: z.string().optional(),
+  stock_name: z.string().optional(),
+  stock_code: z.string().optional(),
+  opening_balance_quantity: z.coerce.number().optional(),
+  opening_balance_value: z.coerce.number().optional(),
+  received_quantity: z.coerce.number().optional(),
+  total_quantity: z.coerce.number().optional(),
+  unit_of_measure: z.string().optional(),
+  original_currency: z.string().optional(),
+  monthly_received_value: z.coerce.number().optional(),
+  cumulative_received_value: z.coerce.number().optional(),
+  exchange_rate: z.coerce.number().optional(),
+  equivalent_in_usd: z.coerce.number().optional(),
+  unit_price_usd: z.coerce.number().optional(),
+  issued_quantity: z.coerce.number().optional(),
+  issued_value_usd: z.coerce.number().optional(),
+  remaining_quantity: z.coerce.number().optional(),
+  remaining_value_usd: z.coerce.number().optional(),
+  status: z.string().optional(),
+  item_barcode: z.string().optional(),
+  recorded_by: z.string().optional(),
+  record_date: z.date().optional(),
 });
 
 type CreatePartFormValues = z.infer<typeof formSchema>;
@@ -73,7 +74,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
   const form = useForm<CreatePartFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      spare_part_type_name: '',
+      item_name: '',
       status: 'Pending',
     },
   });
@@ -113,77 +114,12 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
           <div className="space-y-4">
             <FormField
               control={form.control}
-              name="stock_name"
+              name="category_code"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Stock Name</FormLabel>
+                  <FormLabel>Category Code</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Central Warehouse Stock" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="stock_code"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Stock Code</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. STK-001" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="spare_part_type_name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Item Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. Engine Oil Filter" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="spare_part_type_code"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Item Code</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. EOF-001" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="group_name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Group Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. Filters" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="group_code"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Group Code</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. FIL" {...field} />
+                    <Input placeholder="e.g. MNT" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -202,57 +138,14 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 </FormItem>
               )}
             />
-             <FormField
+            <FormField
               control={form.control}
-              name="category_code"
+              name="group_code"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Category Code</FormLabel>
+                  <FormLabel>Group Code</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. MNT" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-
-          {/* Column 2 */}
-          <div className="space-y-4">
-             <FormField
-              control={form.control}
-              name="pr_code"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>PR Code</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. PR-2024-001" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="received_quantity"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Received Quantity</FormLabel>
-                  <FormControl>
-                    <Input type="number" placeholder="e.g. 100" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="unit_of_measure"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>UoM</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. PCS" {...field} />
+                    <Input placeholder="e.g. FIL" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -260,12 +153,12 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
             />
             <FormField
               control={form.control}
-              name="unit_price"
+              name="group_name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Unit Price</FormLabel>
+                  <FormLabel>Group Name</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.01" placeholder="e.g. 15.50" {...field} />
+                    <Input placeholder="e.g. Filters" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -273,25 +166,12 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
             />
             <FormField
               control={form.control}
-              name="total_price"
+              name="item_code"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Total Price</FormLabel>
+                  <FormLabel>Item Code</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.01" placeholder="e.g. 1550.00" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="total_price_lak"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Total Price (LAK)</FormLabel>
-                  <FormControl>
-                    <Input type="number" placeholder="e.g. 330000" {...field} />
+                    <Input placeholder="e.g. EOF-001" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -299,64 +179,12 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
             />
             <FormField
               control={form.control}
-              name="currency"
+              name="item_name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Currency</FormLabel>
-                   <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a currency" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="USD">USD</SelectItem>
-                      <SelectItem value="LAK">LAK</SelectItem>
-                      <SelectItem value="THB">THB</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="exchange_input"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Exchange Input</FormLabel>
+                  <FormLabel>Item Name</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g. 21500" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-
-          {/* Column 3 */}
-          <div className="space-y-4">
-             <FormField
-              control={form.control}
-              name="exchange_multiplier"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Exchange Multiplier</FormLabel>
-                  <FormControl>
-                    <Input type="number" placeholder="e.g. 1" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="equivalent_in_usd"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Equivalent in USD</FormLabel>
-                  <FormControl>
-                    <Input type="number" step="0.01" placeholder="e.g. 1550.00" {...field} />
+                    <Input placeholder="e.g. Engine Oil Filter" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -364,31 +192,23 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
             />
             <FormField
               control={form.control}
-              name="received_by"
+              name="image_url"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Received By</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. John Doe" {...field} />
+                  <FormLabel>Image</FormLabel>
+                   <FormControl>
+                    <div className="flex items-center gap-2">
+                       <Input placeholder="Image URL or upload" {...field} className="flex-grow"/>
+                       <Button type="button" size="icon" variant="outline" disabled>
+                         <Upload className="h-4 w-4"/>
+                       </Button>
+                    </div>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-             <FormField
-              control={form.control}
-              name="receiving_type"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Receiving Type</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. PO/GRN" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
+            <FormField
               control={form.control}
               name="location_code"
               render={({ field }) => (
@@ -401,12 +221,313 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 </FormItem>
               )}
             />
+            <FormField
+              control={form.control}
+              name="location_name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Location Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. Warehouse A, Shelf 1" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
              <FormField
               control={form.control}
-              name="receiving_date_time"
+              name="stock_name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Stock Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. Central Warehouse Stock" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          {/* Column 2 */}
+          <div className="space-y-4">
+             <FormField
+              control={form.control}
+              name="stock_code"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Stock Code</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. STK-001" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="opening_balance_quantity"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Opening Balance Quantity</FormLabel>
+                  <FormControl>
+                    <Input type="number" placeholder="e.g. 50" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="opening_balance_value"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Opening Balance Value</FormLabel>
+                  <FormControl>
+                    <Input type="number" step="0.01" placeholder="e.g. 500.00" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="received_quantity"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Received Quantity</FormLabel>
+                  <FormControl>
+                    <Input type="number" placeholder="e.g. 10" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="total_quantity"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Total Quantity</FormLabel>
+                  <FormControl>
+                    <Input type="number" placeholder="e.g. 60" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="unit_of_measure"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Unit of Measure</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. PCS" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="original_currency"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Original Currency</FormLabel>
+                   <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a currency" />
+                      </Trigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="USD">USD</SelectItem>
+                      <SelectItem value="LAK">LAK</SelectItem>
+                      <SelectItem value="THB">THB</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="monthly_received_value"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Monthly Received Value</FormLabel>
+                  <FormControl>
+                    <Input type="number" step="0.01" placeholder="e.g. 100.00" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="cumulative_received_value"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Cumulative Received Value</FormLabel>
+                  <FormControl>
+                    <Input type="number" step="0.01" placeholder="e.g. 600.00" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+              <FormField
+              control={form.control}
+              name="exchange_rate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Exchange Rate</FormLabel>
+                  <FormControl>
+                    <Input type="number" step="0.0001" placeholder="e.g. 21500" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          {/* Column 3 */}
+          <div className="space-y-4">
+             <FormField
+              control={form.control}
+              name="equivalent_in_usd"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Equivalent in USD</FormLabel>
+                  <FormControl>
+                    <Input type="number" step="0.01" placeholder="e.g. 600.00" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="unit_price_usd"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Unit Price (USD)</FormLabel>
+                  <FormControl>
+                    <Input type="number" step="0.01" placeholder="e.g. 10.00" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="issued_quantity"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Issued Quantity</FormLabel>
+                  <FormControl>
+                    <Input type="number" placeholder="e.g. 5" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="issued_value_usd"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Issued Value (USD)</FormLabel>
+                  <FormControl>
+                    <Input type="number" step="0.01" placeholder="e.g. 50.00" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="remaining_quantity"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Remaining Quantity</FormLabel>
+                  <FormControl>
+                    <Input type="number" placeholder="e.g. 55" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="remaining_value_usd"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Remaining Value (USD)</FormLabel>
+                  <FormControl>
+                    <Input type="number" step="0.01" placeholder="e.g. 550.00" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="status"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Status</FormLabel>
+                   <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select status" />
+                      </Trigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="Active">Active</SelectItem>
+                      <SelectItem value="Inactive">Inactive</SelectItem>
+                      <SelectItem value="Pending">Pending</SelectItem>
+                      <SelectItem value="Approved">Approved</SelectItem>
+                      <SelectItem value="Rejected">Rejected</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="item_barcode"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Item Barcode</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. 123456789012" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="recorded_by"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Recorded By</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. John Doe" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="record_date"
               render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel>Receiving Date/Time</FormLabel>
+                  <FormLabel>Record Date</FormLabel>
                   <Popover>
                     <PopoverTrigger asChild>
                       <FormControl>
@@ -438,72 +559,6 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                       />
                     </PopoverContent>
                   </Popover>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="status"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Approval Status</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select status" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="Pending">Pending</SelectItem>
-                      <SelectItem value="Approved">Approved</SelectItem>
-                      <SelectItem value="Rejected">Rejected</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="approver_email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Approver Email</FormLabel>
-                  <FormControl>
-                    <Input type="email" placeholder="approver@example.com" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="remarks"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Remarks / Notes</FormLabel>
-                  <FormControl>
-                    <Textarea placeholder="Add any relevant notes..." {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="image_url"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Image</FormLabel>
-                   <FormControl>
-                    <div className="flex items-center gap-2">
-                       <Input placeholder="Image URL or upload" {...field} className="flex-grow"/>
-                       <Button type="button" size="icon" variant="outline" disabled>
-                         <Upload className="h-4 w-4"/>
-                       </Button>
-                    </div>
-                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
