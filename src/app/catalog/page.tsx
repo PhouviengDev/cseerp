@@ -27,6 +27,15 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { CreatePartForm } from '@/components/CreatePartForm';
 
 function CatalogSkeleton() {
   return (
@@ -64,11 +73,31 @@ export default function CatalogPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [parts, setParts] = useState<SparePart[]>([]);
+  const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
+  const fetchParts = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('spare_parts')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      if (data) setParts(data);
+    } catch (error) {
+      toast({
+        title: 'Error fetching parts',
+        description: (error as Error).message,
+        variant: 'destructive',
+      });
+    }
+  };
+
   useEffect(() => {
     const getSessionAndParts = async () => {
+      setLoading(true);
       const { data: { session } } = await supabase.auth.getSession();
       setSession(session);
       
@@ -77,23 +106,8 @@ export default function CatalogPage() {
         return;
       }
 
-      try {
-        const { data, error } = await supabase
-          .from('spare_parts')
-          .select('*')
-          .order('created_at', { ascending: false });
-
-        if (error) throw error;
-        if (data) setParts(data);
-      } catch (error) {
-        toast({
-          title: 'Error fetching parts',
-          description: (error as Error).message,
-          variant: 'destructive',
-        });
-      } finally {
-        setLoading(false);
-      }
+      await fetchParts();
+      setLoading(false);
     };
 
     getSessionAndParts();
@@ -111,6 +125,11 @@ export default function CatalogPage() {
       authListener?.subscription.unsubscribe();
     };
   }, [router, toast]);
+  
+  const handlePartCreated = () => {
+    fetchParts();
+    setCreateDialogOpen(false);
+  }
 
   if (loading || !session) {
     return (
@@ -126,10 +145,23 @@ export default function CatalogPage() {
         <div className="flex justify-between items-center mb-4">
           <h1 className="text-2xl font-bold">Spare Parts Catalog</h1>
           <div className="flex items-center gap-2">
-            <Button>
-              <PlusCircle className="mr-2" />
-              Create
-            </Button>
+            <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <PlusCircle className="mr-2" />
+                  Create
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Create New Spare Part</DialogTitle>
+                  <DialogDescription>
+                    Fill out the form below to add a new spare part to the catalog.
+                  </DialogDescription>
+                </DialogHeader>
+                <CreatePartForm onPartCreated={handlePartCreated} />
+              </DialogContent>
+            </Dialog>
             <Button variant="outline">
               <Upload className="mr-2" />
               Import
@@ -144,8 +176,9 @@ export default function CatalogPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Category</TableHead>
+                <TableHead>Item Name</TableHead>
+                <TableHead>Item Code</TableHead>
+                <TableHead>Category Name</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Quantity</TableHead>
                 <TableHead>Location</TableHead>
@@ -161,6 +194,7 @@ export default function CatalogPage() {
                     <TableCell className="font-medium">
                       {part.spare_part_type_name || 'N/A'}
                     </TableCell>
+                     <TableCell>{part.spare_part_type_code || 'N/A'}</TableCell>
                     <TableCell>{part.category_name || 'N/A'}</TableCell>
                     <TableCell>
                       <Badge variant={part.status === 'Approved' ? 'default' : 'secondary'}>
@@ -188,7 +222,7 @@ export default function CatalogPage() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center">
+                  <TableCell colSpan={7} className="h-24 text-center">
                     No spare parts found.
                   </TableCell>
                 </TableRow>
