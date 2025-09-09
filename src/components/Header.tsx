@@ -3,9 +3,19 @@
 
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
-import { CheckSquare, LogOut } from 'lucide-react';
+import { LogOut, Settings, User } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Button } from './ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from './ui/dropdown-menu';
+import { SidebarTrigger } from './ui/sidebar';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 
 interface HeaderProps {
   session: AuthSession | null;
@@ -19,23 +29,55 @@ export function Header({ session }: HeaderProps) {
     router.push('/login');
     router.refresh();
   };
+  
+  const getInitials = (email: string | undefined) => {
+    if (!email) return 'U';
+    return email.substring(0, 2).toUpperCase();
+  }
 
   return (
-    <header className="flex items-center justify-between">
-      <div>
-        <div className="flex items-center gap-3">
-          <CheckSquare className="h-10 w-10 text-primary" />
-          <h1 className="text-4xl font-bold text-foreground font-headline">TaskScribe</h1>
-        </div>
-        <p className="text-muted-foreground mt-2">
-          A simple and elegant way to keep track of your tasks.
-        </p>
+    <header className="flex h-14 items-center justify-between gap-4 border-b bg-background px-4 lg:px-6">
+      <div className="flex items-center gap-2">
+        <SidebarTrigger className="md:hidden" />
+        <h1 className="text-xl font-bold">Spare Parts Management</h1>
       </div>
+
       {session && (
-        <Button variant="outline" onClick={handleSignOut}>
-          <LogOut className="mr-2 h-4 w-4" />
-          Sign Out
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+              <Avatar className="h-8 w-8">
+                <AvatarFallback>{getInitials(session.user.email)}</AvatarFallback>
+              </Avatar>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-56" align="end" forceMount>
+            <DropdownMenuLabel className="font-normal">
+              <div className="flex flex-col space-y-1">
+                <p className="text-sm font-medium leading-none">
+                  {session.user.email}
+                </p>
+                <p className="text-xs leading-none text-muted-foreground">
+                  Admin
+                </p>
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem>
+              <User className="mr-2 h-4 w-4" />
+              <span>Profile</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem>
+              <Settings className="mr-2 h-4 w-4" />
+              <span>Settings</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleSignOut}>
+              <LogOut className="mr-2 h-4 w-4" />
+              <span>Sign Out</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
     </header>
   );
