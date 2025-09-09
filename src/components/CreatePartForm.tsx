@@ -487,7 +487,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select status" />
-                      </Trigger>
+                      </SelectTrigger>
                     </FormControl>
                     <SelectContent>
                       <SelectItem value="Active">Active</SelectItem>
@@ -578,3 +578,5 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
     </Form>
   );
 }
+
+    
