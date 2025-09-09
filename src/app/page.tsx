@@ -19,43 +19,16 @@ export default function Home() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const { toast } = useToast();
   
-  useEffect(() => {
-    const getSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      setSession(session);
-      setLoading(false);
-    };
-
-    getSession();
-
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setSession(session);
-        if (_event === 'SIGNED_IN') {
-           getTasks(session);
-        }
-        if (_event === 'SIGNED_OUT') {
-           setTasks([]);
-        }
-      }
-    );
-
-    return () => {
-      authListener.subscription.unsubscribe();
-    };
-  }, []);
-
-
   const getTasks = useCallback(async (currentSession: AuthSession | null) => {
     if (!currentSession) return;
     try {
       setLoading(true);
-      const { data, error } = await supabase
+      const { data, error, status } = await supabase
         .from('tasks')
         .select('*')
         .order('created_at', { ascending: false });
 
-      if (error) {
+      if (error && status !== 406) { // 406 is thrown when the table is empty
         throw error;
       }
       if (data) {
@@ -73,12 +46,35 @@ export default function Home() {
     }
   }, [toast]);
 
-
   useEffect(() => {
-    if (session) {
-      getTasks(session);
-    }
-  }, [session, getTasks]);
+    const getSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      setSession(session);
+      if (session) {
+        await getTasks(session);
+      } else {
+        setLoading(false);
+      }
+    };
+
+    getSession();
+
+    const { data: authListener } = supabase.auth.onAuthStateChange(
+      async (_event, session) => {
+        setSession(session);
+        if (_event === 'SIGNED_IN') {
+           await getTasks(session);
+        }
+        if (_event === 'SIGNED_OUT') {
+           setTasks([]);
+        }
+      }
+    );
+
+    return () => {
+      authListener?.subscription.unsubscribe();
+    };
+  }, [getTasks]);
 
   const handleAddTask = async (title: string, description?: string) => {
     if (!session) {
@@ -105,7 +101,7 @@ export default function Home() {
       console.error("Failed to add task to Supabase", error);
       toast({
         title: "Error",
-        description: "Could not add your task.",
+        description: (error as Error).message || "Could not add your task.",
         variant: "destructive",
       });
     }
@@ -174,6 +170,17 @@ export default function Home() {
     }
   };
   
+  if (loading) {
+    return (
+      <main className="container mx-auto max-w-3xl p-4 sm:p-8">
+        <Header session={session} />
+        <div className="mt-8 space-y-8">
+          <TaskListSkeleton />
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="container mx-auto max-w-3xl p-4 sm:p-8">
        <Header session={session} />
@@ -189,11 +196,7 @@ export default function Home() {
         ) : (
           <>
             <TaskForm onAddTask={handleAddTask} />
-            {loading ? (
-              <TaskListSkeleton />
-            ) : (
-              <TaskList tasks={tasks} onToggle={handleToggleTask} onDelete={handleDeleteTask} />
-            )}
+            <TaskList tasks={tasks} onToggle={handleToggleTask} onDelete={handleDeleteTask} />
           </>
         )}
       </div>
