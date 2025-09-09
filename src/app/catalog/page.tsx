@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Upload, Download } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -123,7 +123,23 @@ export default function CatalogPage() {
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
-        <h1 className="text-2xl font-bold mb-4">Spare Parts Catalog</h1>
+        <div className="flex justify-between items-center mb-4">
+          <h1 className="text-2xl font-bold">Spare Parts Catalog</h1>
+          <div className="flex items-center gap-2">
+            <Button>
+              <PlusCircle className="mr-2" />
+              Create
+            </Button>
+            <Button variant="outline">
+              <Upload className="mr-2" />
+              Import
+            </Button>
+            <Button variant="outline">
+              <Download className="mr-2" />
+              Export
+            </Button>
+          </div>
+        </div>
         <div className="rounded-md border">
           <Table>
             <TableHeader>
