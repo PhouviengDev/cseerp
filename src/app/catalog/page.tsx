@@ -36,6 +36,9 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { CreatePartForm } from '@/components/CreatePartForm';
+import { ImportDialog } from '@/components/ImportDialog';
+import Papa from 'papaparse';
+
 
 function CatalogSkeleton() {
   return (
@@ -74,6 +77,7 @@ export default function CatalogPage() {
   const [loading, setLoading] = useState(true);
   const [parts, setParts] = useState<SparePart[]>([]);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
+  const [isImportDialogOpen, setImportDialogOpen] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
@@ -130,6 +134,29 @@ export default function CatalogPage() {
     fetchParts();
     setCreateDialogOpen(false);
   }
+  
+  const handlePartsImported = () => {
+    fetchParts();
+    setImportDialogOpen(false);
+  };
+  
+  const handleExport = () => {
+    if (parts.length === 0) {
+      toast({ title: 'No data to export', description: 'There are no parts in the catalog.' });
+      return;
+    }
+    const csv = Papa.unparse(parts);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'spare_parts_export.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Export Successful', description: 'Spare parts data has been exported.' });
+  };
+
 
   if (loading || !session) {
     return (
@@ -162,11 +189,12 @@ export default function CatalogPage() {
                 <CreatePartForm onPartCreated={handlePartCreated} />
               </DialogContent>
             </Dialog>
-            <Button variant="outline">
+            <Button variant="outline" onClick={() => setImportDialogOpen(true)}>
               <Upload className="mr-2" />
               Import
             </Button>
-            <Button variant="outline">
+            <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handlePartsImported}/>
+            <Button variant="outline" onClick={handleExport}>
               <Download className="mr-2" />
               Export
             </Button>
