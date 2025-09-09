@@ -46,8 +46,11 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
   };
   
   const handleDownloadTemplate = () => {
-    const csv = Papa.unparse([orderedHeaders]);
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    // Create a CSV header row from the ordered headers
+    const csvHeader = Papa.unparse([orderedHeaders]);
+    // Create a BOM (Byte Order Mark) for UTF-8 to help Excel open it correctly
+    const bom = '\uFEFF';
+    const blob = new Blob([bom + csvHeader], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
@@ -80,6 +83,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
     Papa.parse(file, {
       header: true,
       skipEmptyLines: true,
+      encoding: "UTF-8",
       complete: async (results) => {
         const parsedData = results.data as any[];
 
