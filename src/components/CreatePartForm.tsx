@@ -32,6 +32,8 @@ import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 
 const formSchema = z.object({
+  stock_code: z.string().optional(),
+  stock_name: z.string().optional(),
   spare_part_type_code: z.string().optional(),
   spare_part_type_name: z.string().min(2, 'Item Name must be at least 2 characters.'),
   group_code: z.string().optional(),
@@ -111,6 +113,32 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
           <div className="space-y-4">
             <FormField
               control={form.control}
+              name="stock_name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Stock Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. Central Warehouse Stock" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="stock_code"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Stock Code</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. STK-001" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
               name="spare_part_type_name"
               render={({ field }) => (
                 <FormItem>
@@ -187,6 +215,10 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 </FormItem>
               )}
             />
+          </div>
+
+          {/* Column 2 */}
+          <div className="space-y-4">
              <FormField
               control={form.control}
               name="pr_code"
@@ -213,10 +245,6 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 </FormItem>
               )}
             />
-          </div>
-
-          {/* Column 2 */}
-          <div className="space-y-4">
              <FormField
               control={form.control}
               name="unit_of_measure"
@@ -304,6 +332,10 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 </FormItem>
               )}
             />
+          </div>
+
+          {/* Column 3 */}
+          <div className="space-y-4">
              <FormField
               control={form.control}
               name="exchange_multiplier"
@@ -330,10 +362,6 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 </FormItem>
               )}
             />
-          </div>
-
-          {/* Column 3 */}
-          <div className="space-y-4">
             <FormField
               control={form.control}
               name="received_by"

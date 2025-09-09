@@ -39,7 +39,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
   
   const handleDownloadTemplate = () => {
     const headers = [
-      "spare_part_type_code", "spare_part_type_name", "group_code", "group_name",
+      "stock_code", "stock_name", "spare_part_type_code", "spare_part_type_name", "group_code", "group_name",
       "category_code", "category_name", "pr_code", "received_quantity", "unit_of_measure",
       "unit_price", "total_price", "total_price_lak", "currency", "exchange_input",
       "exchange_multiplier", "equivalent_in_usd", "received_by", "receiving_type",

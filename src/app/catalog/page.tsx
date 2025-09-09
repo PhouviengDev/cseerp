@@ -48,7 +48,7 @@ function CatalogSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(6)].map((_, i) => (
+              {[...Array(8)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -58,7 +58,7 @@ function CatalogSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(6)].map((_, j) => (
+                {[...Array(8)].map((_, j) => (
                   <TableCell key={j}>
                     <Skeleton className="h-5 w-full" />
                   </TableCell>
@@ -204,6 +204,8 @@ export default function CatalogPage() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead>Stock Code</TableHead>
+                <TableHead>Stock Name</TableHead>
                 <TableHead>Item Name</TableHead>
                 <TableHead>Item Code</TableHead>
                 <TableHead>Category Name</TableHead>
@@ -219,6 +221,12 @@ export default function CatalogPage() {
               {parts.length > 0 ? (
                 parts.map((part) => (
                   <TableRow key={part.id}>
+                    <TableCell className="font-medium">
+                      {part.stock_code || 'N/A'}
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      {part.stock_name || 'N/A'}
+                    </TableCell>
                     <TableCell className="font-medium">
                       {part.spare_part_type_name || 'N/A'}
                     </TableCell>
@@ -250,7 +258,7 @@ export default function CatalogPage() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={7} className="h-24 text-center">
+                  <TableCell colSpan={9} className="h-24 text-center">
                     No spare parts found.
                   </TableCell>
                 </TableRow>

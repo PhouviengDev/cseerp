@@ -5,6 +5,8 @@ export interface SparePart {
   id: string;
   user_id: string;
   created_at: string;
+  stock_code?: string;
+  stock_name?: string;
   spare_part_type_code?: string;
   spare_part_type_name?: string;
   group_code?: string;
