@@ -35,7 +35,18 @@ import {
   DialogDescription,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { CreatePartForm } from '@/components/CreatePartForm';
+import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
 import Papa from 'papaparse';
 
@@ -78,11 +89,15 @@ export default function CatalogPage() {
   const [parts, setParts] = useState<SparePart[]>([]);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const [isImportDialogOpen, setImportDialogOpen] = useState(false);
+  const [isEditDialogOpen, setEditDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const router = useRouter();
   const { toast } = useToast();
 
   const fetchParts = async () => {
     try {
+      setLoading(true);
       const { data, error } = await supabase
         .from('spare_parts')
         .select('*')
@@ -96,6 +111,8 @@ export default function CatalogPage() {
         description: (error as Error).message,
         variant: 'destructive',
       });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -134,6 +151,12 @@ export default function CatalogPage() {
     fetchParts();
     setCreateDialogOpen(false);
   }
+
+  const handlePartUpdated = () => {
+    fetchParts();
+    setEditDialogOpen(false);
+    setSelectedPart(null);
+  }
   
   const handlePartsImported = () => {
     fetchParts();
@@ -145,7 +168,6 @@ export default function CatalogPage() {
       toast({ title: 'No data to export', description: 'There are no parts in the catalog.' });
       return;
     }
-    // We will use the type definition to get the headers, but we need to reorder them as requested.
     const orderedHeaders = [
       "category_code", "category_name", "group_code", "group_name", "item_code", "item_name",
       "image_url", "location_code", "location_name", "stock_name", "stock_code",
@@ -172,6 +194,44 @@ export default function CatalogPage() {
     link.click();
     document.body.removeChild(link);
     toast({ title: 'Export Successful', description: 'Spare parts data has been exported.' });
+  };
+
+  const openEditDialog = (part: SparePart) => {
+    setSelectedPart(part);
+    setEditDialogOpen(true);
+  };
+
+  const openDeleteDialog = (part: SparePart) => {
+    setSelectedPart(part);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!selectedPart) return;
+
+    try {
+      const { error } = await supabase
+        .from('spare_parts')
+        .delete()
+        .eq('id', selectedPart.id);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Success!',
+        description: `Part "${selectedPart.item_name}" has been deleted.`,
+      });
+      fetchParts();
+    } catch (error) {
+      toast({
+        title: 'Error deleting part',
+        description: (error as Error).message,
+        variant: 'destructive',
+      });
+    } finally {
+      setDeleteDialogOpen(false);
+      setSelectedPart(null);
+    }
   };
 
 
@@ -238,7 +298,13 @@ export default function CatalogPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {parts.length > 0 ? (
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={12} className="h-24 text-center">
+                    Loading parts...
+                  </TableCell>
+                </TableRow>
+              ) : parts.length > 0 ? (
                 parts.map((part) => (
                   <TableRow key={part.id}>
                     <TableCell>{part.category_code || 'N/A'}</TableCell>
@@ -266,8 +332,8 @@ export default function CatalogPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem>Edit</DropdownMenuItem>
-                          <DropdownMenuItem>Delete</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => openEditDialog(part)}>Edit</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => openDeleteDialog(part)} className="text-red-600">Delete</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -284,6 +350,42 @@ export default function CatalogPage() {
           </Table>
         </div>
       </div>
+       {/* Edit Part Dialog */}
+      {selectedPart && (
+        <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Edit Spare Part</DialogTitle>
+              <DialogDescription>
+                Update the details for "{selectedPart.item_name}".
+              </DialogDescription>
+            </DialogHeader>
+            <EditPartForm
+              part={selectedPart}
+              onPartUpdated={handlePartUpdated}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the part
+              "{selectedPart?.item_name}" from the database.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm}>
+              Continue
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppLayout>
   );
 }
