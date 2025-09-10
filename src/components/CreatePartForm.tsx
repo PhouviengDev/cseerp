@@ -110,6 +110,10 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
   const [filteredGroups, setFilteredGroups] = useState<Pick<SparePart, 'group_code' | 'group_name'>[]>([]);
   const [filteredItems, setFilteredItems] = useState<Pick<SparePart, 'item_code' | 'item_name'>[]>([]);
 
+  const [isNewCategory, setIsNewCategory] = useState(false);
+  const [isNewGroup, setIsNewGroup] = useState(false);
+  const [isNewItem, setIsNewItem] = useState(false);
+
   const form = useForm<CreatePartFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: defaultFormValues,
@@ -155,6 +159,8 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
       form.setValue('group_code', '');
       form.setValue('group_name', '');
       form.setValue('item_code', '');
+      setIsNewGroup(false);
+      setIsNewItem(false);
     }
   };
   
@@ -171,6 +177,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
         
         setFilteredItems(itemsForGroup as Pick<SparePart, 'item_code' | 'item_name'>[]);
         form.setValue('item_code', '');
+        setIsNewItem(false);
     }
   }
 
@@ -232,67 +239,97 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Column 1 */}
           <div className="space-y-4">
-            <FormField
-              control={form.control}
-              name="category_code"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Category Code</FormLabel>
-                  <Select onValueChange={(value) => { field.onChange(value); handleCategoryChange(value); }} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a category" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {categories.map((cat, index) => (
-                        <SelectItem key={`${cat.category_code}-${index}`} value={cat.category_code!}>
-                          {cat.category_code}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
+            <FormItem>
+                <FormLabel>Category</FormLabel>
+                <div className="flex gap-2">
+                    {isNewCategory ? (
+                        <FormField
+                            control={form.control}
+                            name="category_code"
+                            render={({ field }) => (
+                                <Input placeholder="New Category Code" {...field} value={field.value ?? ''} />
+                            )}
+                        />
+                    ) : (
+                        <FormField
+                            control={form.control}
+                            name="category_code"
+                            render={({ field }) => (
+                                <Select onValueChange={(value) => { field.onChange(value); handleCategoryChange(value); }} value={field.value}>
+                                    <FormControl>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Select a category" />
+                                        </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        {categories.map((cat, index) => (
+                                            <SelectItem key={`${cat.category_code}-${index}`} value={cat.category_code!}>
+                                                {cat.category_code}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            )}
+                        />
+                    )}
+                    <Button type="button" variant="outline" onClick={() => setIsNewCategory(!isNewCategory)}>
+                        {isNewCategory ? 'Select' : 'New'}
+                    </Button>
+                </div>
+                <FormMessage />
+            </FormItem>
+             <FormField
               control={form.control}
               name="category_name"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Category Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Maintenance Parts" {...field} readOnly value={field.value ?? ''}/>
+                    <Input placeholder="e.g. Maintenance Parts" {...field} readOnly={!isNewCategory} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="group_code"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Group Code</FormLabel>
-                  <Select onValueChange={(value) => { field.onChange(value); handleGroupChange(value); }} value={field.value} disabled={!form.getValues('category_code')}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a group" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {filteredGroups.map((group, index) => (
-                        <SelectItem key={`${group.group_code}-${index}`} value={group.group_code!}>
-                          {group.group_code}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <FormItem>
+                <FormLabel>Group</FormLabel>
+                <div className="flex gap-2">
+                {isNewGroup ? (
+                    <FormField
+                        control={form.control}
+                        name="group_code"
+                        render={({ field }) => (
+                            <Input placeholder="New Group Code" {...field} value={field.value ?? ''} />
+                        )}
+                    />
+                ) : (
+                    <FormField
+                        control={form.control}
+                        name="group_code"
+                        render={({ field }) => (
+                            <Select onValueChange={(value) => { field.onChange(value); handleGroupChange(value); }} value={field.value} disabled={!form.getValues('category_code')}>
+                                <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select a group" />
+                                </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                {filteredGroups.map((group, index) => (
+                                    <SelectItem key={`${group.group_code}-${index}`} value={group.group_code!}>
+                                    {group.group_code}
+                                    </SelectItem>
+                                ))}
+                                </SelectContent>
+                            </Select>
+                        )}
+                    />
+                )}
+                 <Button type="button" variant="outline" onClick={() => setIsNewGroup(!isNewGroup)} disabled={!form.getValues('category_code') && !isNewCategory}>
+                    {isNewGroup ? 'Select' : 'New'}
+                </Button>
+                </div>
+                <FormMessage />
+            </FormItem>
             <FormField
               control={form.control}
               name="group_name"
@@ -300,36 +337,51 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Group Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Filters" {...field} readOnly value={field.value ?? ''}/>
+                    <Input placeholder="e.g. Filters" {...field} readOnly={!isNewGroup} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="item_code"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Item Code</FormLabel>
-                  <Select onValueChange={(value) => { field.onChange(value); handleItemChange(value); }} value={field.value} disabled={!form.getValues('group_code')}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select an item" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {filteredItems.map((item, index) => (
-                        <SelectItem key={`${item.item_code}-${index}`} value={item.item_code!}>
-                          {item.item_code} - {item.item_name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+             <FormItem>
+                <FormLabel>Item</FormLabel>
+                <div className="flex gap-2">
+                {isNewItem ? (
+                     <FormField
+                        control={form.control}
+                        name="item_code"
+                        render={({ field }) => (
+                            <Input placeholder="New Item Code" {...field} value={field.value ?? ''} />
+                        )}
+                    />
+                ) : (
+                    <FormField
+                        control={form.control}
+                        name="item_code"
+                        render={({ field }) => (
+                            <Select onValueChange={(value) => { field.onChange(value); handleItemChange(value); }} value={field.value} disabled={!form.getValues('group_code')}>
+                                <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select an item" />
+                                </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                {filteredItems.map((item, index) => (
+                                    <SelectItem key={`${item.item_code}-${index}`} value={item.item_code!}>
+                                    {item.item_code} - {item.item_name}
+                                    </SelectItem>
+                                ))}
+                                </SelectContent>
+                            </Select>
+                        )}
+                    />
+                )}
+                 <Button type="button" variant="outline" onClick={() => setIsNewItem(!isNewItem)} disabled={!form.getValues('group_code') && !isNewGroup}>
+                    {isNewItem ? 'Select' : 'New'}
+                </Button>
+                </div>
+                <FormMessage />
+            </FormItem>
             <FormField
               control={form.control}
               name="item_name"
@@ -337,7 +389,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Item Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Engine Oil Filter" {...field} value={field.value ?? ''}/>
+                    <Input placeholder="e.g. Engine Oil Filter" {...field} readOnly={!isNewItem} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
