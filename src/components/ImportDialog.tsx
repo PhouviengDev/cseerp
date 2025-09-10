@@ -89,6 +89,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
       complete: async (results) => {
         try {
             const parsedData = results.data as any[];
+            let skippedRowCount = 0;
 
             // 1. Pre-fetch all existing data
             const [
@@ -164,7 +165,10 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
             const partsToUpsert = new Map<string, Omit<SparePart, 'id' | 'created_at' | 'groups' | 'locations' | 'stocks'>>();
 
             for (const row of parsedData) {
-                if (!row.item_code) continue; // Skip rows without an item_code
+                if (!row.item_code) {
+                    skippedRowCount++;
+                    continue; 
+                }
 
                  const partData: any = { 
                     user_id: user.id,
@@ -213,7 +217,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
 
             toast({
                 title: 'Import Successful',
-                description: `${processedParts.length} parts have been imported/updated.`,
+                description: `${processedParts.length} parts were imported/updated. ${skippedRowCount > 0 ? `${skippedRowCount} rows were skipped due to missing item codes.` : ''}`,
             });
             onImported();
             onOpenChange(false);
