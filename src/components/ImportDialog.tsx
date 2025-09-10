@@ -160,9 +160,12 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
                 data.forEach(s => stocksMap.set(s.code, s.id));
             }
 
-            // 4. Process and prepare parts for upsert
-            const processedParts: Omit<SparePart, 'id' | 'created_at' | 'groups' | 'locations' | 'stocks'>[] = [];
+            // 4. Process and prepare parts for upsert, handling duplicates.
+            const partsToUpsert = new Map<string, Omit<SparePart, 'id' | 'created_at' | 'groups' | 'locations' | 'stocks'>>();
+
             for (const row of parsedData) {
+                if (!row.item_code) continue; // Skip rows without an item_code
+
                  const partData: any = { 
                     user_id: user.id,
                     group_id: groupsMap.get(row.group_code),
@@ -196,11 +199,11 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
                 partData.total_quantity = (partData.opening_balance_quantity || 0) + (partData.received_quantity || 0);
                 partData.remaining_quantity = partData.total_quantity - (partData.issued_quantity || 0);
 
-                // Only add parts that have an item_code
-                if (partData.item_code) {
-                  processedParts.push(partData);
-                }
+                // Use a Map to automatically handle duplicates; the last one wins.
+                partsToUpsert.set(partData.item_code, partData);
             }
+            
+            const processedParts = Array.from(partsToUpsert.values());
 
             // 5. Batch-upsert parts
             if (processedParts.length > 0) {
