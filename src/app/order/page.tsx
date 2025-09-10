@@ -20,10 +20,21 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { Send } from 'lucide-react';
+import { Send, Search, PlusCircle, X } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Command,
+  CommandEmpty,
+  CommandInput,
+  CommandGroup,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
+import { cn } from '@/lib/utils';
+
 
 type OrderItem = {
-  partId: string;
+  part: SparePart;
   quantity: number;
   notes: string;
 };
@@ -47,7 +58,7 @@ function OrderSkeleton() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {[...Array(10)].map((_, i) => (
+            {[...Array(3)].map((_, i) => (
               <TableRow key={i}>
                 {[...Array(7)].map((_, j) => (
                   <TableCell key={j}>
@@ -69,9 +80,11 @@ export default function OrderPage() {
   const [parts, setParts] = useState<SparePart[]>([]);
   const [orderItems, setOrderItems] = useState<Map<string, OrderItem>>(new Map());
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPartSelectorOpen, setPartSelectorOpen] = useState(false);
+
   const router = useRouter();
   const { toast } = useToast();
-
+  
   useEffect(() => {
     const getSessionAndParts = async () => {
       setLoading(true);
@@ -104,12 +117,35 @@ export default function OrderPage() {
 
     getSessionAndParts();
   }, [router, toast]);
+  
+  const addPartToOrder = (part: SparePart) => {
+     setOrderItems(prev => {
+      if (prev.has(part.id)) {
+        toast({ title: 'Item already in order', description: `${part.item_name} is already in the purchase order.` });
+        return prev;
+      }
+      const newItems = new Map(prev);
+      newItems.set(part.id, { part, quantity: 1, notes: '' });
+      return newItems;
+    });
+    setPartSelectorOpen(false);
+  }
+
+  const removePartFromOrder = (partId: string) => {
+    setOrderItems(prev => {
+      const newItems = new Map(prev);
+      newItems.delete(partId);
+      return newItems;
+    });
+  }
+
 
   const handleOrderItemChange = (partId: string, field: 'quantity' | 'notes', value: string | number) => {
     setOrderItems(prev => {
       const newItems = new Map(prev);
-      const item = newItems.get(partId) || { partId, quantity: 0, notes: '' };
-      
+      const item = newItems.get(partId);
+      if (!item) return prev;
+
       if (field === 'quantity') {
         const quantity = Number(value);
         item.quantity = isNaN(quantity) || quantity < 0 ? 0 : quantity;
@@ -117,24 +153,19 @@ export default function OrderPage() {
         item.notes = String(value);
       }
 
-      if (item.quantity > 0 || item.notes.trim() !== '') {
-        newItems.set(partId, item);
-      } else {
-        newItems.delete(partId);
-      }
-
+      newItems.set(partId, item);
       return newItems;
     });
   };
 
   const handleCreateOrder = () => {
     setIsSubmitting(true);
-    const orderData = Array.from(orderItems.values());
+    const orderData = Array.from(orderItems.values()).filter(item => item.quantity > 0);
 
     if (orderData.length === 0) {
         toast({
             title: 'Order is empty',
-            description: 'Please add items to your order before submitting.',
+            description: 'Please add items with a quantity greater than zero to your order.',
             variant: 'destructive',
         });
         setIsSubmitting(false);
@@ -142,7 +173,7 @@ export default function OrderPage() {
     }
 
     // In a real application, you would send this data to your backend/API
-    console.log('Creating order with the following items:', orderData);
+    console.log('Creating order with the following items:', orderData.map(i => ({ partId: i.part.id, quantity: i.quantity, notes: i.notes })));
 
     setTimeout(() => {
         toast({
@@ -153,6 +184,9 @@ export default function OrderPage() {
         setIsSubmitting(false);
     }, 1000);
   };
+  
+  const currentOrderItems = useMemo(() => Array.from(orderItems.values()), [orderItems]);
+
 
   if (loading || !session) {
     return (
@@ -172,6 +206,39 @@ export default function OrderPage() {
             {isSubmitting ? 'Submitting...' : 'Create Order'}
           </Button>
         </div>
+
+        <div className="mb-6 p-4 border rounded-lg bg-card">
+            <h2 className="text-lg font-semibold mb-2">Add Items to Order</h2>
+            <Popover open={isPartSelectorOpen} onOpenChange={setPartSelectorOpen}>
+                <PopoverTrigger asChild>
+                    <Button variant="outline" className="w-full max-w-sm">
+                        <PlusCircle className="mr-2" />
+                        Search and add a part...
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                    <Command>
+                        <CommandInput placeholder="Search by item code or name..." />
+                        <CommandList>
+                            <CommandEmpty>No part found.</CommandEmpty>
+                            <CommandGroup>
+                                {parts.map((part) => (
+                                    <CommandItem
+                                        value={`${part.item_code} ${part.item_name}`}
+                                        key={part.id}
+                                        onSelect={() => addPartToOrder(part)}
+                                        disabled={orderItems.has(part.id)}
+                                    >
+                                       {part.item_code} - {part.item_name}
+                                    </CommandItem>
+                                ))}
+                            </CommandGroup>
+                        </CommandList>
+                    </Command>
+                </PopoverContent>
+            </Popover>
+        </div>
+
         <div className="rounded-md border">
           <div className="relative w-full overflow-auto">
             <Table>
@@ -184,11 +251,12 @@ export default function OrderPage() {
                   <TableHead className="w-[80px]">UoM</TableHead>
                   <TableHead className="w-[120px]">Order Qty</TableHead>
                   <TableHead>Notes</TableHead>
+                  <TableHead className="w-[50px]">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {parts.length > 0 ? (
-                  parts.map((part) => (
+                {currentOrderItems.length > 0 ? (
+                  currentOrderItems.map(({ part, quantity, notes }) => (
                     <TableRow key={part.id}>
                       <TableCell className="font-medium">{part.item_code || 'N/A'}</TableCell>
                       <TableCell className="font-medium">{part.item_name || 'N/A'}</TableCell>
@@ -205,7 +273,7 @@ export default function OrderPage() {
                         <Input
                           type="number"
                           min="0"
-                          value={orderItems.get(part.id)?.quantity || ''}
+                          value={quantity}
                           onChange={(e) => handleOrderItemChange(part.id, 'quantity', e.target.value)}
                           className="w-full"
                           placeholder="0"
@@ -213,19 +281,25 @@ export default function OrderPage() {
                       </TableCell>
                       <TableCell>
                         <Textarea
-                          value={orderItems.get(part.id)?.notes || ''}
+                          value={notes}
                           onChange={(e) => handleOrderItemChange(part.id, 'notes', e.target.value)}
                           placeholder="Add a note..."
                           className="w-full"
                           rows={1}
                         />
                       </TableCell>
+                       <TableCell>
+                        <Button variant="ghost" size="icon" onClick={() => removePartFromOrder(part.id)}>
+                            <X className="h-4 w-4 text-red-500" />
+                            <span className="sr-only">Remove</span>
+                        </Button>
+                      </TableCell>
                     </TableRow>
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={7} className="h-24 text-center">
-                      No spare parts found in catalog.
+                    <TableCell colSpan={8} className="h-24 text-center">
+                      No items added to the order yet.
                     </TableCell>
                   </TableRow>
                 )}
@@ -237,3 +311,5 @@ export default function OrderPage() {
     </AppLayout>
   );
 }
+
+    
