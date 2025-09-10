@@ -46,7 +46,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
   const isSubMenuActive = (path: string) => pathname.startsWith(path);
   const [isReportsOpen, setReportsOpen] = useState(isSubMenuActive('/reports'));
   const [isTransactionsOpen, setTransactionsOpen] = useState(
-    isSubMenuActive('/receive') || isSubMenuActive('/issue')
+    isSubMenuActive('/receive') || isSubMenuActive('/issue') || isSubMenuActive('/order')
   );
 
 
@@ -90,7 +90,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                     <CollapsibleTrigger asChild>
                         <SidebarMenuButton
                         tooltip={{ children: 'Transactions' }}
-                        isActive={isSubMenuActive('/receive') || isSubMenuActive('/issue')}
+                        isActive={isSubMenuActive('/receive') || isSubMenuActive('/issue') || isSubMenuActive('/order')}
                         className='justify-between'
                         >
                         <div className='flex items-center gap-2'>
@@ -116,6 +116,13 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                             </Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
+                         <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/order')}>
+                            <Link href="/order">
+                                Order
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
                         </SidebarMenuSub>
                     </CollapsibleContent>
                 </SidebarMenuItem>
@@ -123,19 +130,6 @@ export function AppLayout({ session, children }: AppLayoutProps) {
             
             <SidebarSeparator />
 
-            <SidebarMenuItem>
-              <SidebarMenuButton 
-                asChild
-                isActive={isActive('/order')}
-                tooltip={{ children: 'Order' }}
-               >
-                <Link href="/order">
-                    <FileSymlink />
-                    <span>Order</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            
             <SidebarMenuItem>
               <SidebarMenuButton tooltip={{ children: 'Movement' }}>
                 <History />
