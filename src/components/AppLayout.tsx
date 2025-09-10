@@ -124,9 +124,15 @@ export function AppLayout({ session, children }: AppLayoutProps) {
             <SidebarSeparator />
 
             <SidebarMenuItem>
-              <SidebarMenuButton tooltip={{ children: 'Order' }}>
-                <FileSymlink />
-                <span>Order</span>
+              <SidebarMenuButton 
+                asChild
+                isActive={isActive('/order')}
+                tooltip={{ children: 'Order' }}
+               >
+                <Link href="/order">
+                    <FileSymlink />
+                    <span>Order</span>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             
