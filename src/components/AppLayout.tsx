@@ -25,10 +25,14 @@ import {
   History,
   Replace,
   FileText,
+  ChevronDown,
 } from 'lucide-react';
 import { Header } from './Header';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
+import { useState } from 'react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
+import { cn } from '@/lib/utils';
 
 interface AppLayoutProps {
   session: AuthSession | null;
@@ -39,6 +43,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
   const isReportsActive = (path: string) => pathname.startsWith(path);
+  const [isReportsOpen, setReportsOpen] = useState(isReportsActive('/reports'));
 
   return (
     <div className="flex min-h-screen w-full">
@@ -125,47 +130,55 @@ export function AppLayout({ session, children }: AppLayoutProps) {
             
             <SidebarSeparator />
 
-             <SidebarMenuItem>
-              <SidebarMenuSub>
-                <SidebarMenuSubButton
-                  tooltip={{ children: 'Reports' }}
-                  isActive={isReportsActive('/reports')}
-                >
-                  <FileText />
-                  <span>Reports</span>
-                </SidebarMenuSubButton>
-                <SidebarMenuSub>
-                  <SidebarMenuSubItem>
-                    <SidebarMenuSubButton asChild isActive={isActive('/reports/purchasing-list')}>
-                       <Link href="/reports/purchasing-list">
-                        Create purchasing list
-                      </Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuSubItem>
-                  <SidebarMenuSubItem>
-                    <SidebarMenuSubButton asChild isActive={isActive('/reports/monthly-report')}>
-                       <Link href="/reports/monthly-report">
-                        Monthly Report
-                      </Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuSubItem>
-                  <SidebarMenuSubItem>
-                    <SidebarMenuSubButton asChild isActive={isActive('/reports/received-list')}>
-                       <Link href="/reports/received-list">
-                        Received List
-                      </Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuSubItem>
-                  <SidebarMenuSubItem>
-                    <SidebarMenuSubButton asChild isActive={isActive('/reports/issued-list')}>
-                       <Link href="/reports/issued-list">
-                        Issued List
-                      </Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuSubItem>
-                </SidebarMenuSub>
-              </SidebarMenuSub>
-            </SidebarMenuItem>
+             <Collapsible open={isReportsOpen} onOpenChange={setReportsOpen} asChild>
+                <SidebarMenuItem>
+                    <CollapsibleTrigger asChild>
+                        <SidebarMenuButton
+                        tooltip={{ children: 'Reports' }}
+                        isActive={isReportsActive('/reports')}
+                        className='justify-between'
+                        >
+                        <div className='flex items-center gap-2'>
+                            <FileText />
+                            <span>Reports</span>
+                        </div>
+                        <ChevronDown className={cn('h-4 w-4 transition-transform', isReportsOpen && 'rotate-180')} />
+                        </SidebarMenuButton>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                        <SidebarMenuSub>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/reports/purchasing-list')}>
+                            <Link href="/reports/purchasing-list">
+                                Create purchasing list
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/reports/monthly-report')}>
+                            <Link href="/reports/monthly-report">
+                                Monthly Report
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/reports/received-list')}>
+                            <Link href="/reports/received-list">
+                                Received List
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/reports/issued-list')}>
+                            <Link href="/reports/issued-list">
+                                Issued List
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        </SidebarMenuSub>
+                    </CollapsibleContent>
+                </SidebarMenuItem>
+             </Collapsible>
           </SidebarMenu>
         </SidebarContent>
       </Sidebar>
