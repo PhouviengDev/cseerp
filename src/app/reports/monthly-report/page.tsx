@@ -12,7 +12,8 @@ import { useToast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import { format, startOfMonth, endOfMonth } from 'date-fns';
-import type { ReceivedPart, IssuedPart } from '@/types';
+import type { Transaction } from '@/types';
+import { TransactionType } from '@/types';
 
 // Extend jsPDF with autoTable
 interface jsPDFWithAutoTable extends jsPDF {
@@ -68,23 +69,17 @@ export default function MonthlyReportPage() {
         const endDate = format(endOfMonth(now), 'yyyy-MM-dd HH:mm:ss');
         const monthName = format(now, 'MMMM yyyy');
 
-        // Fetch received parts
-        const { data: receivedParts, error: receivedError } = await supabase
-            .from('received_parts')
+        // Fetch all transactions for the month
+        const { data: transactions, error } = await supabase
+            .from('transactions')
             .select('*')
-            .gte('receiving_datetime', startDate)
-            .lte('receiving_datetime', endDate);
+            .gte('created_at', startDate)
+            .lte('created_at', endDate);
 
-        if (receivedError) throw receivedError;
-
-        // Fetch issued parts
-        const { data: issuedParts, error: issuedError } = await supabase
-            .from('issued_parts')
-            .select('*')
-            .gte('issue_date', format(startOfMonth(now), 'yyyy-MM-dd'))
-            .lte('issue_date', format(endOfMonth(now), 'yyyy-MM-dd'));
-
-        if (issuedError) throw issuedError;
+        if (error) throw error;
+        
+        const receivedParts = transactions.filter(t => t.transaction_type === TransactionType.Receive);
+        const issuedParts = transactions.filter(t => t.transaction_type === TransactionType.Issue);
 
         generatePDF(receivedParts, issuedParts, monthName);
 
@@ -103,7 +98,7 @@ export default function MonthlyReportPage() {
     }
   };
 
-  const generatePDF = (receivedData: ReceivedPart[], issuedData: IssuedPart[], monthName: string) => {
+  const generatePDF = (receivedData: Transaction[], issuedData: Transaction[], monthName: string) => {
     const doc = new jsPDF() as jsPDFWithAutoTable;
     
     // Add header

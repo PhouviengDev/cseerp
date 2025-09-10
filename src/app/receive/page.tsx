@@ -6,7 +6,8 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { ReceivedPart } from '@/types';
+import type { Transaction } from '@/types';
+import { TransactionType } from '@/types';
 import {
   Table,
   TableBody,
@@ -45,8 +46,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { CreateReceivedPartForm } from '@/components/CreateReceivedPartForm';
-import { EditReceivedPartForm } from '@/components/EditReceivedPartForm';
+import { CreateTransactionForm } from '@/components/CreateTransactionForm';
+import { EditTransactionForm } from '@/components/EditTransactionForm';
 
 function ReceiveSkeleton() {
   return (
@@ -83,24 +84,25 @@ function ReceiveSkeleton() {
 export default function ReceivePage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
-  const [parts, setParts] = useState<ReceivedPart[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [selectedPart, setSelectedPart] = useState<ReceivedPart | null>(null);
+  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const router = useRouter();
   const { toast } = useToast();
 
-  const fetchReceivedParts = async () => {
+  const fetchTransactions = async () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('received_parts')
+        .from('transactions')
         .select('*')
+        .eq('transaction_type', TransactionType.Receive)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      if (data) setParts(data);
+      if (data) setTransactions(data);
     } catch (error) {
       toast({
         title: 'Error fetching received parts',
@@ -113,7 +115,7 @@ export default function ReceivePage() {
   };
 
   useEffect(() => {
-    const getSessionAndParts = async () => {
+    const getSessionAndData = async () => {
       setLoading(true);
       const { data: { session } } = await supabase.auth.getSession();
       setSession(session);
@@ -123,11 +125,11 @@ export default function ReceivePage() {
         return;
       }
 
-      await fetchReceivedParts();
+      await fetchTransactions();
       setLoading(false);
     };
 
-    getSessionAndParts();
+    getSessionAndData();
 
     const { data: authListener } = supabase.auth.onAuthStateChange(
       (_event, session) => {
@@ -143,35 +145,35 @@ export default function ReceivePage() {
     };
   }, [router, toast]);
   
-  const handlePartCreated = () => {
-    fetchReceivedParts();
+  const handleTransactionCreated = () => {
+    fetchTransactions();
     setCreateDialogOpen(false);
   }
 
-  const handlePartUpdated = () => {
-    fetchReceivedParts();
+  const handleTransactionUpdated = () => {
+    fetchTransactions();
     setEditDialogOpen(false);
-    setSelectedPart(null);
+    setSelectedTransaction(null);
   }
 
-  const openEditDialog = (part: ReceivedPart) => {
-    setSelectedPart(part);
+  const openEditDialog = (transaction: Transaction) => {
+    setSelectedTransaction(transaction);
     setEditDialogOpen(true);
   };
 
-  const openDeleteDialog = (part: ReceivedPart) => {
-    setSelectedPart(part);
+  const openDeleteDialog = (transaction: Transaction) => {
+    setSelectedTransaction(transaction);
     setDeleteDialogOpen(true);
   };
 
   const handleDeleteConfirm = async () => {
-    if (!selectedPart) return;
+    if (!selectedTransaction) return;
 
     try {
       const { error } = await supabase
-        .from('received_parts')
+        .from('transactions')
         .delete()
-        .eq('id', selectedPart.id);
+        .eq('id', selectedTransaction.id);
 
       if (error) throw error;
 
@@ -179,7 +181,7 @@ export default function ReceivePage() {
         title: 'Success!',
         description: 'Received part record has been deleted.',
       });
-      fetchReceivedParts();
+      fetchTransactions();
     } catch (error) {
       toast({
         title: 'Error deleting record',
@@ -188,7 +190,7 @@ export default function ReceivePage() {
       });
     } finally {
       setDeleteDialogOpen(false);
-      setSelectedPart(null);
+      setSelectedTransaction(null);
     }
   };
 
@@ -221,7 +223,10 @@ export default function ReceivePage() {
                     Fill out the form below to add a new record.
                   </DialogDescription>
                 </DialogHeader>
-                <CreateReceivedPartForm onPartCreated={handlePartCreated} />
+                <CreateTransactionForm
+                  transactionType={TransactionType.Receive}
+                  onTransactionCreated={handleTransactionCreated}
+                />
               </DialogContent>
             </Dialog>
           </div>
@@ -268,8 +273,8 @@ export default function ReceivePage() {
                       Loading...
                     </TableCell>
                   </TableRow>
-                ) : parts.length > 0 ? (
-                  parts.map((part) => (
+                ) : transactions.length > 0 ? (
+                  transactions.map((part) => (
                     <TableRow key={part.id}>
                       <TableCell><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name} className="w-10 h-10 object-cover rounded-md" /></TableCell>
                       <TableCell>{part.item_code}</TableCell>
@@ -330,18 +335,18 @@ export default function ReceivePage() {
         </div>
       </div>
        {/* Edit Part Dialog */}
-      {selectedPart && (
+      {selectedTransaction && (
         <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Edit Received Part</DialogTitle>
               <DialogDescription>
-                Update the details for "{selectedPart.item_name}".
+                Update the details for "{selectedTransaction.item_name}".
               </DialogDescription>
             </DialogHeader>
-            <EditReceivedPartForm
-              part={selectedPart}
-              onPartUpdated={handlePartUpdated}
+            <EditTransactionForm
+              transaction={selectedTransaction}
+              onTransactionUpdated={handleTransactionUpdated}
             />
           </DialogContent>
         </Dialog>
@@ -354,7 +359,7 @@ export default function ReceivePage() {
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the record
-              for "{selectedPart?.item_name}" from the database.
+              for "{selectedTransaction?.item_name}" from the database.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -6,7 +6,8 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { IssuedPart } from '@/types';
+import type { Transaction } from '@/types';
+import { TransactionType } from '@/types';
 import {
   Table,
   TableBody,
@@ -45,8 +46,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { CreateIssuedPartForm } from '@/components/CreateIssuedPartForm';
-import { EditIssuedPartForm } from '@/components/EditIssuedPartForm';
+import { CreateTransactionForm } from '@/components/CreateTransactionForm';
+import { EditTransactionForm } from '@/components/EditTransactionForm';
 
 function IssueSkeleton() {
   return (
@@ -56,7 +57,7 @@ function IssueSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(25)].map((_, i) => (
+              {[...Array(16)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -66,7 +67,7 @@ function IssueSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(25)].map((_, j) => (
+                {[...Array(16)].map((_, j) => (
                   <TableCell key={j}>
                     <Skeleton className="h-5 w-full" />
                   </TableCell>
@@ -83,24 +84,25 @@ function IssueSkeleton() {
 export default function IssuePage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
-  const [parts, setParts] = useState<IssuedPart[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [selectedPart, setSelectedPart] = useState<IssuedPart | null>(null);
+  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const router = useRouter();
   const { toast } = useToast();
 
-  const fetchIssuedParts = async () => {
+  const fetchTransactions = async () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('issued_parts')
+        .from('transactions')
         .select('*')
+        .eq('transaction_type', TransactionType.Issue)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      if (data) setParts(data);
+      if (data) setTransactions(data);
     } catch (error) {
       toast({
         title: 'Error fetching issued parts',
@@ -113,7 +115,7 @@ export default function IssuePage() {
   };
 
   useEffect(() => {
-    const getSessionAndParts = async () => {
+    const getSessionAndData = async () => {
       setLoading(true);
       const { data: { session } } = await supabase.auth.getSession();
       setSession(session);
@@ -123,11 +125,11 @@ export default function IssuePage() {
         return;
       }
 
-      await fetchIssuedParts();
+      await fetchTransactions();
       setLoading(false);
     };
 
-    getSessionAndParts();
+    getSessionAndData();
 
     const { data: authListener } = supabase.auth.onAuthStateChange(
       (_event, session) => {
@@ -143,35 +145,35 @@ export default function IssuePage() {
     };
   }, [router, toast]);
   
-  const handlePartCreated = () => {
-    fetchIssuedParts();
+  const handleTransactionCreated = () => {
+    fetchTransactions();
     setCreateDialogOpen(false);
   }
 
-  const handlePartUpdated = () => {
-    fetchIssuedParts();
+  const handleTransactionUpdated = () => {
+    fetchTransactions();
     setEditDialogOpen(false);
-    setSelectedPart(null);
+    setSelectedTransaction(null);
   }
 
-  const openEditDialog = (part: IssuedPart) => {
-    setSelectedPart(part);
+  const openEditDialog = (transaction: Transaction) => {
+    setSelectedTransaction(transaction);
     setEditDialogOpen(true);
   };
 
-  const openDeleteDialog = (part: IssuedPart) => {
-    setSelectedPart(part);
+  const openDeleteDialog = (transaction: Transaction) => {
+    setSelectedTransaction(transaction);
     setDeleteDialogOpen(true);
   };
 
   const handleDeleteConfirm = async () => {
-    if (!selectedPart) return;
+    if (!selectedTransaction) return;
 
     try {
       const { error } = await supabase
-        .from('issued_parts')
+        .from('transactions')
         .delete()
-        .eq('id', selectedPart.id);
+        .eq('id', selectedTransaction.id);
 
       if (error) throw error;
 
@@ -179,7 +181,7 @@ export default function IssuePage() {
         title: 'Success!',
         description: 'Issued part record has been deleted.',
       });
-      fetchIssuedParts();
+      fetchTransactions();
     } catch (error) {
       toast({
         title: 'Error deleting record',
@@ -188,7 +190,7 @@ export default function IssuePage() {
       });
     } finally {
       setDeleteDialogOpen(false);
-      setSelectedPart(null);
+      setSelectedTransaction(null);
     }
   };
 
@@ -221,7 +223,10 @@ export default function IssuePage() {
                     Fill out the form below to add a new record.
                   </DialogDescription>
                 </DialogHeader>
-                <CreateIssuedPartForm onPartCreated={handlePartCreated} />
+                <CreateTransactionForm 
+                  transactionType={TransactionType.Issue}
+                  onTransactionCreated={handleTransactionCreated}
+                />
               </DialogContent>
             </Dialog>
           </div>
@@ -258,8 +263,8 @@ export default function IssuePage() {
                       Loading...
                     </TableCell>
                   </TableRow>
-                ) : parts.length > 0 ? (
-                  parts.map((part) => (
+                ) : transactions.length > 0 ? (
+                  transactions.map((part) => (
                     <TableRow key={part.id}>
                       <TableCell><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
                       <TableCell>{part.item_code}</TableCell>
@@ -310,18 +315,18 @@ export default function IssuePage() {
         </div>
       </div>
        {/* Edit Part Dialog */}
-      {selectedPart && (
+      {selectedTransaction && (
         <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Edit Issued Part</DialogTitle>
               <DialogDescription>
-                Update the details for "{selectedPart.item_name}".
+                Update the details for "{selectedTransaction.item_name}".
               </DialogDescription>
             </DialogHeader>
-            <EditIssuedPartForm
-              part={selectedPart}
-              onPartUpdated={handlePartUpdated}
+            <EditTransactionForm
+              transaction={selectedTransaction}
+              onTransactionUpdated={handleTransactionUpdated}
             />
           </DialogContent>
         </Dialog>
@@ -334,7 +339,7 @@ export default function IssuePage() {
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the record
-              for "{selectedPart?.item_name}" from the database.
+              for "{selectedTransaction?.item_name}" from the database.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

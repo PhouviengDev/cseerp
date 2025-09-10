@@ -1,154 +1,152 @@
--- =================================================================
--- Step 1: Create new tables for Categories, Groups, Locations, and Stocks
--- =================================================================
 
--- Create the 'categories' table to store unique categories
-CREATE TABLE public.categories (
-    id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+-- Drop old tables if they exist
+DROP TABLE IF EXISTS received_parts;
+DROP TABLE IF EXISTS issued_parts;
+DROP TABLE IF EXISTS spare_parts;
+DROP TABLE IF EXISTS groups;
+DROP TABLE IF EXISTS categories;
+DROP TABLE IF EXISTS locations;
+DROP TABLE IF EXISTS stocks;
+
+-- Create Categories Table
+CREATE TABLE categories (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     code TEXT UNIQUE,
     name TEXT NOT NULL,
-    user_id uuid REFERENCES auth.users(id),
+    user_id UUID REFERENCES auth.users(id),
     created_at TIMESTAMPTZ DEFAULT now()
 );
-COMMENT ON TABLE public.categories IS 'Stores spare part categories.';
 
--- Create the 'groups' table to store unique groups, linked to categories
-CREATE TABLE public.groups (
-    id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+-- Create Groups Table
+CREATE TABLE groups (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     code TEXT UNIQUE,
     name TEXT NOT NULL,
-    category_id uuid REFERENCES public.categories(id) ON DELETE SET NULL,
-    user_id uuid REFERENCES auth.users(id),
+    category_id UUID REFERENCES categories(id),
+    user_id UUID REFERENCES auth.users(id),
     created_at TIMESTAMPTZ DEFAULT now()
 );
-COMMENT ON TABLE public.groups IS 'Stores spare part groups, which belong to a category.';
 
--- Create the 'locations' table to store unique warehouse/storage locations
-CREATE TABLE public.locations (
-    id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+-- Create Locations Table
+CREATE TABLE locations (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     code TEXT UNIQUE,
     name TEXT NOT NULL,
-    user_id uuid REFERENCES auth.users(id),
+    user_id UUID REFERENCES auth.users(id),
     created_at TIMESTAMPTZ DEFAULT now()
 );
-COMMENT ON TABLE public.locations IS 'Stores physical locations of spare parts.';
 
--- Create the 'stocks' table to store unique stock types
-CREATE TABLE public.stocks (
-    id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+-- Create Stocks Table
+CREATE TABLE stocks (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     code TEXT UNIQUE,
     name TEXT NOT NULL,
-    user_id uuid REFERENCES auth.users(id),
+    user_id UUID REFERENCES auth.users(id),
     created_at TIMESTAMPTZ DEFAULT now()
 );
-COMMENT ON TABLE public.stocks IS 'Stores stock-keeping units or types.';
 
+-- Create Spare Parts Table (Catalog)
+CREATE TABLE spare_parts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES auth.users(id),
+    created_at TIMESTAMPTZ DEFAULT now(),
+    
+    item_code TEXT UNIQUE,
+    item_name TEXT,
+    image_url TEXT,
+    
+    group_id UUID REFERENCES groups(id),
+    location_id UUID REFERENCES locations(id),
+    stock_id UUID REFERENCES stocks(id),
+    
+    opening_balance_quantity NUMERIC,
+    opening_balance_value NUMERIC,
+    received_quantity NUMERIC,
+    total_quantity NUMERIC,
+    unit_of_measure TEXT,
+    original_currency TEXT,
+    monthly_received_value NUMERIC,
+    cumulative_received_value NUMERIC,
+    exchange_rate NUMERIC,
+    equivalent_in_usd NUMERIC,
+    unit_price_usd NUMERIC,
+    issued_quantity NUMERIC,
+    issued_value_usd NUMERIC,
+    remaining_quantity NUMERIC,
+    remaining_value_usd NUMERIC,
+    status TEXT,
+    item_barcode TEXT,
+    recorded_by TEXT,
+    record_date DATE
+);
 
--- =================================================================
--- Step 2: Populate the new tables with data from the existing 'spare_parts' table
--- =================================================================
+-- Create Unified Transactions Table
+CREATE TYPE transaction_type AS ENUM ('Receive', 'Issue');
+CREATE TYPE approval_status AS ENUM ('Pending', 'Approved', 'Rejected');
 
--- Populate 'categories' with distinct category data from 'spare_parts'
-INSERT INTO public.categories (code, name, user_id)
-SELECT DISTINCT category_code, category_name, user_id
-FROM public.spare_parts
-WHERE category_code IS NOT NULL AND category_name IS NOT NULL
-ON CONFLICT (code) DO NOTHING;
+CREATE TABLE transactions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES auth.users(id),
+    created_at TIMESTAMPTZ DEFAULT now(),
 
--- Populate 'groups' with distinct group data, linking to the new categories
-INSERT INTO public.groups (code, name, category_id, user_id)
-SELECT DISTINCT sp.group_code, sp.group_name, c.id, sp.user_id
-FROM public.spare_parts sp
-JOIN public.categories c ON sp.category_code = c.code
-WHERE sp.group_code IS NOT NULL AND sp.group_name IS NOT NULL
-ON CONFLICT (code) DO NOTHING;
+    transaction_type transaction_type NOT NULL,
 
--- Populate 'locations' with distinct location data
-INSERT INTO public.locations (code, name, user_id)
-SELECT DISTINCT location_code, location_name, user_id
-FROM public.spare_parts
-WHERE location_code IS NOT NULL AND location_name IS NOT NULL
-ON CONFLICT (code) DO NOTHING;
+    -- Shared fields
+    item_code TEXT,
+    item_name TEXT,
+    image_url TEXT,
+    group_code TEXT,
+    group_name TEXT,
+    category_code TEXT,
+    category_name TEXT,
+    unit_of_measure TEXT,
+    unit_price NUMERIC,
+    currency TEXT,
+    exchange_rate NUMERIC,
+    equivalent_in_usd NUMERIC,
+    location_code TEXT,
+    approval_status approval_status,
+    approver_email TEXT,
+    approval_date DATE,
+    remarks TEXT,
 
--- Populate 'stocks' with distinct stock data
-INSERT INTO public.stocks (code, name, user_id)
-SELECT DISTINCT stock_code, stock_name, user_id
-FROM public.spare_parts
-WHERE stock_code IS NOT NULL AND stock_name IS NOT NULL
-ON CONFLICT (code) DO NOTHING;
+    -- Receive-specific fields
+    pr_code TEXT,
+    received_quantity NUMERIC,
+    total_price NUMERIC,
+    total_price_lak NUMERIC,
+    exchange_input NUMERIC,
+    exchange_multiplier NUMERIC,
+    received_by TEXT,
+    receiving_type TEXT,
+    receiving_datetime TIMESTAMPTZ,
+    exchange_id TEXT,
 
+    -- Issue-specific fields
+    remaining_quantity NUMERIC,
+    issued_quantity NUMERIC,
+    total_price_usd NUMERIC,
+    requested_by TEXT,
+    issued_by TEXT,
+    issue_date DATE,
+    issue_time TEXT
+);
 
--- =================================================================
--- Step 3: Alter the 'spare_parts' table to use foreign keys
--- =================================================================
+-- RLS Policies for new tables
+ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Allow authenticated user to access categories" ON categories FOR ALL TO authenticated USING (auth.uid() = user_id);
 
--- Add new foreign key columns to the 'spare_parts' table
-ALTER TABLE public.spare_parts
-ADD COLUMN group_id uuid REFERENCES public.groups(id) ON DELETE SET NULL,
-ADD COLUMN location_id uuid REFERENCES public.locations(id) ON DELETE SET NULL,
-ADD COLUMN stock_id uuid REFERENCES public.stocks(id) ON DELETE SET NULL;
+ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Allow authenticated user to access groups" ON groups FOR ALL TO authenticated USING (auth.uid() = user_id);
 
+ALTER TABLE locations ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Allow authenticated user to access locations" ON locations FOR ALL TO authenticated USING (auth.uid() = user_id);
 
--- =================================================================
--- Step 4: Update the new foreign key columns in 'spare_parts'
--- =================================================================
+ALTER TABLE stocks ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Allow authenticated user to access stocks" ON stocks FOR ALL TO authenticated USING (auth.uid() = user_id);
 
--- Update the new 'group_id' column with the correct IDs from the 'groups' table
-UPDATE public.spare_parts
-SET group_id = g.id
-FROM public.groups g
-WHERE public.spare_parts.group_code = g.code;
+ALTER TABLE spare_parts ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Allow authenticated user to access spare_parts" ON spare_parts FOR ALL TO authenticated USING (auth.uid() = user_id);
 
--- Update the new 'location_id' column
-UPDATE public.spare_parts
-SET location_id = l.id
-FROM public.locations l
-WHERE public.spare_parts.location_code = l.code;
-
--- Update the new 'stock_id' column
-UPDATE public.spare_parts
-SET stock_id = s.id
-FROM public.stocks s
-WHERE public.spare_parts.stock_code = s.code;
-
-
--- =================================================================
--- Step 5: (Optional but Recommended) Remove the old, redundant columns
--- =================================================================
--- After verifying the data migration, you can remove the old columns to clean up the schema.
--- It's a good idea to back up your data before this step.
-
-/*
-ALTER TABLE public.spare_parts
-DROP COLUMN category_code,
-DROP COLUMN category_name,
-DROP COLUMN group_code,
-DROP COLUMN group_name,
-DROP COLUMN location_code,
-DROP COLUMN location_name,
-DROP COLUMN stock_code,
-DROP COLUMN stock_name;
-*/
-
--- =================================================================
--- Step 6: Update RLS policies for new tables
--- =================================================================
--- Enable RLS and set policies for the new tables to ensure users can only access their own data.
-
-ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.groups ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.locations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.stocks ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Allow authenticated user to access their own categories" ON public.categories FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
-CREATE POLICY "Allow authenticated user to access their own groups" ON public.groups FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
-CREATE POLICY "Allow authenticated user to access their own locations" ON public.locations FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
-CREATE POLICY "Allow authenticated user to access their own stocks" ON public.stocks FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
-
-
--- =================================================================
--- Migration Complete
--- =================================================================
--- The database schema is now normalized.
--- Remember to run the 'DROP COLUMN' script from Step 5 after you've confirmed the migration was successful.
-
+ALTER TABLE transactions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Allow authenticated user to access transactions" ON transactions FOR ALL TO authenticated USING (auth.uid() = user_id);

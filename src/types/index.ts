@@ -5,6 +5,11 @@ export enum ApprovalStatus {
   Rejected = 'Rejected'
 }
 
+export enum TransactionType {
+  Receive = 'Receive',
+  Issue = 'Issue'
+}
+
 export interface Category {
   id: string;
   code: string;
@@ -72,72 +77,57 @@ export interface SparePart {
   record_date?: string;
 
   // Joined fields
-  groups?: { name: string, categories?: { name: string } };
+  groups?: { id: string, name: string, categories?: { id: string, name: string } };
   locations?: { name: string };
   stocks?: { name: string };
 }
 
 
-export interface ReceivedPart {
+export interface Transaction {
   id: string;
   user_id: string;
   created_at: string;
 
+  transaction_type: TransactionType;
+
+  // Shared fields
   item_code?: string;
   item_name?: string;
-  group_code?: string;
-  group_name?: string;
-  category_code?: string;
-  category_name?: string;
-  pr_code?: string;
-  received_quantity?: number;
-  unit_of_measure?: string;
-  unit_price?: number;
-  total_price?: number;
-  total_price_lak?: number;
-  currency?: string;
-  exchange_input?: number;
-  exchange_multiplier?: number;
-  equivalent_in_usd?: number;
-  received_by?: string;
-  receiving_type?: string;
-  location_code?: string;
-  receiving_datetime?: string;
-  approval_status?: ApprovalStatus;
-  approver_email?: string;
-  approval_date?: string;
-  exchange_id?: string;
-  remarks?: string;
   image_url?: string;
-}
-
-export interface IssuedPart {
-  id: string;
-  user_id: string;
-  created_at: string;
-
-  item_code?: string;
-  item_name?: string;
   group_code?: string;
   group_name?: string;
   category_code?: string;
   category_name?: string;
-  remaining_quantity?: number;
-  issued_quantity?: number;
   unit_of_measure?: string;
   unit_price?: number;
-  total_price_usd?: number;
   currency?: string;
   exchange_rate?: number;
   equivalent_in_usd?: number;
-  requested_by?: string;
-  issued_by?: string;
   location_code?: string;
-  issue_date?: string;
-  issue_time?: string;
   approval_status?: ApprovalStatus;
   approver_email?: string;
   approval_date?: string;
-  image_url?: string;
   remarks?: string;
+  
+  // Receive-specific fields
+  pr_code?: string;
+  received_quantity?: number;
+  total_price?: number;
+  total_price_lak?: number;
+  exchange_input?: number;
+  exchange_multiplier?: number;
+  received_by?: string;
+  receiving_type?: string;
+  receiving_datetime?: string;
+  exchange_id?: string;
+  
+  // Issue-specific fields
+  remaining_quantity?: number;
+  issued_quantity?: number;
+  total_price_usd?: number;
+  requested_by?: string;
+  issued_by?: string;
+  issue_date?: string;
+  issue_time?: string;
 }
+
