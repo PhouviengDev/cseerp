@@ -32,23 +32,23 @@ import { useEffect, useState } from 'react';
 import type { SparePart } from '@/types';
 
 const formSchema = z.object({
-  category_code: z.string().optional(),
-  category_name: z.string().optional(),
-  group_code: z.string().optional(),
-  group_name: z.string().optional(),
-  item_code: z.string().optional(),
+  category_code: z.string().optional().or(z.literal('')),
+  category_name: z.string().optional().or(z.literal('')),
+  group_code: z.string().optional().or(z.literal('')),
+  group_name: z.string().optional().or(z.literal('')),
+  item_code: z.string().optional().or(z.literal('')),
   item_name: z.string().min(2, 'Item Name must be at least 2 characters.'),
   image_url: z.string().url().optional().or(z.literal('')),
-  location_code: z.string().optional(),
-  location_name: z.string().optional(),
-  stock_name: z.string().optional(),
-  stock_code: z.string().optional(),
+  location_code: z.string().optional().or(z.literal('')),
+  location_name: z.string().optional().or(z.literal('')),
+  stock_name: z.string().optional().or(z.literal('')),
+  stock_code: z.string().optional().or(z.literal('')),
   opening_balance_quantity: z.coerce.number().optional(),
   opening_balance_value: z.coerce.number().optional(),
   received_quantity: z.coerce.number().optional(),
   total_quantity: z.coerce.number().optional(),
-  unit_of_measure: z.string().optional(),
-  original_currency: z.string().optional(),
+  unit_of_measure: z.string().optional().or(z.literal('')),
+  original_currency: z.string().optional().or(z.literal('')),
   monthly_received_value: z.coerce.number().optional(),
   cumulative_received_value: z.coerce.number().optional(),
   exchange_rate: z.coerce.number().optional(),
@@ -58,13 +58,46 @@ const formSchema = z.object({
   issued_value_usd: z.coerce.number().optional(),
   remaining_quantity: z.coerce.number().optional(),
   remaining_value_usd: z.coerce.number().optional(),
-  status: z.string().optional(),
-  item_barcode: z.string().optional(),
-  recorded_by: z.string().optional(),
+  status: z.string().optional().or(z.literal('')),
+  item_barcode: z.string().optional().or(z.literal('')),
+  recorded_by: z.string().optional().or(z.literal('')),
   record_date: z.date().optional(),
 });
 
 type CreatePartFormValues = z.infer<typeof formSchema>;
+
+const defaultFormValues: CreatePartFormValues = {
+  item_name: '',
+  status: 'Pending',
+  category_code: '',
+  category_name: '',
+  group_code: '',
+  group_name: '',
+  item_code: '',
+  image_url: '',
+  location_code: '',
+  location_name: '',
+  stock_name: '',
+  stock_code: '',
+  opening_balance_quantity: undefined,
+  opening_balance_value: undefined,
+  received_quantity: undefined,
+  total_quantity: undefined,
+  unit_of_measure: '',
+  original_currency: '',
+  monthly_received_value: undefined,
+  cumulative_received_value: undefined,
+  exchange_rate: undefined,
+  equivalent_in_usd: undefined,
+  unit_price_usd: undefined,
+  issued_quantity: undefined,
+  issued_value_usd: undefined,
+  remaining_quantity: undefined,
+  remaining_value_usd: undefined,
+  item_barcode: '',
+  recorded_by: '',
+  record_date: undefined,
+};
 
 interface CreatePartFormProps {
   onPartCreated: () => void;
@@ -79,10 +112,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
 
   const form = useForm<CreatePartFormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      item_name: '',
-      status: 'Pending',
-    },
+    defaultValues: defaultFormValues,
   });
 
   useEffect(() => {
@@ -148,19 +178,19 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
     const selectedPart = allParts.find(p => p.item_code === itemCode);
     if (selectedPart) {
       // Reset form with the selected part's data
-      const defaultValues: Partial<CreatePartFormValues> = {};
+      const newValues: Partial<CreatePartFormValues> = {};
        for (const key in formSchema.shape) {
         if (key in selectedPart) {
           const partKey = key as keyof SparePart;
           const value = selectedPart[partKey];
           if (key === 'record_date' && typeof value === 'string') {
-            (defaultValues as any)[key] = new Date(value);
+            (newValues as any)[key] = new Date(value);
           } else if(value !== null && value !== undefined) {
-            (defaultValues as any)[key] = value;
+            (newValues as any)[key] = value;
           }
         }
       }
-      form.reset(defaultValues);
+      form.reset({ ...defaultFormValues, ...newValues });
     }
   }
 
@@ -208,7 +238,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Category Code</FormLabel>
-                  <Select onValueChange={handleCategoryChange} defaultValue={field.value}>
+                  <Select onValueChange={(value) => { field.onChange(value); handleCategoryChange(value); }} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select a category" />
@@ -233,7 +263,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Category Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Maintenance Parts" {...field} readOnly />
+                    <Input placeholder="e.g. Maintenance Parts" {...field} readOnly value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -245,7 +275,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Group Code</FormLabel>
-                  <Select onValueChange={handleGroupChange} value={field.value} disabled={!form.getValues('category_code')}>
+                  <Select onValueChange={(value) => { field.onChange(value); handleGroupChange(value); }} value={field.value} disabled={!form.getValues('category_code')}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select a group" />
@@ -270,7 +300,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Group Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Filters" {...field} readOnly />
+                    <Input placeholder="e.g. Filters" {...field} readOnly value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -282,7 +312,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Item Code</FormLabel>
-                  <Select onValueChange={handleItemChange} value={field.value} disabled={!form.getValues('group_code')}>
+                  <Select onValueChange={(value) => { field.onChange(value); handleItemChange(value); }} value={field.value} disabled={!form.getValues('group_code')}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select an item" />
@@ -307,7 +337,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Item Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Engine Oil Filter" {...field} />
+                    <Input placeholder="e.g. Engine Oil Filter" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -321,7 +351,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                   <FormLabel>Image</FormLabel>
                    <FormControl>
                     <div className="flex items-center gap-2">
-                       <Input placeholder="Image URL or upload" {...field} className="flex-grow"/>
+                       <Input placeholder="Image URL or upload" {...field} className="flex-grow" value={field.value ?? ''}/>
                        <Button type="button" size="icon" variant="outline" disabled>
                          <Upload className="h-4 w-4"/>
                        </Button>
@@ -338,7 +368,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Location Code</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. WH-A1" {...field} />
+                    <Input placeholder="e.g. WH-A1" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -351,7 +381,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Location Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Warehouse A, Shelf 1" {...field} />
+                    <Input placeholder="e.g. Warehouse A, Shelf 1" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -364,7 +394,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Stock Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Central Warehouse Stock" {...field} />
+                    <Input placeholder="e.g. Central Warehouse Stock" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -377,7 +407,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Stock Code</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. STK-001" {...field} />
+                    <Input placeholder="e.g. STK-001" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -394,7 +424,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Opening Balance Quantity</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g. 50" {...field} />
+                    <Input type="number" placeholder="e.g. 50" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -407,7 +437,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Opening Balance Value</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.01" placeholder="e.g. 500.00" {...field} />
+                    <Input type="number" step="0.01" placeholder="e.g. 500.00" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -420,7 +450,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Received Quantity</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g. 10" {...field} />
+                    <Input type="number" placeholder="e.g. 10" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -433,7 +463,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Total Quantity</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g. 60" {...field} />
+                    <Input type="number" placeholder="e.g. 60" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -446,7 +476,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Unit of Measure</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. PCS" {...field} />
+                    <Input placeholder="e.g. PCS" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -458,7 +488,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Original Currency</FormLabel>
-                   <Select onValueChange={field.onChange} defaultValue={field.value}>
+                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select a currency" />
@@ -481,7 +511,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Monthly Received Value</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.01" placeholder="e.g. 100.00" {...field} />
+                    <Input type="number" step="0.01" placeholder="e.g. 100.00" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -494,7 +524,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Cumulative Received Value</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.01" placeholder="e.g. 600.00" {...field} />
+                    <Input type="number" step="0.01" placeholder="e.g. 600.00" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -507,7 +537,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Exchange Rate</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.0001" placeholder="e.g. 21500" {...field} />
+                    <Input type="number" step="0.0001" placeholder="e.g. 21500" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -520,7 +550,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Equivalent in USD</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.01" placeholder="e.g. 600.00" {...field} />
+                    <Input type="number" step="0.01" placeholder="e.g. 600.00" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -537,7 +567,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Unit Price (USD)</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.01" placeholder="e.g. 10.00" {...field} />
+                    <Input type="number" step="0.01" placeholder="e.g. 10.00" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -550,7 +580,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Issued Quantity</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g. 5" {...field} />
+                    <Input type="number" placeholder="e.g. 5" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -563,7 +593,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Issued Value (USD)</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.01" placeholder="e.g. 50.00" {...field} />
+                    <Input type="number" step="0.01" placeholder="e.g. 50.00" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -576,7 +606,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Remaining Quantity</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g. 55" {...field} />
+                    <Input type="number" placeholder="e.g. 55" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -589,7 +619,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Remaining Value (USD)</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.01" placeholder="e.g. 550.00" {...field} />
+                    <Input type="number" step="0.01" placeholder="e.g. 550.00" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -601,7 +631,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Status</FormLabel>
-                   <Select onValueChange={field.onChange} defaultValue={field.value}>
+                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select status" />
@@ -626,7 +656,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Item Barcode</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. 123456789012" {...field} />
+                    <Input placeholder="e.g. 123456789012" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -639,7 +669,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Recorded By</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. John Doe" {...field} />
+                    <Input placeholder="e.g. John Doe" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
