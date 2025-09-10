@@ -17,7 +17,7 @@ import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
-import type { SparePart, Category, Group, Location, Stock } from '@/types';
+import type { SparePart } from '@/types';
 
 interface ImportDialogProps {
   isOpen: boolean;
@@ -53,7 +53,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
   const handleDownloadTemplate = () => {
     const csvHeader = Papa.unparse([orderedHeaders]);
     const bom = '\uFEFF';
-    const blob = new Blob([bom + csvHeader], { type: 'text/csv;charset=utf-t;' });
+    const blob = new Blob([bom + csvHeader], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
@@ -138,14 +138,13 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
                 if (error) throw error;
                 data.forEach(c => categoriesMap.set(c.code, c.id));
             }
-            // Create an array for groups to be inserted, linking them to the now-existing category IDs
              if (newGroups.size > 0) {
                 const groupsToInsert = Array.from(newGroups.values()).map(g => ({
                     code: g.code,
                     name: g.name,
                     user_id: g.user_id,
                     category_id: categoriesMap.get(g.category_code!)
-                })).filter(g => g.category_id); // Only insert if category exists
+                })).filter(g => g.category_id); 
 
                 if (groupsToInsert.length > 0) {
                     const { data, error } = await supabase.from('groups').insert(groupsToInsert).select('id,code');
@@ -181,15 +180,15 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
                  };
                 
                 const numericFields = [
-                    'opening_balance_quantity', 'opening_balance_value', 'received_quantity',
+                    'opening_balance_quantity', 'opening_balance_value', 'received_quantity', 'issued_quantity',
                     'monthly_received_value', 'cumulative_received_value', 'exchange_rate', 'equivalent_in_usd',
-                    'unit_price_usd', 'issued_quantity', 'issued_value_usd', 'remaining_value_usd'
+                    'unit_price_usd', 'issued_value_usd', 'remaining_value_usd'
                 ];
                 const dateFields = ['record_date'];
 
-                for (const key in row) {
+                for (const key of orderedHeaders) {
                     const trimmedKey = key.trim();
-                    if (orderedHeaders.includes(trimmedKey) && row[trimmedKey] !== null && row[trimmedKey] !== '' && row[trimmedKey] !== undefined) {
+                     if (row[trimmedKey] !== null && row[trimmedKey] !== '' && row[trimmedKey] !== undefined) {
                         if (numericFields.includes(trimmedKey)) {
                             const num = Number(row[trimmedKey]);
                             if (!isNaN(num)) partData[trimmedKey] = num;
@@ -278,5 +277,3 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
     </Dialog>
   );
 }
-
-  
