@@ -10,8 +10,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        body: ['Noto Sans', 'sans-serif'],
-        headline: ['Noto Sans', 'sans-serif'],
+        body: ['Noto Sans Lao', 'sans-serif'],
+        headline: ['Noto Sans Lao', 'sans-serif'],
         code: ['monospace'],
       },
       colors: {
