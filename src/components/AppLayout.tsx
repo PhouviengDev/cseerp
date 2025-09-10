@@ -37,6 +37,7 @@ interface AppLayoutProps {
 export function AppLayout({ session, children }: AppLayoutProps) {
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
+  const isReportsActive = (path: string) => pathname.startsWith(path);
 
   return (
     <div className="flex min-h-screen w-full">
@@ -122,11 +123,46 @@ export function AppLayout({ session, children }: AppLayoutProps) {
             
             <SidebarSeparator />
 
-            <SidebarMenuItem>
-              <SidebarMenuButton tooltip={{ children: 'Reports' }}>
-                <FileText />
-                <span>Reports</span>
-              </SidebarMenuButton>
+             <SidebarMenuItem>
+              <SidebarMenuSub>
+                <SidebarMenuSubButton
+                  tooltip={{ children: 'Reports' }}
+                  isActive={isReportsActive('/reports')}
+                >
+                  <FileText />
+                  <span>Reports</span>
+                </SidebarMenuSubButton>
+                <SidebarMenuSub>
+                  <SidebarMenuSubItem>
+                    <SidebarMenuSubButton asChild isActive={isActive('/reports/purchasing-list')}>
+                       <Link href="/reports/purchasing-list">
+                        Create purchasing list
+                      </Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuSubItem>
+                  <SidebarMenuSubItem>
+                    <SidebarMenuSubButton asChild isActive={isActive('/reports/monthly-report')}>
+                       <Link href="/reports/monthly-report">
+                        Monthly Report
+                      </Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuSubItem>
+                  <SidebarMenuSubItem>
+                    <SidebarMenuSubButton asChild isActive={isActive('/reports/received-list')}>
+                       <Link href="/reports/received-list">
+                        Received List
+                      </Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuSubItem>
+                  <SidebarMenuSubItem>
+                    <SidebarMenuSubButton asChild isActive={isActive('/reports/issued-list')}>
+                       <Link href="/reports/issued-list">
+                        Issued List
+                      </Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuSubItem>
+                </SidebarMenuSub>
+              </SidebarMenuSub>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>
