@@ -6,8 +6,8 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { Transaction } from '@/types';
-import { TransactionType } from '@/types';
+import type { Transaction, SparePart } from '@/types';
+import { TransactionType, ApprovalStatus } from '@/types';
 import {
   Table,
   TableBody,
@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Download, Calendar as CalendarIcon } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Download, Calendar as CalendarIcon, PackageCheck } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -69,7 +69,7 @@ function OrderSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(8)].map((_, i) => (
+              {[...Array(9)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -79,7 +79,7 @@ function OrderSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(8)].map((_, j) => (
+                {[...Array(9)].map((_, j) => (
                   <TableCell key={j}>
                     <Skeleton className="h-5 w-full" />
                   </TableCell>
@@ -100,6 +100,7 @@ export default function OrderPage() {
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isReceiveDialogOpen, setReceiveDialogOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
@@ -249,6 +250,11 @@ export default function OrderPage() {
     setDeleteDialogOpen(true);
   };
 
+  const openReceiveDialog = (transaction: Transaction) => {
+    setSelectedTransaction(transaction);
+    setReceiveDialogOpen(true);
+  };
+
   const handleDeleteConfirm = async () => {
     if (!selectedTransaction) return;
 
@@ -276,6 +282,76 @@ export default function OrderPage() {
       setSelectedTransaction(null);
     }
   };
+  
+  const handleReceiveOrder = async () => {
+    if (!selectedTransaction) return;
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('User not authenticated.');
+
+      // 1. Get the original spare part from the catalog
+      const { data: catalogPart, error: fetchError } = await supabase
+        .from('spare_parts')
+        .select('*')
+        .eq('item_code', selectedTransaction.item_code)
+        .single();
+      
+      if (fetchError || !catalogPart) throw new Error(fetchError?.message || 'Could not find the part in the catalog.');
+
+      // 2. Create a new "Receive" transaction
+      const receiveTransaction: Omit<Transaction, 'id' | 'created_at'> = {
+        user_id: user.id,
+        transaction_type: TransactionType.Receive,
+        item_code: selectedTransaction.item_code,
+        item_name: selectedTransaction.item_name,
+        image_url: selectedTransaction.image_url,
+        received_quantity: selectedTransaction.order_quantity,
+        unit_of_measure: selectedTransaction.unit_of_measure,
+        unit_price: selectedTransaction.unit_price,
+        remarks: `Received from order #${selectedTransaction.id.substring(0, 8)}`,
+        approval_status: ApprovalStatus.Approved,
+        receiving_datetime: new Date().toISOString(),
+        received_by: user.email,
+      };
+
+      const { error: receiveError } = await supabase.from('transactions').insert(receiveTransaction);
+      if (receiveError) throw receiveError;
+
+      // 3. Update the spare_parts catalog
+      const newReceivedQty = (catalogPart.received_quantity || 0) + (selectedTransaction.order_quantity || 0);
+      const newTotalQty = (catalogPart.opening_balance_quantity || 0) + newReceivedQty;
+      const newRemainingQty = newTotalQty - (catalogPart.issued_quantity || 0);
+
+      const { error: updateError } = await supabase
+        .from('spare_parts')
+        .update({
+          received_quantity: newReceivedQty,
+          total_quantity: newTotalQty,
+          remaining_quantity: newRemainingQty,
+        })
+        .eq('id', catalogPart.id);
+      
+      if (updateError) throw updateError;
+      
+      // 4. Update the order status to 'Completed'
+      const { error: orderUpdateError } = await supabase
+        .from('transactions')
+        .update({ approval_status: ApprovalStatus.Completed })
+        .eq('id', selectedTransaction.id);
+
+      if (orderUpdateError) throw orderUpdateError;
+
+
+      toast({ title: 'Success!', description: `Order for "${selectedTransaction.item_name}" has been marked as received.` });
+      fetchTransactions();
+    } catch(error) {
+      toast({ title: 'Error receiving order', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+      setReceiveDialogOpen(false);
+      setSelectedTransaction(null);
+    }
+  }
 
 
   if (loading || !session) {
@@ -368,6 +444,7 @@ export default function OrderPage() {
                   <TableHead>Order Qty</TableHead>
                   <TableHead>UoM</TableHead>
                   <TableHead>Notes / Remarks</TableHead>
+                   <TableHead>Status</TableHead>
                   <TableHead>
                     <span className="sr-only">Actions</span>
                   </TableHead>
@@ -376,7 +453,7 @@ export default function OrderPage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="h-24 text-center">
+                    <TableCell colSpan={9} className="h-24 text-center">
                       Loading...
                     </TableCell>
                   </TableRow>
@@ -391,6 +468,11 @@ export default function OrderPage() {
                       <TableCell>{part.unit_of_measure}</TableCell>
                       <TableCell>{part.remarks}</TableCell>
                       <TableCell>
+                        <Badge variant={part.approval_status === ApprovalStatus.Completed ? 'default' : part.approval_status === ApprovalStatus.Rejected ? 'destructive' : 'secondary'}>
+                          {part.approval_status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button aria-haspopup="true" size="icon" variant="ghost">
@@ -400,6 +482,10 @@ export default function OrderPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => openReceiveDialog(part)} disabled={part.approval_status === ApprovalStatus.Completed}>
+                              <PackageCheck className="mr-2" />
+                              Receive
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => openEditDialog(part)}>Edit</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => openDeleteDialog(part)} className="text-red-600">Delete</DropdownMenuItem>
                           </DropdownMenuContent>
@@ -409,7 +495,7 @@ export default function OrderPage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={8} className="h-24 text-center">
+                    <TableCell colSpan={9} className="h-24 text-center">
                       No orders found.
                     </TableCell>
                   </TableRow>
@@ -451,6 +537,24 @@ export default function OrderPage() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={handleDeleteConfirm}>
               Continue
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Receive Confirmation Dialog */}
+      <AlertDialog open={isReceiveDialogOpen} onOpenChange={setReceiveDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm Receipt of Order</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to mark the order for {selectedTransaction?.order_quantity} unit(s) of "{selectedTransaction?.item_name}" as received? This will update your inventory. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleReceiveOrder}>
+              Yes, I've Received It
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

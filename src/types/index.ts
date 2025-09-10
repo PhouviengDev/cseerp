@@ -3,7 +3,8 @@
 export enum ApprovalStatus {
   Pending = 'Pending',
   Approved = 'Approved',
-  Rejected = 'Rejected'
+  Rejected = 'Rejected',
+  Completed = 'Completed'
 }
 
 export enum TransactionType {
