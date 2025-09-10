@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Upload, Download } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Upload, Download, Search } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,6 +49,7 @@ import { CreatePartForm } from '@/components/CreatePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
 import Papa from 'papaparse';
+import { Input } from '@/components/ui/input';
 
 
 function CatalogSkeleton() {
@@ -92,6 +93,7 @@ export default function CatalogPage() {
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const router = useRouter();
   const { toast } = useToast();
 
@@ -236,6 +238,16 @@ export default function CatalogPage() {
     }
   };
 
+  const filteredParts = useMemo(() => {
+    if (!searchQuery) return parts;
+    return parts.filter(part => {
+      const query = searchQuery.toLowerCase();
+      const itemCode = part.item_code?.toLowerCase() || '';
+      const itemName = part.item_name?.toLowerCase() || '';
+      return itemCode.includes(query) || itemName.includes(query);
+    });
+  }, [parts, searchQuery]);
+
 
   if (loading || !session) {
     return (
@@ -248,7 +260,7 @@ export default function CatalogPage() {
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
-        <div className="flex justify-between items-center mb-4">
+        <div className="flex justify-between items-center mb-4 gap-4">
           <h1 className="text-2xl font-bold">Spare Parts Catalog</h1>
           <div className="flex items-center gap-2">
             <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
@@ -278,6 +290,17 @@ export default function CatalogPage() {
               Export
             </Button>
           </div>
+        </div>
+        <div className="mb-4">
+            <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                    placeholder="Search by Item Code or Item Name..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10 w-full max-w-sm"
+                />
+            </div>
         </div>
         <div className="rounded-md border">
           <Table>
@@ -309,8 +332,8 @@ export default function CatalogPage() {
                     Loading parts...
                   </TableCell>
                 </TableRow>
-              ) : parts.length > 0 ? (
-                parts.map((part) => (
+              ) : filteredParts.length > 0 ? (
+                filteredParts.map((part) => (
                   <TableRow key={part.id}>
                     <TableCell>{part.category_code || 'N/A'}</TableCell>
                     <TableCell>{part.category_name || 'N/A'}</TableCell>
