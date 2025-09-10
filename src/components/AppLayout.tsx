@@ -26,6 +26,7 @@ import {
   Replace,
   FileText,
   ChevronDown,
+  ArrowRightLeft,
 } from 'lucide-react';
 import { Header } from './Header';
 import { usePathname } from 'next/navigation';
@@ -42,8 +43,12 @@ interface AppLayoutProps {
 export function AppLayout({ session, children }: AppLayoutProps) {
   const pathname = usePathname();
   const isActive = (path: string) => pathname === path;
-  const isReportsActive = (path: string) => pathname.startsWith(path);
-  const [isReportsOpen, setReportsOpen] = useState(isReportsActive('/reports'));
+  const isSubMenuActive = (path: string) => pathname.startsWith(path);
+  const [isReportsOpen, setReportsOpen] = useState(isSubMenuActive('/reports'));
+  const [isTransactionsOpen, setTransactionsOpen] = useState(
+    isSubMenuActive('/receive') || isSubMenuActive('/issue')
+  );
+
 
   return (
     <div className="flex min-h-screen w-full">
@@ -80,30 +85,41 @@ export function AppLayout({ session, children }: AppLayoutProps) {
               </SidebarMenuButton>
             </SidebarMenuItem>
             
-            <SidebarMenuItem>
-              <SidebarMenuButton 
-                asChild
-                isActive={isActive('/receive')}
-                tooltip={{ children: 'Receive' }}>
-                 <Link href="/receive">
-                  <FilePlus2 />
-                  <span>Receive</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                isActive={isActive('/issue')}
-                tooltip={{ children: 'Issue' }}
-              >
-                <Link href="/issue">
-                  <FileOutput />
-                  <span>Issue</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            <Collapsible open={isTransactionsOpen} onOpenChange={setTransactionsOpen} asChild>
+                <SidebarMenuItem>
+                    <CollapsibleTrigger asChild>
+                        <SidebarMenuButton
+                        tooltip={{ children: 'Transactions' }}
+                        isActive={isSubMenuActive('/receive') || isSubMenuActive('/issue')}
+                        className='justify-between'
+                        >
+                        <div className='flex items-center gap-2'>
+                            <ArrowRightLeft />
+                            <span>Transactions</span>
+                        </div>
+                        <ChevronDown className={cn('h-4 w-4 transition-transform', isTransactionsOpen && 'rotate-180')} />
+                        </SidebarMenuButton>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                        <SidebarMenuSub>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/receive')}>
+                            <Link href="/receive">
+                                Receive
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/issue')}>
+                            <Link href="/issue">
+                                Issue
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        </SidebarMenuSub>
+                    </CollapsibleContent>
+                </SidebarMenuItem>
+             </Collapsible>
             
             <SidebarSeparator />
 
@@ -135,7 +151,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                     <CollapsibleTrigger asChild>
                         <SidebarMenuButton
                         tooltip={{ children: 'Reports' }}
-                        isActive={isReportsActive('/reports')}
+                        isActive={isSubMenuActive('/reports')}
                         className='justify-between'
                         >
                         <div className='flex items-center gap-2'>
