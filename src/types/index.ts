@@ -74,3 +74,34 @@ export interface ReceivedPart {
   remarks?: string;
   image_url?: string;
 }
+
+export interface IssuedPart {
+  id: string;
+  user_id: string;
+  created_at: string;
+
+  item_code?: string;
+  item_name?: string;
+  group_code?: string;
+  group_name?: string;
+  category_code?: string;
+  category_name?: string;
+  remaining_quantity?: number;
+  issued_quantity?: number;
+  unit_of_measure?: string;
+  unit_price?: number;
+  total_price_usd?: number;
+  currency?: string;
+  exchange_rate?: number;
+  equivalent_in_usd?: number;
+  requested_by?: string;
+  issued_by?: string;
+  location_code?: string;
+  issue_date?: string;
+  issue_time?: string;
+  approval_status?: ApprovalStatus;
+  approver_email?: string;
+  approval_date?: string;
+  image_url?: string;
+  remarks?: string;
+}

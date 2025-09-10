@@ -85,9 +85,15 @@ export function AppLayout({ session, children }: AppLayoutProps) {
             </SidebarMenuItem>
 
             <SidebarMenuItem>
-              <SidebarMenuButton tooltip={{ children: 'Issue' }}>
-                <FileOutput />
-                <span>Issue</span>
+              <SidebarMenuButton
+                asChild
+                isActive={isActive('/issue')}
+                tooltip={{ children: 'Issue' }}
+              >
+                <Link href="/issue">
+                  <FileOutput />
+                  <span>Issue</span>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             
