@@ -31,7 +31,7 @@ import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
 import type { IssuedPart, SparePart } from '@/types';
 import { ApprovalStatus } from '@/types';
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Command,
   CommandEmpty,
@@ -146,7 +146,7 @@ export function EditIssuedPartForm({ part, onPartUpdated }: EditIssuedPartFormPr
   const issued_quantity = form.watch('issued_quantity');
   const unit_price = form.watch('unit_price');
 
-  useEffect(() => {
+  React.useEffect(() => {
     const qty = Number(issued_quantity) || 0;
     const price = Number(unit_price) || 0;
     const totalPrice = qty * price;
@@ -279,7 +279,7 @@ export function EditIssuedPartForm({ part, onPartUpdated }: EditIssuedPartFormPr
             <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="group_code" render={({ field }) => (<FormItem><FormLabel>Group Code</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="group_name" render={({ field }) => (<FormItem><FormLabel>Group Name</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="category_code" render={({ field }) => (<FormItem><FormLabel>Category Code</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormMessage>)} />
+            <FormField control={form.control} name="category_code" render={({ field }) => (<FormItem><FormLabel>Category Code</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="category_name" render={({ field }) => (<FormItem><FormLabel>Category Name</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem><FormLabel>Image URL</FormLabel><FormControl><Input placeholder="https://example.com/image.png" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
           </div>
