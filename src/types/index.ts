@@ -8,7 +8,8 @@ export enum ApprovalStatus {
 
 export enum TransactionType {
   Receive = 'Receive',
-  Issue = 'Issue'
+  Issue = 'Issue',
+  Order = 'Order'
 }
 
 export enum OrderStatus {
@@ -143,13 +144,18 @@ export interface Transaction {
   exchange_id?: string;
   
   // Issue-specific fields
-  remaining_quantity?: number;
   issued_quantity?: number;
   total_price_usd?: number;
   requested_by?: string;
   issued_by?: string;
   issue_date?: string;
   issue_time?: string;
+  
+  // Order-specific fields
+  order_quantity?: number;
+
+  // Universal
+  remaining_quantity?: number;
 }
 
 export interface PurchaseOrder {

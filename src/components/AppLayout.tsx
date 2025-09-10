@@ -27,6 +27,7 @@ import {
   FileText,
   ChevronDown,
   ArrowRightLeft,
+  ShoppingCart,
 } from 'lucide-react';
 import { Header } from './Header';
 import { usePathname } from 'next/navigation';

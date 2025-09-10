@@ -1,13 +1,13 @@
 
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { PurchaseOrder, PurchaseOrderItem, SparePart } from '@/types';
-import { OrderStatus } from '@/types';
+import type { Transaction } from '@/types';
+import { TransactionType } from '@/types';
 import {
   Table,
   TableBody,
@@ -16,10 +16,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/hooks/use-toast';
-import { PlusCircle, MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal, PlusCircle } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,31 +26,38 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Badge } from '@/components/ui/badge';
-import { format } from 'date-fns';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { CreateOrderDialog } from '@/components/CreateOrderDialog';
-
-
-type PurchaseOrderWithItems = PurchaseOrder & {
-  purchase_order_items: (PurchaseOrderItem & {
-    spare_parts: SparePart
-  })[];
-}
-
+import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { CreateTransactionForm } from '@/components/CreateTransactionForm';
+import { EditTransactionForm } from '@/components/EditTransactionForm';
 
 function OrderSkeleton() {
   return (
     <div className="p-4 sm:p-8">
-      <div className="flex justify-between items-center mb-4">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-10 w-32" />
-      </div>
+      <Skeleton className="h-8 w-48 mb-4" />
       <div className="rounded-md border">
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(5)].map((_, i) => (
+              {[...Array(8)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -59,11 +65,11 @@ function OrderSkeleton() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {[...Array(3)].map((_, i) => (
+            {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(5)].map((_, j) => (
+                {[...Array(8)].map((_, j) => (
                   <TableCell key={j}>
-                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-5 w-full" />
                   </TableCell>
                 ))}
               </TableRow>
@@ -78,28 +84,25 @@ function OrderSkeleton() {
 export default function OrderPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
-  const [orders, setOrders] = useState<PurchaseOrderWithItems[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
-
+  const [isEditDialogOpen, setEditDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const router = useRouter();
   const { toast } = useToast();
 
-  const fetchOrders = async () => {
+  const fetchTransactions = async () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('purchase_orders')
-        .select(`
-          *,
-          purchase_order_items (
-            *,
-            spare_parts ( * )
-          )
-        `)
-        .order('order_date', { ascending: false });
+        .from('transactions')
+        .select('*')
+        .eq('transaction_type', TransactionType.Order)
+        .order('created_at', { ascending: false });
 
       if (error) throw error;
-      if (data) setOrders(data as PurchaseOrderWithItems[]);
+      if (data) setTransactions(data);
     } catch (error) {
       toast({
         title: 'Error fetching orders',
@@ -110,7 +113,7 @@ export default function OrderPage() {
       setLoading(false);
     }
   };
-  
+
   useEffect(() => {
     const getSessionAndData = async () => {
       setLoading(true);
@@ -121,17 +124,75 @@ export default function OrderPage() {
         router.push('/login');
         return;
       }
-      await fetchOrders();
+
+      await fetchTransactions();
       setLoading(false);
     };
 
     getSessionAndData();
+
+    const { data: authListener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        setSession(session);
+        if (!session) {
+          router.push('/login');
+        }
+      }
+    );
+
+    return () => {
+      authListener?.subscription.unsubscribe();
+    };
   }, [router, toast]);
   
-  const handleOrderCreated = () => {
+  const handleTransactionCreated = () => {
+    fetchTransactions();
     setCreateDialogOpen(false);
-    fetchOrders();
   }
+
+  const handleTransactionUpdated = () => {
+    fetchTransactions();
+    setEditDialogOpen(false);
+    setSelectedTransaction(null);
+  }
+
+  const openEditDialog = (transaction: Transaction) => {
+    setSelectedTransaction(transaction);
+    setEditDialogOpen(true);
+  };
+
+  const openDeleteDialog = (transaction: Transaction) => {
+    setSelectedTransaction(transaction);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!selectedTransaction) return;
+
+    try {
+      const { error } = await supabase
+        .from('transactions')
+        .delete()
+        .eq('id', selectedTransaction.id);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Success!',
+        description: 'Order record has been deleted.',
+      });
+      fetchTransactions();
+    } catch (error) {
+      toast({
+        title: 'Error deleting record',
+        description: (error as Error).message,
+        variant: 'destructive',
+      });
+    } finally {
+      setDeleteDialogOpen(false);
+      setSelectedTransaction(null);
+    }
+  };
 
 
   if (loading || !session) {
@@ -145,56 +206,66 @@ export default function OrderPage() {
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
-        <div className="flex justify-between items-center mb-4 gap-4">
+        <div className="flex justify-between items-center mb-4">
           <h1 className="text-2xl font-bold">Purchase Orders</h1>
-           <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
+          <div className="flex items-center gap-2">
+            <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
               <DialogTrigger asChild>
                 <Button>
                   <PlusCircle className="mr-2" />
-                  Create Order
+                  Create
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-7xl max-h-[90vh] overflow-y-auto">
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>Create New Purchase Order</DialogTitle>
                   <DialogDescription>
-                    Add parts to the order and submit.
+                    Fill out the form below to add a new order record.
                   </DialogDescription>
                 </DialogHeader>
-                <CreateOrderDialog onOrderCreated={handleOrderCreated} />
+                <CreateTransactionForm 
+                  transactionType={TransactionType.Order}
+                  onTransactionCreated={handleTransactionCreated}
+                />
               </DialogContent>
             </Dialog>
+          </div>
         </div>
-
         <div className="rounded-md border">
           <div className="relative w-full overflow-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Order ID</TableHead>
-                  <TableHead>Order Date</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Total Items</TableHead>
-                  <TableHead>Total Cost (USD)</TableHead>
+                  <TableHead>Image</TableHead>
+                  <TableHead>Item Code</TableHead>
+                  <TableHead>Item Name</TableHead>
+                  <TableHead>Rem. Qty</TableHead>
+                  <TableHead>Order Qty</TableHead>
+                  <TableHead>UoM</TableHead>
+                  <TableHead>Notes / Remarks</TableHead>
                   <TableHead>
                     <span className="sr-only">Actions</span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {orders.length > 0 ? (
-                  orders.map((order) => (
-                    <TableRow key={order.id}>
-                      <TableCell className="font-medium">{order.id.slice(0, 8)}...</TableCell>
-                      <TableCell>{format(new Date(order.order_date), 'PPP')}</TableCell>
+                {loading ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="h-24 text-center">
+                      Loading...
+                    </TableCell>
+                  </TableRow>
+                ) : transactions.length > 0 ? (
+                  transactions.map((part) => (
+                    <TableRow key={part.id}>
+                      <TableCell><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
+                      <TableCell>{part.item_code}</TableCell>
+                      <TableCell>{part.item_name}</TableCell>
+                      <TableCell>{part.remaining_quantity}</TableCell>
+                      <TableCell>{part.order_quantity}</TableCell>
+                      <TableCell>{part.unit_of_measure}</TableCell>
+                      <TableCell>{part.remarks}</TableCell>
                       <TableCell>
-                        <Badge variant={order.status === 'Submitted' ? 'secondary' : 'default'}>{order.status}</Badge>
-                      </TableCell>
-                      <TableCell>{order.total_items}</TableCell>
-                      <TableCell>
-                        {order.purchase_order_items.reduce((acc, item) => acc + (item.quantity * (item.unit_price || 0)), 0).toFixed(2)}
-                      </TableCell>
-                       <TableCell>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button aria-haspopup="true" size="icon" variant="ghost">
@@ -204,8 +275,8 @@ export default function OrderPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem>View Details</DropdownMenuItem>
-                            <DropdownMenuItem disabled>Edit</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openEditDialog(part)}>Edit</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openDeleteDialog(part)} className="text-red-600">Delete</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>
@@ -213,8 +284,8 @@ export default function OrderPage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center">
-                      No purchase orders found.
+                    <TableCell colSpan={8} className="h-24 text-center">
+                      No orders found.
                     </TableCell>
                   </TableRow>
                 )}
@@ -223,6 +294,42 @@ export default function OrderPage() {
           </div>
         </div>
       </div>
+       {/* Edit Part Dialog */}
+      {selectedTransaction && (
+        <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Edit Order</DialogTitle>
+              <DialogDescription>
+                Update the details for "{selectedTransaction.item_name}".
+              </DialogDescription>
+            </DialogHeader>
+            <EditTransactionForm
+              transaction={selectedTransaction}
+              onTransactionUpdated={handleTransactionUpdated}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the record
+              for "{selectedTransaction?.item_name}" from the database.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm}>
+              Continue
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppLayout>
   );
 }
