@@ -5,22 +5,52 @@ export enum ApprovalStatus {
   Rejected = 'Rejected'
 }
 
+export interface Category {
+  id: string;
+  code: string;
+  name: string;
+  user_id: string;
+  created_at: string;
+}
+
+export interface Group {
+  id: string;
+  code: string;
+  name: string;
+  category_id: string;
+  user_id: string;
+  created_at: string;
+}
+
+export interface Location {
+  id: string;
+  code: string;
+  name: string;
+  user_id: string;
+  created_at: string;
+}
+
+export interface Stock {
+  id: string;
+  code: string;
+  name: string;
+  user_id: string;
+  created_at: string;
+}
+
 export interface SparePart {
   id: string;
   user_id: string;
   created_at: string;
   
-  category_code?: string;
-  category_name?: string;
-  group_code?: string;
-  group_name?: string;
   item_code?: string;
   item_name?: string;
   image_url?: string;
-  location_code?: string;
-  location_name?: string;
-  stock_name?: string;
-  stock_code?: string;
+  
+  group_id?: string;
+  location_id?: string;
+  stock_id?: string;
+  
   opening_balance_quantity?: number;
   opening_balance_value?: number;
   received_quantity?: number;
@@ -40,7 +70,13 @@ export interface SparePart {
   item_barcode?: string;
   recorded_by?: string;
   record_date?: string;
+
+  // Joined fields
+  groups?: { name: string, categories?: { name: string } };
+  locations?: { name: string };
+  stocks?: { name: string };
 }
+
 
 export interface ReceivedPart {
   id: string;

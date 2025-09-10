@@ -29,20 +29,15 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { useEffect, useState } from 'react';
-import type { SparePart } from '@/types';
+import type { SparePart, Category, Group, Location, Stock } from '@/types';
 
 const formSchema = z.object({
-  category_code: z.string().optional().or(z.literal('')),
-  category_name: z.string().optional().or(z.literal('')),
-  group_code: z.string().optional().or(z.literal('')),
-  group_name: z.string().optional().or(z.literal('')),
+  group_id: z.string().min(1, 'Group is required.'),
+  location_id: z.string().optional(),
+  stock_id: z.string().optional(),
   item_code: z.string().optional().or(z.literal('')),
   item_name: z.string().min(2, 'Item Name must be at least 2 characters.'),
   image_url: z.string().url().optional().or(z.literal('')),
-  location_code: z.string().optional().or(z.literal('')),
-  location_name: z.string().optional().or(z.literal('')),
-  stock_name: z.string().optional().or(z.literal('')),
-  stock_code: z.string().optional().or(z.literal('')),
   opening_balance_quantity: z.coerce.number().optional(),
   opening_balance_value: z.coerce.number().optional(),
   received_quantity: z.coerce.number().optional(),
@@ -62,29 +57,20 @@ const formSchema = z.object({
   item_barcode: z.string().optional().or(z.literal('')),
   recorded_by: z.string().optional().or(z.literal('')),
   record_date: z.date().optional(),
+  // Helper fields for the form, not in the DB
+  category_id: z.string().optional(),
 });
+
 
 type CreatePartFormValues = z.infer<typeof formSchema>;
 
-const defaultFormValues: CreatePartFormValues = {
+const defaultFormValues: Partial<CreatePartFormValues> = {
   item_name: '',
   status: 'Pending',
-  category_code: '',
-  category_name: '',
-  group_code: '',
-  group_name: '',
-  item_code: '',
-  image_url: '',
-  location_code: '',
-  location_name: '',
-  stock_name: '',
-  stock_code: '',
   opening_balance_quantity: 0,
   opening_balance_value: 0,
   received_quantity: 0,
   total_quantity: 0,
-  unit_of_measure: '',
-  original_currency: '',
   monthly_received_value: 0,
   cumulative_received_value: 0,
   exchange_rate: 0,
@@ -94,9 +80,6 @@ const defaultFormValues: CreatePartFormValues = {
   issued_value_usd: 0,
   remaining_quantity: 0,
   remaining_value_usd: 0,
-  item_barcode: '',
-  recorded_by: '',
-  record_date: undefined,
 };
 
 interface CreatePartFormProps {
@@ -105,14 +88,20 @@ interface CreatePartFormProps {
 
 export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
   const { toast } = useToast();
-  const [allParts, setAllParts] = useState<SparePart[]>([]);
-  const [categories, setCategories] = useState<Pick<SparePart, 'category_code' | 'category_name'>[]>([]);
-  const [filteredGroups, setFilteredGroups] = useState<Pick<SparePart, 'group_code' | 'group_name'>[]>([]);
-  const [filteredItems, setFilteredItems] = useState<Pick<SparePart, 'item_code' | 'item_name'>[]>([]);
-
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [locations, setLocations] = useState<Location[]>([]);
+  const [stocks, setStocks] = useState<Stock[]>([]);
+  const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
+  
   const [isNewCategory, setIsNewCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [newCategoryCode, setNewCategoryCode] = useState('');
+  
   const [isNewGroup, setIsNewGroup] = useState(false);
-  const [isNewItem, setIsNewItem] = useState(false);
+  const [newGroupName, setNewGroupName] = useState('');
+  const [newGroupCode, setNewGroupCode] = useState('');
+
 
   const form = useForm<CreatePartFormValues>({
     resolver: zodResolver(formSchema),
@@ -136,87 +125,109 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
     form.setValue('remaining_quantity', tq - iq);
   }, [total_quantity, issued_quantity, form]);
 
-  useEffect(() => {
-    async function fetchFormData() {
-      const { data, error } = await supabase
-        .from('spare_parts')
-        .select('*');
+  const fetchFormData = async () => {
+    try {
+      const [
+        { data: categoriesData, error: catError },
+        { data: groupsData, error: grpError },
+        { data: locationsData, error: locError },
+        { data: stocksData, error: stkError },
+      ] = await Promise.all([
+        supabase.from('categories').select('*'),
+        supabase.from('groups').select('*'),
+        supabase.from('locations').select('*'),
+        supabase.from('stocks').select('*'),
+      ]);
 
-      if (error) {
-        toast({ title: 'Error fetching form data', description: error.message, variant: 'destructive' });
-        return;
+      if (catError || grpError || locError || stkError) {
+        throw catError || grpError || locError || stkError;
       }
-      setAllParts(data);
       
-      const uniqueCategories = data.filter(
-        (category, index, self) =>
-          category.category_code && index === self.findIndex((c) => c.category_code === category.category_code)
-      ).map(({category_code, category_name}) => ({category_code, category_name}));
-
-      setCategories(uniqueCategories as Pick<SparePart, 'category_code' | 'category_name'>[]);
+      setCategories(categoriesData || []);
+      setGroups(groupsData || []);
+      setLocations(locationsData || []);
+      setStocks(stocksData || []);
+      
+    } catch (error) {
+      toast({ title: 'Error fetching form data', description: (error as Error).message, variant: 'destructive' });
     }
+  };
 
+  useEffect(() => {
     fetchFormData();
   }, [toast]);
 
-  const handleCategoryChange = (categoryCode: string) => {
-    const selectedCategory = categories.find(c => c.category_code === categoryCode);
-    if (selectedCategory) {
-      form.setValue('category_code', selectedCategory.category_code);
-      form.setValue('category_name', selectedCategory.category_name);
-      
-      const groupsForCategory = allParts
-        .filter(item => item.category_code === categoryCode)
-        .filter((group, index, self) => group.group_code && index === self.findIndex(g => g.group_code === group.group_code))
-        .map(({group_code, group_name}) => ({group_code, group_name}));
-      
-      setFilteredGroups(groupsForCategory as Pick<SparePart, 'group_code' | 'group_name'>[]);
-      setFilteredItems([]);
-
-      form.setValue('group_code', '');
-      form.setValue('group_name', '');
-      form.setValue('item_code', '');
-      setIsNewGroup(false);
-      setIsNewItem(false);
+  const handleCategoryChange = (categoryId: string) => {
+    if(categoryId === 'new') {
+      setIsNewCategory(true);
+      form.setValue('category_id', 'new');
+      setFilteredGroups([]);
+      form.setValue('group_id', '');
+    } else {
+      setIsNewCategory(false);
+      form.setValue('category_id', categoryId);
+      const groupsForCategory = groups.filter(g => g.category_id === categoryId);
+      setFilteredGroups(groupsForCategory);
+      form.setValue('group_id', '');
     }
   };
-  
-  const handleGroupChange = (groupCode: string) => {
-    const selectedGroup = filteredGroups.find(g => g.group_code === groupCode);
-    if(selectedGroup) {
-        form.setValue('group_code', selectedGroup.group_code);
-        form.setValue('group_name', selectedGroup.group_name);
-        
-        const itemsForGroup = allParts
-            .filter(item => item.group_code === groupCode)
-            .filter((item, index, self) => item.item_code && index === self.findIndex(i => i.item_code === item.item_code))
-            .map(({item_code, item_name}) => ({item_code, item_name}));
-        
-        setFilteredItems(itemsForGroup as Pick<SparePart, 'item_code' | 'item_name'>[]);
-        form.setValue('item_code', '');
-        setIsNewItem(false);
+
+  const handleGroupChange = (groupId: string) => {
+    if(groupId === 'new') {
+      setIsNewGroup(true);
+      form.setValue('group_id', 'new');
+    } else {
+      setIsNewGroup(false);
+      form.setValue('group_id', groupId);
     }
   }
 
-  const handleItemChange = (itemCode: string) => {
-    const selectedPart = allParts.find(p => p.item_code === itemCode);
-    if (selectedPart) {
-      // Reset form with the selected part's data
-      const newValues: Partial<CreatePartFormValues> = {};
-       for (const key in formSchema.shape) {
-        if (key in selectedPart) {
-          const partKey = key as keyof SparePart;
-          const value = selectedPart[partKey];
-          if (key === 'record_date' && typeof value === 'string') {
-            (newValues as any)[key] = new Date(value);
-          } else if(value !== null && value !== undefined) {
-            (newValues as any)[key] = value;
-          }
-        }
-      }
-      form.reset({ ...defaultFormValues, ...newValues });
+  const handleAddNewCategory = async () => {
+    if (!newCategoryCode || !newCategoryName) {
+        toast({title: "Validation Error", description: "Please enter both a code and name for the new category.", variant: "destructive"});
+        return;
     }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    
+    const {data: newCategory, error} = await supabase.from('categories').insert({code: newCategoryCode, name: newCategoryName, user_id: user.id}).select().single();
+    if (error) {
+        toast({title: "Error", description: error.message, variant: "destructive"});
+        return;
+    }
+    await fetchFormData(); // Refetch all data
+    toast({title: "Success", description: "New category created."});
+    setIsNewCategory(false);
+    setNewCategoryCode('');
+    setNewCategoryName('');
+    form.setValue('category_id', newCategory.id);
+    handleCategoryChange(newCategory.id);
   }
+
+  const handleAddNewGroup = async () => {
+    const categoryId = form.getValues('category_id');
+    if (!newGroupCode || !newGroupName || !categoryId || categoryId === 'new') {
+        toast({title: "Validation Error", description: "Please select a category and enter a code and name for the new group.", variant: "destructive"});
+        return;
+    }
+     const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const {data: newGroup, error} = await supabase.from('groups').insert({code: newGroupCode, name: newGroupName, category_id: categoryId, user_id: user.id }).select().single();
+    if (error) {
+        toast({title: "Error", description: error.message, variant: "destructive"});
+        return;
+    }
+    await fetchFormData();
+    toast({title: "Success", description: "New group created."});
+    setIsNewGroup(false);
+    setNewGroupCode('');
+    setNewGroupName('');
+    const groupsForCategory = [...groups, newGroup].filter(g => g.category_id === categoryId);
+    setFilteredGroups(groupsForCategory);
+    form.setValue('group_id', newGroup.id);
+  }
+
 
   async function onSubmit(values: CreatePartFormValues) {
     try {
@@ -224,15 +235,19 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) throw new Error('You must be logged in to create a part.');
+      
+      const { category_id, ...submissionValues } = values;
 
-      const submissionValues = {
-        ...values,
+      const finalValues = {
+        ...submissionValues,
+        group_id: values.group_id,
         record_date: values.record_date ? values.record_date.toISOString() : null,
+        user_id: user.id
       };
 
       const { error } = await supabase
         .from('spare_parts')
-        .insert([{ ...submissionValues, user_id: user.id }]);
+        .insert([finalValues]);
 
       if (error) throw error;
 
@@ -256,149 +271,87 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Column 1 */}
           <div className="space-y-4">
-            <FormItem>
-                <FormLabel>Category</FormLabel>
-                <div className="flex gap-2">
-                    {isNewCategory ? (
-                        <FormField
-                            control={form.control}
-                            name="category_code"
-                            render={({ field }) => (
-                                <Input placeholder="New Category Code" {...field} value={field.value ?? ''} />
-                            )}
-                        />
-                    ) : (
-                        <FormField
-                            control={form.control}
-                            name="category_code"
-                            render={({ field }) => (
-                                <Select onValueChange={(value) => { field.onChange(value); handleCategoryChange(value); }} value={field.value}>
-                                    <FormControl>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Select a category" />
-                                        </SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                        {categories.map((cat, index) => (
-                                            <SelectItem key={`${cat.category_code}-${index}`} value={cat.category_code!}>
-                                                {cat.category_code}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            )}
-                        />
-                    )}
-                    <Button type="button" variant="outline" onClick={() => setIsNewCategory(!isNewCategory)}>
-                        {isNewCategory ? 'Select' : 'New'}
-                    </Button>
-                </div>
-                <FormMessage />
-            </FormItem>
-             <FormField
-              control={form.control}
-              name="category_name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Category Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. Maintenance Parts" {...field} readOnly={!isNewCategory} value={field.value ?? ''}/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormItem>
-                <FormLabel>Group</FormLabel>
-                <div className="flex gap-2">
-                {isNewGroup ? (
-                    <FormField
-                        control={form.control}
-                        name="group_code"
-                        render={({ field }) => (
-                            <Input placeholder="New Group Code" {...field} value={field.value ?? ''} />
-                        )}
-                    />
-                ) : (
-                    <FormField
-                        control={form.control}
-                        name="group_code"
-                        render={({ field }) => (
-                            <Select onValueChange={(value) => { field.onChange(value); handleGroupChange(value); }} value={field.value} disabled={!form.getValues('category_code')}>
-                                <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select a group" />
-                                </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                {filteredGroups.map((group, index) => (
-                                    <SelectItem key={`${group.group_code}-${index}`} value={group.group_code!}>
-                                    {group.group_code}
-                                    </SelectItem>
-                                ))}
-                                </SelectContent>
-                            </Select>
-                        )}
-                    />
-                )}
-                 <Button type="button" variant="outline" onClick={() => setIsNewGroup(!isNewGroup)} disabled={!form.getValues('category_code') && !isNewCategory}>
-                    {isNewGroup ? 'Select' : 'New'}
-                </Button>
-                </div>
-                <FormMessage />
-            </FormItem>
             <FormField
               control={form.control}
-              name="group_name"
+              name="category_id"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Group Name</FormLabel>
+                  <FormLabel>Category</FormLabel>
+                   <Select onValueChange={handleCategoryChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a category" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {categories.map((cat) => (
+                        <SelectItem key={cat.id} value={cat.id}>
+                          {cat.name} ({cat.code})
+                        </SelectItem>
+                      ))}
+                      <SelectItem value="new">Create New Category...</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            {isNewCategory && (
+                <div className='p-4 border rounded-md space-y-4'>
+                    <h3 className='font-medium'>New Category</h3>
+                    <Input placeholder='Category Code' value={newCategoryCode} onChange={e => setNewCategoryCode(e.target.value)} />
+                    <Input placeholder='Category Name' value={newCategoryName} onChange={e => setNewCategoryName(e.target.value)} />
+                    <Button type='button' onClick={handleAddNewCategory}>Add Category</Button>
+                </div>
+            )}
+            
+            <FormField
+              control={form.control}
+              name="group_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Group</FormLabel>
+                   <Select onValueChange={handleGroupChange} value={field.value} disabled={!form.getValues('category_id') || form.getValues('category_id') === 'new'}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a group" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {filteredGroups.map((group) => (
+                        <SelectItem key={group.id} value={group.id}>
+                          {group.name} ({group.code})
+                        </SelectItem>
+                      ))}
+                       <SelectItem value="new">Create New Group...</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            {isNewGroup && (
+                 <div className='p-4 border rounded-md space-y-4'>
+                    <h3 className='font-medium'>New Group</h3>
+                    <Input placeholder='Group Code' value={newGroupCode} onChange={e => setNewGroupCode(e.target.value)} />
+                    <Input placeholder='Group Name' value={newGroupName} onChange={e => setNewGroupName(e.target.value)} />
+                    <Button type='button' onClick={handleAddNewGroup}>Add Group</Button>
+                </div>
+            )}
+
+            <FormField
+              control={form.control}
+              name="item_code"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Item Code</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Filters" {...field} readOnly={!isNewGroup} value={field.value ?? ''}/>
+                    <Input placeholder="e.g. EOF-001" {...field} value={field.value ?? ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-             <FormItem>
-                <FormLabel>Item</FormLabel>
-                <div className="flex gap-2">
-                {isNewItem ? (
-                     <FormField
-                        control={form.control}
-                        name="item_code"
-                        render={({ field }) => (
-                            <Input placeholder="New Item Code" {...field} value={field.value ?? ''} />
-                        )}
-                    />
-                ) : (
-                    <FormField
-                        control={form.control}
-                        name="item_code"
-                        render={({ field }) => (
-                            <Select onValueChange={(value) => { field.onChange(value); handleItemChange(value); }} value={field.value} disabled={!form.getValues('group_code')}>
-                                <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select an item" />
-                                </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                {filteredItems.map((item, index) => (
-                                    <SelectItem key={`${item.item_code}-${index}`} value={item.item_code!}>
-                                    {item.item_code} - {item.item_name}
-                                    </SelectItem>
-                                ))}
-                                </SelectContent>
-                            </Select>
-                        )}
-                    />
-                )}
-                 <Button type="button" variant="outline" onClick={() => setIsNewItem(!isNewItem)} disabled={!form.getValues('group_code') && !isNewGroup}>
-                    {isNewItem ? 'Select' : 'New'}
-                </Button>
-                </div>
-                <FormMessage />
-            </FormItem>
             <FormField
               control={form.control}
               name="item_name"
@@ -406,7 +359,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Item Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Engine Oil Filter" {...field} readOnly={!isNewItem} value={field.value ?? ''}/>
+                    <Input placeholder="e.g. Engine Oil Filter" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -432,52 +385,48 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
             />
             <FormField
               control={form.control}
-              name="location_code"
+              name="location_id"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Location Code</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. WH-A1" {...field} value={field.value ?? ''}/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="location_name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Location Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. Warehouse A, Shelf 1" {...field} value={field.value ?? ''}/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="stock_name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Stock Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. Central Warehouse Stock" {...field} value={field.value ?? ''}/>
-                  </FormControl>
+                  <FormLabel>Location</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select location" />
+                        </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {locations.map((loc) => (
+                          <SelectItem key={loc.id} value={loc.id}>
+                            {loc.name} ({loc.code})
+                          </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
             />
              <FormField
               control={form.control}
-              name="stock_code"
+              name="stock_id"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Stock Code</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. STK-001" {...field} value={field.value ?? ''}/>
-                  </FormControl>
+                  <FormLabel>Stock</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select stock" />
+                        </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {stocks.map((stock) => (
+                          <SelectItem key={stock.id} value={stock.id}>
+                            {stock.name} ({stock.code})
+                          </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
@@ -795,7 +744,3 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
     </Form>
   );
 }
-
-    
-
-    

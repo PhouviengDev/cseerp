@@ -102,7 +102,17 @@ export default function CatalogPage() {
       setLoading(true);
       const { data, error } = await supabase
         .from('spare_parts')
-        .select('*')
+        .select(`
+          *,
+          groups (
+            name,
+            categories (
+              name
+            )
+          ),
+          locations (name),
+          stocks (name)
+        `)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -306,14 +316,12 @@ export default function CatalogPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Category Code</TableHead>
                 <TableHead>Category Name</TableHead>
-                <TableHead>Group Code</TableHead>
                 <TableHead>Group Name</TableHead>
                 <TableHead>Item Code</TableHead>
                 <TableHead>Item Name</TableHead>
                 <TableHead>Location Name</TableHead>
-                <TableHead>Stock Code</TableHead>
+                <TableHead>Stock Name</TableHead>
                 <TableHead>Opening Balance Quantity</TableHead>
                 <TableHead>Received Quantity</TableHead>
                 <TableHead>Total Quantity</TableHead>
@@ -328,21 +336,19 @@ export default function CatalogPage() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={15} className="h-24 text-center">
+                  <TableCell colSpan={13} className="h-24 text-center">
                     Loading parts...
                   </TableCell>
                 </TableRow>
               ) : filteredParts.length > 0 ? (
                 filteredParts.map((part) => (
                   <TableRow key={part.id}>
-                    <TableCell>{part.category_code || 'N/A'}</TableCell>
-                    <TableCell>{part.category_name || 'N/A'}</TableCell>
-                    <TableCell>{part.group_code || 'N/A'}</TableCell>
-                    <TableCell>{part.group_name || 'N/A'}</TableCell>
+                    <TableCell>{part.groups?.categories?.name || 'N/A'}</TableCell>
+                    <TableCell>{part.groups?.name || 'N/A'}</TableCell>
                     <TableCell>{part.item_code || 'N/A'}</TableCell>
                     <TableCell className="font-medium">{part.item_name || 'N/A'}</TableCell>
-                    <TableCell>{part.location_name || 'N/A'}</TableCell>
-                    <TableCell className="font-medium">{part.stock_code || 'N/A'}</TableCell>
+                    <TableCell>{part.locations?.name || 'N/A'}</TableCell>
+                    <TableCell className="font-medium">{part.stocks?.name || 'N/A'}</TableCell>
                     <TableCell>{part.opening_balance_quantity || 0}</TableCell>
                     <TableCell>{part.received_quantity || 0}</TableCell>
                     <TableCell>{part.total_quantity || 0}</TableCell>
@@ -372,7 +378,7 @@ export default function CatalogPage() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={15} className="h-24 text-center">
+                  <TableCell colSpan={13} className="h-24 text-center">
                     No spare parts found.
                   </TableCell>
                 </TableRow>
@@ -420,3 +426,4 @@ export default function CatalogPage() {
     </AppLayout>
   );
 }
+
