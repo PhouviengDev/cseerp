@@ -108,6 +108,8 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
   
   const opening_balance_quantity = form.watch('opening_balance_quantity');
   const received_quantity = form.watch('received_quantity');
+  const total_quantity = form.watch('total_quantity');
+  const issued_quantity = form.watch('issued_quantity');
 
   useEffect(() => {
     const obq = Number(opening_balance_quantity) || 0;
@@ -115,6 +117,12 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
     form.setValue('total_quantity', obq + rq);
   }, [opening_balance_quantity, received_quantity, form]);
   
+  useEffect(() => {
+    const tq = Number(total_quantity) || 0;
+    const iq = Number(issued_quantity) || 0;
+    form.setValue('remaining_quantity', tq - iq);
+  }, [total_quantity, issued_quantity, form]);
+
   useEffect(() => {
     form.reset(getDefaultValues(part));
   }, [part, form]);
@@ -607,7 +615,7 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
                 <FormItem>
                   <FormLabel>Remaining Quantity</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g. 55" {...field} value={field.value ?? ''}/>
+                    <Input type="number" placeholder="e.g. 55" {...field} value={field.value ?? ''} readOnly/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>

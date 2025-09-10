@@ -79,21 +79,21 @@ const defaultFormValues: CreatePartFormValues = {
   location_name: '',
   stock_name: '',
   stock_code: '',
-  opening_balance_quantity: undefined,
-  opening_balance_value: undefined,
-  received_quantity: undefined,
-  total_quantity: undefined,
+  opening_balance_quantity: 0,
+  opening_balance_value: 0,
+  received_quantity: 0,
+  total_quantity: 0,
   unit_of_measure: '',
   original_currency: '',
-  monthly_received_value: undefined,
-  cumulative_received_value: undefined,
-  exchange_rate: undefined,
-  equivalent_in_usd: undefined,
-  unit_price_usd: undefined,
-  issued_quantity: undefined,
-  issued_value_usd: undefined,
-  remaining_quantity: undefined,
-  remaining_value_usd: undefined,
+  monthly_received_value: 0,
+  cumulative_received_value: 0,
+  exchange_rate: 0,
+  equivalent_in_usd: 0,
+  unit_price_usd: 0,
+  issued_quantity: 0,
+  issued_value_usd: 0,
+  remaining_quantity: 0,
+  remaining_value_usd: 0,
   item_barcode: '',
   recorded_by: '',
   record_date: undefined,
@@ -121,12 +121,20 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
 
   const opening_balance_quantity = form.watch('opening_balance_quantity');
   const received_quantity = form.watch('received_quantity');
+  const total_quantity = form.watch('total_quantity');
+  const issued_quantity = form.watch('issued_quantity');
 
   useEffect(() => {
     const obq = Number(opening_balance_quantity) || 0;
     const rq = Number(received_quantity) || 0;
     form.setValue('total_quantity', obq + rq);
   }, [opening_balance_quantity, received_quantity, form]);
+
+  useEffect(() => {
+    const tq = Number(total_quantity) || 0;
+    const iq = Number(issued_quantity) || 0;
+    form.setValue('remaining_quantity', tq - iq);
+  }, [total_quantity, issued_quantity, form]);
 
   useEffect(() => {
     async function fetchFormData() {
@@ -667,7 +675,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Remaining Quantity</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g. 55" {...field} value={field.value ?? ''}/>
+                    <Input type="number" placeholder="e.g. 55" {...field} value={field.value ?? ''} readOnly/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
