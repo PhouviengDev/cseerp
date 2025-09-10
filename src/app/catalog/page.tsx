@@ -59,7 +59,7 @@ function CatalogSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(12)].map((_, i) => (
+              {[...Array(13)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -69,7 +69,7 @@ function CatalogSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(12)].map((_, j) => (
+                {[...Array(13)].map((_, j) => (
                   <TableCell key={j}>
                     <Skeleton className="h-5 w-full" />
                   </TableCell>
@@ -92,7 +92,7 @@ export default function CatalogPage() {
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
-  const router = useRouter();
+  const [router, useRouter] = useState(null);
   const { toast } = useToast();
 
   const fetchParts = async () => {
@@ -293,6 +293,7 @@ export default function CatalogPage() {
                 <TableHead>Stock Code</TableHead>
                 <TableHead>Received Quantity</TableHead>
                 <TableHead>Total Quantity</TableHead>
+                <TableHead>Remaining Quantity</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>
                   <span className="sr-only">Actions</span>
@@ -302,7 +303,7 @@ export default function CatalogPage() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={12} className="h-24 text-center">
+                  <TableCell colSpan={13} className="h-24 text-center">
                     Loading parts...
                   </TableCell>
                 </TableRow>
@@ -319,6 +320,7 @@ export default function CatalogPage() {
                     <TableCell className="font-medium">{part.stock_code || 'N/A'}</TableCell>
                     <TableCell>{part.received_quantity || 0}</TableCell>
                     <TableCell>{part.total_quantity || 0}</TableCell>
+                    <TableCell>{part.remaining_quantity || 0}</TableCell>
                     <TableCell>
                       <Badge variant={part.status === 'Approved' ? 'default' : 'secondary'}>
                         {part.status}
@@ -343,7 +345,7 @@ export default function CatalogPage() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={12} className="h-24 text-center">
+                  <TableCell colSpan={13} className="h-24 text-center">
                     No spare parts found.
                   </TableCell>
                 </TableRow>
@@ -391,3 +393,5 @@ export default function CatalogPage() {
     </AppLayout>
   );
 }
+
+    
