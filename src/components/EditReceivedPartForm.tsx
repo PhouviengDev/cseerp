@@ -43,31 +43,31 @@ import {
 
 
 const formSchema = z.object({
-  item_code: z.string().optional(),
+  item_code: z.string().optional().or(z.literal('')),
   item_name: z.string().min(2, 'Name must be at least 2 chars.'),
-  group_code: z.string().optional(),
-  group_name: z.string().optional(),
-  category_code: z.string().optional(),
-  category_name: z.string().optional(),
-  pr_code: z.string().optional(),
+  group_code: z.string().optional().or(z.literal('')),
+  group_name: z.string().optional().or(z.literal('')),
+  category_code: z.string().optional().or(z.literal('')),
+  category_name: z.string().optional().or(z.literal('')),
+  pr_code: z.string().optional().or(z.literal('')),
   received_quantity: z.coerce.number().min(0, 'Must be a positive number'),
-  unit_of_measure: z.string().optional(),
+  unit_of_measure: z.string().optional().or(z.literal('')),
   unit_price: z.coerce.number().min(0, 'Must be a positive number'),
   total_price: z.coerce.number(),
   total_price_lak: z.coerce.number().optional(),
-  currency: z.string().optional(),
+  currency: z.string().optional().or(z.literal('')),
   exchange_input: z.coerce.number().optional(),
   exchange_multiplier: z.coerce.number().optional(),
   equivalent_in_usd: z.coerce.number().optional(),
-  received_by: z.string().optional(),
-  receiving_type: z.string().optional(),
-  location_code: z.string().optional(),
+  received_by: z.string().optional().or(z.literal('')),
+  receiving_type: z.string().optional().or(z.literal('')),
+  location_code: z.string().optional().or(z.literal('')),
   receiving_datetime: z.date().optional(),
   approval_status: z.nativeEnum(ApprovalStatus),
   approver_email: z.string().email().optional().or(z.literal('')),
   approval_date: z.date().optional(),
-  exchange_id: z.string().optional(),
-  remarks: z.string().optional(),
+  exchange_id: z.string().optional().or(z.literal('')),
+  remarks: z.string().optional().or(z.literal('')),
   image_url: z.string().url().optional().or(z.literal('')),
 });
 
@@ -83,20 +83,48 @@ export function EditReceivedPartForm({ part, onPartUpdated }: EditReceivedPartFo
   const [spareParts, setSpareParts] = useState<SparePart[]>([]);
   const [isItemSelectorOpen, setItemSelectorOpen] = useState(false);
 
-  const getDefaultValues = (partToEdit: ReceivedPart) => {
+  const getDefaultValues = (partToEdit: ReceivedPart): EditReceivedPartFormValues => {
     const values: Partial<EditReceivedPartFormValues> = {};
     for (const key in formSchema.shape) {
-      if (key in partToEdit) {
         const partKey = key as keyof ReceivedPart;
+        const formKey = key as keyof EditReceivedPartFormValues;
         const value = partToEdit[partKey];
+
         if ((key === 'receiving_datetime' || key === 'approval_date') && typeof value === 'string') {
           (values as any)[key] = new Date(value);
-        } else if(value !== null && value !== undefined) {
+        } else if (value !== null && value !== undefined) {
           (values as any)[key] = value;
         }
-      }
     }
-    return values;
+
+    return {
+        item_code: values.item_code ?? '',
+        item_name: values.item_name ?? '',
+        group_code: values.group_code ?? '',
+        group_name: values.group_name ?? '',
+        category_code: values.category_code ?? '',
+        category_name: values.category_name ?? '',
+        pr_code: values.pr_code ?? '',
+        received_quantity: values.received_quantity ?? 0,
+        unit_of_measure: values.unit_of_measure ?? '',
+        unit_price: values.unit_price ?? 0,
+        total_price: values.total_price ?? 0,
+        total_price_lak: values.total_price_lak ?? 0,
+        currency: values.currency ?? '',
+        exchange_input: values.exchange_input ?? 0,
+        exchange_multiplier: values.exchange_multiplier ?? 0,
+        equivalent_in_usd: values.equivalent_in_usd ?? 0,
+        received_by: values.received_by ?? '',
+        receiving_type: values.receiving_type ?? '',
+        location_code: values.location_code ?? '',
+        receiving_datetime: values.receiving_datetime,
+        approval_status: values.approval_status ?? ApprovalStatus.Pending,
+        approver_email: values.approver_email ?? '',
+        approval_date: values.approval_date,
+        exchange_id: values.exchange_id ?? '',
+        remarks: values.remarks ?? '',
+        image_url: values.image_url ?? '',
+    };
   };
   
   const form = useForm<EditReceivedPartFormValues>({
@@ -137,14 +165,14 @@ export function EditReceivedPartForm({ part, onPartUpdated }: EditReceivedPartFo
   const handlePartSelect = (itemCode: string) => {
     const selectedPart = spareParts.find(p => p.item_code === itemCode);
     if(selectedPart) {
-      form.setValue('item_code', selectedPart.item_code);
+      form.setValue('item_code', selectedPart.item_code || '');
       form.setValue('item_name', selectedPart.item_name || '');
-      form.setValue('group_code', selectedPart.group_code);
-      form.setValue('group_name', selectedPart.group_name);
-      form.setValue('category_code', selectedPart.category_code);
-      form.setValue('category_name', selectedPart.category_name);
-      form.setValue('unit_of_measure', selectedPart.unit_of_measure);
-      form.setValue('image_url', selectedPart.image_url);
+      form.setValue('group_code', selectedPart.group_code || '');
+      form.setValue('group_name', selectedPart.group_name || '');
+      form.setValue('category_code', selectedPart.category_code || '');
+      form.setValue('category_name', selectedPart.category_name || '');
+      form.setValue('unit_of_measure', selectedPart.unit_of_measure || '');
+      form.setValue('image_url', selectedPart.image_url || '');
     }
     setItemSelectorOpen(false);
   }

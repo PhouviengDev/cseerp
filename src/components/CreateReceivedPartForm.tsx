@@ -72,6 +72,35 @@ const formSchema = z.object({
 
 type CreateReceivedPartFormValues = z.infer<typeof formSchema>;
 
+const defaultValues: CreateReceivedPartFormValues = {
+  item_code: '',
+  item_name: '',
+  group_code: '',
+  group_name: '',
+  category_code: '',
+  category_name: '',
+  pr_code: '',
+  received_quantity: 0,
+  unit_of_measure: '',
+  unit_price: 0,
+  total_price: 0,
+  total_price_lak: 0,
+  currency: '',
+  exchange_input: 0,
+  exchange_multiplier: 0,
+  equivalent_in_usd: 0,
+  received_by: '',
+  receiving_type: '',
+  location_code: '',
+  receiving_datetime: undefined,
+  approval_status: ApprovalStatus.Pending,
+  approver_email: '',
+  approval_date: undefined,
+  exchange_id: '',
+  remarks: '',
+  image_url: '',
+};
+
 interface CreateReceivedPartFormProps {
   onPartCreated: () => void;
 }
@@ -83,14 +112,7 @@ export function CreateReceivedPartForm({ onPartCreated }: CreateReceivedPartForm
 
   const form = useForm<CreateReceivedPartFormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      item_name: '',
-      received_quantity: 0,
-      unit_price: 0,
-      total_price: 0,
-      approval_status: ApprovalStatus.Pending,
-      image_url: '',
-    },
+    defaultValues: defaultValues,
   });
 
   useEffect(() => {
@@ -122,14 +144,14 @@ export function CreateReceivedPartForm({ onPartCreated }: CreateReceivedPartForm
   const handlePartSelect = (itemCode: string) => {
     const selectedPart = spareParts.find(p => p.item_code === itemCode);
     if(selectedPart) {
-      form.setValue('item_code', selectedPart.item_code);
+      form.setValue('item_code', selectedPart.item_code || '');
       form.setValue('item_name', selectedPart.item_name || '');
-      form.setValue('group_code', selectedPart.group_code);
-      form.setValue('group_name', selectedPart.group_name);
-      form.setValue('category_code', selectedPart.category_code);
-      form.setValue('category_name', selectedPart.category_name);
-      form.setValue('unit_of_measure', selectedPart.unit_of_measure);
-      form.setValue('image_url', selectedPart.image_url);
+      form.setValue('group_code', selectedPart.group_code || '');
+      form.setValue('group_name', selectedPart.group_name || '');
+      form.setValue('category_code', selectedPart.category_code || '');
+      form.setValue('category_name', selectedPart.category_name || '');
+      form.setValue('unit_of_measure', selectedPart.unit_of_measure || '');
+      form.setValue('image_url', selectedPart.image_url || '');
     }
     setItemSelectorOpen(false);
   }
