@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Download } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Download, Calendar as CalendarIcon } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -50,7 +50,11 @@ import { CreateTransactionForm } from '@/components/CreateTransactionForm';
 import { EditTransactionForm } from '@/components/EditTransactionForm';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
-import { format } from 'date-fns';
+import { format, startOfMonth } from 'date-fns';
+import { DateRange } from 'react-day-picker';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
 
 // Extend jsPDF with autoTable
 interface jsPDFWithAutoTable extends jsPDF {
@@ -98,6 +102,10 @@ export default function OrderPage() {
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+    from: startOfMonth(new Date()),
+    to: new Date(),
+  });
   const router = useRouter();
   const { toast } = useToast();
 
@@ -165,16 +173,32 @@ export default function OrderPage() {
     setSelectedTransaction(null);
   }
   
-  const handleGenerateReport = () => {
-    if (transactions.length === 0) {
-      toast({ title: 'No data to export', description: 'There are no orders to generate a report.' });
+  const handleGenerateReport = async () => {
+    if (!dateRange?.from || !dateRange?.to) {
+      toast({ title: 'Date range not selected', description: 'Please select a start and end date.', variant: 'destructive' });
       return;
     }
+
     setIsGenerating(true);
     toast({ title: 'Generating Report', description: 'Please wait while the order report is being generated.' });
 
     try {
-        generatePDF(transactions);
+        const { data, error } = await supabase
+            .from('transactions')
+            .select('*')
+            .eq('transaction_type', TransactionType.Order)
+            .gte('created_at', dateRange.from.toISOString())
+            .lte('created_at', dateRange.to.toISOString())
+            .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        if (data.length === 0) {
+            toast({ title: 'No data to export', description: 'There are no orders in the selected date range.' });
+            return;
+        }
+
+        generatePDF(data);
         toast({ title: 'Report Ready', description: 'Your order report has been generated and downloaded.' });
     } catch(error) {
          toast({ title: 'Error Generating Report', description: (error as Error).message, variant: 'destructive' });
@@ -186,16 +210,21 @@ export default function OrderPage() {
   const generatePDF = (data: Transaction[]) => {
     const doc = new jsPDF() as jsPDFWithAutoTable;
     const reportDate = format(new Date(), 'PPP');
+    const dateFromString = dateRange?.from ? format(dateRange.from, 'PPP') : 'N/A';
+    const dateToString = dateRange?.to ? format(dateRange.to, 'PPP') : 'N/A';
+
 
     // Add header
     doc.setFontSize(18);
     doc.text('Purchase Orders Report', 14, 22);
-    doc.setFontSize(12);
-    doc.text(`Generated on: ${reportDate}`, 14, 30);
+    doc.setFontSize(11);
+    doc.text(`Date Range: ${dateFromString} to ${dateToString}`, 14, 30);
+    doc.setFontSize(9);
+    doc.text(`Generated on: ${reportDate}`, 14, 36);
 
     // Add table
     doc.autoTable({
-        startY: 40,
+        startY: 45,
         head: [['Item Code', 'Item Name', 'Order Qty', 'UoM', 'Notes / Remarks']],
         body: data.map(t => [
             t.item_code || 'N/A',
@@ -260,9 +289,9 @@ export default function OrderPage() {
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
-        <div className="flex justify-between items-center mb-4">
+        <div className="flex flex-wrap justify-between items-center mb-4 gap-4">
           <h1 className="text-2xl font-bold">Purchase Orders</h1>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
               <DialogTrigger asChild>
                 <Button>
@@ -283,10 +312,48 @@ export default function OrderPage() {
                 />
               </DialogContent>
             </Dialog>
-             <Button variant="outline" onClick={handleGenerateReport} disabled={isGenerating}>
-              <Download className="mr-2" />
-              {isGenerating ? 'Generating...' : 'Generate Report'}
-            </Button>
+            <div className="flex items-center gap-2">
+                <Popover>
+                    <PopoverTrigger asChild>
+                    <Button
+                        id="date"
+                        variant={"outline"}
+                        className={cn(
+                        "w-[300px] justify-start text-left font-normal",
+                        !dateRange && "text-muted-foreground"
+                        )}
+                    >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {dateRange?.from ? (
+                        dateRange.to ? (
+                            <>
+                            {format(dateRange.from, "LLL dd, y")} -{" "}
+                            {format(dateRange.to, "LLL dd, y")}
+                            </>
+                        ) : (
+                            format(dateRange.from, "LLL dd, y")
+                        )
+                        ) : (
+                        <span>Pick a date range</span>
+                        )}
+                    </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="end">
+                    <Calendar
+                        initialFocus
+                        mode="range"
+                        defaultMonth={dateRange?.from}
+                        selected={dateRange}
+                        onSelect={setDateRange}
+                        numberOfMonths={2}
+                    />
+                    </PopoverContent>
+                </Popover>
+                <Button variant="outline" onClick={handleGenerateReport} disabled={isGenerating}>
+                  <Download className="mr-2" />
+                  {isGenerating ? 'Generating...' : 'Generate Report'}
+                </Button>
+            </div>
           </div>
         </div>
         <div className="rounded-md border">
@@ -391,3 +458,4 @@ export default function OrderPage() {
     </AppLayout>
   );
 }
+
