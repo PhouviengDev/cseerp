@@ -47,7 +47,7 @@ export default function IssuedListPage() {
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
-        <h1 className="text-2xl font-bold mb-4">Issued List</h1>
+        <h1 className="text-2xl font-bold mb-4">Issued Report</h1>
         <p>This is the page for the issued list report.</p>
       </div>
     </AppLayout>
