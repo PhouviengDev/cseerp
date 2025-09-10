@@ -85,6 +85,14 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
   const [newGroupName, setNewGroupName] = useState('');
   const [newGroupCode, setNewGroupCode] = useState('');
 
+  const [isNewLocation, setIsNewLocation] = useState(false);
+  const [newLocationName, setNewLocationName] = useState('');
+  const [newLocationCode, setNewLocationCode] = useState('');
+
+  const [isNewStock, setIsNewStock] = useState(false);
+  const [newStockName, setNewStockName] = useState('');
+  const [newStockCode, setNewStockCode] = useState('');
+
   const getDefaultValues = (partToEdit: SparePart | null) => {
     if (!partToEdit) {
       return {};
@@ -204,6 +212,26 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
     }
   }
 
+  const handleLocationChange = (locationId: string) => {
+    if(locationId === 'new') {
+      setIsNewLocation(true);
+      form.setValue('location_id', 'new');
+    } else {
+      setIsNewLocation(false);
+      form.setValue('location_id', locationId);
+    }
+  }
+
+  const handleStockChange = (stockId: string) => {
+    if(stockId === 'new') {
+      setIsNewStock(true);
+      form.setValue('stock_id', 'new');
+    } else {
+      setIsNewStock(false);
+      form.setValue('stock_id', stockId);
+    }
+  }
+
   const handleAddNewCategory = async () => {
     if (!newCategoryCode || !newCategoryName) {
         toast({title: "Validation Error", description: "Please enter both a code and name for the new category.", variant: "destructive"});
@@ -248,6 +276,48 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
     const groupsForCategory = [...groups, newGroup].filter(g => g.category_id === categoryId);
     setFilteredGroups(groupsForCategory);
     form.setValue('group_id', newGroup.id);
+  }
+
+  const handleAddNewLocation = async () => {
+    if (!newLocationCode || !newLocationName) {
+        toast({title: "Validation Error", description: "Please enter both a code and name for the new location.", variant: "destructive"});
+        return;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    
+    const {data: newLocation, error} = await supabase.from('locations').insert({code: newLocationCode, name: newLocationName, user_id: user.id}).select().single();
+    if (error) {
+        toast({title: "Error", description: error.message, variant: "destructive"});
+        return;
+    }
+    await fetchFormData();
+    toast({title: "Success", description: "New location created."});
+    setIsNewLocation(false);
+    setNewLocationCode('');
+    setNewLocationName('');
+    form.setValue('location_id', newLocation.id);
+  }
+
+  const handleAddNewStock = async () => {
+    if (!newStockCode || !newStockName) {
+        toast({title: "Validation Error", description: "Please enter both a code and name for the new stock.", variant: "destructive"});
+        return;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    
+    const {data: newStock, error} = await supabase.from('stocks').insert({code: newStockCode, name: newStockName, user_id: user.id}).select().single();
+    if (error) {
+        toast({title: "Error", description: error.message, variant: "destructive"});
+        return;
+    }
+    await fetchFormData();
+    toast({title: "Success", description: "New stock created."});
+    setIsNewStock(false);
+    setNewStockCode('');
+    setNewStockName('');
+    form.setValue('stock_id', newStock.id);
   }
 
 
@@ -405,7 +475,7 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Location</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select onValueChange={handleLocationChange} value={field.value}>
                     <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select location" />
@@ -417,19 +487,28 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
                             {loc.name} ({loc.code})
                           </SelectItem>
                       ))}
+                      <SelectItem value="new">Create New Location...</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
                 </FormItem>
               )}
             />
+             {isNewLocation && (
+                <div className='p-4 border rounded-md space-y-4'>
+                    <h3 className='font-medium'>New Location</h3>
+                    <Input placeholder='Location Code' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} />
+                    <Input placeholder='Location Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} />
+                    <Button type='button' onClick={handleAddNewLocation}>Add Location</Button>
+                </div>
+            )}
              <FormField
               control={form.control}
               name="stock_id"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Stock</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select onValueChange={handleStockChange} value={field.value}>
                     <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select stock" />
@@ -441,12 +520,21 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
                             {stock.name} ({stock.code})
                           </SelectItem>
                       ))}
+                      <SelectItem value="new">Create New Stock...</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
                 </FormItem>
               )}
             />
+            {isNewStock && (
+                <div className='p-4 border rounded-md space-y-4'>
+                    <h3 className='font-medium'>New Stock</h3>
+                    <Input placeholder='Stock Code' value={newStockCode} onChange={e => setNewStockCode(e.target.value)} />
+                    <Input placeholder='Stock Name' value={newStockName} onChange={e => setNewStockName(e.target.value)} />
+                    <Button type='button' onClick={handleAddNewStock}>Add Stock</Button>
+                </div>
+            )}
           </div>
 
           {/* Column 2 */}
