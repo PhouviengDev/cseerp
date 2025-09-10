@@ -65,7 +65,7 @@ const formSchema = z.object({
 
 type CreatePartFormValues = z.infer<typeof formSchema>;
 
-interface CategoryInfo {
+interface CategoryGroupInfo {
   category_code: string;
   category_name: string;
   group_code: string;
@@ -78,7 +78,9 @@ interface CreatePartFormProps {
 
 export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
   const { toast } = useToast();
-  const [categories, setCategories] = useState<CategoryInfo[]>([]);
+  const [categoryGroupData, setCategoryGroupData] = useState<CategoryGroupInfo[]>([]);
+  const [categories, setCategories] = useState<Pick<CategoryGroupInfo, 'category_code' | 'category_name'>[]>([]);
+  const [filteredGroups, setFilteredGroups] = useState<Pick<CategoryGroupInfo, 'group_code' | 'group_name'>[]>([]);
 
   const form = useForm<CreatePartFormValues>({
     resolver: zodResolver(formSchema),
@@ -89,28 +91,34 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
   });
 
   useEffect(() => {
-    async function fetchCategories() {
-      // Fetches unique combinations of category and group codes/names
+    async function fetchCategoryGroups() {
       const { data, error } = await supabase
         .from('spare_parts')
         .select('category_code, category_name, group_code, group_name');
 
       if (error) {
-        toast({ title: 'Error fetching categories', description: error.message, variant: 'destructive' });
+        toast({ title: 'Error fetching categories and groups', description: error.message, variant: 'destructive' });
         return;
       }
       
-      // Filter for unique category_code
-      const uniqueCategories = data.filter(
-        (category, index, self) =>
-          category.category_code &&
-          index === self.findIndex((c) => c.category_code === category.category_code)
+      const uniqueData = data.filter(
+        (item, index, self) =>
+          item.category_code && item.group_code &&
+          index === self.findIndex((i) => (
+            i.category_code === item.category_code && i.group_code === item.group_code
+          ))
       );
+      setCategoryGroupData(uniqueData as CategoryGroupInfo[]);
 
-      setCategories(uniqueCategories as CategoryInfo[]);
+      const uniqueCategories = uniqueData.filter(
+        (category, index, self) =>
+          index === self.findIndex((c) => c.category_code === category.category_code)
+      ).map(({category_code, category_name}) => ({category_code, category_name}));
+
+      setCategories(uniqueCategories as Pick<CategoryGroupInfo, 'category_code' | 'category_name'>[]);
     }
 
-    fetchCategories();
+    fetchCategoryGroups();
   }, [toast]);
 
   const handleCategoryChange = (categoryCode: string) => {
@@ -118,10 +126,26 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
     if (selectedCategory) {
       form.setValue('category_code', selectedCategory.category_code);
       form.setValue('category_name', selectedCategory.category_name);
-      form.setValue('group_code', selectedCategory.group_code);
-      form.setValue('group_name', selectedCategory.group_name);
+      
+      const groupsForCategory = categoryGroupData
+        .filter(item => item.category_code === categoryCode)
+        .filter((group, index, self) => index === self.findIndex(g => g.group_code === group.group_code))
+        .map(({group_code, group_name}) => ({group_code, group_name}));
+      
+      setFilteredGroups(groupsForCategory as Pick<CategoryGroupInfo, 'group_code' | 'group_name'>[]);
+
+      form.setValue('group_code', undefined);
+      form.setValue('group_name', '');
     }
   };
+  
+  const handleGroupChange = (groupCode: string) => {
+    const selectedGroup = filteredGroups.find(g => g.group_code === groupCode);
+    if(selectedGroup) {
+        form.setValue('group_code', selectedGroup.group_code);
+        form.setValue('group_name', selectedGroup.group_name);
+    }
+  }
 
 
   async function onSubmit(values: CreatePartFormValues) {
@@ -131,7 +155,6 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
       } = await supabase.auth.getUser();
       if (!user) throw new Error('You must be logged in to create a part.');
 
-      // Format the date to a string that Supabase can handle (ISO 8601)
       const submissionValues = {
         ...values,
         record_date: values.record_date ? values.record_date.toISOString() : null,
@@ -194,7 +217,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Category Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Maintenance Parts" {...field} />
+                    <Input placeholder="e.g. Maintenance Parts" {...field} readOnly />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -206,9 +229,20 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Group Code</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. FIL" {...field} />
-                  </FormControl>
+                  <Select onValueChange={handleGroupChange} value={field.value} disabled={!form.getValues('category_code')}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a group" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {filteredGroups.map((group) => (
+                        <SelectItem key={group.group_code} value={group.group_code}>
+                          {group.group_code}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
@@ -220,7 +254,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Group Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. Filters" {...field} />
+                    <Input placeholder="e.g. Filters" {...field} readOnly />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -635,5 +669,3 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
     </Form>
   );
 }
-
-    
