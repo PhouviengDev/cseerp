@@ -1,4 +1,5 @@
 
+
 export enum ApprovalStatus {
   Pending = 'Pending',
   Approved = 'Approved',
@@ -9,6 +10,15 @@ export enum TransactionType {
   Receive = 'Receive',
   Issue = 'Issue'
 }
+
+export enum OrderStatus {
+  Draft = 'Draft',
+  Submitted = 'Submitted',
+  Approved = 'Approved',
+  Completed = 'Completed',
+  Cancelled = 'Cancelled'
+}
+
 
 export interface Category {
   id: string;
@@ -142,5 +152,25 @@ export interface Transaction {
   issue_time?: string;
 }
 
+export interface PurchaseOrder {
+  id: string;
+  user_id: string;
+  created_at: string;
+  order_date: string;
+  status: OrderStatus;
+  total_items: number;
+  total_cost?: number; // Optional, can be calculated
+  supplier_info?: string;
+}
+
+export interface PurchaseOrderItem {
+  id: string;
+  purchase_order_id: string;
+  spare_part_id: string;
+  quantity: number;
+  unit_price?: number; // Price at the time of order
+  notes?: string;
+  created_at: string;
+}
     
     

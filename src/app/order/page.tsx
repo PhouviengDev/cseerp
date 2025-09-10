@@ -7,6 +7,7 @@ import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
 import type { SparePart } from '@/types';
+import { OrderStatus } from '@/types';
 import {
   Table,
   TableBody,
@@ -158,7 +159,7 @@ export default function OrderPage() {
     });
   };
 
-  const handleCreateOrder = () => {
+  const handleCreateOrder = async () => {
     setIsSubmitting(true);
     const orderData = Array.from(orderItems.values()).filter(item => item.quantity > 0);
 
@@ -171,18 +172,59 @@ export default function OrderPage() {
         setIsSubmitting(false);
         return;
     }
+    
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+         toast({ title: 'Not authenticated', description: 'You must be logged in to create an order.', variant: 'destructive' });
+         setIsSubmitting(false);
+         return;
+    }
 
-    // In a real application, you would send this data to your backend/API
-    console.log('Creating order with the following items:', orderData.map(i => ({ partId: i.part.id, quantity: i.quantity, notes: i.notes })));
+    try {
+        // 1. Create the main purchase order record
+        const { data: order, error: orderError } = await supabase
+            .from('purchase_orders')
+            .insert({
+                user_id: user.id,
+                order_date: new Date().toISOString(),
+                status: OrderStatus.Submitted,
+                total_items: orderData.length,
+            })
+            .select()
+            .single();
 
-    setTimeout(() => {
+        if (orderError) throw orderError;
+
+        // 2. Create the items for that order
+        const itemsToInsert = orderData.map(item => ({
+            purchase_order_id: order.id,
+            spare_part_id: item.part.id,
+            quantity: item.quantity,
+            unit_price: item.part.unit_price_usd || 0,
+            notes: item.notes,
+        }));
+        
+        const { error: itemsError } = await supabase
+            .from('purchase_order_items')
+            .insert(itemsToInsert);
+        
+        if (itemsError) throw itemsError;
+
+
         toast({
             title: 'Order Submitted!',
             description: `Your order with ${orderData.length} item(s) has been created.`,
         });
         setOrderItems(new Map());
+    } catch(error) {
+         toast({
+            title: 'Error Creating Order',
+            description: (error as Error).message,
+            variant: 'destructive',
+        });
+    } finally {
         setIsSubmitting(false);
-    }, 1000);
+    }
   };
   
   const currentOrderItems = useMemo(() => Array.from(orderItems.values()), [orderItems]);
