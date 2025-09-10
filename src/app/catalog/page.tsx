@@ -59,7 +59,7 @@ function CatalogSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(14)].map((_, i) => (
+              {[...Array(15)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -69,7 +69,7 @@ function CatalogSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(14)].map((_, j) => (
+                {[...Array(15)].map((_, j) => (
                   <TableCell key={j}>
                     <Skeleton className="h-5 w-full" />
                   </TableCell>
@@ -294,6 +294,7 @@ export default function CatalogPage() {
                 <TableHead>Opening Balance Quantity</TableHead>
                 <TableHead>Received Quantity</TableHead>
                 <TableHead>Total Quantity</TableHead>
+                <TableHead>Issued Quantity</TableHead>
                 <TableHead>Remaining Quantity</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>
@@ -304,7 +305,7 @@ export default function CatalogPage() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={14} className="h-24 text-center">
+                  <TableCell colSpan={15} className="h-24 text-center">
                     Loading parts...
                   </TableCell>
                 </TableRow>
@@ -322,6 +323,7 @@ export default function CatalogPage() {
                     <TableCell>{part.opening_balance_quantity || 0}</TableCell>
                     <TableCell>{part.received_quantity || 0}</TableCell>
                     <TableCell>{part.total_quantity || 0}</TableCell>
+                    <TableCell>{part.issued_quantity || 0}</TableCell>
                     <TableCell>{part.remaining_quantity || 0}</TableCell>
                     <TableCell>
                       <Badge variant={part.status === 'Approved' ? 'default' : 'secondary'}>
@@ -347,7 +349,7 @@ export default function CatalogPage() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={14} className="h-24 text-center">
+                  <TableCell colSpan={15} className="h-24 text-center">
                     No spare parts found.
                   </TableCell>
                 </TableRow>
