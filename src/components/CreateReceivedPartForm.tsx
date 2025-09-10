@@ -170,15 +170,60 @@ export function CreateReceivedPartForm({ onPartCreated }: CreateReceivedPartForm
         user_id: user.id,
       };
 
-      const { error } = await supabase
+      const { error: insertError } = await supabase
         .from('received_parts')
         .insert([submissionValues]);
 
-      if (error) throw error;
+      if (insertError) throw insertError;
+      
+      // Now update the catalog
+      if (values.item_code && values.received_quantity) {
+        const { data: catalogPart, error: fetchError } = await supabase
+          .from('spare_parts')
+          .select('*')
+          .eq('item_code', values.item_code)
+          .single();
+
+        if (fetchError) {
+            console.error('Error fetching catalog part for update:', fetchError);
+            toast({
+                title: 'Warning',
+                description: `Received record created, but failed to update catalog: ${fetchError.message}`,
+                variant: 'destructive',
+            });
+        } else if (catalogPart) {
+            const currentReceived = catalogPart.received_quantity || 0;
+            const newReceived = currentReceived + values.received_quantity;
+
+            const opening_balance = catalogPart.opening_balance_quantity || 0;
+            const newTotalQuantity = opening_balance + newReceived;
+            const issued = catalogPart.issued_quantity || 0;
+            const newRemainingQuantity = newTotalQuantity - issued;
+
+            const { error: updateError } = await supabase
+              .from('spare_parts')
+              .update({ 
+                  received_quantity: newReceived,
+                  total_quantity: newTotalQuantity,
+                  remaining_quantity: newRemainingQuantity,
+              })
+              .eq('id', catalogPart.id);
+
+            if (updateError) {
+                console.error('Error updating catalog part:', updateError);
+                toast({
+                    title: 'Warning',
+                    description: `Received record created, but failed to update catalog: ${updateError.message}`,
+                    variant: 'destructive',
+                });
+            }
+        }
+      }
+
 
       toast({
         title: 'Success!',
-        description: 'New received part record has been added.',
+        description: 'New received part record has been added and catalog updated.',
       });
       onPartCreated();
     } catch (error) {
