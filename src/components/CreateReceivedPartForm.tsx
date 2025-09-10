@@ -23,7 +23,7 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, ChevronsUpDown, Check } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -40,7 +40,6 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
-import { Check } from 'lucide-react';
 
 const formSchema = z.object({
   item_code: z.string().optional(),
@@ -197,7 +196,7 @@ export function CreateReceivedPartForm({ onPartCreated }: CreateReceivedPartForm
                                 (part) => part.item_code === field.value
                               )?.item_code
                             : "Select item code"}
-                           <Check className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
@@ -211,7 +210,11 @@ export function CreateReceivedPartForm({ onPartCreated }: CreateReceivedPartForm
                               <CommandItem
                                 value={part.item_code!}
                                 key={part.id}
-                                onSelect={() => handlePartSelect(part.item_code!)}
+                                onSelect={() => {
+                                  form.setValue("item_code", part.item_code!);
+                                  handlePartSelect(part.item_code!);
+                                  setItemSelectorOpen(false);
+                                }}
                               >
                                 <Check
                                   className={cn(
@@ -277,5 +280,3 @@ export function CreateReceivedPartForm({ onPartCreated }: CreateReceivedPartForm
     </Form>
   );
 }
-
-    
