@@ -47,8 +47,8 @@ export interface ReceivedPart {
   user_id: string;
   created_at: string;
 
-  spare_part_type_code?: string;
-  spare_part_type_name?: string;
+  item_code?: string;
+  item_name?: string;
   group_code?: string;
   group_name?: string;
   category_code?: string;

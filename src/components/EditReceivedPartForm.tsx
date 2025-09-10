@@ -35,8 +35,8 @@ import { useEffect } from 'react';
 
 
 const formSchema = z.object({
-  spare_part_type_code: z.string().optional(),
-  spare_part_type_name: z.string().min(2, 'Name must be at least 2 chars.'),
+  item_code: z.string().optional(),
+  item_name: z.string().min(2, 'Name must be at least 2 chars.'),
   group_code: z.string().optional(),
   group_name: z.string().optional(),
   category_code: z.string().optional(),
@@ -143,8 +143,8 @@ export function EditReceivedPartForm({ part, onPartUpdated }: EditReceivedPartFo
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Column 1 */}
           <div className="space-y-4">
-            <FormField control={form.control} name="spare_part_type_code" render={({ field }) => (<FormItem><FormLabel>Spare Part Type Code</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="spare_part_type_name" render={({ field }) => (<FormItem><FormLabel>Spare Part Type Name</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="group_code" render={({ field }) => (<FormItem><FormLabel>Group Code</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="group_name" render={({ field }) => (<FormItem><FormLabel>Group Name</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="category_code" render={({ field }) => (<FormItem><FormLabel>Category Code</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />

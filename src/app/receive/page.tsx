@@ -232,8 +232,8 @@ export default function ReceivePage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Image</TableHead>
-                  <TableHead>Spare Part Type Code</TableHead>
-                  <TableHead>Spare Part Type Name</TableHead>
+                  <TableHead>Item Code</TableHead>
+                  <TableHead>Item Name</TableHead>
                   <TableHead>Group Code</TableHead>
                   <TableHead>Group Name</TableHead>
                   <TableHead>Category Code</TableHead>
@@ -271,9 +271,9 @@ export default function ReceivePage() {
                 ) : parts.length > 0 ? (
                   parts.map((part) => (
                     <TableRow key={part.id}>
-                      <TableCell><img src={part.image_url || 'https://placehold.co/60'} alt={part.spare_part_type_name} className="w-10 h-10 object-cover rounded-md" /></TableCell>
-                      <TableCell>{part.spare_part_type_code}</TableCell>
-                      <TableCell>{part.spare_part_type_name}</TableCell>
+                      <TableCell><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name} className="w-10 h-10 object-cover rounded-md" /></TableCell>
+                      <TableCell>{part.item_code}</TableCell>
+                      <TableCell>{part.item_name}</TableCell>
                       <TableCell>{part.group_code}</TableCell>
                       <TableCell>{part.group_name}</TableCell>
                       <TableCell>{part.category_code}</TableCell>
@@ -336,7 +336,7 @@ export default function ReceivePage() {
             <DialogHeader>
               <DialogTitle>Edit Received Part</DialogTitle>
               <DialogDescription>
-                Update the details for "{selectedPart.spare_part_type_name}".
+                Update the details for "{selectedPart.item_name}".
               </DialogDescription>
             </DialogHeader>
             <EditReceivedPartForm
@@ -354,7 +354,7 @@ export default function ReceivePage() {
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the record
-              for "{selectedPart?.spare_part_type_name}" from the database.
+              for "{selectedPart?.item_name}" from the database.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
