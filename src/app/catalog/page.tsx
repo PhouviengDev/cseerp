@@ -289,7 +289,7 @@ export default function CatalogPage() {
                 <TableHead>Group Name</TableHead>
                 <TableHead>Item Code</TableHead>
                 <TableHead>Item Name</TableHead>
-                <TableHead>Location Code</TableHead>
+                <TableHead>Location Name</TableHead>
                 <TableHead>Stock Code</TableHead>
                 <TableHead>Received Quantity</TableHead>
                 <TableHead>Total Quantity</TableHead>
@@ -315,7 +315,7 @@ export default function CatalogPage() {
                     <TableCell>{part.group_name || 'N/A'}</TableCell>
                     <TableCell>{part.item_code || 'N/A'}</TableCell>
                     <TableCell className="font-medium">{part.item_name || 'N/A'}</TableCell>
-                    <TableCell>{part.location_code || 'N/A'}</TableCell>
+                    <TableCell>{part.location_name || 'N/A'}</TableCell>
                     <TableCell className="font-medium">{part.stock_code || 'N/A'}</TableCell>
                     <TableCell>{part.received_quantity || 0}</TableCell>
                     <TableCell>{part.total_quantity || 0}</TableCell>
@@ -361,7 +361,7 @@ export default function CatalogPage() {
               <DialogDescription>
                 Update the details for "{selectedPart.item_name}".
               </DialogDescription>
-            </DialogHeader>
+            </DailogHeader>
             <EditPartForm
               part={selectedPart}
               onPartUpdated={handlePartUpdated}
