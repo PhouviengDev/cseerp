@@ -30,7 +30,17 @@ import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
 import { ApprovalStatus } from '@/types';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import type { SparePart } from '@/types';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
+import { Check } from 'lucide-react';
 
 const formSchema = z.object({
   item_code: z.string().optional(),
@@ -69,6 +79,9 @@ interface CreateReceivedPartFormProps {
 
 export function CreateReceivedPartForm({ onPartCreated }: CreateReceivedPartFormProps) {
   const { toast } = useToast();
+  const [spareParts, setSpareParts] = useState<SparePart[]>([]);
+  const [isItemSelectorOpen, setItemSelectorOpen] = useState(false);
+
   const form = useForm<CreateReceivedPartFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -81,6 +94,23 @@ export function CreateReceivedPartForm({ onPartCreated }: CreateReceivedPartForm
     },
   });
 
+  useEffect(() => {
+    async function fetchSpareParts() {
+      const { data, error } = await supabase
+        .from('spare_parts')
+        .select('*');
+      if (error) {
+        toast({ title: 'Error fetching spare parts', description: error.message, variant: 'destructive' });
+      } else if (data) {
+        const uniqueParts = data.filter((part, index, self) =>
+            part.item_code && self.findIndex(p => p.item_code === part.item_code) === index
+        );
+        setSpareParts(uniqueParts);
+      }
+    }
+    fetchSpareParts();
+  }, [toast]);
+
   const received_quantity = form.watch('received_quantity');
   const unit_price = form.watch('unit_price');
 
@@ -89,6 +119,21 @@ export function CreateReceivedPartForm({ onPartCreated }: CreateReceivedPartForm
     const price = Number(unit_price) || 0;
     form.setValue('total_price', qty * price);
   }, [received_quantity, unit_price, form]);
+  
+  const handlePartSelect = (itemCode: string) => {
+    const selectedPart = spareParts.find(p => p.item_code === itemCode);
+    if(selectedPart) {
+      form.setValue('item_code', selectedPart.item_code);
+      form.setValue('item_name', selectedPart.item_name || '');
+      form.setValue('group_code', selectedPart.group_code);
+      form.setValue('group_name', selectedPart.group_name);
+      form.setValue('category_code', selectedPart.category_code);
+      form.setValue('category_name', selectedPart.category_name);
+      form.setValue('unit_of_measure', selectedPart.unit_of_measure);
+      form.setValue('image_url', selectedPart.image_url);
+    }
+    setItemSelectorOpen(false);
+  }
 
   async function onSubmit(values: CreateReceivedPartFormValues) {
     try {
@@ -130,7 +175,64 @@ export function CreateReceivedPartForm({ onPartCreated }: CreateReceivedPartForm
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Column 1 */}
           <div className="space-y-4">
-            <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code</FormLabel><FormControl><Input placeholder="e.g. SP-001" {...field} /></FormControl><FormMessage /></FormItem>)} />
+             <FormField
+              control={form.control}
+              name="item_code"
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Item Code</FormLabel>
+                  <Popover open={isItemSelectorOpen} onOpenChange={setItemSelectorOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          className={cn(
+                            "w-full justify-between",
+                            !field.value && "text-muted-foreground"
+                          )}
+                        >
+                          {field.value
+                            ? spareParts.find(
+                                (part) => part.item_code === field.value
+                              )?.item_code
+                            : "Select item code"}
+                           <Check className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0">
+                       <Command>
+                        <CommandInput placeholder="Search item code..." />
+                        <CommandList>
+                          <CommandEmpty>No item found.</CommandEmpty>
+                          <CommandGroup>
+                            {spareParts.map((part) => (
+                              <CommandItem
+                                value={part.item_code!}
+                                key={part.id}
+                                onSelect={() => handlePartSelect(part.item_code!)}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    part.item_code === field.value
+                                      ? "opacity-100"
+                                      : "opacity-0"
+                                  )}
+                                />
+                                {part.item_code} - {part.item_name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name</FormLabel><FormControl><Input placeholder="e.g. Engine Filter" {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="group_code" render={({ field }) => (<FormItem><FormLabel>Group Code</FormLabel><FormControl><Input placeholder="e.g. GRP-A" {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="group_name" render={({ field }) => (<FormItem><FormLabel>Group Name</FormLabel><FormControl><Input placeholder="e.g. Filters" {...field} /></FormControl><FormMessage /></FormItem>)} />
@@ -175,3 +277,5 @@ export function CreateReceivedPartForm({ onPartCreated }: CreateReceivedPartForm
     </Form>
   );
 }
+
+    
