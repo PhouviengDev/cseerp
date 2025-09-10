@@ -53,7 +53,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
   const handleDownloadTemplate = () => {
     const csvHeader = Papa.unparse([orderedHeaders]);
     const bom = '\uFEFF';
-    const blob = new Blob([bom + csvHeader], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([bom + csvHeader], { type: 'text/csv;charset=utf-t;' });
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
@@ -62,7 +62,6 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
     link.click();
     document.body.removeChild(link);
   };
-
 
   const handleImport = async () => {
     if (!file) {
@@ -91,40 +90,92 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
         try {
             const parsedData = results.data as any[];
 
-            const getOrCreate = async (tableName: string, code: string, name: string, extraData: object = {}) => {
-                if (!code || !name) return null;
-                let { data, error } = await supabase.from(tableName).select('id').eq('code', code).single();
-                if (error && error.code !== 'PGRST116') throw error; // PGRST116 is 'not found'
-                if (data) return data.id;
+            // 1. Pre-fetch all existing data
+            const [
+                { data: existingCategoriesData, error: catErr },
+                { data: existingGroupsData, error: grpErr },
+                { data: existingLocationsData, error: locErr },
+                { data: existingStocksData, error: stkErr },
+            ] = await Promise.all([
+                supabase.from('categories').select('id,code'),
+                supabase.from('groups').select('id,code'),
+                supabase.from('locations').select('id,code'),
+                supabase.from('stocks').select('id,code'),
+            ]);
 
-                const { data: newData, error: insertError } = await supabase
-                    .from(tableName)
-                    .insert({ code, name, user_id: user.id, ...extraData })
-                    .select('id')
-                    .single();
-                if (insertError) throw insertError;
-                return newData.id;
-            };
+            if (catErr || grpErr || locErr || stkErr) throw catErr || grpErr || locErr || stkErr;
 
+            const categoriesMap = new Map(existingCategoriesData.map(c => [c.code, c.id]));
+            const groupsMap = new Map(existingGroupsData.map(g => [g.code, g.id]));
+            const locationsMap = new Map(existingLocationsData.map(l => [l.code, l.id]));
+            const stocksMap = new Map(existingStocksData.map(s => [s.code, s.id]));
+            
+            // 2. Identify new entities to create
+            const newCategories = new Map<string, {code: string, name: string, user_id: string}>();
+            const newGroups = new Map<string, {code: string, name: string, user_id: string, category_id?: string}>();
+            const newLocations = new Map<string, {code: string, name: string, user_id: string}>();
+            const newStocks = new Map<string, {code: string, name: string, user_id: string}>();
+
+            for (const row of parsedData) {
+                if (row.category_code && !categoriesMap.has(row.category_code)) {
+                    newCategories.set(row.category_code, { code: row.category_code, name: row.category_name || row.category_code, user_id: user.id });
+                }
+                if (row.group_code && !groupsMap.has(row.group_code)) {
+                    newGroups.set(row.group_code, { code: row.group_code, name: row.group_name || row.group_code, user_id: user.id });
+                }
+                if (row.location_code && !locationsMap.has(row.location_code)) {
+                    newLocations.set(row.location_code, { code: row.location_code, name: row.location_name || row.location_code, user_id: user.id });
+                }
+                if (row.stock_code && !stocksMap.has(row.stock_code)) {
+                    newStocks.set(row.stock_code, { code: row.stock_code, name: row.stock_name || row.stock_code, user_id: user.id });
+                }
+            }
+
+            // 3. Batch-create new entities and update maps
+            if (newCategories.size > 0) {
+                const { data, error } = await supabase.from('categories').insert(Array.from(newCategories.values())).select('id,code');
+                if (error) throw error;
+                data.forEach(c => categoriesMap.set(c.code, c.id));
+            }
+            // Add category_id to new groups before inserting
+            for (const row of parsedData) {
+                if (row.group_code && newGroups.has(row.group_code)) {
+                    const group = newGroups.get(row.group_code)!;
+                    group.category_id = categoriesMap.get(row.category_code);
+                }
+            }
+            if (newGroups.size > 0) {
+                const { data, error } = await supabase.from('groups').insert(Array.from(newGroups.values()).filter(g => g.category_id)).select('id,code');
+                if (error) throw error;
+                data.forEach(g => groupsMap.set(g.code, g.id));
+            }
+            if (newLocations.size > 0) {
+                const { data, error } = await supabase.from('locations').insert(Array.from(newLocations.values())).select('id,code');
+                if (error) throw error;
+                data.forEach(l => locationsMap.set(l.code, l.id));
+            }
+            if (newStocks.size > 0) {
+                const { data, error } = await supabase.from('stocks').insert(Array.from(newStocks.values())).select('id,code');
+                if (error) throw error;
+                data.forEach(s => stocksMap.set(s.code, s.id));
+            }
+
+            // 4. Process and prepare parts for upsert
             const processedParts: Omit<SparePart, 'id' | 'created_at' | 'groups' | 'locations' | 'stocks'>[] = [];
             for (const row of parsedData) {
-                const category_id = await getOrCreate('categories', row.category_code, row.category_name);
-                if (!category_id) {
-                    console.warn(`Skipping row due to missing category:`, row);
-                    continue; // Skip if no category
-                }
-                const group_id = await getOrCreate('groups', row.group_code, row.group_name, { category_id });
-                const location_id = await getOrCreate('locations', row.location_code, row.location_name);
-                const stock_id = await getOrCreate('stocks', row.stock_code, row.stock_name);
-
+                 const partData: any = { 
+                    user_id: user.id,
+                    group_id: groupsMap.get(row.group_code),
+                    location_id: locationsMap.get(row.location_code),
+                    stock_id: stocksMap.get(row.stock_code),
+                 };
+                
                 const numericFields = [
                     'opening_balance_quantity', 'opening_balance_value', 'received_quantity',
                     'monthly_received_value', 'cumulative_received_value', 'exchange_rate', 'equivalent_in_usd',
                     'unit_price_usd', 'issued_quantity', 'issued_value_usd', 'remaining_value_usd'
                 ];
                 const dateFields = ['record_date'];
-                
-                const partData: any = { user_id: user.id, group_id, location_id, stock_id };
 
                 for (const key in row) {
                     const trimmedKey = key.trim();
@@ -145,11 +196,15 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
                 partData.total_quantity = (partData.opening_balance_quantity || 0) + (partData.received_quantity || 0);
                 partData.remaining_quantity = partData.total_quantity - (partData.issued_quantity || 0);
 
-                processedParts.push(partData);
+                // Only add parts that have an item_code
+                if (partData.item_code) {
+                  processedParts.push(partData);
+                }
             }
 
+            // 5. Batch-upsert parts
             if (processedParts.length > 0) {
-                const { error } = await supabase.from('spare_parts').upsert(processedParts, { onConflict: 'item_code' });
+                const { error } = await supabase.from('spare_parts').upsert(processedParts, { onConflict: 'item_code', ignoreDuplicates: false });
                 if (error) throw error;
             }
 
@@ -213,3 +268,4 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
     </Dialog>
   );
 }
+ 
