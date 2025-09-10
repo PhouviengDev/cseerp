@@ -116,7 +116,19 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
     async function fetchSpareParts() {
       const { data, error } = await supabase
         .from('spare_parts')
-        .select('*');
+        .select(`
+          *,
+          groups (
+            name,
+            code,
+            categories (
+              name,
+              code
+            )
+          ),
+          locations (name),
+          stocks (name)
+        `);
       if (error) {
         toast({ title: 'Error fetching spare parts', description: error.message, variant: 'destructive' });
       } else if (data) {
@@ -387,3 +399,5 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
     </Form>
   );
 }
+
+    

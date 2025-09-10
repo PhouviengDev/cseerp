@@ -25,6 +25,7 @@ export interface Group {
   category_id: string;
   user_id: string;
   created_at: string;
+  categories?: { id: string, name: string, code: string };
 }
 
 export interface Location {
@@ -77,7 +78,7 @@ export interface SparePart {
   record_date?: string;
 
   // Joined fields
-  groups?: { id: string, name: string, categories?: { id: string, name: string } };
+  groups?: Group;
   locations?: { name: string };
   stocks?: { name: string };
 }
@@ -131,3 +132,4 @@ export interface Transaction {
   issue_time?: string;
 }
 
+    
