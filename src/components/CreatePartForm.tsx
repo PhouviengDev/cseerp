@@ -28,6 +28,7 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
+import { useEffect, useState } from 'react';
 
 const formSchema = z.object({
   category_code: z.string().optional(),
@@ -64,12 +65,21 @@ const formSchema = z.object({
 
 type CreatePartFormValues = z.infer<typeof formSchema>;
 
+interface CategoryInfo {
+  category_code: string;
+  category_name: string;
+  group_code: string;
+  group_name: string;
+}
+
 interface CreatePartFormProps {
   onPartCreated: () => void;
 }
 
 export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
   const { toast } = useToast();
+  const [categories, setCategories] = useState<CategoryInfo[]>([]);
+
   const form = useForm<CreatePartFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -77,6 +87,42 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
       status: 'Pending',
     },
   });
+
+  useEffect(() => {
+    async function fetchCategories() {
+      // Fetches unique combinations of category and group codes/names
+      const { data, error } = await supabase
+        .from('spare_parts')
+        .select('category_code, category_name, group_code, group_name');
+
+      if (error) {
+        toast({ title: 'Error fetching categories', description: error.message, variant: 'destructive' });
+        return;
+      }
+      
+      // Filter for unique category_code
+      const uniqueCategories = data.filter(
+        (category, index, self) =>
+          category.category_code &&
+          index === self.findIndex((c) => c.category_code === category.category_code)
+      );
+
+      setCategories(uniqueCategories as CategoryInfo[]);
+    }
+
+    fetchCategories();
+  }, [toast]);
+
+  const handleCategoryChange = (categoryCode: string) => {
+    const selectedCategory = categories.find(c => c.category_code === categoryCode);
+    if (selectedCategory) {
+      form.setValue('category_code', selectedCategory.category_code);
+      form.setValue('category_name', selectedCategory.category_name);
+      form.setValue('group_code', selectedCategory.group_code);
+      form.setValue('group_name', selectedCategory.group_name);
+    }
+  };
+
 
   async function onSubmit(values: CreatePartFormValues) {
     try {
@@ -123,9 +169,20 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Category Code</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. MNT" {...field} />
-                  </FormControl>
+                  <Select onValueChange={handleCategoryChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a category" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {categories.map((cat) => (
+                        <SelectItem key={cat.category_code} value={cat.category_code}>
+                          {cat.category_code}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
