@@ -361,7 +361,7 @@ export default function CatalogPage() {
               <DialogDescription>
                 Update the details for "{selectedPart.item_name}".
               </DialogDescription>
-            </DailogHeader>
+            </DialogHeader>
             <EditPartForm
               part={selectedPart}
               onPartUpdated={handlePartUpdated}
