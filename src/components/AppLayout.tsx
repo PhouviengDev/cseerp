@@ -180,7 +180,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                         <SidebarMenuSubItem>
                             <SidebarMenuSubButton asChild isActive={isActive('/reports/received-list')}>
                             <Link href="/reports/received-list">
-                                Received List
+                                Received Report
                             </Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
