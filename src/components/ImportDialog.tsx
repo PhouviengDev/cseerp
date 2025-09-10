@@ -113,7 +113,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
             
             // 2. Identify new entities to create
             const newCategories = new Map<string, {code: string, name: string, user_id: string}>();
-            const newGroups = new Map<string, {code: string, name: string, user_id: string, category_id?: string}>();
+            const newGroups = new Map<string, {code: string, name: string, user_id: string, category_code?: string}>();
             const newLocations = new Map<string, {code: string, name: string, user_id: string}>();
             const newStocks = new Map<string, {code: string, name: string, user_id: string}>();
 
@@ -122,7 +122,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
                     newCategories.set(row.category_code, { code: row.category_code, name: row.category_name || row.category_code, user_id: user.id });
                 }
                 if (row.group_code && !groupsMap.has(row.group_code)) {
-                    newGroups.set(row.group_code, { code: row.group_code, name: row.group_name || row.group_code, user_id: user.id });
+                    newGroups.set(row.group_code, { code: row.group_code, name: row.group_name || row.group_code, user_id: user.id, category_code: row.category_code });
                 }
                 if (row.location_code && !locationsMap.has(row.location_code)) {
                     newLocations.set(row.location_code, { code: row.location_code, name: row.location_name || row.location_code, user_id: user.id });
@@ -138,17 +138,20 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
                 if (error) throw error;
                 data.forEach(c => categoriesMap.set(c.code, c.id));
             }
-            // Add category_id to new groups before inserting
-            for (const row of parsedData) {
-                if (row.group_code && newGroups.has(row.group_code)) {
-                    const group = newGroups.get(row.group_code)!;
-                    group.category_id = categoriesMap.get(row.category_code);
+            // Create an array for groups to be inserted, linking them to the now-existing category IDs
+             if (newGroups.size > 0) {
+                const groupsToInsert = Array.from(newGroups.values()).map(g => ({
+                    code: g.code,
+                    name: g.name,
+                    user_id: g.user_id,
+                    category_id: categoriesMap.get(g.category_code!)
+                })).filter(g => g.category_id); // Only insert if category exists
+
+                if (groupsToInsert.length > 0) {
+                    const { data, error } = await supabase.from('groups').insert(groupsToInsert).select('id,code');
+                    if (error) throw error;
+                    data.forEach(g => groupsMap.set(g.code, g.id));
                 }
-            }
-            if (newGroups.size > 0) {
-                const { data, error } = await supabase.from('groups').insert(Array.from(newGroups.values()).filter(g => g.category_id)).select('id,code');
-                if (error) throw error;
-                data.forEach(g => groupsMap.set(g.code, g.id));
             }
             if (newLocations.size > 0) {
                 const { data, error } = await supabase.from('locations').insert(Array.from(newLocations.values())).select('id,code');
@@ -275,4 +278,5 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
     </Dialog>
   );
 }
- 
+
+  
