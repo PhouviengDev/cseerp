@@ -106,6 +106,15 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
     defaultValues: getDefaultValues(part),
   });
   
+  const opening_balance_quantity = form.watch('opening_balance_quantity');
+  const received_quantity = form.watch('received_quantity');
+
+  useEffect(() => {
+    const obq = Number(opening_balance_quantity) || 0;
+    const rq = Number(received_quantity) || 0;
+    form.setValue('total_quantity', obq + rq);
+  }, [opening_balance_quantity, received_quantity, form]);
+  
   useEffect(() => {
     form.reset(getDefaultValues(part));
   }, [part, form]);
@@ -456,7 +465,7 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
                 <FormItem>
                   <FormLabel>Total Quantity</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g. 60" {...field} value={field.value ?? ''}/>
+                    <Input type="number" placeholder="e.g. 60" {...field} value={field.value ?? ''} readOnly />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -584,8 +593,7 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
               name="issued_value_usd"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Issued Value (USD)</FormLabel>
-                  <FormControl>
+                  <FormLabel>Issued Value (USD)</FormLabel>                  <FormControl>
                     <Input type="number" step="0.01" placeholder="e.g. 50.00" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
@@ -719,5 +727,7 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
     </Form>
   );
 }
+
+    
 
     

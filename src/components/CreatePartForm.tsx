@@ -119,6 +119,15 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
     defaultValues: defaultFormValues,
   });
 
+  const opening_balance_quantity = form.watch('opening_balance_quantity');
+  const received_quantity = form.watch('received_quantity');
+
+  useEffect(() => {
+    const obq = Number(opening_balance_quantity) || 0;
+    const rq = Number(received_quantity) || 0;
+    form.setValue('total_quantity', obq + rq);
+  }, [opening_balance_quantity, received_quantity, form]);
+
   useEffect(() => {
     async function fetchFormData() {
       const { data, error } = await supabase
@@ -515,7 +524,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                 <FormItem>
                   <FormLabel>Total Quantity</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g. 60" {...field} value={field.value ?? ''}/>
+                    <Input type="number" placeholder="e.g. 60" {...field} value={field.value ?? ''} readOnly />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -778,5 +787,7 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
     </Form>
   );
 }
+
+    
 
     
