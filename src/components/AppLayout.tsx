@@ -166,7 +166,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                         <SidebarMenuSubItem>
                             <SidebarMenuSubButton asChild isActive={isActive('/reports/purchasing-list')}>
                             <Link href="/reports/purchasing-list">
-                                Create purchasing list
+                                Purchasing
                             </Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuSubItem>

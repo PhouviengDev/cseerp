@@ -47,8 +47,8 @@ export default function PurchasingListPage() {
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
-        <h1 className="text-2xl font-bold mb-4">Create Purchasing List</h1>
-        <p>This is the page for creating a purchasing list.</p>
+        <h1 className="text-2xl font-bold mb-4">Purchasing Report</h1>
+        <p>This is the page for the purchasing report.</p>
       </div>
     </AppLayout>
   );
