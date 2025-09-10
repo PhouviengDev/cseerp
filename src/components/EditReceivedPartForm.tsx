@@ -29,7 +29,8 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
-import type { ReceivedPart, ApprovalStatus } from '@/types';
+import type { ReceivedPart } from '@/types';
+import { ApprovalStatus } from '@/types';
 import { useEffect } from 'react';
 
 

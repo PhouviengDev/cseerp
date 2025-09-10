@@ -1,5 +1,9 @@
 
-export type ApprovalStatus = 'Pending' | 'Approved' | 'Rejected';
+export enum ApprovalStatus {
+  Pending = 'Pending',
+  Approved = 'Approved',
+  Rejected = 'Rejected'
+}
 
 export interface SparePart {
   id: string;

@@ -29,7 +29,8 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
-import type { ApprovalStatus } from '@/types';
+import { ApprovalStatus } from '@/types';
+import React from 'react';
 
 const formSchema = z.object({
   spare_part_type_code: z.string().optional(),
@@ -75,7 +76,7 @@ export function CreateReceivedPartForm({ onPartCreated }: CreateReceivedPartForm
       received_quantity: 0,
       unit_price: 0,
       total_price: 0,
-      approval_status: 'Pending',
+      approval_status: ApprovalStatus.Pending,
       image_url: '',
     },
   });
