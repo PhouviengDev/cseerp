@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Download } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,6 +48,14 @@ import {
 } from '@/components/ui/alert-dialog';
 import { CreateTransactionForm } from '@/components/CreateTransactionForm';
 import { EditTransactionForm } from '@/components/EditTransactionForm';
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
+import { format } from 'date-fns';
+
+// Extend jsPDF with autoTable
+interface jsPDFWithAutoTable extends jsPDF {
+  autoTable: (options: any) => jsPDF;
+}
 
 function OrderSkeleton() {
   return (
@@ -88,6 +96,7 @@ export default function OrderPage() {
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const router = useRouter();
   const { toast } = useToast();
@@ -155,6 +164,51 @@ export default function OrderPage() {
     setEditDialogOpen(false);
     setSelectedTransaction(null);
   }
+  
+  const handleGenerateReport = () => {
+    if (transactions.length === 0) {
+      toast({ title: 'No data to export', description: 'There are no orders to generate a report.' });
+      return;
+    }
+    setIsGenerating(true);
+    toast({ title: 'Generating Report', description: 'Please wait while the order report is being generated.' });
+
+    try {
+        generatePDF(transactions);
+        toast({ title: 'Report Ready', description: 'Your order report has been generated and downloaded.' });
+    } catch(error) {
+         toast({ title: 'Error Generating Report', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+        setIsGenerating(false);
+    }
+  };
+
+  const generatePDF = (data: Transaction[]) => {
+    const doc = new jsPDF() as jsPDFWithAutoTable;
+    const reportDate = format(new Date(), 'PPP');
+
+    // Add header
+    doc.setFontSize(18);
+    doc.text('Purchase Orders Report', 14, 22);
+    doc.setFontSize(12);
+    doc.text(`Generated on: ${reportDate}`, 14, 30);
+
+    // Add table
+    doc.autoTable({
+        startY: 40,
+        head: [['Item Code', 'Item Name', 'Order Qty', 'UoM', 'Notes / Remarks']],
+        body: data.map(t => [
+            t.item_code || 'N/A',
+            t.item_name || 'N/A',
+            t.order_quantity || 0,
+            t.unit_of_measure || 'N/A',
+            t.remarks || '',
+        ]),
+    });
+
+    // Save the PDF
+    doc.save(`Purchase_Orders_Report_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+  };
 
   const openEditDialog = (transaction: Transaction) => {
     setSelectedTransaction(transaction);
@@ -229,6 +283,10 @@ export default function OrderPage() {
                 />
               </DialogContent>
             </Dialog>
+             <Button variant="outline" onClick={handleGenerateReport} disabled={isGenerating}>
+              <Download className="mr-2" />
+              {isGenerating ? 'Generating...' : 'Generate Report'}
+            </Button>
           </div>
         </div>
         <div className="rounded-md border">
