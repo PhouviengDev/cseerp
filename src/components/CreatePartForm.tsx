@@ -29,6 +29,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { useEffect, useState } from 'react';
+import type { SparePart } from '@/types';
 
 const formSchema = z.object({
   category_code: z.string().optional(),
@@ -65,22 +66,16 @@ const formSchema = z.object({
 
 type CreatePartFormValues = z.infer<typeof formSchema>;
 
-interface CategoryGroupInfo {
-  category_code: string;
-  category_name: string;
-  group_code: string;
-  group_name: string;
-}
-
 interface CreatePartFormProps {
   onPartCreated: () => void;
 }
 
 export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
   const { toast } = useToast();
-  const [categoryGroupData, setCategoryGroupData] = useState<CategoryGroupInfo[]>([]);
-  const [categories, setCategories] = useState<Pick<CategoryGroupInfo, 'category_code' | 'category_name'>[]>([]);
-  const [filteredGroups, setFilteredGroups] = useState<Pick<CategoryGroupInfo, 'group_code' | 'group_name'>[]>([]);
+  const [allParts, setAllParts] = useState<SparePart[]>([]);
+  const [categories, setCategories] = useState<Pick<SparePart, 'category_code' | 'category_name'>[]>([]);
+  const [filteredGroups, setFilteredGroups] = useState<Pick<SparePart, 'group_code' | 'group_name'>[]>([]);
+  const [filteredItems, setFilteredItems] = useState<Pick<SparePart, 'item_code' | 'item_name'>[]>([]);
 
   const form = useForm<CreatePartFormValues>({
     resolver: zodResolver(formSchema),
@@ -91,34 +86,26 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
   });
 
   useEffect(() => {
-    async function fetchCategoryGroups() {
+    async function fetchFormData() {
       const { data, error } = await supabase
         .from('spare_parts')
-        .select('category_code, category_name, group_code, group_name');
+        .select('*');
 
       if (error) {
-        toast({ title: 'Error fetching categories and groups', description: error.message, variant: 'destructive' });
+        toast({ title: 'Error fetching form data', description: error.message, variant: 'destructive' });
         return;
       }
+      setAllParts(data);
       
-      const uniqueData = data.filter(
-        (item, index, self) =>
-          item.category_code && item.group_code &&
-          index === self.findIndex((i) => (
-            i.category_code === item.category_code && i.group_code === item.group_code
-          ))
-      );
-      setCategoryGroupData(uniqueData as CategoryGroupInfo[]);
-
-      const uniqueCategories = uniqueData.filter(
+      const uniqueCategories = data.filter(
         (category, index, self) =>
-          index === self.findIndex((c) => c.category_code === category.category_code)
+          category.category_code && index === self.findIndex((c) => c.category_code === category.category_code)
       ).map(({category_code, category_name}) => ({category_code, category_name}));
 
-      setCategories(uniqueCategories as Pick<CategoryGroupInfo, 'category_code' | 'category_name'>[]);
+      setCategories(uniqueCategories as Pick<SparePart, 'category_code' | 'category_name'>[]);
     }
 
-    fetchCategoryGroups();
+    fetchFormData();
   }, [toast]);
 
   const handleCategoryChange = (categoryCode: string) => {
@@ -127,15 +114,17 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
       form.setValue('category_code', selectedCategory.category_code);
       form.setValue('category_name', selectedCategory.category_name);
       
-      const groupsForCategory = categoryGroupData
+      const groupsForCategory = allParts
         .filter(item => item.category_code === categoryCode)
-        .filter((group, index, self) => index === self.findIndex(g => g.group_code === group.group_code))
+        .filter((group, index, self) => group.group_code && index === self.findIndex(g => g.group_code === group.group_code))
         .map(({group_code, group_name}) => ({group_code, group_name}));
       
-      setFilteredGroups(groupsForCategory as Pick<CategoryGroupInfo, 'group_code' | 'group_name'>[]);
+      setFilteredGroups(groupsForCategory as Pick<SparePart, 'group_code' | 'group_name'>[]);
+      setFilteredItems([]);
 
-      form.setValue('group_code', undefined);
+      form.setValue('group_code', '');
       form.setValue('group_name', '');
+      form.setValue('item_code', '');
     }
   };
   
@@ -144,9 +133,36 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
     if(selectedGroup) {
         form.setValue('group_code', selectedGroup.group_code);
         form.setValue('group_name', selectedGroup.group_name);
+        
+        const itemsForGroup = allParts
+            .filter(item => item.group_code === groupCode)
+            .filter((item, index, self) => item.item_code && index === self.findIndex(i => i.item_code === item.item_code))
+            .map(({item_code, item_name}) => ({item_code, item_name}));
+        
+        setFilteredItems(itemsForGroup as Pick<SparePart, 'item_code' | 'item_name'>[]);
+        form.setValue('item_code', '');
     }
   }
 
+  const handleItemChange = (itemCode: string) => {
+    const selectedPart = allParts.find(p => p.item_code === itemCode);
+    if (selectedPart) {
+      // Reset form with the selected part's data
+      const defaultValues: Partial<CreatePartFormValues> = {};
+       for (const key in formSchema.shape) {
+        if (key in selectedPart) {
+          const partKey = key as keyof SparePart;
+          const value = selectedPart[partKey];
+          if (key === 'record_date' && typeof value === 'string') {
+            (defaultValues as any)[key] = new Date(value);
+          } else if(value !== null && value !== undefined) {
+            (defaultValues as any)[key] = value;
+          }
+        }
+      }
+      form.reset(defaultValues);
+    }
+  }
 
   async function onSubmit(values: CreatePartFormValues) {
     try {
@@ -199,8 +215,8 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {categories.map((cat) => (
-                        <SelectItem key={cat.category_code} value={cat.category_code}>
+                      {categories.map((cat, index) => (
+                        <SelectItem key={`${cat.category_code}-${index}`} value={cat.category_code!}>
                           {cat.category_code}
                         </SelectItem>
                       ))}
@@ -236,8 +252,8 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {filteredGroups.map((group) => (
-                        <SelectItem key={group.group_code} value={group.group_code}>
+                      {filteredGroups.map((group, index) => (
+                        <SelectItem key={`${group.group_code}-${index}`} value={group.group_code!}>
                           {group.group_code}
                         </SelectItem>
                       ))}
@@ -266,9 +282,20 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Item Code</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. EOF-001" {...field} />
-                  </FormControl>
+                  <Select onValueChange={handleItemChange} value={field.value} disabled={!form.getValues('group_code')}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select an item" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {filteredItems.map((item, index) => (
+                        <SelectItem key={`${item.item_code}-${index}`} value={item.item_code!}>
+                          {item.item_code} - {item.item_name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
@@ -669,3 +696,5 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
     </Form>
   );
 }
+
+    

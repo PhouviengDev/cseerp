@@ -66,13 +66,6 @@ const formSchema = z.object({
 
 type EditPartFormValues = z.infer<typeof formSchema>;
 
-interface CategoryGroupInfo {
-  category_code: string;
-  category_name: string;
-  group_code: string;
-  group_name: string;
-}
-
 interface EditPartFormProps {
   part: SparePart;
   onPartUpdated: () => void;
@@ -80,9 +73,9 @@ interface EditPartFormProps {
 
 export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
   const { toast } = useToast();
-  const [categoryGroupData, setCategoryGroupData] = useState<CategoryGroupInfo[]>([]);
-  const [categories, setCategories] = useState<Pick<CategoryGroupInfo, 'category_code' | 'category_name'>[]>([]);
-  const [filteredGroups, setFilteredGroups] = useState<Pick<CategoryGroupInfo, 'group_code' | 'group_name'>[]>([]);
+  const [allParts, setAllParts] = useState<SparePart[]>([]);
+  const [categories, setCategories] = useState<Pick<SparePart, 'category_code' | 'category_name'>[]>([]);
+  const [filteredGroups, setFilteredGroups] = useState<Pick<SparePart, 'group_code' | 'group_name'>[]>([]);
 
   const getDefaultValues = (part: SparePart) => {
     const values: Partial<EditPartFormValues> = {};
@@ -106,44 +99,36 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
   });
   
   useEffect(() => {
-    async function fetchCategoryGroups() {
+    async function fetchFormData() {
       const { data, error } = await supabase
         .from('spare_parts')
-        .select('category_code, category_name, group_code, group_name');
+        .select('*');
 
       if (error) {
-        toast({ title: 'Error fetching categories and groups', description: error.message, variant: 'destructive' });
+        toast({ title: 'Error fetching form data', description: error.message, variant: 'destructive' });
         return;
       }
-      
-      const uniqueData = data.filter(
-        (item, index, self) =>
-          item.category_code && item.group_code &&
-          index === self.findIndex((i) => (
-            i.category_code === item.category_code && i.group_code === item.group_code
-          ))
-      );
-      setCategoryGroupData(uniqueData as CategoryGroupInfo[]);
+      setAllParts(data);
 
-      const uniqueCategories = uniqueData.filter(
+      const uniqueCategories = data.filter(
         (category, index, self) =>
-          index === self.findIndex((c) => c.category_code === category.category_code)
+          category.category_code && index === self.findIndex((c) => c.category_code === category.category_code)
       ).map(({category_code, category_name}) => ({category_code, category_name}));
 
-      setCategories(uniqueCategories as Pick<CategoryGroupInfo, 'category_code' | 'category_name'>[]);
+      setCategories(uniqueCategories as Pick<SparePart, 'category_code' | 'category_name'>[]);
 
       // Pre-populate groups if a category is already selected
       const initialCategoryCode = form.getValues('category_code');
       if (initialCategoryCode) {
-        const groupsForCategory = uniqueData
+        const groupsForCategory = data
           .filter(item => item.category_code === initialCategoryCode)
-          .filter((group, index, self) => index === self.findIndex(g => g.group_code === group.group_code))
+          .filter((group, index, self) => group.group_code && index === self.findIndex(g => g.group_code === group.group_code))
           .map(({group_code, group_name}) => ({group_code, group_name}));
-        setFilteredGroups(groupsForCategory as Pick<CategoryGroupInfo, 'group_code' | 'group_name'>[]);
+        setFilteredGroups(groupsForCategory as Pick<SparePart, 'group_code' | 'group_name'>[]);
       }
     }
 
-    fetchCategoryGroups();
+    fetchFormData();
   }, [toast, form]);
 
   const handleCategoryChange = (categoryCode: string) => {
@@ -152,15 +137,16 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
       form.setValue('category_code', selectedCategory.category_code);
       form.setValue('category_name', selectedCategory.category_name);
       
-      const groupsForCategory = categoryGroupData
+      const groupsForCategory = allParts
         .filter(item => item.category_code === categoryCode)
-        .filter((group, index, self) => index === self.findIndex(g => g.group_code === group.group_code))
+        .filter((group, index, self) => group.group_code && index === self.findIndex(g => g.group_code === group.group_code))
         .map(({group_code, group_name}) => ({group_code, group_name}));
       
-      setFilteredGroups(groupsForCategory as Pick<CategoryGroupInfo, 'group_code' | 'group_name'>[]);
+      setFilteredGroups(groupsForCategory as Pick<SparePart, 'group_code' | 'group_name'>[]);
 
-      form.setValue('group_code', undefined);
+      form.setValue('group_code', '');
       form.setValue('group_name', '');
+      form.setValue('item_code', '');
     }
   };
   
@@ -220,8 +206,8 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {categories.map((cat) => (
-                        <SelectItem key={cat.category_code} value={cat.category_code}>
+                      {categories.map((cat, index) => (
+                        <SelectItem key={`${cat.category_code}-${index}`} value={cat.category_code!}>
                           {cat.category_code}
                         </SelectItem>
                       ))}
@@ -257,8 +243,8 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {filteredGroups.map((group) => (
-                        <SelectItem key={group.group_code} value={group.group_code}>
+                      {filteredGroups.map((group, index) => (
+                        <SelectItem key={`${group.group_code}-${index}`} value={group.group_code!}>
                           {group.group_code}
                         </SelectItem>
                       ))}
@@ -690,3 +676,5 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
     </Form>
   );
 }
+
+    
