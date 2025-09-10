@@ -105,7 +105,7 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
     }
     // Set helper category_id
     if(partToEdit.groups) {
-      (values as any)['category_id'] = partToEdit.groups.categories?.id;
+      (values as any)['category_id'] = partToEdit.groups.category_id;
     }
 
     return values;
@@ -174,7 +174,10 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
 
   useEffect(() => {
     fetchFormData();
-  }, [toast, form]);
+    // This effect should run when the component mounts and whenever the part prop changes to re-initialize the form state.
+    // The form.reset in the other useEffect handles re-initialization.
+    // fetchFormData is only for populating the dropdowns.
+  }, [toast]);
 
   const handleCategoryChange = (categoryId: string) => {
     if(categoryId === 'new') {
@@ -756,3 +759,5 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
     </Form>
   );
 }
+
+    

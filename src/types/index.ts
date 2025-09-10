@@ -78,7 +78,17 @@ export interface SparePart {
   record_date?: string;
 
   // Joined fields
-  groups?: Group;
+  groups?: {
+    id: string;
+    name: string;
+    code: string;
+    category_id: string;
+    categories?: {
+      id: string;
+      name: string;
+      code: string;
+    }
+  };
   locations?: { name: string };
   stocks?: { name: string };
 }
@@ -132,4 +142,5 @@ export interface Transaction {
   issue_time?: string;
 }
 
+    
     
