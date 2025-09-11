@@ -51,7 +51,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
     isSubMenuActive('/receive') || isSubMenuActive('/issue')
   );
   const [isPurchasingOpen, setPurchasingOpen] = useState(
-    isSubMenuActive('/requests')
+    isSubMenuActive('/requests') || isSubMenuActive('/order')
   );
 
 
@@ -131,7 +131,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                     <CollapsibleTrigger asChild>
                         <SidebarMenuButton
                         tooltip={{ children: 'Purchasing' }}
-                        isActive={isSubMenuActive('/requests')}
+                        isActive={isSubMenuActive('/requests') || isSubMenuActive('/order')}
                         className='justify-between'
                         >
                         <div className='flex items-center gap-2'>
@@ -147,6 +147,13 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                             <SidebarMenuSubButton asChild isActive={isActive('/requests')}>
                             <Link href="/requests">
                                 Purchase Requests
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                         <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/order')}>
+                            <Link href="/order">
+                                Purchase Orders
                             </Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
