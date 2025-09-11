@@ -112,7 +112,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
         const sparePartsMap = new Map(spareParts.map(p => [p.id, p]));
         const transactionsToInsert: Omit<Transaction, 'id' | 'created_at'>[] = [];
         const partUpdates: (Partial<SparePart> & { id: string })[] = [];
-        const orderItemUpdates: (Partial<PurchaseOrderItem> & { id: string })[] = [];
+        const orderItemUpdates: (Partial<PurchaseOrderItem> & { id: string, purchase_order_id: string })[] = [];
 
         for (const item of itemsToProcess) {
             const part = sparePartsMap.get(item.spare_part_id);
@@ -146,6 +146,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
             // Prepare purchase_order_item update
             orderItemUpdates.push({
                 id: item.id,
+                purchase_order_id: order.id,
                 quantity_received: item.already_received_qty + item.new_receive_qty,
             });
         }
@@ -157,7 +158,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
         const { error: partUpdateError } = await supabase.from('spare_parts').upsert(partUpdates);
         if (partUpdateError) throw new Error(`Failed to update spare parts catalog: ${partUpdateError.message}`);
 
-        const { error: orderItemError } = await supabase.from('purchase_order_items').upsert(orderItemUpdates);
+        const { error: orderItemError } = await supabase.from('purchase_order_items').upsert(orderItemUpdates, { onConflict: 'id' });
         if (orderItemError) throw new Error(`Failed to update purchase order items: ${orderItemError.message}`);
 
         // Check if order is complete
