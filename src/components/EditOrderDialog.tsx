@@ -112,6 +112,8 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
     setIsSubmitting(true);
     const updates = Array.from(orderItems.values()).map(item => ({
       id: item.id,
+      purchase_order_id: item.purchase_order_id,
+      spare_part_id: item.spare_part_id,
       quantity: item.quantity,
       unit_price: item.unit_price,
       notes: item.notes,
