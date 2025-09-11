@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { PurchaseRequest, PurchaseRequestItem, Location } from '@/types';
+import type { PurchaseRequest, PurchaseRequestItem } from '@/types';
 import { RequestStatus, OrderStatus } from '@/types';
 import {
   Table,
@@ -15,9 +15,8 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Send, PlusCircle, X, ChevronsUpDown } from 'lucide-react';
+import { Send, ChevronsUpDown, Check } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Command,
@@ -30,7 +29,6 @@ import {
 import { Label } from './ui/label';
 import { Skeleton } from './ui/skeleton';
 import { cn } from '@/lib/utils';
-import { Check } from 'lucide-react';
 
 type OrderItem = {
   item: PurchaseRequestItem;
@@ -183,6 +181,7 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
   };
   
   const currentOrderItems = Array.from(orderItems.values());
+  const totalCost = currentOrderItems.reduce((acc, {item, quantity}) => acc + (Number(item.unit_price || 0) * quantity), 0);
 
   return (
       <div className="space-y-4 h-full flex flex-col">
@@ -250,9 +249,9 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
                   currentOrderItems.map(({ item, quantity }) => (
                     <TableRow key={item.id}>
                         <TableCell>
-                            <img src={item.image_url || item.spare_parts.image_url || 'https://placehold.co/60'} alt={item.item_name || item.spare_parts.item_name} className="w-12 h-12 object-cover rounded-md"/>
+                            <img src={item.image_url || item.spare_parts?.image_url || 'https://placehold.co/60'} alt={item.item_name || item.spare_parts?.item_name} className="w-12 h-12 object-cover rounded-md"/>
                         </TableCell>
-                        <TableCell className="font-medium">{item.item_name || item.spare_parts.item_name}</TableCell>
+                        <TableCell className="font-medium">{item.item_name || item.spare_parts?.item_name}</TableCell>
                         <TableCell>{quantity}</TableCell>
                         <TableCell>${Number(item.unit_price || 0).toFixed(2)}</TableCell>
                         <TableCell>${(Number(item.unit_price || 0) * quantity).toFixed(2)}</TableCell>
@@ -270,7 +269,10 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
             </Table>
           </div>
         </div>
-         <div className="flex justify-end pt-4">
+         <div className="flex justify-between items-center pt-4">
+             <div className="text-lg font-bold">
+                Total Estimated Cost: ${totalCost.toFixed(2)}
+            </div>
              <Button onClick={handleCreateOrder} disabled={isSubmitting || !selectedRequest || currentOrderItems.length === 0}>
                 <Send className="mr-2" />
                 {isSubmitting ? 'Creating...' : 'Create Purchase Order'}

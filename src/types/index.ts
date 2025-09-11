@@ -137,6 +137,7 @@ export interface Transaction {
   currency?: string;
   exchange_rate?: number;
   equivalent_in_usd?: number;
+  location_id?: string;
   location_code?: string;
   location_name?: string;
   approval_status?: ApprovalStatus;
@@ -195,7 +196,7 @@ export interface PurchaseRequestItem {
   unit_price?: number;
   total_price?: number;
   currency?: string;
-  notes?: string;
+notes?: string;
   created_at: string;
   item_name?: string;
   image_url?: string;
@@ -250,5 +251,3 @@ export interface PurchaseOrderItem {
     unit_of_measure?: string;
   }
 }
-
-    

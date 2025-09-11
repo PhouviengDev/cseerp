@@ -324,8 +324,8 @@ export default function OrdersPage() {
             </DialogHeader>
             <div className="flex-grow overflow-hidden">
               <ReceiveOrderDialog
-                request={selectedOrder as any} // Prop name mismatch, but structure is compatible
-                onRequestReceived={handleOrderReceived}
+                order={selectedOrder}
+                onOrderReceived={handleOrderReceived}
               />
             </div>
           </DialogContent>
