@@ -112,7 +112,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
         const sparePartsMap = new Map(spareParts.map(p => [p.id, p]));
         const transactionsToInsert: Omit<Transaction, 'id' | 'created_at'>[] = [];
         const partUpdates: (Partial<SparePart> & { id: string })[] = [];
-        const orderItemUpdates: (Partial<PurchaseOrderItem> & { id: string, purchase_order_id: string })[] = [];
+        const orderItemUpdates: (Partial<PurchaseOrderItem> & { id: string, purchase_order_id: string, spare_part_id: string })[] = [];
 
         for (const item of itemsToProcess) {
             const part = sparePartsMap.get(item.spare_part_id);
@@ -147,6 +147,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
             orderItemUpdates.push({
                 id: item.id,
                 purchase_order_id: order.id,
+                spare_part_id: item.spare_part_id,
                 quantity_received: item.already_received_qty + item.new_receive_qty,
             });
         }
