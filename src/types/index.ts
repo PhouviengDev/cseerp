@@ -1,5 +1,4 @@
 
-
 export enum ApprovalStatus {
   Pending = 'Pending',
   Approved = 'Approved',
@@ -10,7 +9,7 @@ export enum ApprovalStatus {
 export enum TransactionType {
   Receive = 'Receive',
   Issue = 'Issue',
-  Order = 'Order'
+  // Order is now handled in its own tables
 }
 
 export enum OrderStatus {
@@ -111,7 +110,7 @@ export interface Transaction {
   user_id: string;
   created_at: string;
 
-  transaction_type: TransactionType;
+  transaction_type: 'Receive' | 'Issue';
 
   // Shared fields
   item_code?: string;
@@ -151,11 +150,6 @@ export interface Transaction {
   issued_by?: string;
   issue_date?: string;
   issue_time?: string;
-  
-  // Order-specific fields
-  order_quantity?: number;
-  ordered_by?: string;
-  updated_by?: string;
 
   // Universal
   remaining_quantity?: number;
@@ -170,6 +164,7 @@ export interface PurchaseOrder {
   total_items: number;
   total_cost?: number; // Optional, can be calculated
   supplier_info?: string;
+  purchase_order_items: PurchaseOrderItem[];
 }
 
 export interface PurchaseOrderItem {
@@ -180,6 +175,13 @@ export interface PurchaseOrderItem {
   unit_price?: number; // Price at the time of order
   notes?: string;
   created_at: string;
+  spare_parts: { // Joined spare part data
+    item_code: string;
+    item_name: string;
+    image_url?: string;
+    remaining_quantity?: number;
+    unit_of_measure?: string;
+  }
 }
     
     

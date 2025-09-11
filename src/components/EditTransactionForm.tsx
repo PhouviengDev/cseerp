@@ -30,7 +30,7 @@ import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
 import type { Transaction, SparePart } from '@/types';
-import { ApprovalStatus, TransactionType } from '@/types';
+import { ApprovalStatus } from '@/types';
 import React, { useEffect, useState } from 'react';
 import {
   Command,
@@ -40,7 +40,6 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 
 const formSchema = z.object({
   item_code: z.string().optional(),
@@ -81,11 +80,6 @@ const formSchema = z.object({
   issue_date: z.date().optional(),
   issue_time: z.string().optional(),
 
-  // Order specific
-  order_quantity: z.coerce.number().optional(),
-  ordered_by: z.string().optional(),
-  updated_by: z.string().optional(),
-
   // Universal
   remaining_quantity: z.coerce.number().optional(),
 });
@@ -103,10 +97,8 @@ export function EditTransactionForm({ transaction, onTransactionUpdated }: EditT
   const [spareParts, setSpareParts] = useState<SparePart[]>([]);
   const [isItemSelectorOpen, setItemSelectorOpen] = useState(false);
   
-  const isReceive = transaction.transaction_type === TransactionType.Receive;
-  const isIssue = transaction.transaction_type === TransactionType.Issue;
-  const isOrder = transaction.transaction_type === TransactionType.Order;
-
+  const isReceive = transaction.transaction_type === 'Receive';
+  const isIssue = transaction.transaction_type === 'Issue';
 
   const getDefaultValues = (trans: Transaction): Partial<EditTransactionFormValues> => {
     const values: Partial<EditTransactionFormValues> = {};
@@ -159,11 +151,10 @@ export function EditTransactionForm({ transaction, onTransactionUpdated }: EditT
   
   const received_quantity = form.watch('received_quantity');
   const issued_quantity = form.watch('issued_quantity');
-  const order_quantity = form.watch('order_quantity');
   const unit_price = form.watch('unit_price');
 
   React.useEffect(() => {
-    const qty = Number(isReceive ? received_quantity : isIssue ? issued_quantity : order_quantity) || 0;
+    const qty = Number(isReceive ? received_quantity : issued_quantity) || 0;
     const price = Number(unit_price) || 0;
     const total = qty * price;
 
@@ -171,10 +162,8 @@ export function EditTransactionForm({ transaction, onTransactionUpdated }: EditT
         form.setValue('total_price', total);
     } else if (isIssue) {
         form.setValue('total_price_usd', total);
-    } else if (isOrder) {
-        form.setValue('total_price', total);
     }
-  }, [received_quantity, issued_quantity, order_quantity, unit_price, form, isReceive, isIssue, isOrder]);
+  }, [received_quantity, issued_quantity, unit_price, form, isReceive, isIssue]);
 
 
   useEffect(() => {
@@ -211,7 +200,6 @@ export function EditTransactionForm({ transaction, onTransactionUpdated }: EditT
         issue_date: values.issue_date?.toISOString().split('T')[0],
         receiving_datetime: values.receiving_datetime?.toISOString(),
         approval_date: values.approval_date?.toISOString(),
-        updated_by: isOrder ? user.email : undefined,
       };
 
       const { error } = await supabase
@@ -261,42 +249,10 @@ export function EditTransactionForm({ transaction, onTransactionUpdated }: EditT
         <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (<FormItem><FormLabel>Equivalent in USD</FormLabel><FormControl><Input type="number" step="0.01" readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
     </>
   )
-  
-  const renderOrderFields = () => (
-     <>
-      <Card>
-        <CardHeader>
-          <CardTitle>Order Zone</CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem><FormLabel>Image URL</FormLabel><FormControl><Input placeholder="https://example.com/image.png" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="remaining_quantity" render={({ field }) => (<FormItem><FormLabel>Remaining Quantity</FormLabel><FormControl><Input type="number" readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="order_quantity" render={({ field }) => (<FormItem><FormLabel>Order Quantity</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="unit_of_measure" render={({ field }) => (<FormItem><FormLabel>Unit of Measure</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-           <FormField control={form.control} name="remarks" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Remarks / Notes</FormLabel><FormControl><Textarea placeholder="Any additional notes..." {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-        </CardContent>
-      </Card>
-      
-      <Card>
-        <CardHeader>
-          <CardTitle>Procurement Zone</CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <FormField control={form.control} name="unit_price" render={({ field }) => (<FormItem><FormLabel>Unit Price</FormLabel><FormControl><Input type="number" step="0.01" placeholder="0.00" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-          <FormField control={form.control} name="total_price" render={({ field }) => (<FormItem><FormLabel>Total Price</FormLabel><FormControl><Input type="number" step="0.01" placeholder="0.00" readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-          <FormField control={form.control} name="currency" render={({ field }) => (<FormItem><FormLabel>Currency</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select currency" /></SelectTrigger></FormControl><SelectContent><SelectItem value="USD">USD</SelectItem><SelectItem value="LAK">LAK</SelectItem><SelectItem value="THB">THB</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-        </CardContent>
-      </Card>
-    </>
-  )
-
 
   return (
      <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-        {isOrder ? renderOrderFields() : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {/* Column 1 - Common Fields */}
             <div className="space-y-4">
@@ -408,8 +364,6 @@ export function EditTransactionForm({ transaction, onTransactionUpdated }: EditT
               <FormField control={form.control} name="remarks" render={({ field }) => (<FormItem><FormLabel>Remarks / Notes</FormLabel><FormControl><Textarea placeholder="Any additional notes..." {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             </div>
           </div>
-        )}
-
         <Button type="submit" disabled={form.formState.isSubmitting}>
           {form.formState.isSubmitting ? 'Updating...' : 'Update Record'}
         </Button>
