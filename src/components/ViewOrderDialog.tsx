@@ -93,9 +93,20 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
     if (!order) return;
     setIsConfirming(true);
     try {
+       const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast({ title: 'Not authenticated', variant: 'destructive' });
+        setIsConfirming(false);
+        return;
+      }
+      
       const { error } = await supabase
         .from('purchase_orders')
-        .update({ requester_confirmation_date: new Date().toISOString(), status: OrderStatus.Approved })
+        .update({ 
+            requester_confirmation_date: new Date().toISOString(), 
+            status: OrderStatus.Approved,
+            confirmed_by: user.email
+         })
         .eq('id', order.id);
 
       if (error) throw error;
@@ -179,7 +190,7 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
                         <p className="text-muted-foreground">Requester Confirmation</p>
                         <p className="font-medium text-green-600 flex items-center gap-2">
                            <CheckCircle className="h-4 w-4" />
-                           Confirmed on {format(new Date(order.requester_confirmation_date), 'PPP p')}
+                           Confirmed by {order.confirmed_by} on {format(new Date(order.requester_confirmation_date), 'PPP p')}
                         </p>
                     </div>
                 )}

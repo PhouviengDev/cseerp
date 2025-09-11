@@ -169,6 +169,7 @@ export interface PurchaseOrder {
   purchase_order_items: PurchaseOrderItem[];
   submitted_by?: string;
   updated_by?: string;
+  confirmed_by?: string;
   location_id?: string;
   locations?: { name: string };
 }
