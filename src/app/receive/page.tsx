@@ -57,7 +57,7 @@ function ReceiveSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(21)].map((_, i) => (
+              {[...Array(17)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -67,7 +67,7 @@ function ReceiveSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(21)].map((_, j) => (
+                {[...Array(17)].map((_, j) => (
                   <TableCell key={j}>
                     <Skeleton className="h-5 w-full" />
                   </TableCell>
@@ -239,10 +239,6 @@ export default function ReceivePage() {
                   <TableHead>Image</TableHead>
                   <TableHead>Item Code</TableHead>
                   <TableHead>Item Name</TableHead>
-                  <TableHead>Group Code</TableHead>
-                  <TableHead>Group Name</TableHead>
-                  <TableHead>Category Code</TableHead>
-                  <TableHead>Category Name</TableHead>
                   <TableHead>PR Code</TableHead>
                   <TableHead>Received Qty</TableHead>
                   <TableHead>UoM</TableHead>
@@ -263,20 +259,16 @@ export default function ReceivePage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={19} className="h-24 text-center">
+                    <TableCell colSpan={15} className="h-24 text-center">
                       Loading...
                     </TableCell>
                   </TableRow>
                 ) : transactions.length > 0 ? (
                   transactions.map((part) => (
                     <TableRow key={part.id}>
-                      <TableCell><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name} className="w-10 h-10 object-cover rounded-md" /></TableCell>
+                      <TableCell><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
                       <TableCell>{part.item_code}</TableCell>
                       <TableCell>{part.item_name}</TableCell>
-                      <TableCell>{part.group_code}</TableCell>
-                      <TableCell>{part.group_name}</TableCell>
-                      <TableCell>{part.category_code}</TableCell>
-                      <TableCell>{part.category_name}</TableCell>
                       <TableCell>{part.pr_code}</TableCell>
                       <TableCell>{part.received_quantity}</TableCell>
                       <TableCell>{part.unit_of_measure}</TableCell>
@@ -308,7 +300,7 @@ export default function ReceivePage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={19} className="h-24 text-center">
+                    <TableCell colSpan={15} className="h-24 text-center">
                       No received parts found.
                     </TableCell>
                   </TableRow>
@@ -357,3 +349,4 @@ export default function ReceivePage() {
     </AppLayout>
   );
 }
+
