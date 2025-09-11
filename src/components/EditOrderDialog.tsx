@@ -131,10 +131,20 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
         
         if (itemsError) throw itemsError;
 
+        const { data: { user } } = await supabase.auth.getUser();
+         if (!user) {
+            toast({ title: 'Not authenticated', description: 'You must be logged in to update an order.', variant: 'destructive' });
+            setIsSubmitting(false);
+            return;
+        }
+        
         // After updating items, update the parent order's status
         const { error: orderError } = await supabase
           .from('purchase_orders')
-          .update({ status: OrderStatus.Updated })
+          .update({ 
+              status: OrderStatus.Updated,
+              updated_by: user.email
+            })
           .eq('id', orderId);
 
         if (orderError) throw orderError;
