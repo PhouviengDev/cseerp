@@ -14,10 +14,12 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from './ui/skeleton';
 import { format } from 'date-fns';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from './ui/card';
+import { CheckCircle, Loader2 } from 'lucide-react';
 
 interface ViewOrderDialogProps {
   orderId: string;
@@ -40,10 +42,10 @@ type FullOrder = PurchaseOrder & {
 export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
   const [loading, setLoading] = useState(true);
   const [order, setOrder] = useState<FullOrder | null>(null);
+  const [isConfirming, setIsConfirming] = useState(false);
   const { toast } = useToast();
 
-  useEffect(() => {
-    const fetchOrderDetails = async () => {
+  const fetchOrderDetails = async () => {
       setLoading(true);
       try {
         const { data, error } = await supabase
@@ -79,10 +81,39 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
       }
     };
 
+  useEffect(() => {
     if (orderId) {
       fetchOrderDetails();
     }
   }, [orderId, toast]);
+  
+  const handleConfirm = async () => {
+    if (!order) return;
+    setIsConfirming(true);
+    try {
+      const { error } = await supabase
+        .from('purchase_orders')
+        .update({ requester_confirmation_date: new Date().toISOString() })
+        .eq('id', order.id);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Order Confirmed!',
+        description: 'You have successfully confirmed this purchase order.',
+      });
+      // Refetch data to show confirmation status
+      fetchOrderDetails();
+    } catch (error) {
+      toast({
+        title: 'Confirmation Error',
+        description: (error as Error).message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsConfirming(false);
+    }
+  };
 
 
   if (loading) {
@@ -132,9 +163,26 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
                 </div>
                 <div>
                     <p className="text-muted-foreground">Total Cost</p>
-                    <p className="font-medium">${totalCost.toFixed(2)}</p>
+                    <p className="font-medium">${Number(totalCost).toFixed(2)}</p>
                 </div>
+                {order.requester_confirmation_date && (
+                    <div className="col-span-2 md:col-span-4">
+                        <p className="text-muted-foreground">Requester Confirmation</p>
+                        <p className="font-medium text-green-600 flex items-center gap-2">
+                           <CheckCircle className="h-4 w-4" />
+                           Confirmed on {format(new Date(order.requester_confirmation_date), 'PPP p')}
+                        </p>
+                    </div>
+                )}
             </CardContent>
+            {!order.requester_confirmation_date && (
+              <CardFooter>
+                  <Button onClick={handleConfirm} disabled={isConfirming}>
+                      {isConfirming ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <CheckCircle className="mr-2"/>}
+                      {isConfirming ? 'Confirming...' : 'Confirm Order Details'}
+                  </Button>
+              </CardFooter>
+            )}
         </Card>
 
       <div className="rounded-md border">

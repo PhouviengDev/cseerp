@@ -164,6 +164,7 @@ export interface PurchaseOrder {
   total_items: number;
   total_cost?: number; // Optional, can be calculated
   supplier_info?: string;
+  requester_confirmation_date?: string;
   purchase_order_items: PurchaseOrderItem[];
 }
 
