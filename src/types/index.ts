@@ -166,6 +166,7 @@ export interface PurchaseOrder {
   supplier_info?: string;
   requester_confirmation_date?: string;
   purchase_order_items: PurchaseOrderItem[];
+  submitted_by?: string;
 }
 
 export interface PurchaseOrderItem {
@@ -190,4 +191,6 @@ export interface PurchaseOrderItem {
   }
 }
     
+    
+
     

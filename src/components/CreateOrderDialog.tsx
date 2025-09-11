@@ -138,6 +138,7 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
             .from('purchase_orders')
             .insert({
                 user_id: user.id,
+                submitted_by: user.email,
                 order_date: new Date().toISOString(),
                 status: OrderStatus.Submitted,
                 total_items: orderData.length,
@@ -293,3 +294,5 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
       </div>
   );
 }
+
+    

@@ -62,7 +62,7 @@ function OrderSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(6)].map((_, i) => (
+              {[...Array(7)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -72,7 +72,7 @@ function OrderSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(6)].map((_, j) => (
+                {[...Array(7)].map((_, j) => (
                   <TableCell key={j}>
                     <Skeleton className="h-5 w-full" />
                   </TableCell>
@@ -273,7 +273,8 @@ export default function OrderPage() {
                   <TableHead>Order Date</TableHead>
                   <TableHead>Total Items</TableHead>
                   <TableHead>Status</TableHead>
-                   <TableHead>Created At</TableHead>
+                  <TableHead>Submitted By</TableHead>
+                  <TableHead>Created At</TableHead>
                   <TableHead>
                     <span className="sr-only">Actions</span>
                   </TableHead>
@@ -282,7 +283,7 @@ export default function OrderPage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center">
+                    <TableCell colSpan={7} className="h-24 text-center">
                       Loading...
                     </TableCell>
                   </TableRow>
@@ -297,6 +298,7 @@ export default function OrderPage() {
                           {order.status}
                         </Badge>
                       </TableCell>
+                       <TableCell>{order.submitted_by || 'N/A'}</TableCell>
                        <TableCell>{format(new Date(order.created_at), 'Pp')}</TableCell>
                       <TableCell>
                         <DropdownMenu>
@@ -323,7 +325,7 @@ export default function OrderPage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center">
+                    <TableCell colSpan={7} className="h-24 text-center">
                       No orders found.
                     </TableCell>
                   </TableRow>
@@ -416,3 +418,5 @@ export default function OrderPage() {
     </AppLayout>
   );
 }
+
+    
