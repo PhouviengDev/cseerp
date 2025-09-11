@@ -62,16 +62,11 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
         if (data) {
           const itemsMap = new Map(data.map(item => {
             const newItem = { ...item } as EditableOrderItem;
-            // Pre-fill item_name and image_url if they are null/undefined
-            if (newItem.item_name === null || newItem.item_name === undefined) {
+            if (!newItem.item_name) {
               newItem.item_name = newItem.spare_parts.item_name;
             }
-            if (newItem.image_url === null || newItem.image_url === undefined) {
+            if (!newItem.image_url) {
               newItem.image_url = newItem.spare_parts.image_url;
-            }
-
-            if (newItem.quantity && newItem.unit_price && !newItem.total_price) {
-                newItem.total_price = newItem.quantity * newItem.unit_price;
             }
             return [item.id, newItem];
           }));
@@ -93,7 +88,7 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
     }
   }, [orderId, toast]);
 
-  const handleItemChange = (itemId: string, field: 'quantity' | 'unit_price' | 'notes' | 'currency' | 'item_name' | 'image_url', value: string | number) => {
+  const handleItemChange = (itemId: string, field: 'quantity' | 'unit_price' | 'notes' | 'item_name' | 'image_url' | 'currency', value: string | number) => {
     setOrderItems(prev => {
       const newItems = new Map(prev);
       const item = newItems.get(itemId);
@@ -103,7 +98,6 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
         const numValue = Number(value);
         if (isNaN(numValue) || numValue < 0) return prev;
         item[field] = numValue;
-        // Recalculate total price
         item.total_price = (item.quantity || 0) * (item.unit_price || 0);
       } else {
         item[field] = String(value);
@@ -120,15 +114,14 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
       id: item.id,
       quantity: item.quantity,
       unit_price: item.unit_price,
-      total_price: item.total_price,
-      currency: item.currency,
       notes: item.notes,
       item_name: item.item_name,
       image_url: item.image_url,
+      total_price: item.total_price,
+      currency: item.currency,
     }));
 
     try {
-        // Supabase `upsert` can be used for batch updates if the primary key `id` is provided.
         const { error } = await supabase
             .from('purchase_order_items')
             .upsert(updates);
@@ -203,7 +196,7 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
                       </div>
                     </TableCell>
                     <TableCell className="font-medium">
-                      <Input
+                       <Input
                         type="text"
                         value={item.item_name ?? ''}
                         onChange={(e) => handleItemChange(item.id, 'item_name', e.target.value)}
@@ -243,7 +236,7 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
                         readOnly
                       />
                     </TableCell>
-                    <TableCell>
+                     <TableCell>
                       <Select 
                         value={item.currency || ''} 
                         onValueChange={(value) => handleItemChange(item.id, 'currency', value)}
