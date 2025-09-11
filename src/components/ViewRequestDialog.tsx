@@ -34,11 +34,11 @@ type RequestItemWithDetails = PurchaseRequestItem & {
     item_name: string;
     image_url?: string;
     unit_of_measure?: string;
-    locations?: { name: string, code: string };
   }
 };
 
 type FullRequest = PurchaseRequest & {
+    locations: { name: string; code: string; };
     purchase_request_items: RequestItemWithDetails[];
 }
 
@@ -56,14 +56,14 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
           .from('purchase_requests')
           .select(`
             *,
+            locations ( name, code ),
             purchase_request_items (
                 *,
                 spare_parts (
                     item_code,
                     item_name,
                     image_url,
-                    unit_of_measure,
-                    locations ( name, code )
+                    unit_of_measure
                 )
             )
           `)
@@ -159,17 +159,6 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
         return 'secondary';
     }
   }
-  
-  const getRequestLocation = (req: FullRequest): string => {
-    if (req.purchase_request_items && req.purchase_request_items.length > 0) {
-      for (const item of req.purchase_request_items) {
-        if (item.spare_parts && item.spare_parts.locations && item.spare_parts.locations.name) {
-          return item.spare_parts.locations.name;
-        }
-      }
-    }
-    return 'N/A';
-  }
 
   const totalCost = request.purchase_request_items.reduce((acc, item) => acc + Number(item.total_price || 0), 0);
   const canApprove = request.purchase_request_items.every(item => item.unit_price && Number(item.unit_price) > 0);
@@ -199,7 +188,7 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
                 </div>
                 <div>
                     <p className="text-muted-foreground">Location</p>
-                    <p className="font-medium">{getRequestLocation(request)}</p>
+                    <p className="font-medium">{request.locations?.name || 'N/A'}</p>
                 </div>
                 <div>
                     <p className="text-muted-foreground">Estimated Cost</p>
@@ -301,5 +290,7 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
     </div>
   );
 }
+
+    
 
     
