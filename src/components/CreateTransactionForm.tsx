@@ -49,7 +49,6 @@ const formSchema = z.object({
   group_name: z.string().optional(),
   category_code: z.string().optional(),
   category_name: z.string().optional(),
-  image_url: z.string().url().optional().or(z.literal('')),
   unit_of_measure: z.string().optional(),
   unit_price: z.coerce.number().optional(),
   currency: z.string().optional(),
@@ -165,7 +164,6 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
       form.setValue('unit_price', selectedPart.unit_price_usd || 0);
       form.setValue('remaining_quantity', selectedPart.remaining_quantity || 0);
       form.setValue('location_code', selectedPart.locations?.name || '');
-      form.setValue('image_url', selectedPart.image_url || '');
     }
     setItemSelectorOpen(false);
   }
@@ -175,8 +173,10 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('You must be logged in to create a record.');
       
+      const selectedPart = spareParts.find(p => p.item_code === values.item_code);
+
       if (isIssue) {
-        const originalRemaining = spareParts.find(p => p.item_code === values.item_code)?.remaining_quantity || 0;
+        const originalRemaining = selectedPart?.remaining_quantity || 0;
         if ((values.issued_quantity || 0) > originalRemaining) {
           toast({
               title: 'Insufficient stock',
@@ -189,6 +189,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
 
       const submissionValues = {
         ...values,
+        image_url: selectedPart?.image_url || undefined,
         transaction_type: transactionType,
         user_id: user.id,
         issue_date: values.issue_date?.toISOString().split('T')[0],
@@ -204,38 +205,30 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
       
       // Update catalog only for Receive and Issue
       if ((isReceive || isIssue) && values.item_code) {
-          const { data: catalogPart, error: fetchError } = await supabase
-            .from('spare_parts')
-            .select('*')
-            .eq('item_code', values.item_code)
-            .single();
-
-          if (fetchError) throw new Error(`Failed to fetch catalog part for update: ${fetchError.message}`);
-
-          if(catalogPart) {
+          if(selectedPart) {
             let updatePayload = {};
             if(isReceive && values.received_quantity) {
-              const newReceived = (catalogPart.received_quantity || 0) + values.received_quantity;
-              const newTotal = (catalogPart.opening_balance_quantity || 0) + newReceived;
+              const newReceived = (selectedPart.received_quantity || 0) + values.received_quantity;
+              const newTotal = (selectedPart.opening_balance_quantity || 0) + newReceived;
               updatePayload = {
                 received_quantity: newReceived,
                 total_quantity: newTotal,
-                remaining_quantity: newTotal - (catalogPart.issued_quantity || 0)
+                remaining_quantity: newTotal - (selectedPart.issued_quantity || 0)
               };
             } else if (isIssue && values.issued_quantity) {
-              const newIssued = (catalogPart.issued_quantity || 0) + values.issued_quantity;
-              const newRemaining = (catalogPart.remaining_quantity || 0) - values.issued_quantity;
+              const newIssued = (selectedPart.issued_quantity || 0) + values.issued_quantity;
+              const newRemaining = (selectedPart.remaining_quantity || 0) - values.issued_quantity;
               updatePayload = {
                 issued_quantity: newIssued,
                 remaining_quantity: newRemaining,
-                issued_value_usd: (catalogPart.issued_value_usd || 0) + (values.total_price_usd || 0),
-                remaining_value_usd: (catalogPart.remaining_value_usd || 0) - (values.total_price_usd || 0),
+                issued_value_usd: (selectedPart.issued_value_usd || 0) + (values.total_price_usd || 0),
+                remaining_value_usd: (selectedPart.remaining_value_usd || 0) - (values.total_price_usd || 0),
               }
             }
              const { error: updateError } = await supabase
               .from('spare_parts')
               .update(updatePayload)
-              .eq('id', catalogPart.id);
+              .eq('id', selectedPart.id);
 
             if (updateError) throw new Error(`Failed to update catalog: ${updateError.message}`);
           }
@@ -352,7 +345,6 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                 <FormField control={form.control} name="category_code" render={({ field }) => (<FormItem><FormLabel>Category Code</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                 <FormField control={form.control} name="category_name" render={({ field }) => (<FormItem><FormLabel>Category Name</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
               </>
-              <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem><FormLabel>Image URL</FormLabel><FormControl><Input placeholder="https://example.com/image.png" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             </div>
 
             {/* Column 2 - Type-Specific Fields */}
