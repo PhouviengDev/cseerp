@@ -146,6 +146,8 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
             // Prepare purchase_order_item update
             orderItemUpdates.push({
                 id: item.id,
+                purchase_order_id: order.id,
+                spare_part_id: item.spare_part_id,
                 quantity: item.ordered_qty, // Keep original ordered quantity
                 quantity_received: item.already_received_qty + item.new_receive_qty,
             });
