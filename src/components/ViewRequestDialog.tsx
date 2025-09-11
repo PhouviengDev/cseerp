@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -33,6 +34,7 @@ type RequestItemWithDetails = PurchaseRequestItem & {
     item_name: string;
     image_url?: string;
     unit_of_measure?: string;
+    locations?: { name: string, code: string };
   }
 };
 
@@ -54,14 +56,14 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
           .from('purchase_requests')
           .select(`
             *,
-            locations (name),
             purchase_request_items (
                 *,
                 spare_parts (
                     item_code,
                     item_name,
                     image_url,
-                    unit_of_measure
+                    unit_of_measure,
+                    locations ( name, code )
                 )
             )
           `)
@@ -158,6 +160,17 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
     }
   }
   
+  const getRequestLocation = (req: FullRequest): string => {
+    if (req.purchase_request_items && req.purchase_request_items.length > 0) {
+      for (const item of req.purchase_request_items) {
+        if (item.spare_parts && item.spare_parts.locations && item.spare_parts.locations.name) {
+          return item.spare_parts.locations.name;
+        }
+      }
+    }
+    return 'N/A';
+  }
+
   const totalCost = request.purchase_request_items.reduce((acc, item) => acc + Number(item.total_price || 0), 0);
   const canApprove = request.purchase_request_items.every(item => item.unit_price && Number(item.unit_price) > 0);
   const isActionable = request.status === RequestStatus.Submitted;
@@ -186,7 +199,7 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
                 </div>
                 <div>
                     <p className="text-muted-foreground">Location</p>
-                    <p className="font-medium">{request.locations?.name || 'N/A'}</p>
+                    <p className="font-medium">{getRequestLocation(request)}</p>
                 </div>
                 <div>
                     <p className="text-muted-foreground">Estimated Cost</p>
@@ -288,3 +301,5 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
     </div>
   );
 }
+
+    

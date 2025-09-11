@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -121,7 +122,6 @@ export default function RequestsPage() {
         .from('purchase_requests')
         .select(`
             *,
-            locations (name),
             purchase_request_items (
                 *,
                 spare_parts (
@@ -129,7 +129,8 @@ export default function RequestsPage() {
                     item_name,
                     image_url,
                     remaining_quantity,
-                    unit_of_measure
+                    unit_of_measure,
+                    locations ( name, code )
                 )
             )
         `)
@@ -273,7 +274,13 @@ export default function RequestsPage() {
   const filteredRequests = useMemo(() => {
     return requests.filter(req => {
       const reqIdMatch = req.id.substring(0, 8).toLowerCase().includes(requestIdFilter.toLowerCase());
-      const locationMatch = locationFilter === 'all' || req.location_id === locationFilter;
+      
+      // Check if any item in the request matches the location filter
+      const locationMatch = locationFilter === 'all' || 
+        req.purchase_request_items.some(item => 
+          item.spare_parts?.locations?.id === locationFilter
+        );
+
       const dateMatch = !dateFilter || format(new Date(req.request_date), 'yyyy-MM-dd') === format(dateFilter, 'yyyy-MM-dd');
       return reqIdMatch && locationMatch && dateMatch;
     });
@@ -286,6 +293,18 @@ export default function RequestsPage() {
   }, [filteredRequests, page, rowsPerPage]);
 
   const totalPages = Math.ceil(filteredRequests.length / rowsPerPage);
+
+  const getRequestLocation = (request: PurchaseRequest): string => {
+    if (request.purchase_request_items && request.purchase_request_items.length > 0) {
+      for (const item of request.purchase_request_items) {
+        if (item.spare_parts && item.spare_parts.locations && item.spare_parts.locations.name) {
+          return item.spare_parts.locations.name;
+        }
+      }
+    }
+    return 'N/A';
+  }
+
 
   if (loading || !session) {
     return (
@@ -423,7 +442,7 @@ export default function RequestsPage() {
                        <TableCell>{request.updated_by || 'N/A'}</TableCell>
                        <TableCell>{request.approved_by || 'N/A'}</TableCell>
                        <TableCell>{request.approved_date ? format(new Date(request.approved_date), 'Pp') : 'N/A'}</TableCell>
-                       <TableCell>{request.locations?.name || 'N/A'}</TableCell>
+                       <TableCell>{getRequestLocation(request)}</TableCell>
                       <TableCell>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -566,3 +585,5 @@ export default function RequestsPage() {
     </AppLayout>
   );
 }
+
+    

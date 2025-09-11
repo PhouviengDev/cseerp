@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -44,7 +45,7 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
   const [loading, setLoading] = useState(true);
   const [parts, setParts] = useState<SparePart[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
-  const [selectedLocationId, setSelectedLocationId] = useState<string>('');
+  const [selectedLocationId, setSelectedLocationId] = useState<string | undefined>(undefined);
   const [requestItems, setRequestItems] = useState<Map<string, RequestItem>>(new Map());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPartSelectorOpen, setPartSelectorOpen] = useState(false);
@@ -135,15 +136,6 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
         setIsSubmitting(false);
         return;
     }
-    if (!selectedLocationId) {
-        toast({
-            title: 'Location not selected',
-            description: 'Please select a destination location for the request.',
-            variant: 'destructive',
-        });
-        setIsSubmitting(false);
-        return;
-    }
     
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
@@ -162,7 +154,6 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
                 request_date: new Date().toISOString(),
                 status: RequestStatus.Submitted,
                 total_items: requestData.length,
-                location_id: selectedLocationId,
             })
             .select()
             .single();
@@ -209,18 +200,12 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
         <div className="p-4 border rounded-lg bg-card grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
             <div>
               <Label htmlFor='location-select'>Destination Location</Label>
-              <Select value={selectedLocationId} onValueChange={setSelectedLocationId}>
-                  <SelectTrigger id='location-select'>
-                      <SelectValue placeholder="Select a location..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                      {locations.map((loc) => (
-                          <SelectItem key={loc.id} value={loc.id}>
-                              {loc.name} ({loc.code})
-                          </SelectItem>
-                      ))}
-                  </SelectContent>
-              </Select>
+               <Input 
+                id="location-select"
+                readOnly 
+                value="Locations are determined by parts" 
+                className="bg-muted"
+              />
             </div>
             <div>
               <h2 className="text-sm font-medium mb-2">Add Items to Request</h2>
@@ -332,3 +317,5 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
       </div>
   );
 }
+
+    

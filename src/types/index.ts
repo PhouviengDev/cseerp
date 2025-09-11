@@ -1,4 +1,5 @@
 
+
 export enum ApprovalStatus {
   Pending = 'Pending',
   Approved = 'Approved',
@@ -111,7 +112,7 @@ export interface SparePart {
       code: string;
     }
   };
-  locations?: { name: string; code: string; };
+  locations?: { id: string, name: string; code: string; };
   stocks?: { name: string };
 }
 
@@ -204,6 +205,7 @@ export interface PurchaseRequestItem {
     image_url?: string;
     remaining_quantity?: number;
     unit_of_measure?: string;
+    locations?: { id:string; name: string; code: string; };
   }
 }
 
@@ -247,3 +249,5 @@ export interface PurchaseOrderItem {
     unit_of_measure?: string;
   }
 }
+
+    
