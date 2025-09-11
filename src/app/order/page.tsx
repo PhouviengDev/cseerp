@@ -309,7 +309,7 @@ export default function OrderPage() {
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => openViewDialog(order)}>View</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => openEditDialog(order)}>Edit</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openEditDialog(order)}>Update</DropdownMenuItem>
                             <DropdownMenuSeparator />
                              <DropdownMenuItem onClick={() => openReceiveDialog(order)} disabled={order.status === OrderStatus.Completed || order.status === OrderStatus.Cancelled}>
                                 Receive Items
@@ -358,7 +358,7 @@ export default function OrderPage() {
         <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
           <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col">
             <DialogHeader>
-              <DialogTitle>Edit Purchase Order #{selectedOrder.id.substring(0, 8)}</DialogTitle>
+              <DialogTitle>Update Purchase Order #{selectedOrder.id.substring(0, 8)}</DialogTitle>
               <DialogDescription>
                 Update item quantities and prices below.
               </DialogDescription>
