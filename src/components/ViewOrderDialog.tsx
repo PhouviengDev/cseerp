@@ -24,6 +24,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/t
 
 interface ViewOrderDialogProps {
   orderId: string;
+  onOrderConfirmed: () => void;
 }
 
 type OrderItemWithDetails = PurchaseOrderItem & {
@@ -40,7 +41,7 @@ type FullOrder = PurchaseOrder & {
 }
 
 
-export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
+export function ViewOrderDialog({ orderId, onOrderConfirmed }: ViewOrderDialogProps) {
   const [loading, setLoading] = useState(true);
   const [order, setOrder] = useState<FullOrder | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
@@ -115,8 +116,7 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
         title: 'Order Confirmed!',
         description: 'You have successfully confirmed this purchase order.',
       });
-      // Refetch data to show confirmation status
-      fetchOrderDetails();
+      onOrderConfirmed();
     } catch (error) {
       toast({
         title: 'Confirmation Error',

@@ -174,6 +174,12 @@ export default function OrderPage() {
     setEditDialogOpen(false);
     setSelectedOrder(null);
   }
+
+  const handleOrderConfirmed = () => {
+    fetchOrders();
+    setViewDialogOpen(false);
+    setSelectedOrder(null);
+  }
   
   const handleOrderReceived = () => {
     fetchOrders();
@@ -377,6 +383,7 @@ export default function OrderPage() {
             <div className="flex-grow overflow-hidden">
               <ViewOrderDialog
                 orderId={selectedOrder.id}
+                onOrderConfirmed={handleOrderConfirmed}
               />
             </div>
           </DialogContent>
