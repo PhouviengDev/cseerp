@@ -47,6 +47,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { CreateOrderDialog } from '@/components/CreateOrderDialog';
+import { EditOrderDialog } from '@/components/EditOrderDialog';
 import { format } from 'date-fns';
 
 
@@ -87,6 +88,7 @@ export default function OrderPage() {
   const [loading, setLoading] = useState(true);
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
+  const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<PurchaseOrder | null>(null);
   const router = useRouter();
@@ -159,6 +161,17 @@ export default function OrderPage() {
   const handleOrderCreated = () => {
     fetchOrders();
     setCreateDialogOpen(false);
+  }
+  
+  const handleOrderUpdated = () => {
+    fetchOrders();
+    setEditDialogOpen(false);
+    setSelectedOrder(null);
+  }
+
+  const openEditDialog = (order: PurchaseOrder) => {
+    setSelectedOrder(order);
+    setEditDialogOpen(true);
   }
 
   const openDeleteDialog = (order: PurchaseOrder) => {
@@ -274,7 +287,7 @@ export default function OrderPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            {/* <DropdownMenuItem>View Details</DropdownMenuItem> */}
+                            <DropdownMenuItem onClick={() => openEditDialog(order)}>Edit</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => openDeleteDialog(order)} className="text-red-600">Delete</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -293,6 +306,27 @@ export default function OrderPage() {
           </div>
         </div>
       </div>
+      
+      {/* Edit Order Dialog */}
+      {selectedOrder && (
+        <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
+          <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col">
+            <DialogHeader>
+              <DialogTitle>Edit Purchase Order #{selectedOrder.id.substring(0, 8)}</DialogTitle>
+              <DialogDescription>
+                Update item quantities and prices below.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex-grow overflow-hidden">
+              <EditOrderDialog 
+                orderId={selectedOrder.id} 
+                onOrderUpdated={handleOrderUpdated} 
+              />
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

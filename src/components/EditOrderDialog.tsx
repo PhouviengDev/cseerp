@@ -1,0 +1,215 @@
+
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import type { PurchaseOrderItem, PurchaseOrder, SparePart } from '@/types';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { Save, Loader2 } from 'lucide-react';
+import { Skeleton } from './ui/skeleton';
+
+interface EditOrderDialogProps {
+  orderId: string;
+  onOrderUpdated: () => void;
+}
+
+type EditableOrderItem = PurchaseOrderItem & {
+  spare_parts: {
+    item_code: string;
+    item_name: string;
+    image_url?: string;
+    unit_of_measure?: string;
+  }
+};
+
+export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProps) {
+  const [loading, setLoading] = useState(true);
+  const [orderItems, setOrderItems] = useState<Map<string, EditableOrderItem>>(new Map());
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const fetchOrderDetails = async () => {
+      setLoading(true);
+      try {
+        const { data, error } = await supabase
+          .from('purchase_order_items')
+          .select(`
+            *,
+            spare_parts (
+                item_code,
+                item_name,
+                image_url,
+                unit_of_measure
+            )
+          `)
+          .eq('purchase_order_id', orderId);
+
+        if (error) throw error;
+        
+        if (data) {
+          const itemsMap = new Map(data.map(item => [item.id, item as EditableOrderItem]));
+          setOrderItems(itemsMap);
+        }
+      } catch (error) {
+        toast({
+          title: 'Error fetching order details',
+          description: (error as Error).message,
+          variant: 'destructive',
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (orderId) {
+      fetchOrderDetails();
+    }
+  }, [orderId, toast]);
+
+  const handleItemChange = (itemId: string, field: 'quantity' | 'unit_price', value: string | number) => {
+    setOrderItems(prev => {
+      const newItems = new Map(prev);
+      const item = newItems.get(itemId);
+      if (!item) return prev;
+      
+      const numValue = Number(value);
+      if (isNaN(numValue) || numValue < 0) return prev;
+
+      if (field === 'quantity') {
+        item.quantity = numValue;
+      } else if (field === 'unit_price') {
+        item.unit_price = numValue;
+      }
+
+      newItems.set(itemId, item);
+      return newItems;
+    });
+  };
+
+  const handleSaveChanges = async () => {
+    setIsSubmitting(true);
+    const updates = Array.from(orderItems.values()).map(item => ({
+      id: item.id,
+      quantity: item.quantity,
+      unit_price: item.unit_price,
+    }));
+
+    try {
+        // Supabase `upsert` can be used for batch updates if the primary key `id` is provided.
+        const { error } = await supabase
+            .from('purchase_order_items')
+            .upsert(updates);
+        
+        if (error) throw error;
+
+        toast({
+            title: 'Order Updated!',
+            description: 'The purchase order has been successfully updated.',
+        });
+        onOrderUpdated();
+
+    } catch (error) {
+        toast({
+            title: 'Error Updating Order',
+            description: (error as Error).message,
+            variant: 'destructive',
+        });
+    } finally {
+        setIsSubmitting(false);
+    }
+  };
+  
+  const currentOrderItems = useMemo(() => Array.from(orderItems.values()), [orderItems]);
+
+  if (loading) {
+    return (
+        <div className="space-y-4 p-4">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-40 w-full" />
+            <div className="flex justify-end">
+                <Skeleton className="h-10 w-28" />
+            </div>
+        </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-md border">
+        <div className="relative w-full overflow-auto max-h-[60vh]">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-[80px]">Image</TableHead>
+                <TableHead>Item Name</TableHead>
+                <TableHead className="w-[120px]">Order Qty</TableHead>
+                <TableHead className="w-[150px]">Unit Price</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {currentOrderItems.length > 0 ? (
+                currentOrderItems.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell>
+                      <img 
+                          src={item.spare_parts?.image_url || 'https://placehold.co/60'} 
+                          alt={item.spare_parts?.item_name || 'Part image'} 
+                          className="w-12 h-12 object-cover rounded-md" 
+                      />
+                    </TableCell>
+                    <TableCell className="font-medium">{item.spare_parts?.item_name || 'N/A'}</TableCell>
+                    <TableCell>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={item.quantity}
+                        onChange={(e) => handleItemChange(item.id, 'quantity', e.target.value)}
+                        className="w-full"
+                        placeholder="0"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={item.unit_price ?? ''}
+                        onChange={(e) => handleItemChange(item.id, 'unit_price', e.target.value)}
+                        className="w-full"
+                        placeholder="0.00"
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={4} className="h-24 text-center">
+                    No items found in this order.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+       <div className="flex justify-end">
+           <Button onClick={handleSaveChanges} disabled={isSubmitting}>
+              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2" />}
+              {isSubmitting ? 'Saving...' : 'Save Changes'}
+          </Button>
+       </div>
+    </div>
+  );
+}
