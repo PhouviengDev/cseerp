@@ -57,7 +57,7 @@ function ReceiveSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(25)].map((_, i) => (
+              {[...Array(24)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -67,7 +67,7 @@ function ReceiveSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(25)].map((_, j) => (
+                {[...Array(24)].map((_, j) => (
                   <TableCell key={j}>
                     <Skeleton className="h-5 w-full" />
                   </TableCell>
@@ -257,7 +257,6 @@ export default function ReceivePage() {
                   <TableHead>Receiving Type</TableHead>
                   <TableHead>Location Code</TableHead>
                   <TableHead>Receiving Date/Time</TableHead>
-                  <TableHead>Status</TableHead>
                   <TableHead>Approver Email</TableHead>
                   <TableHead>Approval Date</TableHead>
                   <TableHead>Remarks</TableHead>
@@ -269,7 +268,7 @@ export default function ReceivePage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={26} className="h-24 text-center">
+                    <TableCell colSpan={25} className="h-24 text-center">
                       Loading...
                     </TableCell>
                   </TableRow>
@@ -297,11 +296,6 @@ export default function ReceivePage() {
                       <TableCell>{part.receiving_type}</TableCell>
                       <TableCell>{part.location_code}</TableCell>
                       <TableCell>{part.receiving_datetime ? new Date(part.receiving_datetime).toLocaleString() : 'N/A'}</TableCell>
-                      <TableCell>
-                        <Badge variant={part.approval_status === 'Approved' ? 'default' : part.approval_status === 'Rejected' ? 'destructive' : 'secondary'}>
-                          {part.approval_status}
-                        </Badge>
-                      </TableCell>
                       <TableCell>{part.approver_email}</TableCell>
                       <TableCell>{part.approval_date ? new Date(part.approval_date).toLocaleDateString() : 'N/A'}</TableCell>
                       <TableCell>{part.remarks}</TableCell>
@@ -324,7 +318,7 @@ export default function ReceivePage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={26} className="h-24 text-center">
+                    <TableCell colSpan={25} className="h-24 text-center">
                       No received parts found.
                     </TableCell>
                   </TableRow>
