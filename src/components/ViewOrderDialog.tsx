@@ -142,14 +142,19 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
     return <p className="p-4">Order not found.</p>
   }
 
-  const getStatusVariant = (status: OrderStatus) => {
+  const getStatusBadgeVariant = (status: OrderStatus): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
     switch (status) {
-        case OrderStatus.Completed: return 'default';
-        case OrderStatus.Cancelled: return 'destructive';
-        case OrderStatus.Updated: return 'outline';
-        case OrderStatus.Approved: return 'default';
-        case OrderStatus.Confirmed: return 'default';
-        default: return 'secondary';
+      case OrderStatus.Completed:
+        return 'success';
+      case OrderStatus.Confirmed:
+      case OrderStatus.Approved:
+        return 'default';
+      case OrderStatus.Cancelled:
+        return 'destructive';
+      case OrderStatus.Updated:
+        return 'warning';
+      default:
+        return 'secondary';
     }
   }
   
@@ -176,7 +181,7 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
                 </div>
                 <div>
                     <p className="text-muted-foreground">Status</p>
-                    <Badge variant={getStatusVariant(order.status)}>{order.status}</Badge>
+                    <Badge variant={getStatusBadgeVariant(order.status)}>{order.status}</Badge>
                 </div>
                 <div>
                     <p className="text-muted-foreground">Location</p>

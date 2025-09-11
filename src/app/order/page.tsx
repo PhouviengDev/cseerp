@@ -229,15 +229,17 @@ export default function OrderPage() {
     }
   };
 
-  const getStatusBadgeVariant = (status: OrderStatus) => {
+  const getStatusBadgeVariant = (status: OrderStatus): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
     switch (status) {
       case OrderStatus.Completed:
+        return 'success';
       case OrderStatus.Confirmed:
+      case OrderStatus.Approved:
         return 'default';
       case OrderStatus.Cancelled:
         return 'destructive';
       case OrderStatus.Updated:
-        return 'outline';
+        return 'warning';
       default:
         return 'secondary';
     }
