@@ -110,6 +110,10 @@ export default function OrderPage() {
   const [orderIdFilter, setOrderIdFilter] = useState('');
   const [dateFilter, setDateFilter] = useState<Date | null>(null);
 
+  // Pagination state
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+
 
   const fetchOrders = async () => {
     try {
@@ -286,6 +290,14 @@ export default function OrderPage() {
       return orderIdMatch && locationMatch && dateMatch;
     });
   }, [orders, orderIdFilter, locationFilter, dateFilter]);
+  
+    // Pagination logic
+  const paginatedOrders = useMemo(() => {
+    const startIndex = (page - 1) * rowsPerPage;
+    return filteredOrders.slice(startIndex, startIndex + rowsPerPage);
+  }, [filteredOrders, page, rowsPerPage]);
+
+  const totalPages = Math.ceil(filteredOrders.length / rowsPerPage);
 
   if (loading || !session) {
     return (
@@ -408,8 +420,8 @@ export default function OrderPage() {
                       Loading...
                     </TableCell>
                   </TableRow>
-                ) : filteredOrders.length > 0 ? (
-                  filteredOrders.map((order) => (
+                ) : paginatedOrders.length > 0 ? (
+                  paginatedOrders.map((order) => (
                     <TableRow key={order.id}>
                       <TableCell className="font-mono">#{order.id.substring(0, 8)}</TableCell>
                       <TableCell>{format(new Date(order.order_date), 'PPP')}</TableCell>
@@ -461,6 +473,49 @@ export default function OrderPage() {
                 )}
               </TableBody>
             </Table>
+          </div>
+        </div>
+        <div className="flex items-center justify-between mt-4">
+          <div className="text-sm text-muted-foreground">
+            Page {page} of {totalPages}
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+                <p className="text-sm text-muted-foreground">Rows per page:</p>
+                <Select
+                    value={String(rowsPerPage)}
+                    onValueChange={(value) => {
+                        setRowsPerPage(Number(value));
+                        setPage(1);
+                    }}
+                >
+                    <SelectTrigger className="w-20">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="10">10</SelectItem>
+                        <SelectItem value="25">25</SelectItem>
+                        <SelectItem value="50">50</SelectItem>
+                        <SelectItem value="100">100</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+            <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setPage(p => Math.max(1, p - 1))}
+                  disabled={page === 1}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                  disabled={page === totalPages}
+                >
+                  Next
+                </Button>
+            </div>
           </div>
         </div>
       </div>
