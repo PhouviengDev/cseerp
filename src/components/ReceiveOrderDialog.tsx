@@ -233,7 +233,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
                     </TableCell>
                     <TableCell>{item.ordered_qty}</TableCell>
                     <TableCell>{item.already_received_qty}</TableCell>
-                    <TableCell>{item.unit_of_measure}</TableCell>
+                    <TableCell>{item.unit_of_measure || 'N/A'}</TableCell>
                     <TableCell>
                       <Input
                         type="number"
