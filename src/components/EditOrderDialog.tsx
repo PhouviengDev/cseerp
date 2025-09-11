@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { PurchaseOrderItem } from '@/types';
+import type { PurchaseOrderItem, PurchaseOrder } from '@/types';
 import { OrderStatus } from '@/types';
 import {
   Table,
@@ -13,16 +13,17 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Save, Loader2 } from 'lucide-react';
+import { Save, Loader2, AlertCircle } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 interface EditOrderDialogProps {
-  orderId: string;
+  order: PurchaseOrder;
   onOrderUpdated: () => void;
 }
 
@@ -35,11 +36,15 @@ type EditableOrderItem = PurchaseOrderItem & {
   }
 };
 
-export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProps) {
+export function EditOrderDialog({ order, onOrderUpdated }: EditOrderDialogProps) {
   const [loading, setLoading] = useState(true);
   const [orderItems, setOrderItems] = useState<Map<string, EditableOrderItem>>(new Map());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
+
+  const isEditable = useMemo(() => {
+    return ![OrderStatus.Approved, OrderStatus.Completed, OrderStatus.Cancelled].includes(order.status)
+  }, [order.status]);
 
   useEffect(() => {
     const fetchOrderDetails = async () => {
@@ -56,7 +61,7 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
                 unit_of_measure
             )
           `)
-          .eq('purchase_order_id', orderId);
+          .eq('purchase_order_id', order.id);
 
         if (error) throw error;
         
@@ -84,10 +89,10 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
       }
     };
 
-    if (orderId) {
+    if (order.id) {
       fetchOrderDetails();
     }
-  }, [orderId, toast]);
+  }, [order.id, toast]);
 
   const handleItemChange = (itemId: string, field: 'quantity' | 'unit_price' | 'notes' | 'item_name' | 'image_url' | 'currency', value: string | number) => {
     setOrderItems(prev => {
@@ -146,7 +151,7 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
               updated_by: user.email,
               updated_date: new Date().toISOString()
             })
-          .eq('id', orderId);
+          .eq('id', order.id);
 
         if (orderError) throw orderError;
 
@@ -184,6 +189,15 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
 
   return (
     <div className="space-y-6">
+        {!isEditable && (
+            <Alert variant="default" className="bg-yellow-50 border-yellow-200 text-yellow-800">
+                <AlertCircle className="h-4 w-4 !text-yellow-500" />
+                <AlertTitle>Order Not Editable</AlertTitle>
+                <AlertDescription>
+                    This order has a status of "{order.status}" and can no longer be edited.
+                </AlertDescription>
+            </Alert>
+        )}
       <div className="rounded-md border">
         <div className="relative w-full overflow-auto max-h-[60vh]">
           <Table>
@@ -215,6 +229,7 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
                           onChange={(e) => handleItemChange(item.id, 'image_url', e.target.value)}
                           className="w-full text-xs h-7"
                           placeholder="Image URL"
+                          disabled={!isEditable}
                         />
                       </div>
                     </TableCell>
@@ -225,6 +240,7 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
                         onChange={(e) => handleItemChange(item.id, 'item_name', e.target.value)}
                         className="w-full"
                         placeholder="Item Name"
+                        disabled={!isEditable}
                       />
                     </TableCell>
                     <TableCell>
@@ -235,6 +251,7 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
                         onChange={(e) => handleItemChange(item.id, 'quantity', e.target.value)}
                         className="w-full"
                         placeholder="0"
+                        disabled={!isEditable}
                       />
                     </TableCell>
                     <TableCell>
@@ -246,6 +263,7 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
                         onChange={(e) => handleItemChange(item.id, 'unit_price', e.target.value)}
                         className="w-full"
                         placeholder="0.00"
+                        disabled={!isEditable}
                       />
                     </TableCell>
                     <TableCell>
@@ -257,12 +275,14 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
                         className="w-full"
                         placeholder="0.00"
                         readOnly
+                        disabled={!isEditable}
                       />
                     </TableCell>
                      <TableCell>
                       <Select 
                         value={item.currency || ''} 
                         onValueChange={(value) => handleItemChange(item.id, 'currency', value)}
+                        disabled={!isEditable}
                       >
                         <SelectTrigger>
                             <SelectValue placeholder="Select"/>
@@ -281,6 +301,7 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
                           placeholder="Add a remark..."
                           className="w-full"
                           rows={1}
+                          disabled={!isEditable}
                         />
                     </TableCell>
                   </TableRow>
@@ -297,7 +318,7 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
         </div>
       </div>
        <div className="flex justify-end">
-           <Button onClick={handleSaveChanges} disabled={isSubmitting}>
+           <Button onClick={handleSaveChanges} disabled={isSubmitting || !isEditable}>
               {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2" />}
               {isSubmitting ? 'Saving...' : 'Save Changes'}
           </Button>

@@ -387,7 +387,7 @@ export default function OrderPage() {
             </DialogHeader>
             <div className="flex-grow overflow-hidden">
               <EditOrderDialog 
-                orderId={selectedOrder.id} 
+                order={selectedOrder} 
                 onOrderUpdated={handleOrderUpdated} 
               />
             </div>
