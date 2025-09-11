@@ -101,7 +101,7 @@ export interface SparePart {
       code: string;
     }
   };
-  locations?: { name: string };
+  locations?: { name: string; code: string; };
   stocks?: { name: string };
 }
 
@@ -127,6 +127,7 @@ export interface Transaction {
   exchange_rate?: number;
   equivalent_in_usd?: number;
   location_code?: string;
+  location_name?: string;
   approval_status?: ApprovalStatus;
   approver_email?: string;
   approval_date?: string;
@@ -171,7 +172,7 @@ export interface PurchaseOrder {
   updated_by?: string;
   confirmed_by?: string;
   location_id?: string;
-  locations?: { name: string };
+  locations?: { name: string; code: string; };
   updated_date?: string;
 }
 

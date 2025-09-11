@@ -282,6 +282,7 @@ export default function ReceivePage() {
                   <TableHead>Received By</TableHead>
                   <TableHead>Receiving Type</TableHead>
                   <TableHead>Location Code</TableHead>
+                  <TableHead>Location Name</TableHead>
                   <TableHead>Receiving Date/Time</TableHead>
                   <TableHead>Remarks</TableHead>
                   <TableHead>
@@ -292,7 +293,7 @@ export default function ReceivePage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={15} className="h-24 text-center">
+                    <TableCell colSpan={16} className="h-24 text-center">
                       Loading...
                     </TableCell>
                   </TableRow>
@@ -312,6 +313,7 @@ export default function ReceivePage() {
                       <TableCell>{part.received_by}</TableCell>
                       <TableCell>{part.receiving_type}</TableCell>
                       <TableCell>{part.location_code}</TableCell>
+                      <TableCell>{part.location_name}</TableCell>
                       <TableCell>{part.receiving_datetime ? new Date(part.receiving_datetime).toLocaleString() : 'N/A'}</TableCell>
                       <TableCell>{part.remarks}</TableCell>
                       <TableCell>
@@ -333,7 +335,7 @@ export default function ReceivePage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={15} className="h-24 text-center">
+                    <TableCell colSpan={16} className="h-24 text-center">
                       No received parts found.
                     </TableCell>
                   </TableRow>

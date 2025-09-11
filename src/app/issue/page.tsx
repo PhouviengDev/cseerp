@@ -280,6 +280,7 @@ export default function IssuePage() {
                   <TableHead>Requested By</TableHead>
                   <TableHead>Issued By</TableHead>
                   <TableHead>Location Code</TableHead>
+                  <TableHead>Location Name</TableHead>
                   <TableHead>Issue Date</TableHead>
                   <TableHead>Remarks</TableHead>
                   <TableHead>
@@ -290,7 +291,7 @@ export default function IssuePage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={16} className="h-24 text-center">
+                    <TableCell colSpan={17} className="h-24 text-center">
                       Loading...
                     </TableCell>
                   </TableRow>
@@ -310,6 +311,7 @@ export default function IssuePage() {
                       <TableCell>{part.requested_by}</TableCell>
                       <TableCell>{part.issued_by}</TableCell>
                       <TableCell>{part.location_code}</TableCell>
+                      <TableCell>{part.location_name}</TableCell>
                       <TableCell>{part.issue_date ? new Date(part.issue_date).toLocaleDateString() : 'N/A'}</TableCell>
                       <TableCell>{part.remarks}</TableCell>
                       <TableCell>
@@ -331,7 +333,7 @@ export default function IssuePage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={16} className="h-24 text-center">
+                    <TableCell colSpan={17} className="h-24 text-center">
                       No issued parts found.
                     </TableCell>
                   </TableRow>

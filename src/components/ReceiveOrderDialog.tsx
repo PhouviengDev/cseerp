@@ -112,7 +112,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
     try {
         const { data: spareParts, error: partsError } = await supabase
             .from('spare_parts')
-            .select('*')
+            .select('*, locations(code, name)')
             .in('id', itemsToProcess.map(i => i.spare_part_id));
         
         if (partsError) throw partsError;
@@ -121,6 +121,15 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
         const transactionsToInsert: Omit<Transaction, 'id' | 'created_at'>[] = [];
         const partUpdates: (Partial<SparePart> & { id: string })[] = [];
         const orderItemUpdates: Partial<PurchaseOrderItem>[] = [];
+        
+        // Find location info from order
+        const { data: orderLocation, error: orderLocationError } = await supabase
+            .from('locations')
+            .select('code, name')
+            .eq('id', order.location_id)
+            .single();
+
+        if (orderLocationError) throw new Error(`Could not fetch order location: ${orderLocationError.message}`);
 
         for (const item of itemsToProcess) {
             const part = sparePartsMap.get(item.spare_part_id);
@@ -144,6 +153,8 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
                 currency: item.currency,
                 unit_of_measure: item.unit_of_measure,
                 received_by: user.email,
+                location_code: orderLocation?.code,
+                location_name: orderLocation?.name
             });
             
             // Prepare spare_part catalog update
