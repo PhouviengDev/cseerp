@@ -6,23 +6,68 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
+import type { PurchaseOrder } from '@/types';
+import { OrderStatus } from '@/types';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { MoreHorizontal, PlusCircle, Search, Calendar as CalendarIcon, X } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { format } from 'date-fns';
+import { CreateOrderDialog } from '@/components/CreateOrderDialog';
+import { ReceiveOrderDialog } from '@/components/ReceiveOrderDialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 function OrderPageSkeleton() {
   return (
     <div className="p-4 sm:p-8">
       <Skeleton className="h-8 w-48 mb-4" />
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-         <Skeleton className="h-24" />
-         <Skeleton className="h-24" />
-         <Skeleton className="h-24" />
+      <div className="rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {[...Array(8)].map((_, i) => (
+                <TableHead key={i}>
+                  <Skeleton className="h-5 w-24" />
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {[...Array(5)].map((_, i) => (
+              <TableRow key={i}>
+                {[...Array(8)].map((_, j) => (
+                  <TableCell key={j}>
+                    <Skeleton className="h-5 w-full" />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </div>
     </div>
   );
@@ -31,10 +76,40 @@ function OrderPageSkeleton() {
 export default function OrdersPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
+  const [orders, setOrders] = useState<PurchaseOrder[]>([]);
+  const [selectedOrder, setSelectedOrder] = useState<PurchaseOrder | null>(null);
+  const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
+  const [isReceiveDialogOpen, setReceiveDialogOpen] = useState(false);
   const router = useRouter();
+  const { toast } = useToast();
+  
+  // Pagination state
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  
+  const fetchOrders = async () => {
+    setLoading(true);
+    try {
+        const { data, error } = await supabase
+            .from('purchase_orders')
+            .select(`
+                *,
+                locations ( name, code ),
+                purchase_order_items ( * )
+            `)
+            .order('created_at', { ascending: false });
+        
+        if (error) throw error;
+        setOrders(data as any || []);
+    } catch(error) {
+        toast({ title: 'Error fetching orders', description: (error as Error).message, variant: 'destructive'});
+    } finally {
+        setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    const getSession = async () => {
+    const getSessionAndData = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       setSession(session);
       
@@ -42,10 +117,10 @@ export default function OrdersPage() {
         router.push('/login');
         return;
       }
-      setLoading(false);
+      await fetchOrders();
     };
 
-    getSession();
+    getSessionAndData();
 
     const { data: authListener } = supabase.auth.onAuthStateChange(
       (_event, session) => {
@@ -59,7 +134,47 @@ export default function OrdersPage() {
     return () => {
       authListener?.subscription.unsubscribe();
     };
-  }, [router]);
+  }, [router, toast]);
+  
+  const handleOrderCreated = () => {
+    fetchOrders();
+    setCreateDialogOpen(false);
+  }
+
+  const handleOrderReceived = () => {
+    fetchOrders();
+    setReceiveDialogOpen(false);
+  }
+  
+  const openReceiveDialog = (order: PurchaseOrder) => {
+    setSelectedOrder(order);
+    setReceiveDialogOpen(true);
+  }
+
+  const getStatusBadgeVariant = (status: OrderStatus): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
+    switch (status) {
+      case OrderStatus.Completed:
+        return 'success';
+      case OrderStatus.Confirmed:
+      case OrderStatus.Approved:
+        return 'default';
+      case OrderStatus.Cancelled:
+        return 'destructive';
+      case OrderStatus.Submitted:
+      case OrderStatus.Updated:
+        return 'warning';
+      default:
+        return 'secondary';
+    }
+  };
+  
+    // Pagination logic
+  const paginatedOrders = useMemo(() => {
+    const startIndex = (page - 1) * rowsPerPage;
+    return orders.slice(startIndex, startIndex + rowsPerPage);
+  }, [orders, page, rowsPerPage]);
+
+  const totalPages = Math.ceil(orders.length / rowsPerPage);
 
   if (loading || !session) {
     return (
@@ -72,17 +187,151 @@ export default function OrdersPage() {
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
-        <h1 className="text-2xl font-bold mb-4">Purchase Orders</h1>
-        <Card>
-            <CardHeader>
-                <CardTitle>Coming Soon</CardTitle>
-                <CardDescription>This page is under construction. You will soon be able to create and manage purchase orders from approved purchase requests here.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <p>Stay tuned for updates!</p>
-            </CardContent>
-        </Card>
+         <div className="flex flex-wrap justify-between items-center mb-4 gap-4">
+          <h1 className="text-2xl font-bold">Purchase Orders</h1>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <PlusCircle className="mr-2" />
+                  Create Order
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-6xl max-h-[90vh] flex flex-col">
+                <DialogHeader>
+                  <DialogTitle>Create New Purchase Order</DialogTitle>
+                  <DialogDescription>
+                    Select an approved Purchase Request to generate a Purchase Order from.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="flex-grow overflow-hidden">
+                   <CreateOrderDialog onOrderCreated={handleOrderCreated}/>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
+        
+        <div className="rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Order ID</TableHead>
+                  <TableHead>Order Date</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Total Items</TableHead>
+                  <TableHead>Total Cost</TableHead>
+                  <TableHead>Location</TableHead>
+                  <TableHead>Supplier</TableHead>
+                  <TableHead>
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {paginatedOrders.length > 0 ? (
+                  paginatedOrders.map((order) => (
+                    <TableRow key={order.id}>
+                      <TableCell className="font-mono">#{order.id.substring(0, 8)}</TableCell>
+                      <TableCell>{format(new Date(order.order_date), 'PPP')}</TableCell>
+                      <TableCell><Badge variant={getStatusBadgeVariant(order.status)}>{order.status}</Badge></TableCell>
+                      <TableCell>{order.total_items}</TableCell>
+                      <TableCell>${Number(order.total_cost || 0).toFixed(2)}</TableCell>
+                      <TableCell>{order.locations?.name || 'N/A'}</TableCell>
+                      <TableCell>{order.supplier_info || 'N/A'}</TableCell>
+                      <TableCell>
+                         <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button aria-haspopup="true" size="icon" variant="ghost">
+                              <MoreHorizontal className="h-4 w-4" />
+                              <span className="sr-only">Toggle menu</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => openReceiveDialog(order)}>Receive Items</DropdownMenuItem>
+                            <DropdownMenuItem disabled>View Details</DropdownMenuItem>
+                            <DropdownMenuItem disabled className="text-red-600">Cancel Order</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={8} className="h-24 text-center">
+                      No purchase orders found.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+        </div>
+         <div className="flex items-center justify-between mt-4">
+          <div className="text-sm text-muted-foreground">
+            Page {page} of {totalPages}
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+                <p className="text-sm text-muted-foreground">Rows per page:</p>
+                <Select
+                    value={String(rowsPerPage)}
+                    onValueChange={(value) => {
+                        setRowsPerPage(Number(value));
+                        setPage(1);
+                    }}
+                >
+                    <SelectTrigger className="w-20">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="10">10</SelectItem>
+                        <SelectItem value="25">25</SelectItem>
+                        <SelectItem value="50">50</SelectItem>
+                        <SelectItem value="100">100</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+            <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setPage(p => Math.max(1, p - 1))}
+                  disabled={page === 1}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                  disabled={page === totalPages}
+                >
+                  Next
+                </Button>
+            </div>
+          </div>
+        </div>
       </div>
+      
+       {/* Receive Order Dialog */}
+      {selectedOrder && (
+        <Dialog open={isReceiveDialogOpen} onOpenChange={setReceiveDialogOpen}>
+          <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col">
+            <DialogHeader>
+              <DialogTitle>Receive Items for Order #{selectedOrder.id.substring(0, 8)}</DialogTitle>
+              <DialogDescription>
+                Record the quantity of items received for this purchase order.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex-grow overflow-hidden">
+              <ReceiveOrderDialog
+                request={selectedOrder as any} // Prop name mismatch, but structure is compatible
+                onRequestReceived={handleOrderReceived}
+              />
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
     </AppLayout>
   );
 }

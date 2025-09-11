@@ -1,0 +1,281 @@
+
+'use client';
+
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import type { PurchaseRequest, PurchaseRequestItem, Location } from '@/types';
+import { RequestStatus, OrderStatus } from '@/types';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { Send, PlusCircle, X, ChevronsUpDown } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Command,
+  CommandEmpty,
+  CommandInput,
+  CommandGroup,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
+import { Label } from './ui/label';
+import { Skeleton } from './ui/skeleton';
+import { cn } from '@/lib/utils';
+import { Check } from 'lucide-react';
+
+type OrderItem = {
+  item: PurchaseRequestItem;
+  quantity: number;
+};
+
+interface CreateOrderDialogProps {
+    onOrderCreated: () => void;
+}
+
+export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
+  const [loading, setLoading] = useState(true);
+  const [approvedRequests, setApprovedRequests] = useState<PurchaseRequest[]>([]);
+  const [selectedRequest, setSelectedRequest] = useState<PurchaseRequest | null>(null);
+  const [orderItems, setOrderItems] = useState<Map<string, OrderItem>>(new Map());
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isRequestSelectorOpen, setRequestSelectorOpen] = useState(false);
+  const [supplierInfo, setSupplierInfo] = useState('');
+
+  const { toast } = useToast();
+  
+  useEffect(() => {
+    const fetchApprovedRequests = async () => {
+      setLoading(true);
+      try {
+        const { data, error } = await supabase
+            .from('purchase_requests')
+            .select(`
+                *,
+                locations ( name, code ),
+                purchase_request_items (
+                    *,
+                    spare_parts (
+                        item_code,
+                        item_name,
+                        image_url,
+                        unit_of_measure,
+                        unit_price_usd
+                    )
+                )
+            `)
+            .eq('status', RequestStatus.Approved);
+
+        if (error) throw error;
+        setApprovedRequests(data || []);
+
+      } catch (error) {
+        toast({
+          title: 'Error fetching approved requests',
+          description: (error as Error).message,
+          variant: 'destructive',
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchApprovedRequests();
+  }, [toast]);
+
+  const handleRequestSelect = (requestId: string) => {
+    const request = approvedRequests.find(r => r.id === requestId);
+    if(request) {
+        setSelectedRequest(request);
+        const approvedItems = request.purchase_request_items.filter(item => item.status === RequestStatus.Approved);
+        const newOrderItems = new Map(
+            approvedItems.map(item => [item.id, { item: item, quantity: item.quantity }])
+        );
+        setOrderItems(newOrderItems);
+    }
+    setRequestSelectorOpen(false);
+  }
+
+  const handleCreateOrder = async () => {
+    if (!selectedRequest) {
+        toast({ title: 'No request selected', description: 'Please select a purchase request to create an order from.', variant: 'destructive' });
+        return;
+    }
+    
+    setIsSubmitting(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+         toast({ title: 'Not authenticated', variant: 'destructive' });
+         setIsSubmitting(false);
+         return;
+    }
+    
+    const itemsForOrder = Array.from(orderItems.values());
+
+    try {
+        // 1. Create the main Purchase Order
+        const totalCost = itemsForOrder.reduce((acc, current) => acc + (current.item.unit_price || 0) * current.quantity, 0);
+
+        const { data: newOrder, error: orderError } = await supabase
+            .from('purchase_orders')
+            .insert({
+                user_id: user.id,
+                order_date: new Date().toISOString(),
+                status: OrderStatus.Submitted,
+                total_items: itemsForOrder.length,
+                total_cost: totalCost,
+                submitted_by: user.email,
+                location_id: selectedRequest.location_id,
+                supplier_info: supplierInfo,
+            })
+            .select()
+            .single();
+        
+        if (orderError) throw orderError;
+
+        // 2. Create the Purchase Order Items
+        const poItemsToInsert = itemsForOrder.map(oi => ({
+            purchase_order_id: newOrder.id,
+            spare_part_id: oi.item.spare_part_id,
+            quantity: oi.quantity,
+            unit_price: oi.item.unit_price,
+            total_price: (oi.item.unit_price || 0) * oi.quantity,
+            currency: oi.item.currency,
+            notes: oi.item.notes,
+            item_name: oi.item.item_name || oi.item.spare_parts.item_name,
+            image_url: oi.item.image_url || oi.item.spare_parts.image_url,
+        }));
+
+        const { error: poItemsError } = await supabase.from('purchase_order_items').insert(poItemsToInsert);
+
+        if (poItemsError) throw poItemsError;
+
+        // 3. Update the original Purchase Request status to 'Processing'
+        const { error: requestUpdateError } = await supabase
+            .from('purchase_requests')
+            .update({ status: RequestStatus.Processing })
+            .eq('id', selectedRequest.id);
+        
+        if (requestUpdateError) throw requestUpdateError;
+
+        toast({
+            title: 'Purchase Order Created!',
+            description: `Order #${newOrder.id.substring(0,8)} has been successfully created.`,
+        });
+        onOrderCreated();
+
+    } catch (error) {
+         toast({
+            title: 'Error Creating Order',
+            description: (error as Error).message,
+            variant: 'destructive',
+        });
+    } finally {
+        setIsSubmitting(false);
+    }
+  };
+  
+  const currentOrderItems = Array.from(orderItems.values());
+
+  return (
+      <div className="space-y-4 h-full flex flex-col">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                 <Label>Select Approved Purchase Request</Label>
+                  <Popover open={isRequestSelectorOpen} onOpenChange={setRequestSelectorOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                            variant="outline"
+                            role="combobox"
+                            className="w-full justify-between"
+                        >
+                            {selectedRequest
+                            ? `#${selectedRequest.id.substring(0, 8)} - ${selectedRequest.locations?.name}`
+                            : "Select a request..."}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                          <Command>
+                              <CommandInput placeholder="Search request ID..." />
+                              <CommandList>
+                                  <CommandEmpty>No approved requests found.</CommandEmpty>
+                                  <CommandGroup>
+                                      {approvedRequests.map((req) => (
+                                          <CommandItem
+                                              value={req.id}
+                                              key={req.id}
+                                              onSelect={() => handleRequestSelect(req.id)}
+                                          >
+                                            <Check className={cn("mr-2 h-4 w-4", selectedRequest?.id === req.id ? "opacity-100" : "opacity-0")} />
+                                            #{req.id.substring(0, 8)} ({req.locations?.name})
+                                          </CommandItem>
+                                      ))}
+                                  </CommandGroup>
+                              </CommandList>
+                          </Command>
+                      </PopoverContent>
+                  </Popover>
+            </div>
+            <div>
+                <Label htmlFor='supplier-info'>Supplier Info (Optional)</Label>
+                <Input id='supplier-info' value={supplierInfo} onChange={e => setSupplierInfo(e.target.value)} placeholder="e.g. ACME Corporation" />
+            </div>
+        </div>
+
+        <div className="rounded-md border flex-grow overflow-hidden">
+          <div className="relative w-full overflow-auto h-full">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[80px]">Image</TableHead>
+                  <TableHead>Item Name</TableHead>
+                  <TableHead>Qty</TableHead>
+                  <TableHead>Unit Price</TableHead>
+                   <TableHead>Total Price</TableHead>
+                  <TableHead>Remarks</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                    <TableRow><TableCell colSpan={6}><Skeleton className="h-20 w-full"/></TableCell></TableRow>
+                ) : currentOrderItems.length > 0 ? (
+                  currentOrderItems.map(({ item, quantity }) => (
+                    <TableRow key={item.id}>
+                        <TableCell>
+                            <img src={item.image_url || item.spare_parts.image_url || 'https://placehold.co/60'} alt={item.item_name || item.spare_parts.item_name} className="w-12 h-12 object-cover rounded-md"/>
+                        </TableCell>
+                        <TableCell className="font-medium">{item.item_name || item.spare_parts.item_name}</TableCell>
+                        <TableCell>{quantity}</TableCell>
+                        <TableCell>${Number(item.unit_price || 0).toFixed(2)}</TableCell>
+                        <TableCell>${(Number(item.unit_price || 0) * quantity).toFixed(2)}</TableCell>
+                        <TableCell>{item.notes}</TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={6} className="h-24 text-center">
+                      {selectedRequest ? 'No approved items in this request.' : 'Please select a purchase request to see its items.'}
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+         <div className="flex justify-end pt-4">
+             <Button onClick={handleCreateOrder} disabled={isSubmitting || !selectedRequest || currentOrderItems.length === 0}>
+                <Send className="mr-2" />
+                {isSubmitting ? 'Creating...' : 'Create Purchase Order'}
+            </Button>
+         </div>
+      </div>
+  );
+}
