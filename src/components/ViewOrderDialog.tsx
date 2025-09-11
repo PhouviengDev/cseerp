@@ -106,7 +106,7 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
     }
   }
   
-  const totalCost = order.purchase_order_items.reduce((acc, item) => acc + (item.total_price || 0), 0);
+  const totalCost = order.purchase_order_items.reduce((acc, item) => acc + Number(item.total_price || 0), 0);
 
   return (
     <div className="space-y-6 max-h-[75vh] overflow-y-auto p-1">
@@ -169,10 +169,10 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
                       {item.quantity}
                     </TableCell>
                     <TableCell>
-                      {item.unit_price ? `$${item.unit_price.toFixed(2)}` : 'N/A'}
+                      {item.unit_price ? `$${Number(item.unit_price).toFixed(2)}` : 'N/A'}
                     </TableCell>
                      <TableCell>
-                      {item.total_price ? `$${item.total_price.toFixed(2)}` : 'N/A'}
+                      {item.total_price ? `$${Number(item.total_price).toFixed(2)}` : 'N/A'}
                     </TableCell>
                      <TableCell>
                       {item.currency || 'N/A'}
