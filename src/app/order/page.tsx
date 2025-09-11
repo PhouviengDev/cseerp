@@ -69,7 +69,7 @@ function OrderSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(12)].map((_, i) => (
+              {[...Array(14)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -79,7 +79,7 @@ function OrderSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(12)].map((_, j) => (
+                {[...Array(14)].map((_, j) => (
                   <TableCell key={j}>
                     <Skeleton className="h-5 w-full" />
                   </TableCell>
@@ -447,7 +447,9 @@ export default function OrderPage() {
                   <TableHead>Total Price</TableHead>
                   <TableHead>Currency</TableHead>
                   <TableHead>Notes / Remarks</TableHead>
-                   <TableHead>Status</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Ordered By</TableHead>
+                  <TableHead>Updated By</TableHead>
                   <TableHead>
                     <span className="sr-only">Actions</span>
                   </TableHead>
@@ -456,7 +458,7 @@ export default function OrderPage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={12} className="h-24 text-center">
+                    <TableCell colSpan={14} className="h-24 text-center">
                       Loading...
                     </TableCell>
                   </TableRow>
@@ -478,6 +480,8 @@ export default function OrderPage() {
                           {part.approval_status}
                         </Badge>
                       </TableCell>
+                      <TableCell>{part.ordered_by || 'N/A'}</TableCell>
+                      <TableCell>{part.updated_by || 'N/A'}</TableCell>
                       <TableCell>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -501,7 +505,7 @@ export default function OrderPage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={12} className="h-24 text-center">
+                    <TableCell colSpan={14} className="h-24 text-center">
                       No orders found.
                     </TableCell>
                   </TableRow>

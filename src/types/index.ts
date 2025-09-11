@@ -154,6 +154,8 @@ export interface Transaction {
   
   // Order-specific fields
   order_quantity?: number;
+  ordered_by?: string;
+  updated_by?: string;
 
   // Universal
   remaining_quantity?: number;

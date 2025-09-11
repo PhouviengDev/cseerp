@@ -83,6 +83,8 @@ const formSchema = z.object({
   
   // Order specific
   order_quantity: z.coerce.number().optional(),
+  ordered_by: z.string().optional(),
+  updated_by: z.string().optional(),
   
   // Universal
   remaining_quantity: z.coerce.number().optional(),
@@ -213,6 +215,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
         issue_date: values.issue_date?.toISOString().split('T')[0],
         receiving_datetime: values.receiving_datetime?.toISOString(),
         approval_date: values.approval_date?.toISOString(),
+        ordered_by: isOrder ? user.email : undefined,
       };
 
       const { error: insertError } = await supabase

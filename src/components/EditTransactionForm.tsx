@@ -83,6 +83,8 @@ const formSchema = z.object({
 
   // Order specific
   order_quantity: z.coerce.number().optional(),
+  ordered_by: z.string().optional(),
+  updated_by: z.string().optional(),
 
   // Universal
   remaining_quantity: z.coerce.number().optional(),
@@ -199,6 +201,9 @@ export function EditTransactionForm({ transaction, onTransactionUpdated }: EditT
 
   async function onSubmit(values: EditTransactionFormValues) {
     try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('User not authenticated.');
+
       // NOTE: We don't update the catalog on edit, as that logic can be complex.
       // E.g., reverting old values and applying new ones.
       const submissionValues = {
@@ -206,6 +211,7 @@ export function EditTransactionForm({ transaction, onTransactionUpdated }: EditT
         issue_date: values.issue_date?.toISOString().split('T')[0],
         receiving_datetime: values.receiving_datetime?.toISOString(),
         approval_date: values.approval_date?.toISOString(),
+        updated_by: isOrder ? user.email : undefined,
       };
 
       const { error } = await supabase
