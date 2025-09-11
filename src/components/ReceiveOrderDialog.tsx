@@ -120,7 +120,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
         const sparePartsMap = new Map(spareParts.map(p => [p.id, p]));
         const transactionsToInsert: Omit<Transaction, 'id' | 'created_at'>[] = [];
         const partUpdates: (Partial<SparePart> & { id: string })[] = [];
-        const orderItemUpdates: (Partial<PurchaseOrderItem> & { id: string, purchase_order_id: string, spare_part_id: string, quantity: number })[] = [];
+        const orderItemUpdates: Partial<PurchaseOrderItem>[] = [];
 
         for (const item of itemsToProcess) {
             const part = sparePartsMap.get(item.spare_part_id);
@@ -159,9 +159,6 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
             // Prepare purchase_order_item update
             orderItemUpdates.push({
                 id: item.id,
-                purchase_order_id: order.id,
-                spare_part_id: item.spare_part_id,
-                quantity: item.ordered_qty, // Keep original ordered quantity
                 quantity_received: item.already_received_qty + item.new_receive_qty,
             });
         }
@@ -173,14 +170,19 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
         const { error: partUpdateError } = await supabase.from('spare_parts').upsert(partUpdates);
         if (partUpdateError) throw new Error(`Failed to update spare parts catalog: ${partUpdateError.message}`);
 
-        const { error: orderItemError } = await supabase.from('purchase_order_items').upsert(orderItemUpdates, { onConflict: 'id' });
+        const { error: orderItemError } = await supabase.from('purchase_order_items').upsert(orderItemUpdates);
         if (orderItemError) throw new Error(`Failed to update purchase order items: ${orderItemError.message}`);
 
         // Check if order is complete
-        const allItemsReceived = order.purchase_order_items.every(item => {
-            const updatedItem = orderItemUpdates.find(u => u.id === item.id);
-            const totalReceived = updatedItem ? updatedItem.quantity_received : item.quantity_received;
-            return (totalReceived || 0) >= item.quantity;
+        const { data: updatedItems, error: fetchItemsError } = await supabase
+          .from('purchase_order_items')
+          .select('quantity, quantity_received')
+          .eq('purchase_order_id', order.id);
+
+        if (fetchItemsError) throw new Error(`Failed to re-fetch order items: ${fetchItemsError.message}`);
+        
+        const allItemsReceived = updatedItems.every(item => {
+            return (item.quantity_received || 0) >= item.quantity;
         });
 
         if (allItemsReceived) {
@@ -248,8 +250,8 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
                     <TableCell>{item.ordered_qty}</TableCell>
                     <TableCell>{item.already_received_qty}</TableCell>
                     <TableCell>{item.unit_of_measure}</TableCell>
-                    <TableCell>${item.unit_price?.toFixed(2)}</TableCell>
-                    <TableCell>${item.total_price?.toFixed(2)}</TableCell>
+                    <TableCell>${Number(item.unit_price || 0).toFixed(2)}</TableCell>
+                    <TableCell>${Number(item.total_price || 0).toFixed(2)}</TableCell>
                     <TableCell>{item.currency}</TableCell>
                     <TableCell>
                       <Input
