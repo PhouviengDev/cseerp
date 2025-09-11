@@ -48,6 +48,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { CreateOrderDialog } from '@/components/CreateOrderDialog';
 import { EditOrderDialog } from '@/components/EditOrderDialog';
+import { ViewOrderDialog } from '@/components/ViewOrderDialog';
 import { format } from 'date-fns';
 
 
@@ -89,6 +90,7 @@ export default function OrderPage() {
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
+  const [isViewDialogOpen, setViewDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<PurchaseOrder | null>(null);
   const router = useRouter();
@@ -172,6 +174,11 @@ export default function OrderPage() {
   const openEditDialog = (order: PurchaseOrder) => {
     setSelectedOrder(order);
     setEditDialogOpen(true);
+  }
+  
+  const openViewDialog = (order: PurchaseOrder) => {
+    setSelectedOrder(order);
+    setViewDialogOpen(true);
   }
 
   const openDeleteDialog = (order: PurchaseOrder) => {
@@ -287,6 +294,7 @@ export default function OrderPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                             <DropdownMenuItem onClick={() => openViewDialog(order)}>View</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => openEditDialog(order)}>Edit</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => openDeleteDialog(order)} className="text-red-600">Delete</DropdownMenuItem>
                           </DropdownMenuContent>
@@ -307,6 +315,25 @@ export default function OrderPage() {
         </div>
       </div>
       
+      {/* View Order Dialog */}
+      {selectedOrder && (
+        <Dialog open={isViewDialogOpen} onOpenChange={setViewDialogOpen}>
+          <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col">
+            <DialogHeader>
+              <DialogTitle>View Purchase Order #{selectedOrder.id.substring(0, 8)}</DialogTitle>
+              <DialogDescription>
+                Details of the purchase order.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex-grow overflow-hidden">
+              <ViewOrderDialog
+                orderId={selectedOrder.id}
+              />
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
       {/* Edit Order Dialog */}
       {selectedOrder && (
         <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
@@ -350,4 +377,3 @@ export default function OrderPage() {
     </AppLayout>
   );
 }
-
