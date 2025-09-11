@@ -20,6 +20,7 @@ import { Skeleton } from './ui/skeleton';
 import { format } from 'date-fns';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from './ui/card';
 import { CheckCircle, Loader2 } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 
 interface ViewOrderDialogProps {
   orderId: string;
@@ -141,6 +142,7 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
   }
   
   const totalCost = order.purchase_order_items.reduce((acc, item) => acc + Number(item.total_price || 0), 0);
+  const canConfirm = order.purchase_order_items.every(item => item.unit_price && Number(item.unit_price) > 0);
 
   return (
     <div className="space-y-6 max-h-[75vh] overflow-y-auto p-1">
@@ -184,10 +186,23 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
             </CardContent>
             {!order.requester_confirmation_date && (order.status === OrderStatus.Submitted || order.status === OrderStatus.Updated) && (
               <CardFooter>
-                  <Button onClick={handleConfirm} disabled={isConfirming}>
-                      {isConfirming ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <CheckCircle className="mr-2"/>}
-                      {isConfirming ? 'Confirming...' : 'Confirm Order Details'}
-                  </Button>
+                  <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <span tabIndex={0}>
+                                <Button onClick={handleConfirm} disabled={isConfirming || !canConfirm}>
+                                    {isConfirming ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <CheckCircle className="mr-2"/>}
+                                    {isConfirming ? 'Confirming...' : 'Confirm Order Details'}
+                                </Button>
+                            </span>
+                        </TooltipTrigger>
+                        {!canConfirm && (
+                            <TooltipContent>
+                                <p>All items must have a unit price before confirming.</p>
+                            </TooltipContent>
+                        )}
+                    </Tooltip>
+                  </TooltipProvider>
               </CardFooter>
             )}
         </Card>
@@ -224,10 +239,10 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
                       {item.quantity}
                     </TableCell>
                     <TableCell>
-                      {item.unit_price ? `$${Number(item.unit_price).toFixed(2)}` : 'N/A'}
+                      {item.unit_price ? `$${Number(item.unit_price).toFixed(2)}` : <span className="text-muted-foreground">N/A</span>}
                     </TableCell>
                      <TableCell>
-                      {item.total_price ? `$${Number(item.total_price).toFixed(2)}` : 'N/A'}
+                      {item.total_price ? `$${Number(item.total_price).toFixed(2)}` : <span className="text-muted-foreground">N/A</span>}
                     </TableCell>
                      <TableCell>
                       {item.currency || 'N/A'}
