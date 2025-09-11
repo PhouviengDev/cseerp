@@ -52,6 +52,7 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
           .from('purchase_orders')
           .select(`
             *,
+            locations (name),
             purchase_order_items (
                 *,
                 spare_parts (
@@ -162,8 +163,12 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
                     <Badge variant={getStatusVariant(order.status)}>{order.status}</Badge>
                 </div>
                 <div>
+                    <p className="text-muted-foreground">Location</p>
+                    <p className="font-medium">{order.locations?.name || 'N/A'}</p>
+                </div>
+                <div>
                     <p className="text-muted-foreground">Total Cost</p>
-                    <p className="font-medium">${Number(totalCost).toFixed(2)}</p>
+                    <p className="font-medium">${totalCost.toFixed(2)}</p>
                 </div>
                 {order.requester_confirmation_date && (
                     <div className="col-span-2 md:col-span-4">

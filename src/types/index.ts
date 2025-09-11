@@ -167,6 +167,8 @@ export interface PurchaseOrder {
   requester_confirmation_date?: string;
   purchase_order_items: PurchaseOrderItem[];
   submitted_by?: string;
+  location_id?: string;
+  locations?: { name: string };
 }
 
 export interface PurchaseOrderItem {
@@ -190,7 +192,3 @@ export interface PurchaseOrderItem {
     unit_of_measure?: string;
   }
 }
-    
-    
-
-    

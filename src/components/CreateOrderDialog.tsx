@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { SparePart } from '@/types';
+import type { SparePart, Location } from '@/types';
 import { OrderStatus } from '@/types';
 import {
   Table,
@@ -27,6 +27,8 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Label } from './ui/label';
 
 type OrderItem = {
   part: SparePart;
@@ -41,6 +43,8 @@ interface CreateOrderDialogProps {
 export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
   const [loading, setLoading] = useState(true);
   const [parts, setParts] = useState<SparePart[]>([]);
+  const [locations, setLocations] = useState<Location[]>([]);
+  const [selectedLocationId, setSelectedLocationId] = useState<string>('');
   const [orderItems, setOrderItems] = useState<Map<string, OrderItem>>(new Map());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPartSelectorOpen, setPartSelectorOpen] = useState(false);
@@ -48,19 +52,26 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
   const { toast } = useToast();
   
   useEffect(() => {
-    const fetchParts = async () => {
+    const fetchInitialData = async () => {
       setLoading(true);
       try {
-        const { data, error } = await supabase
-          .from('spare_parts')
-          .select('*')
-          .order('item_code', { ascending: true });
+        const [
+          { data: partsData, error: partsError },
+          { data: locationsData, error: locationsError },
+        ] = await Promise.all([
+           supabase.from('spare_parts').select('*').order('item_code', { ascending: true }),
+           supabase.from('locations').select('*').order('name', { ascending: true })
+        ]);
 
-        if (error) throw error;
-        if (data) setParts(data);
+        if (partsError) throw partsError;
+        if (locationsError) throw locationsError;
+
+        if (partsData) setParts(partsData);
+        if (locationsData) setLocations(locationsData);
+
       } catch (error) {
         toast({
-          title: 'Error fetching parts',
+          title: 'Error fetching data',
           description: (error as Error).message,
           variant: 'destructive',
         });
@@ -68,7 +79,7 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
         setLoading(false);
       }
     };
-    fetchParts();
+    fetchInitialData();
   }, [toast]);
   
   const addPartToOrder = (part: SparePart) => {
@@ -118,7 +129,16 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
     if (orderData.length === 0) {
         toast({
             title: 'Order is empty',
-            description: 'Please add items with a quantity greater than zero to your order.',
+            description: 'Please add items with a quantity greater than zero.',
+            variant: 'destructive',
+        });
+        setIsSubmitting(false);
+        return;
+    }
+    if (!selectedLocationId) {
+        toast({
+            title: 'Location not selected',
+            description: 'Please select a destination location for the order.',
             variant: 'destructive',
         });
         setIsSubmitting(false);
@@ -142,6 +162,7 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
                 order_date: new Date().toISOString(),
                 status: OrderStatus.Submitted,
                 total_items: orderData.length,
+                location_id: selectedLocationId,
             })
             .select()
             .single();
@@ -184,37 +205,54 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
   const currentOrderItems = useMemo(() => Array.from(orderItems.values()), [orderItems]);
 
   return (
-      <div className="space-y-6">
-        <div className="p-4 border rounded-lg bg-card">
-            <h2 className="text-lg font-semibold mb-2">Add Items to Order</h2>
-            <Popover open={isPartSelectorOpen} onOpenChange={setPartSelectorOpen}>
-                <PopoverTrigger asChild>
-                    <Button variant="outline" className="w-full max-w-sm">
-                        <PlusCircle className="mr-2" />
-                        Search and add a part...
-                    </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                    <Command>
-                        <CommandInput placeholder="Search by item code or name..." />
-                        <CommandList>
-                            <CommandEmpty>No part found.</CommandEmpty>
-                            <CommandGroup>
-                                {parts.map((part) => (
-                                    <CommandItem
-                                        value={`${part.item_code} ${part.item_name}`}
-                                        key={part.id}
-                                        onSelect={() => addPartToOrder(part)}
-                                        disabled={orderItems.has(part.id)}
-                                    >
-                                       {part.item_code} - {part.item_name}
-                                    </CommandItem>
-                                ))}
-                            </CommandGroup>
-                        </CommandList>
-                    </Command>
-                </PopoverContent>
-            </Popover>
+      <div className="space-y-4">
+        <div className="p-4 border rounded-lg bg-card grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+            <div>
+              <Label htmlFor='location-select'>Destination Location</Label>
+              <Select value={selectedLocationId} onValueChange={setSelectedLocationId}>
+                  <SelectTrigger id='location-select'>
+                      <SelectValue placeholder="Select a location..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                      {locations.map((loc) => (
+                          <SelectItem key={loc.id} value={loc.id}>
+                              {loc.name} ({loc.code})
+                          </SelectItem>
+                      ))}
+                  </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <h2 className="text-sm font-medium mb-2">Add Items to Order</h2>
+              <Popover open={isPartSelectorOpen} onOpenChange={setPartSelectorOpen}>
+                  <PopoverTrigger asChild>
+                      <Button variant="outline" className="w-full">
+                          <PlusCircle className="mr-2" />
+                          Search and add a part...
+                      </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                      <Command>
+                          <CommandInput placeholder="Search by item code or name..." />
+                          <CommandList>
+                              <CommandEmpty>No part found.</CommandEmpty>
+                              <CommandGroup>
+                                  {parts.map((part) => (
+                                      <CommandItem
+                                          value={`${part.item_code} ${part.item_name}`}
+                                          key={part.id}
+                                          onSelect={() => addPartToOrder(part)}
+                                          disabled={orderItems.has(part.id)}
+                                      >
+                                        {part.item_code} - {part.item_name}
+                                      </CommandItem>
+                                  ))}
+                              </CommandGroup>
+                          </CommandList>
+                      </Command>
+                  </PopoverContent>
+              </Popover>
+            </div>
         </div>
 
         <div className="rounded-md border">
@@ -294,5 +332,3 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
       </div>
   );
 }
-
-    
