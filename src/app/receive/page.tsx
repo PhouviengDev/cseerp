@@ -250,7 +250,6 @@ export default function ReceivePage() {
                   <TableHead>Total Price</TableHead>
                   <TableHead>Total Price (LAK)</TableHead>
                   <TableHead>Currency</TableHead>
-                  <TableHead>Equivalent (USD)</TableHead>
                   <TableHead>Received By</TableHead>
                   <TableHead>Receiving Type</TableHead>
                   <TableHead>Location Code</TableHead>
@@ -264,7 +263,7 @@ export default function ReceivePage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={21} className="h-24 text-center">
+                    <TableCell colSpan={19} className="h-24 text-center">
                       Loading...
                     </TableCell>
                   </TableRow>
@@ -285,7 +284,6 @@ export default function ReceivePage() {
                       <TableCell>{part.total_price}</TableCell>
                       <TableCell>{part.total_price_lak}</TableCell>
                       <TableCell>{part.currency}</TableCell>
-                      <TableCell>{part.equivalent_in_usd}</TableCell>
                       <TableCell>{part.received_by}</TableCell>
                       <TableCell>{part.receiving_type}</TableCell>
                       <TableCell>{part.location_code}</TableCell>
@@ -310,7 +308,7 @@ export default function ReceivePage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={21} className="h-24 text-center">
+                    <TableCell colSpan={19} className="h-24 text-center">
                       No received parts found.
                     </TableCell>
                   </TableRow>
