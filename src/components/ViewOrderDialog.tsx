@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'use-react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { PurchaseOrder, PurchaseOrderItem } from '@/types';
 import { OrderStatus } from '@/types';
