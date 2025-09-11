@@ -232,6 +232,7 @@ export default function OrderPage() {
   const getStatusBadgeVariant = (status: OrderStatus) => {
     switch (status) {
       case OrderStatus.Completed:
+      case OrderStatus.Confirmed:
         return 'default';
       case OrderStatus.Cancelled:
         return 'destructive';
@@ -333,7 +334,7 @@ export default function OrderPage() {
                             <DropdownMenuItem onClick={() => openViewDialog(order)}>View</DropdownMenuItem>
                             <DropdownMenuItem 
                                 onClick={() => openEditDialog(order)}
-                                disabled={[OrderStatus.Updated, OrderStatus.Approved, OrderStatus.Completed, OrderStatus.Cancelled].includes(order.status)}
+                                disabled={[OrderStatus.Updated, OrderStatus.Approved, OrderStatus.Completed, OrderStatus.Cancelled, OrderStatus.Confirmed].includes(order.status)}
                             >
                                 Update
                             </DropdownMenuItem>

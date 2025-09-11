@@ -14,6 +14,7 @@ export enum TransactionType {
 export enum OrderStatus {
   Draft = 'Draft',
   Submitted = 'Submitted',
+  Confirmed = 'Confirmed',
   Approved = 'Approved',
   Updated = 'Updated',
   Completed = 'Completed',

@@ -104,7 +104,7 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
         .from('purchase_orders')
         .update({ 
             confirmed_date: new Date().toISOString(), 
-            status: OrderStatus.Approved,
+            status: OrderStatus.Confirmed,
             confirmed_by: user.email
          })
         .eq('id', order.id);
@@ -148,6 +148,7 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
         case OrderStatus.Cancelled: return 'destructive';
         case OrderStatus.Updated: return 'outline';
         case OrderStatus.Approved: return 'default';
+        case OrderStatus.Confirmed: return 'default';
         default: return 'secondary';
     }
   }
