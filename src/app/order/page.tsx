@@ -331,7 +331,12 @@ export default function OrderPage() {
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => openViewDialog(order)}>View</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => openEditDialog(order)}>Update</DropdownMenuItem>
+                            <DropdownMenuItem 
+                                onClick={() => openEditDialog(order)}
+                                disabled={[OrderStatus.Updated, OrderStatus.Approved, OrderStatus.Completed, OrderStatus.Cancelled].includes(order.status)}
+                            >
+                                Update
+                            </DropdownMenuItem>
                             <DropdownMenuSeparator />
                              <DropdownMenuItem onClick={() => openReceiveDialog(order)} disabled={order.status === OrderStatus.Completed || order.status === OrderStatus.Cancelled}>
                                 Receive Items

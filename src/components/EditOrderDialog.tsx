@@ -43,7 +43,7 @@ export function EditOrderDialog({ order, onOrderUpdated }: EditOrderDialogProps)
   const { toast } = useToast();
 
   const isEditable = useMemo(() => {
-    return ![OrderStatus.Approved, OrderStatus.Completed, OrderStatus.Cancelled].includes(order.status)
+    return ![OrderStatus.Approved, OrderStatus.Completed, OrderStatus.Cancelled, OrderStatus.Updated].includes(order.status)
   }, [order.status]);
 
   useEffect(() => {
