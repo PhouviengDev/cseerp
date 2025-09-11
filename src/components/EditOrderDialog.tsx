@@ -62,6 +62,14 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
         if (data) {
           const itemsMap = new Map(data.map(item => {
             const newItem = { ...item } as EditableOrderItem;
+            // Pre-fill item_name and image_url if they are null/undefined
+            if (newItem.item_name === null || newItem.item_name === undefined) {
+              newItem.item_name = newItem.spare_parts.item_name;
+            }
+            if (newItem.image_url === null || newItem.image_url === undefined) {
+              newItem.image_url = newItem.spare_parts.image_url;
+            }
+
             if (newItem.quantity && newItem.unit_price && !newItem.total_price) {
                 newItem.total_price = newItem.quantity * newItem.unit_price;
             }
@@ -85,7 +93,7 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
     }
   }, [orderId, toast]);
 
-  const handleItemChange = (itemId: string, field: 'quantity' | 'unit_price' | 'notes' | 'currency', value: string | number) => {
+  const handleItemChange = (itemId: string, field: 'quantity' | 'unit_price' | 'notes' | 'currency' | 'item_name' | 'image_url', value: string | number) => {
     setOrderItems(prev => {
       const newItems = new Map(prev);
       const item = newItems.get(itemId);
@@ -115,6 +123,8 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
       total_price: item.total_price,
       currency: item.currency,
       notes: item.notes,
+      item_name: item.item_name,
+      image_url: item.image_url,
     }));
 
     try {
@@ -177,13 +187,30 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
                 currentOrderItems.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell>
-                      <img 
-                          src={item.spare_parts?.image_url || 'https://placehold.co/60'} 
-                          alt={item.spare_parts?.item_name || 'Part image'} 
+                      <div className="flex flex-col gap-2">
+                         <img 
+                          src={item.image_url || 'https://placehold.co/60'} 
+                          alt={item.item_name || 'Part image'} 
                           className="w-12 h-12 object-cover rounded-md" 
+                        />
+                         <Input
+                          type="text"
+                          value={item.image_url ?? ''}
+                          onChange={(e) => handleItemChange(item.id, 'image_url', e.target.value)}
+                          className="w-full text-xs h-7"
+                          placeholder="Image URL"
+                        />
+                      </div>
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      <Input
+                        type="text"
+                        value={item.item_name ?? ''}
+                        onChange={(e) => handleItemChange(item.id, 'item_name', e.target.value)}
+                        className="w-full"
+                        placeholder="Item Name"
                       />
                     </TableCell>
-                    <TableCell className="font-medium">{item.spare_parts?.item_name || 'N/A'}</TableCell>
                     <TableCell>
                       <Input
                         type="number"

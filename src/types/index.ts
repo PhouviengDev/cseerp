@@ -177,6 +177,8 @@ export interface PurchaseOrderItem {
   currency?: string;
   notes?: string;
   created_at: string;
+  item_name?: string;
+  image_url?: string;
   spare_parts: { // Joined spare part data
     item_code: string;
     item_name: string;
