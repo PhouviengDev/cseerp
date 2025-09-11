@@ -50,6 +50,7 @@ import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
 import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
 function CatalogSkeleton() {
@@ -96,6 +97,10 @@ export default function CatalogPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const router = useRouter();
   const { toast } = useToast();
+
+  // Pagination state
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
 
   const fetchParts = async () => {
     try {
@@ -258,6 +263,13 @@ export default function CatalogPage() {
     });
   }, [parts, searchQuery]);
 
+  // Pagination logic
+  const paginatedParts = useMemo(() => {
+    const startIndex = (page - 1) * rowsPerPage;
+    return filteredParts.slice(startIndex, startIndex + rowsPerPage);
+  }, [filteredParts, page, rowsPerPage]);
+
+  const totalPages = Math.ceil(filteredParts.length / rowsPerPage);
 
   if (loading || !session) {
     return (
@@ -339,8 +351,8 @@ export default function CatalogPage() {
                     Loading parts...
                   </TableCell>
                 </TableRow>
-              ) : filteredParts.length > 0 ? (
-                filteredParts.map((part) => (
+              ) : paginatedParts.length > 0 ? (
+                paginatedParts.map((part) => (
                   <TableRow key={part.id}>
                     <TableCell>{part.groups?.categories?.name || 'N/A'}</TableCell>
                     <TableCell>{part.groups?.name || 'N/A'}</TableCell>
@@ -379,6 +391,49 @@ export default function CatalogPage() {
               )}
             </TableBody>
           </Table>
+        </div>
+        <div className="flex items-center justify-between mt-4">
+          <div className="text-sm text-muted-foreground">
+            Page {page} of {totalPages}
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+                <p className="text-sm text-muted-foreground">Rows per page:</p>
+                <Select
+                    value={String(rowsPerPage)}
+                    onValueChange={(value) => {
+                        setRowsPerPage(Number(value));
+                        setPage(1);
+                    }}
+                >
+                    <SelectTrigger className="w-20">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="10">10</SelectItem>
+                        <SelectItem value="25">25</SelectItem>
+                        <SelectItem value="50">50</SelectItem>
+                        <SelectItem value="100">100</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+            <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setPage(p => Math.max(1, p - 1))}
+                  disabled={page === 1}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                  disabled={page === totalPages}
+                >
+                  Next
+                </Button>
+            </div>
+          </div>
         </div>
       </div>
        {/* Edit Part Dialog */}
@@ -421,3 +476,5 @@ export default function CatalogPage() {
   );
 }
 
+
+    
