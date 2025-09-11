@@ -69,7 +69,7 @@ function OrderSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(9)].map((_, i) => (
+              {[...Array(12)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -79,7 +79,7 @@ function OrderSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(9)].map((_, j) => (
+                {[...Array(12)].map((_, j) => (
                   <TableCell key={j}>
                     <Skeleton className="h-5 w-full" />
                   </TableCell>
@@ -443,6 +443,9 @@ export default function OrderPage() {
                   <TableHead>Rem. Qty</TableHead>
                   <TableHead>Order Qty</TableHead>
                   <TableHead>UoM</TableHead>
+                  <TableHead>Unit Price</TableHead>
+                  <TableHead>Total Price</TableHead>
+                  <TableHead>Currency</TableHead>
                   <TableHead>Notes / Remarks</TableHead>
                    <TableHead>Status</TableHead>
                   <TableHead>
@@ -453,7 +456,7 @@ export default function OrderPage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="h-24 text-center">
+                    <TableCell colSpan={12} className="h-24 text-center">
                       Loading...
                     </TableCell>
                   </TableRow>
@@ -466,6 +469,9 @@ export default function OrderPage() {
                       <TableCell>{part.remaining_quantity}</TableCell>
                       <TableCell>{part.order_quantity}</TableCell>
                       <TableCell>{part.unit_of_measure}</TableCell>
+                      <TableCell>{part.unit_price ? `$${part.unit_price.toFixed(2)}` : 'N/A'}</TableCell>
+                      <TableCell>{part.total_price ? `$${part.total_price.toFixed(2)}` : 'N/A'}</TableCell>
+                      <TableCell>{part.currency || 'N/A'}</TableCell>
                       <TableCell>{part.remarks}</TableCell>
                       <TableCell>
                         <Badge variant={part.approval_status === ApprovalStatus.Completed ? 'default' : part.approval_status === ApprovalStatus.Rejected ? 'destructive' : 'secondary'}>
@@ -495,7 +501,7 @@ export default function OrderPage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={9} className="h-24 text-center">
+                    <TableCell colSpan={12} className="h-24 text-center">
                       No orders found.
                     </TableCell>
                   </TableRow>
@@ -562,4 +568,3 @@ export default function OrderPage() {
     </AppLayout>
   );
 }
-
