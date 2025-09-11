@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { Transaction } from '@/types';
+import type { Transaction, SparePart } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -167,19 +167,52 @@ export default function ReceivePage() {
   };
 
   const handleDeleteConfirm = async () => {
-    if (!selectedTransaction) return;
+    if (!selectedTransaction || !selectedTransaction.item_code || !selectedTransaction.received_quantity) {
+        toast({ title: 'Error', description: 'Invalid transaction selected.', variant: 'destructive'});
+        return;
+    };
 
     try {
-      const { error } = await supabase
+      // 1. Get the corresponding spare part from the catalog
+      const { data: partData, error: partError } = await supabase
+        .from('spare_parts')
+        .select('*')
+        .eq('item_code', selectedTransaction.item_code)
+        .single();
+      
+      if (partError || !partData) {
+        throw new Error(`Could not find spare part with item code ${selectedTransaction.item_code}. Cannot update catalog.`);
+      }
+
+      // 2. Calculate the new quantities
+      const quantityToSubtract = selectedTransaction.received_quantity;
+      const newReceivedQuantity = (partData.received_quantity || 0) - quantityToSubtract;
+      const newTotalQuantity = (partData.total_quantity || 0) - quantityToSubtract;
+      const newRemainingQuantity = (partData.remaining_quantity || 0) - quantityToSubtract;
+
+      // 3. Update the spare_parts table
+      const { error: updateError } = await supabase
+        .from('spare_parts')
+        .update({
+          received_quantity: newReceivedQuantity,
+          total_quantity: newTotalQuantity,
+          remaining_quantity: newRemainingQuantity,
+        })
+        .eq('id', partData.id);
+
+      if (updateError) throw new Error(`Failed to update catalog: ${updateError.message}`);
+
+      // 4. If catalog update is successful, delete the transaction
+      const { error: deleteError } = await supabase
         .from('transactions')
         .delete()
         .eq('id', selectedTransaction.id);
 
-      if (error) throw error;
+      if (deleteError) throw deleteError;
 
       toast({
         title: 'Success!',
-        description: 'Received part record has been deleted.',
+        description: `Record for "${selectedTransaction.item_name}" deleted and catalog updated.`,
       });
       fetchTransactions();
     } catch (error) {
@@ -335,7 +368,7 @@ export default function ReceivePage() {
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the record
-              for "{selectedTransaction?.item_name}" from the database.
+              for "{selectedTransaction?.item_name}" and update the catalog quantities.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -349,4 +382,3 @@ export default function ReceivePage() {
     </AppLayout>
   );
 }
-
