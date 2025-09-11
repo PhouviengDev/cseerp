@@ -239,7 +239,7 @@ export default function ReceivePage() {
                   <TableHead>Image</TableHead>
                   <TableHead>Item Code</TableHead>
                   <TableHead>Item Name</TableHead>
-                  <TableHead>PR Code</TableHead>
+                  <TableHead>Order ID</TableHead>
                   <TableHead>Received Qty</TableHead>
                   <TableHead>UoM</TableHead>
                   <TableHead>Unit Price</TableHead>
@@ -269,7 +269,7 @@ export default function ReceivePage() {
                       <TableCell><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
                       <TableCell>{part.item_code}</TableCell>
                       <TableCell>{part.item_name}</TableCell>
-                      <TableCell>{part.pr_code}</TableCell>
+                      <TableCell>{part.pr_code ? `#${part.pr_code.substring(0,8)}` : 'N/A'}</TableCell>
                       <TableCell>{part.received_quantity}</TableCell>
                       <TableCell>{part.unit_of_measure}</TableCell>
                       <TableCell>{part.unit_price}</TableCell>

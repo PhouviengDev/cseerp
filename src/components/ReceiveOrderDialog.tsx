@@ -135,6 +135,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
                 image_url: part.image_url,
                 received_quantity: item.new_receive_qty,
                 receiving_type: 'Purchase Order',
+                pr_code: order.id,
                 remarks: item.remarks || `From PO #${order.id.substring(0,8)}`,
                 receiving_datetime: new Date().toISOString(),
                 approval_status: ApprovalStatus.Approved, // Or your default
