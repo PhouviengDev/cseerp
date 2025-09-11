@@ -25,6 +25,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -49,6 +50,7 @@ import {
 import { CreateOrderDialog } from '@/components/CreateOrderDialog';
 import { EditOrderDialog } from '@/components/EditOrderDialog';
 import { ViewOrderDialog } from '@/components/ViewOrderDialog';
+import { ReceiveOrderDialog } from '@/components/ReceiveOrderDialog';
 import { format } from 'date-fns';
 
 
@@ -91,6 +93,7 @@ export default function OrderPage() {
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isViewDialogOpen, setViewDialogOpen] = useState(false);
+  const [isReceiveDialogOpen, setReceiveDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<PurchaseOrder | null>(null);
   const router = useRouter();
@@ -170,6 +173,12 @@ export default function OrderPage() {
     setEditDialogOpen(false);
     setSelectedOrder(null);
   }
+  
+  const handleOrderReceived = () => {
+    fetchOrders();
+    setReceiveDialogOpen(false);
+    setSelectedOrder(null);
+  }
 
   const openEditDialog = (order: PurchaseOrder) => {
     setSelectedOrder(order);
@@ -180,6 +189,11 @@ export default function OrderPage() {
     setSelectedOrder(order);
     setViewDialogOpen(true);
   }
+
+  const openReceiveDialog = (order: PurchaseOrder) => {
+    setSelectedOrder(order);
+    setReceiveDialogOpen(true);
+  };
 
   const openDeleteDialog = (order: PurchaseOrder) => {
     setSelectedOrder(order);
@@ -294,8 +308,13 @@ export default function OrderPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                             <DropdownMenuItem onClick={() => openViewDialog(order)}>View</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openViewDialog(order)}>View</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => openEditDialog(order)}>Edit</DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                             <DropdownMenuItem onClick={() => openReceiveDialog(order)} disabled={order.status === OrderStatus.Completed || order.status === OrderStatus.Cancelled}>
+                                Receive Items
+                             </DropdownMenuItem>
+                             <DropdownMenuSeparator />
                             <DropdownMenuItem onClick={() => openDeleteDialog(order)} className="text-red-600">Delete</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -348,6 +367,26 @@ export default function OrderPage() {
               <EditOrderDialog 
                 orderId={selectedOrder.id} 
                 onOrderUpdated={handleOrderUpdated} 
+              />
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+      
+       {/* Receive Order Dialog */}
+      {selectedOrder && (
+        <Dialog open={isReceiveDialogOpen} onOpenChange={setReceiveDialogOpen}>
+          <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col">
+            <DialogHeader>
+              <DialogTitle>Receive Items for Order #{selectedOrder.id.substring(0, 8)}</DialogTitle>
+              <DialogDescription>
+                Enter the quantity of items you are receiving now.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex-grow overflow-hidden">
+              <ReceiveOrderDialog
+                order={selectedOrder}
+                onOrderReceived={handleOrderReceived}
               />
             </div>
           </DialogContent>

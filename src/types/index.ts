@@ -172,6 +172,7 @@ export interface PurchaseOrderItem {
   purchase_order_id: string;
   spare_part_id: string;
   quantity: number;
+  quantity_received?: number;
   unit_price?: number;
   total_price?: number;
   currency?: string;
