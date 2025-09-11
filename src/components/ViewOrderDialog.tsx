@@ -103,7 +103,7 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
       const { error } = await supabase
         .from('purchase_orders')
         .update({ 
-            requester_confirmation_date: new Date().toISOString(), 
+            confirmed_date: new Date().toISOString(), 
             status: OrderStatus.Approved,
             confirmed_by: user.email
          })
@@ -183,19 +183,19 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
                 </div>
                 <div>
                     <p className="text-muted-foreground">Total Cost</p>
-                    <p className="font-medium">${totalCost.toFixed(2)}</p>
+                    <p className="font-medium">${Number(totalCost).toFixed(2)}</p>
                 </div>
-                {order.requester_confirmation_date && (
+                {order.confirmed_date && (
                     <div className="col-span-2 md:col-span-4">
                         <p className="text-muted-foreground">Requester Confirmation</p>
                         <p className="font-medium text-green-600 flex items-center gap-2">
                            <CheckCircle className="h-4 w-4" />
-                           Confirmed by {order.confirmed_by} on {format(new Date(order.requester_confirmation_date), 'PPP p')}
+                           Confirmed by {order.confirmed_by} on {format(new Date(order.confirmed_date), 'PPP p')}
                         </p>
                     </div>
                 )}
             </CardContent>
-            {!order.requester_confirmation_date && (order.status === OrderStatus.Submitted || order.status === OrderStatus.Updated) && (
+            {!order.confirmed_date && (order.status === OrderStatus.Submitted || order.status === OrderStatus.Updated) && (
               <CardFooter>
                   <TooltipProvider>
                     <Tooltip>

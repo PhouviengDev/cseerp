@@ -1,5 +1,4 @@
 
-
 export enum ApprovalStatus {
   Pending = 'Pending',
   Approved = 'Approved',
@@ -165,13 +164,14 @@ export interface PurchaseOrder {
   total_items: number;
   total_cost?: number; // Optional, can be calculated
   supplier_info?: string;
-  requester_confirmation_date?: string;
+  confirmed_date?: string;
   purchase_order_items: PurchaseOrderItem[];
   submitted_by?: string;
   updated_by?: string;
   confirmed_by?: string;
   location_id?: string;
   locations?: { name: string };
+  updated_date?: string;
 }
 
 export interface PurchaseOrderItem {

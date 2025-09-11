@@ -143,7 +143,8 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
           .from('purchase_orders')
           .update({ 
               status: OrderStatus.Updated,
-              updated_by: user.email
+              updated_by: user.email,
+              updated_date: new Date().toISOString()
             })
           .eq('id', orderId);
 
