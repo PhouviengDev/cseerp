@@ -34,6 +34,10 @@ type EditableReceiveItem = {
   new_receive_qty: number;
   remarks: string;
   spare_part_id: string;
+  unit_of_measure?: string;
+  unit_price?: number;
+  total_price?: number;
+  currency?: string;
 };
 
 export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialogProps) {
@@ -55,6 +59,10 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
           new_receive_qty: 0,
           remarks: '',
           spare_part_id: item.spare_part_id,
+          unit_of_measure: item.spare_parts.unit_of_measure,
+          unit_price: item.unit_price,
+          total_price: item.total_price,
+          currency: item.currency,
         },
       ])
     );
@@ -112,7 +120,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
         const sparePartsMap = new Map(spareParts.map(p => [p.id, p]));
         const transactionsToInsert: Omit<Transaction, 'id' | 'created_at'>[] = [];
         const partUpdates: (Partial<SparePart> & { id: string })[] = [];
-        const orderItemUpdates: (Partial<PurchaseOrderItem> & { id: string })[] = [];
+        const orderItemUpdates: (Partial<PurchaseOrderItem> & { id: string, purchase_order_id: string, spare_part_id: string, quantity: number })[] = [];
 
         for (const item of itemsToProcess) {
             const part = sparePartsMap.get(item.spare_part_id);
@@ -130,6 +138,11 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
                 remarks: item.remarks || `From PO #${order.id.substring(0,8)}`,
                 receiving_datetime: new Date().toISOString(),
                 approval_status: ApprovalStatus.Approved, // Or your default
+                unit_price: item.unit_price,
+                total_price: item.unit_price ? item.unit_price * item.new_receive_qty : 0,
+                currency: item.currency,
+                unit_of_measure: item.unit_of_measure,
+                received_by: user.email,
             });
             
             // Prepare spare_part catalog update
@@ -160,7 +173,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
         const { error: partUpdateError } = await supabase.from('spare_parts').upsert(partUpdates);
         if (partUpdateError) throw new Error(`Failed to update spare parts catalog: ${partUpdateError.message}`);
 
-        const { error: orderItemError } = await supabase.from('purchase_order_items').upsert(orderItemUpdates);
+        const { error: orderItemError } = await supabase.from('purchase_order_items').upsert(orderItemUpdates, { onConflict: 'id' });
         if (orderItemError) throw new Error(`Failed to update purchase order items: ${orderItemError.message}`);
 
         // Check if order is complete
@@ -212,6 +225,10 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
                 <TableHead>Item</TableHead>
                 <TableHead>Ordered</TableHead>
                 <TableHead>Received</TableHead>
+                <TableHead>UoM</TableHead>
+                <TableHead>Unit Price</TableHead>
+                <TableHead>Total Price</TableHead>
+                <TableHead>Currency</TableHead>
                 <TableHead className="w-[150px]">Receive Now</TableHead>
                 <TableHead>Remarks</TableHead>
               </TableRow>
@@ -230,6 +247,10 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
                     </TableCell>
                     <TableCell>{item.ordered_qty}</TableCell>
                     <TableCell>{item.already_received_qty}</TableCell>
+                    <TableCell>{item.unit_of_measure}</TableCell>
+                    <TableCell>${item.unit_price?.toFixed(2)}</TableCell>
+                    <TableCell>${item.total_price?.toFixed(2)}</TableCell>
+                    <TableCell>{item.currency}</TableCell>
                     <TableCell>
                       <Input
                         type="number"
@@ -256,7 +277,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">
+                  <TableCell colSpan={9} className="h-24 text-center">
                     No items found in this order.
                   </TableCell>
                 </TableRow>
