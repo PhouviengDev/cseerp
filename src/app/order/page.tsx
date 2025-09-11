@@ -229,6 +229,19 @@ export default function OrderPage() {
     }
   };
 
+  const getStatusBadgeVariant = (status: OrderStatus) => {
+    switch (status) {
+      case OrderStatus.Completed:
+        return 'default';
+      case OrderStatus.Cancelled:
+        return 'destructive';
+      case OrderStatus.Updated:
+        return 'outline';
+      default:
+        return 'secondary';
+    }
+  };
+
 
   if (loading || !session) {
     return (
@@ -296,7 +309,7 @@ export default function OrderPage() {
                       <TableCell>{format(new Date(order.order_date), 'PPP')}</TableCell>
                       <TableCell>{order.total_items}</TableCell>
                       <TableCell>
-                        <Badge variant={order.status === OrderStatus.Completed ? 'default' : order.status === OrderStatus.Cancelled ? 'destructive' : 'secondary'}>
+                        <Badge variant={getStatusBadgeVariant(order.status)}>
                           {order.status}
                         </Badge>
                       </TableCell>

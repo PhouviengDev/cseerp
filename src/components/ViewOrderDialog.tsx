@@ -94,7 +94,7 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
     try {
       const { error } = await supabase
         .from('purchase_orders')
-        .update({ requester_confirmation_date: new Date().toISOString() })
+        .update({ requester_confirmation_date: new Date().toISOString(), status: OrderStatus.Approved })
         .eq('id', order.id);
 
       if (error) throw error;
@@ -134,6 +134,8 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
     switch (status) {
         case OrderStatus.Completed: return 'default';
         case OrderStatus.Cancelled: return 'destructive';
+        case OrderStatus.Updated: return 'outline';
+        case OrderStatus.Approved: return 'default';
         default: return 'secondary';
     }
   }
@@ -180,7 +182,7 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
                     </div>
                 )}
             </CardContent>
-            {!order.requester_confirmation_date && (
+            {!order.requester_confirmation_date && (order.status === OrderStatus.Submitted || order.status === OrderStatus.Updated) && (
               <CardFooter>
                   <Button onClick={handleConfirm} disabled={isConfirming}>
                       {isConfirming ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <CheckCircle className="mr-2"/>}

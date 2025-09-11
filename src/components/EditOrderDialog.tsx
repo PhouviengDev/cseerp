@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { PurchaseOrderItem } from '@/types';
+import { OrderStatus } from '@/types';
 import {
   Table,
   TableBody,
@@ -124,11 +125,20 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
     }));
 
     try {
-        const { error } = await supabase
+        const { error: itemsError } = await supabase
             .from('purchase_order_items')
             .upsert(updates);
         
-        if (error) throw error;
+        if (itemsError) throw itemsError;
+
+        // After updating items, update the parent order's status
+        const { error: orderError } = await supabase
+          .from('purchase_orders')
+          .update({ status: OrderStatus.Updated })
+          .eq('id', orderId);
+
+        if (orderError) throw orderError;
+
 
         toast({
             title: 'Order Updated!',

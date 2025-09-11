@@ -16,6 +16,7 @@ export enum OrderStatus {
   Draft = 'Draft',
   Submitted = 'Submitted',
   Approved = 'Approved',
+  Updated = 'Updated',
   Completed = 'Completed',
   Cancelled = 'Cancelled'
 }
