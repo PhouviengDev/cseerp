@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { PurchaseOrderItem, PurchaseOrder, SparePart } from '@/types';
+import type { PurchaseOrderItem } from '@/types';
 import {
   Table,
   TableBody,
@@ -18,6 +18,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Save, Loader2 } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 interface EditOrderDialogProps {
   orderId: string;
@@ -59,7 +60,13 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
         if (error) throw error;
         
         if (data) {
-          const itemsMap = new Map(data.map(item => [item.id, item as EditableOrderItem]));
+          const itemsMap = new Map(data.map(item => {
+            const newItem = { ...item } as EditableOrderItem;
+            if (newItem.quantity && newItem.unit_price && !newItem.total_price) {
+                newItem.total_price = newItem.quantity * newItem.unit_price;
+            }
+            return [item.id, newItem];
+          }));
           setOrderItems(itemsMap);
         }
       } catch (error) {
@@ -78,19 +85,20 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
     }
   }, [orderId, toast]);
 
-  const handleItemChange = (itemId: string, field: 'quantity' | 'unit_price', value: string | number) => {
+  const handleItemChange = (itemId: string, field: 'quantity' | 'unit_price' | 'notes' | 'currency', value: string | number) => {
     setOrderItems(prev => {
       const newItems = new Map(prev);
       const item = newItems.get(itemId);
       if (!item) return prev;
       
-      const numValue = Number(value);
-      if (isNaN(numValue) || numValue < 0) return prev;
-
-      if (field === 'quantity') {
-        item.quantity = numValue;
-      } else if (field === 'unit_price') {
-        item.unit_price = numValue;
+      if (field === 'quantity' || field === 'unit_price') {
+        const numValue = Number(value);
+        if (isNaN(numValue) || numValue < 0) return prev;
+        item[field] = numValue;
+        // Recalculate total price
+        item.total_price = (item.quantity || 0) * (item.unit_price || 0);
+      } else {
+        item[field] = String(value);
       }
 
       newItems.set(itemId, item);
@@ -104,6 +112,9 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
       id: item.id,
       quantity: item.quantity,
       unit_price: item.unit_price,
+      total_price: item.total_price,
+      currency: item.currency,
+      notes: item.notes,
     }));
 
     try {
@@ -156,6 +167,9 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
                 <TableHead>Item Name</TableHead>
                 <TableHead className="w-[120px]">Order Qty</TableHead>
                 <TableHead className="w-[150px]">Unit Price</TableHead>
+                <TableHead className="w-[150px]">Total Price</TableHead>
+                <TableHead className="w-[120px]">Currency</TableHead>
+                <TableHead>Remarks</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -191,11 +205,46 @@ export function EditOrderDialog({ orderId, onOrderUpdated }: EditOrderDialogProp
                         placeholder="0.00"
                       />
                     </TableCell>
+                    <TableCell>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={item.total_price ?? ''}
+                        className="w-full"
+                        placeholder="0.00"
+                        readOnly
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Select 
+                        value={item.currency || ''} 
+                        onValueChange={(value) => handleItemChange(item.id, 'currency', value)}
+                      >
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select"/>
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="USD">USD</SelectItem>
+                            <SelectItem value="LAK">LAK</SelectItem>
+                            <SelectItem value="THB">THB</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                    <TableCell>
+                       <Textarea
+                          value={item.notes ?? ''}
+                          onChange={(e) => handleItemChange(item.id, 'notes', e.target.value)}
+                          placeholder="Add a remark..."
+                          className="w-full"
+                          rows={1}
+                        />
+                    </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={4} className="h-24 text-center">
+                  <TableCell colSpan={7} className="h-24 text-center">
                     No items found in this order.
                   </TableCell>
                 </TableRow>

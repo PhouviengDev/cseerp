@@ -1,4 +1,5 @@
 
+
 export enum ApprovalStatus {
   Pending = 'Pending',
   Approved = 'Approved',
@@ -9,7 +10,6 @@ export enum ApprovalStatus {
 export enum TransactionType {
   Receive = 'Receive',
   Issue = 'Issue',
-  // Order is now handled in its own tables
 }
 
 export enum OrderStatus {
@@ -173,6 +173,8 @@ export interface PurchaseOrderItem {
   spare_part_id: string;
   quantity: number;
   unit_price?: number; // Price at the time of order
+  total_price?: number;
+  currency?: string;
   notes?: string;
   created_at: string;
   spare_parts: { // Joined spare part data
