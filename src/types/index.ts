@@ -199,6 +199,7 @@ export interface PurchaseRequestItem {
   created_at: string;
   item_name?: string;
   image_url?: string;
+  status?: RequestStatus; // Added status for individual item approval
   spare_parts: {
     item_code: string;
     item_name: string;

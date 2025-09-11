@@ -20,7 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from './ui/skeleton';
 import { format } from 'date-fns';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from './ui/card';
-import { CheckCircle, Loader2, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { CheckCircle, Loader2, ThumbsDown, ThumbsUp, HelpCircle } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 
 interface ViewRequestDialogProps {
@@ -46,7 +46,7 @@ type FullRequest = PurchaseRequest & {
 export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestDialogProps) {
   const [loading, setLoading] = useState(true);
   const [request, setRequest] = useState<FullRequest | null>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [isProcessing, setIsProcessing] = useState<string | null>(null); // Store item ID being processed
   const { toast } = useToast();
 
   const fetchRequestDetails = async () => {
@@ -90,43 +90,56 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
     if (requestId) {
       fetchRequestDetails();
     }
-  }, [requestId, toast]);
+  }, [requestId]);
   
-  const handleApproval = async (newStatus: RequestStatus) => {
-    if (!request) return;
-    setIsProcessing(true);
+  const handleItemApproval = async (item: PurchaseRequestItem, newStatus: RequestStatus.Approved | RequestStatus.Rejected) => {
+    setIsProcessing(item.id);
     try {
-       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        toast({ title: 'Not authenticated', variant: 'destructive' });
-        setIsProcessing(false);
-        return;
-      }
+      const { error: itemUpdateError } = await supabase
+        .from('purchase_request_items')
+        .update({ status: newStatus })
+        .eq('id', item.id);
+
+      if (itemUpdateError) throw itemUpdateError;
       
-      const { error } = await supabase
-        .from('purchase_requests')
-        .update({ 
-            approved_date: new Date().toISOString(), 
-            status: newStatus,
-            approved_by: user.email
-         })
-        .eq('id', request.id);
+      // Refresh local state for the item
+      const updatedItems = request!.purchase_request_items.map(i => 
+        i.id === item.id ? { ...i, status: newStatus } : i
+      );
+      
+      const allItemsDecided = updatedItems.every(i => i.status === RequestStatus.Approved || i.status === RequestStatus.Rejected);
 
-      if (error) throw error;
+      if (allItemsDecided) {
+        const hasApprovedItems = updatedItems.some(i => i.status === RequestStatus.Approved);
+        const finalRequestStatus = hasApprovedItems ? RequestStatus.Approved : RequestStatus.Rejected;
+        
+        const { error: requestUpdateError } = await supabase
+          .from('purchase_requests')
+          .update({ status: finalRequestStatus, approved_date: new Date().toISOString() })
+          .eq('id', requestId);
+        
+        if (requestUpdateError) throw requestUpdateError;
+        
+        setRequest(prev => prev ? { ...prev, status: finalRequestStatus, purchase_request_items: updatedItems } : null);
+        
+        toast({
+          title: 'Request Finalized',
+          description: `All items have been reviewed. The request is now ${finalRequestStatus.toLowerCase()}.`
+        });
+        onRequestApproved();
+      } else {
+         setRequest(prev => prev ? { ...prev, purchase_request_items: updatedItems } : null);
+         toast({ title: 'Item Updated', description: `${item.item_name || 'Item'} has been ${newStatus.toLowerCase()}.`})
+      }
 
-      toast({
-        title: `Request ${newStatus}!`,
-        description: `You have successfully ${newStatus.toLowerCase()} this purchase request.`,
-      });
-      onRequestApproved();
     } catch (error) {
-      toast({
+       toast({
         title: 'Approval Error',
         description: (error as Error).message,
         variant: 'destructive',
       });
     } finally {
-      setIsProcessing(false);
+      setIsProcessing(null);
     }
   };
 
@@ -160,9 +173,18 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
     }
   }
 
+  const getItemStatusBadgeVariant = (status?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
+     switch (status) {
+      case RequestStatus.Approved:
+        return 'success';
+      case RequestStatus.Rejected:
+        return 'destructive';
+      default:
+        return 'secondary';
+    }
+  };
+
   const totalCost = request.purchase_request_items.reduce((acc, item) => acc + Number(item.total_price || 0), 0);
-  const canApprove = request.purchase_request_items.every(item => item.unit_price && Number(item.unit_price) > 0);
-  const isActionable = request.status === RequestStatus.Submitted;
 
   return (
     <div className="space-y-6 max-h-[75vh] overflow-y-auto p-1">
@@ -204,31 +226,6 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
                     </div>
                 )}
             </CardContent>
-            {isActionable && (
-              <CardFooter className="gap-4">
-                  <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <span tabIndex={0}>
-                                <Button onClick={() => handleApproval(RequestStatus.Approved)} disabled={isProcessing || !canApprove} variant="default">
-                                    {isProcessing ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <ThumbsUp className="mr-2"/>}
-                                    Approve
-                                </Button>
-                            </span>
-                        </TooltipTrigger>
-                        {!canApprove && (
-                            <TooltipContent>
-                                <p>All items must have a unit price before approving.</p>
-                            </TooltipContent>
-                        )}
-                    </Tooltip>
-                  </TooltipProvider>
-                  <Button onClick={() => handleApproval(RequestStatus.Rejected)} disabled={isProcessing} variant="destructive">
-                      {isProcessing ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <ThumbsDown className="mr-2"/>}
-                      Reject
-                  </Button>
-              </CardFooter>
-            )}
         </Card>
 
       <div className="rounded-md border">
@@ -238,44 +235,80 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
               <TableRow>
                 <TableHead className="w-[80px]">Image</TableHead>
                 <TableHead>Item Name</TableHead>
-                <TableHead>Quantity</TableHead>
+                <TableHead>Qty</TableHead>
                 <TableHead>Unit Price</TableHead>
-                <TableHead>Total Price</TableHead>
-                <TableHead>Currency</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead>Remarks</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {request.purchase_request_items.length > 0 ? (
-                request.purchase_request_items.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell>
-                         <img 
-                          src={item.image_url || 'https://placehold.co/60'} 
-                          alt={item.item_name || 'Part image'} 
-                          className="w-12 h-12 object-cover rounded-md" 
-                        />
-                    </TableCell>
-                    <TableCell className="font-medium">
-                       {item.item_name || item.spare_parts.item_name}
-                    </TableCell>
-                    <TableCell>
-                      {item.quantity}
-                    </TableCell>
-                    <TableCell>
-                      {item.unit_price ? `$${Number(item.unit_price).toFixed(2)}` : <span className="text-muted-foreground">N/A</span>}
-                    </TableCell>
-                     <TableCell>
-                      {item.total_price ? `$${Number(item.total_price).toFixed(2)}` : <span className="text-muted-foreground">N/A</span>}
-                    </TableCell>
-                     <TableCell>
-                      {item.currency || 'N/A'}
-                    </TableCell>
-                    <TableCell>
-                       {item.notes || 'N/A'}
-                    </TableCell>
-                  </TableRow>
-                ))
+                request.purchase_request_items.map((item) => {
+                  const isActionable = item.status === RequestStatus.Submitted;
+                  const canApprove = item.unit_price && Number(item.unit_price) > 0;
+                  return (
+                    <TableRow key={item.id}>
+                        <TableCell>
+                            <img 
+                                src={item.image_url || 'https://placehold.co/60'} 
+                                alt={item.item_name || 'Part image'} 
+                                className="w-12 h-12 object-cover rounded-md" 
+                            />
+                        </TableCell>
+                        <TableCell className="font-medium">
+                        {item.item_name || item.spare_parts.item_name}
+                        </TableCell>
+                        <TableCell>{item.quantity}</TableCell>
+                        <TableCell>
+                        {item.unit_price ? `$${Number(item.unit_price).toFixed(2)}` : <span className="text-muted-foreground">N/A</span>}
+                        </TableCell>
+                        <TableCell>
+                            <Badge variant={getItemStatusBadgeVariant(item.status)}>{item.status || 'N/A'}</Badge>
+                        </TableCell>
+                        <TableCell>{item.notes || 'N/A'}</TableCell>
+                        <TableCell className="text-right">
+                            {isActionable ? (
+                                <div className="flex gap-2 justify-end">
+                                    <TooltipProvider>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <span tabIndex={0}>
+                                                     <Button 
+                                                        size="icon" 
+                                                        variant="outline"
+                                                        className="h-8 w-8 text-green-600 hover:bg-green-50 hover:text-green-700 border-green-200"
+                                                        onClick={() => handleItemApproval(item, RequestStatus.Approved)}
+                                                        disabled={isProcessing !== null || !canApprove}
+                                                    >
+                                                        {isProcessing === item.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <ThumbsUp className="h-4 w-4" />}
+                                                    </Button>
+                                                </span>
+                                            </TooltipTrigger>
+                                            {!canApprove && (
+                                                <TooltipContent>
+                                                    <p>Item must have a unit price to be approved.</p>
+                                                </TooltipContent>
+                                            )}
+                                        </Tooltip>
+                                    </TooltipProvider>
+                                     <Button 
+                                        size="icon" 
+                                        variant="outline" 
+                                        className="h-8 w-8 text-red-600 hover:bg-red-50 hover:text-red-700 border-red-200"
+                                        onClick={() => handleItemApproval(item, RequestStatus.Rejected)}
+                                        disabled={isProcessing !== null}
+                                    >
+                                        {isProcessing === item.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <ThumbsDown className="h-4 w-4" />}
+                                    </Button>
+                                </div>
+                            ) : (
+                                <span className="text-muted-foreground text-xs italic">Reviewed</span>
+                            )}
+                        </TableCell>
+                    </TableRow>
+                  )
+                })
               ) : (
                 <TableRow>
                   <TableCell colSpan={7} className="h-24 text-center">
@@ -290,7 +323,3 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
     </div>
   );
 }
-
-    
-
-    
