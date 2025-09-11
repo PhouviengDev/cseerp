@@ -106,7 +106,7 @@ export default function OrderPage() {
   const [allLocations, setAllLocations] = useState<Location[]>([]);
   
   // Filter states
-  const [locationFilter, setLocationFilter] = useState('');
+  const [locationFilter, setLocationFilter] = useState('all');
   const [orderIdFilter, setOrderIdFilter] = useState('');
   const [dateFilter, setDateFilter] = useState<Date | null>(null);
 
@@ -281,7 +281,7 @@ export default function OrderPage() {
   const filteredOrders = useMemo(() => {
     return orders.filter(order => {
       const orderIdMatch = order.id.substring(0, 8).toLowerCase().includes(orderIdFilter.toLowerCase());
-      const locationMatch = !locationFilter || order.location_id === locationFilter;
+      const locationMatch = locationFilter === 'all' || order.location_id === locationFilter;
       const dateMatch = !dateFilter || format(new Date(order.order_date), 'yyyy-MM-dd') === format(dateFilter, 'yyyy-MM-dd');
       return orderIdMatch && locationMatch && dateMatch;
     });
@@ -338,7 +338,7 @@ export default function OrderPage() {
                         <SelectValue placeholder="Filter by Location..." />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="">All Locations</SelectItem>
+                        <SelectItem value="all">All Locations</SelectItem>
                         {allLocations.map(loc => (
                             <SelectItem key={loc.id} value={loc.id}>
                                 {loc.name}
@@ -548,3 +548,5 @@ export default function OrderPage() {
     </AppLayout>
   );
 }
+
+    
