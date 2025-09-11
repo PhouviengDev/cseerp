@@ -45,10 +45,6 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 const formSchema = z.object({
   item_code: z.string().optional(),
   item_name: z.string().min(2, 'Name must be at least 2 chars.'),
-  group_code: z.string().optional(),
-  group_name: z.string().optional(),
-  category_code: z.string().optional(),
-  category_name: z.string().optional(),
   unit_of_measure: z.string().optional(),
   unit_price: z.coerce.number().optional(),
   currency: z.string().optional(),
@@ -156,10 +152,6 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
     if(selectedPart) {
       form.setValue('item_code', selectedPart.item_code || '');
       form.setValue('item_name', selectedPart.item_name || '');
-      form.setValue('group_code', selectedPart.groups?.code || '');
-      form.setValue('group_name', selectedPart.groups?.name || '');
-      form.setValue('category_code', selectedPart.groups?.categories?.code || '');
-      form.setValue('category_name', selectedPart.groups?.categories?.name || '');
       form.setValue('unit_of_measure', selectedPart.unit_of_measure || '');
       form.setValue('unit_price', selectedPart.unit_price_usd || 0);
       form.setValue('remaining_quantity', selectedPart.remaining_quantity || 0);
@@ -190,6 +182,10 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
       const submissionValues = {
         ...values,
         image_url: selectedPart?.image_url || undefined,
+        group_code: selectedPart?.groups?.code,
+        group_name: selectedPart?.groups?.name,
+        category_code: selectedPart?.groups?.categories?.code,
+        category_name: selectedPart?.groups?.categories?.name,
         transaction_type: transactionType,
         user_id: user.id,
         issue_date: values.issue_date?.toISOString().split('T')[0],
@@ -339,12 +335,6 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                 )}
               />
               <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-              <>
-                <FormField control={form.control} name="group_code" render={({ field }) => (<FormItem><FormLabel>Group Code</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-                <FormField control={form.control} name="group_name" render={({ field }) => (<FormItem><FormLabel>Group Name</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-                <FormField control={form.control} name="category_code" render={({ field }) => (<FormItem><FormLabel>Category Code</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-                <FormField control={form.control} name="category_name" render={({ field }) => (<FormItem><FormLabel>Category Name</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-              </>
             </div>
 
             {/* Column 2 - Type-Specific Fields */}
@@ -382,3 +372,5 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
     </Form>
   );
 }
+
+    
