@@ -1,12 +1,12 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { PurchaseOrder } from '@/types';
+import type { PurchaseOrder, Location } from '@/types';
 import { OrderStatus } from '@/types';
 import {
   Table,
@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Search, Calendar as CalendarIcon, X } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -52,6 +52,11 @@ import { EditOrderDialog } from '@/components/EditOrderDialog';
 import { ViewOrderDialog } from '@/components/ViewOrderDialog';
 import { ReceiveOrderDialog } from '@/components/ReceiveOrderDialog';
 import { format } from 'date-fns';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
 
 
 function OrderSkeleton() {
@@ -98,6 +103,13 @@ export default function OrderPage() {
   const [selectedOrder, setSelectedOrder] = useState<PurchaseOrder | null>(null);
   const router = useRouter();
   const { toast } = useToast();
+  const [allLocations, setAllLocations] = useState<Location[]>([]);
+  
+  // Filter states
+  const [locationFilter, setLocationFilter] = useState('');
+  const [orderIdFilter, setOrderIdFilter] = useState('');
+  const [dateFilter, setDateFilter] = useState<Date | null>(null);
+
 
   const fetchOrders = async () => {
     try {
@@ -132,6 +144,17 @@ export default function OrderPage() {
       setLoading(false);
     }
   };
+  
+  const fetchLocations = async () => {
+    try {
+      const { data, error } = await supabase.from('locations').select('*').order('name', { ascending: true });
+      if (error) throw error;
+      setAllLocations(data || []);
+    } catch (error) {
+      toast({ title: 'Error fetching locations', description: (error as Error).message, variant: 'destructive' });
+    }
+  }
+
 
   useEffect(() => {
     const getSessionAndData = async () => {
@@ -144,7 +167,10 @@ export default function OrderPage() {
         return;
       }
 
-      await fetchOrders();
+      await Promise.all([
+        fetchOrders(),
+        fetchLocations()
+      ]);
       setLoading(false);
     };
 
@@ -179,6 +205,7 @@ export default function OrderPage() {
     fetchOrders();
     setViewDialogOpen(false);
     setSelectedOrder(null);
+    router.refresh();
   }
   
   const handleOrderReceived = () => {
@@ -250,7 +277,15 @@ export default function OrderPage() {
         return 'secondary';
     }
   };
-
+  
+  const filteredOrders = useMemo(() => {
+    return orders.filter(order => {
+      const orderIdMatch = order.id.substring(0, 8).toLowerCase().includes(orderIdFilter.toLowerCase());
+      const locationMatch = !locationFilter || order.location_id === locationFilter;
+      const dateMatch = !dateFilter || format(new Date(order.order_date), 'yyyy-MM-dd') === format(dateFilter, 'yyyy-MM-dd');
+      return orderIdMatch && locationMatch && dateMatch;
+    });
+  }, [orders, orderIdFilter, locationFilter, dateFilter]);
 
   if (loading || !session) {
     return (
@@ -287,6 +322,66 @@ export default function OrderPage() {
             </Dialog>
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-4 mb-4 p-4 bg-muted/50 rounded-lg">
+            <div className="relative flex-1 min-w-[200px]">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                    placeholder="Filter by Order ID..."
+                    value={orderIdFilter}
+                    onChange={(e) => setOrderIdFilter(e.target.value)}
+                    className="pl-10"
+                />
+            </div>
+            <div className="flex-1 min-w-[200px]">
+                <Select value={locationFilter} onValueChange={setLocationFilter}>
+                    <SelectTrigger>
+                        <SelectValue placeholder="Filter by Location..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="">All Locations</SelectItem>
+                        {allLocations.map(loc => (
+                            <SelectItem key={loc.id} value={loc.id}>
+                                {loc.name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+             <div className="relative flex-1 min-w-[200px]">
+                 <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant={'outline'}
+                        className={cn(
+                          'w-full justify-start text-left font-normal',
+                          !dateFilter && 'text-muted-foreground'
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {dateFilter ? format(dateFilter, 'PPP') : <span>Filter by date...</span>}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <Calendar
+                        mode="single"
+                        selected={dateFilter}
+                        onSelect={setDateFilter}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  {dateFilter && (
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6"
+                        onClick={() => setDateFilter(null)}
+                      >
+                        <X className="h-4 w-4"/>
+                      </Button>
+                  )}
+            </div>
+        </div>
         <div className="rounded-md border">
           <div className="relative w-full overflow-auto">
             <Table>
@@ -313,8 +408,8 @@ export default function OrderPage() {
                       Loading...
                     </TableCell>
                   </TableRow>
-                ) : orders.length > 0 ? (
-                  orders.map((order) => (
+                ) : filteredOrders.length > 0 ? (
+                  filteredOrders.map((order) => (
                     <TableRow key={order.id}>
                       <TableCell className="font-mono">#{order.id.substring(0, 8)}</TableCell>
                       <TableCell>{format(new Date(order.order_date), 'PPP')}</TableCell>
@@ -360,7 +455,7 @@ export default function OrderPage() {
                 ) : (
                   <TableRow>
                     <TableCell colSpan={10} className="h-24 text-center">
-                      No orders found.
+                      No orders found matching your criteria.
                     </TableCell>
                   </TableRow>
                 )}
