@@ -11,6 +11,16 @@ export enum TransactionType {
   Issue = 'Issue',
 }
 
+export enum RequestStatus {
+  Draft = 'Draft',
+  Submitted = 'Submitted',
+  Approved = 'Approved',
+  Rejected = 'Rejected',
+  Processing = 'Processing',
+  Completed = 'Completed',
+  Cancelled = 'Cancelled'
+}
+
 export enum OrderStatus {
   Draft = 'Draft',
   Submitted = 'Submitted',
@@ -155,6 +165,46 @@ export interface Transaction {
 
   // Universal
   remaining_quantity?: number;
+}
+
+export interface PurchaseRequest {
+  id: string;
+  user_id: string;
+  created_at: string;
+  request_date: string;
+  status: RequestStatus;
+  total_items: number;
+  total_cost?: number;
+  submitted_by?: string;
+  updated_by?: string;
+  approved_by?: string;
+  approved_date?: string;
+  location_id?: string;
+  locations?: { name: string; code: string; };
+  updated_date?: string;
+  purchase_request_items: PurchaseRequestItem[];
+}
+
+export interface PurchaseRequestItem {
+  id: string;
+  purchase_request_id: string;
+  spare_part_id: string;
+  quantity: number;
+  quantity_ordered?: number;
+  unit_price?: number;
+  total_price?: number;
+  currency?: string;
+  notes?: string;
+  created_at: string;
+  item_name?: string;
+  image_url?: string;
+  spare_parts: {
+    item_code: string;
+    item_name: string;
+    image_url?: string;
+    remaining_quantity?: number;
+    unit_of_measure?: string;
+  }
 }
 
 export interface PurchaseOrder {

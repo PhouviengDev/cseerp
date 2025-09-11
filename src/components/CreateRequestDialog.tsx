@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { SparePart, Location } from '@/types';
-import { OrderStatus } from '@/types';
+import { RequestStatus } from '@/types';
 import {
   Table,
   TableBody,
@@ -30,22 +30,22 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Label } from './ui/label';
 
-type OrderItem = {
+type RequestItem = {
   part: SparePart;
   quantity: number;
   notes: string;
 };
 
-interface CreateOrderDialogProps {
-    onOrderCreated: () => void;
+interface CreateRequestDialogProps {
+    onRequestCreated: () => void;
 }
 
-export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
+export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogProps) {
   const [loading, setLoading] = useState(true);
   const [parts, setParts] = useState<SparePart[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [selectedLocationId, setSelectedLocationId] = useState<string>('');
-  const [orderItems, setOrderItems] = useState<Map<string, OrderItem>>(new Map());
+  const [requestItems, setRequestItems] = useState<Map<string, RequestItem>>(new Map());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPartSelectorOpen, setPartSelectorOpen] = useState(false);
 
@@ -82,10 +82,10 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
     fetchInitialData();
   }, [toast]);
   
-  const addPartToOrder = (part: SparePart) => {
-     setOrderItems(prev => {
+  const addPartToRequest = (part: SparePart) => {
+     setRequestItems(prev => {
       if (prev.has(part.id)) {
-        toast({ title: 'Item already in order', description: `${part.item_name} is already in the purchase order.` });
+        toast({ title: 'Item already in request', description: `${part.item_name} is already in the purchase request.` });
         return prev;
       }
       const newItems = new Map(prev);
@@ -95,8 +95,8 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
     setPartSelectorOpen(false);
   }
 
-  const removePartFromOrder = (partId: string) => {
-    setOrderItems(prev => {
+  const removePartFromRequest = (partId: string) => {
+    setRequestItems(prev => {
       const newItems = new Map(prev);
       newItems.delete(partId);
       return newItems;
@@ -104,8 +104,8 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
   }
 
 
-  const handleOrderItemChange = (partId: string, field: 'quantity' | 'notes', value: string | number) => {
-    setOrderItems(prev => {
+  const handleRequestItemChange = (partId: string, field: 'quantity' | 'notes', value: string | number) => {
+    setRequestItems(prev => {
       const newItems = new Map(prev);
       const item = newItems.get(partId);
       if (!item) return prev;
@@ -122,13 +122,13 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
     });
   };
 
-  const handleCreateOrder = async () => {
+  const handleCreateRequest = async () => {
     setIsSubmitting(true);
-    const orderData = Array.from(orderItems.values()).filter(item => item.quantity > 0);
+    const requestData = Array.from(requestItems.values()).filter(item => item.quantity > 0);
 
-    if (orderData.length === 0) {
+    if (requestData.length === 0) {
         toast({
-            title: 'Order is empty',
+            title: 'Request is empty',
             description: 'Please add items with a quantity greater than zero.',
             variant: 'destructive',
         });
@@ -138,7 +138,7 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
     if (!selectedLocationId) {
         toast({
             title: 'Location not selected',
-            description: 'Please select a destination location for the order.',
+            description: 'Please select a destination location for the request.',
             variant: 'destructive',
         });
         setIsSubmitting(false);
@@ -147,31 +147,31 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
     
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
-         toast({ title: 'Not authenticated', description: 'You must be logged in to create an order.', variant: 'destructive' });
+         toast({ title: 'Not authenticated', description: 'You must be logged in to create a request.', variant: 'destructive' });
          setIsSubmitting(false);
          return;
     }
 
     try {
-        // 1. Create the main purchase order record
-        const { data: order, error: orderError } = await supabase
-            .from('purchase_orders')
+        // 1. Create the main purchase request record
+        const { data: request, error: requestError } = await supabase
+            .from('purchase_requests')
             .insert({
                 user_id: user.id,
                 submitted_by: user.email,
-                order_date: new Date().toISOString(),
-                status: OrderStatus.Submitted,
-                total_items: orderData.length,
+                request_date: new Date().toISOString(),
+                status: RequestStatus.Submitted,
+                total_items: requestData.length,
                 location_id: selectedLocationId,
             })
             .select()
             .single();
 
-        if (orderError) throw orderError;
+        if (requestError) throw requestError;
 
-        // 2. Create the items for that order
-        const itemsToInsert = orderData.map(item => ({
-            purchase_order_id: order.id,
+        // 2. Create the items for that request
+        const itemsToInsert = requestData.map(item => ({
+            purchase_request_id: request.id,
             spare_part_id: item.part.id,
             quantity: item.quantity,
             unit_price: item.part.unit_price_usd || 0,
@@ -179,21 +179,21 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
         }));
         
         const { error: itemsError } = await supabase
-            .from('purchase_order_items')
+            .from('purchase_request_items')
             .insert(itemsToInsert);
         
         if (itemsError) throw itemsError;
 
 
         toast({
-            title: 'Order Submitted!',
-            description: `Your order with ${orderData.length} item(s) has been created.`,
+            title: 'Request Submitted!',
+            description: `Your request with ${requestData.length} item(s) has been created.`,
         });
-        setOrderItems(new Map());
-        onOrderCreated();
+        setRequestItems(new Map());
+        onRequestCreated();
     } catch(error) {
          toast({
-            title: 'Error Creating Order',
+            title: 'Error Creating Request',
             description: (error as Error).message,
             variant: 'destructive',
         });
@@ -202,7 +202,7 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
     }
   };
   
-  const currentOrderItems = useMemo(() => Array.from(orderItems.values()), [orderItems]);
+  const currentRequestItems = useMemo(() => Array.from(requestItems.values()), [requestItems]);
 
   return (
       <div className="space-y-4">
@@ -223,7 +223,7 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
               </Select>
             </div>
             <div>
-              <h2 className="text-sm font-medium mb-2">Add Items to Order</h2>
+              <h2 className="text-sm font-medium mb-2">Add Items to Request</h2>
               <Popover open={isPartSelectorOpen} onOpenChange={setPartSelectorOpen}>
                   <PopoverTrigger asChild>
                       <Button variant="outline" className="w-full">
@@ -241,8 +241,8 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
                                       <CommandItem
                                           value={`${part.item_code} ${part.item_name}`}
                                           key={part.id}
-                                          onSelect={() => addPartToOrder(part)}
-                                          disabled={orderItems.has(part.id)}
+                                          onSelect={() => addPartToRequest(part)}
+                                          disabled={requestItems.has(part.id)}
                                       >
                                         {part.item_code} - {part.item_name}
                                       </CommandItem>
@@ -265,14 +265,14 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
                   <TableHead className="w-[80px]">Image</TableHead>
                   <TableHead className="w-[100px]">Rem. Qty</TableHead>
                   <TableHead className="w-[80px]">UoM</TableHead>
-                  <TableHead className="w-[120px]">Order Qty</TableHead>
+                  <TableHead className="w-[120px]">Request Qty</TableHead>
                   <TableHead>Notes</TableHead>
                   <TableHead className="w-[50px]">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {currentOrderItems.length > 0 ? (
-                  currentOrderItems.map(({ part, quantity, notes }) => (
+                {currentRequestItems.length > 0 ? (
+                  currentRequestItems.map(({ part, quantity, notes }) => (
                     <TableRow key={part.id}>
                       <TableCell className="font-medium">{part.item_code || 'N/A'}</TableCell>
                       <TableCell className="font-medium">{part.item_name || 'N/A'}</TableCell>
@@ -290,7 +290,7 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
                           type="number"
                           min="0"
                           value={quantity}
-                          onChange={(e) => handleOrderItemChange(part.id, 'quantity', e.target.value)}
+                          onChange={(e) => handleRequestItemChange(part.id, 'quantity', e.target.value)}
                           className="w-full"
                           placeholder="0"
                         />
@@ -298,14 +298,14 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
                       <TableCell>
                         <Textarea
                           value={notes}
-                          onChange={(e) => handleOrderItemChange(part.id, 'notes', e.target.value)}
+                          onChange={(e) => handleRequestItemChange(part.id, 'notes', e.target.value)}
                           placeholder="Add a note..."
                           className="w-full"
                           rows={1}
                         />
                       </TableCell>
                        <TableCell>
-                        <Button variant="ghost" size="icon" onClick={() => removePartFromOrder(part.id)}>
+                        <Button variant="ghost" size="icon" onClick={() => removePartFromRequest(part.id)}>
                             <X className="h-4 w-4 text-red-500" />
                             <span className="sr-only">Remove</span>
                         </Button>
@@ -315,7 +315,7 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
                 ) : (
                   <TableRow>
                     <TableCell colSpan={8} className="h-24 text-center">
-                      No items added to the order yet.
+                      No items added to the request yet.
                     </TableCell>
                   </TableRow>
                 )}
@@ -324,9 +324,9 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
           </div>
         </div>
          <div className="flex justify-end">
-             <Button onClick={handleCreateOrder} disabled={isSubmitting || orderItems.size === 0}>
+             <Button onClick={handleCreateRequest} disabled={isSubmitting || requestItems.size === 0}>
                 <Send className="mr-2" />
-                {isSubmitting ? 'Submitting...' : 'Create Order'}
+                {isSubmitting ? 'Submitting...' : 'Create Request'}
             </Button>
          </div>
       </div>

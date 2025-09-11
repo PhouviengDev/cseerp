@@ -28,6 +28,7 @@ import {
   ChevronDown,
   ArrowRightLeft,
   ShoppingCart,
+  FileStack,
 } from 'lucide-react';
 import { Header } from './Header';
 import { usePathname } from 'next/navigation';
@@ -47,7 +48,10 @@ export function AppLayout({ session, children }: AppLayoutProps) {
   const isSubMenuActive = (path: string) => pathname.startsWith(path);
   const [isReportsOpen, setReportsOpen] = useState(isSubMenuActive('/reports'));
   const [isTransactionsOpen, setTransactionsOpen] = useState(
-    isSubMenuActive('/receive') || isSubMenuActive('/issue') || isSubMenuActive('/order')
+    isSubMenuActive('/receive') || isSubMenuActive('/issue')
+  );
+  const [isPurchasingOpen, setPurchasingOpen] = useState(
+    isSubMenuActive('/requests') || isSubMenuActive('/orders')
   );
 
 
@@ -91,7 +95,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                     <CollapsibleTrigger asChild>
                         <SidebarMenuButton
                         tooltip={{ children: 'Transactions' }}
-                        isActive={isSubMenuActive('/receive') || isSubMenuActive('/issue') || isSubMenuActive('/order')}
+                        isActive={isSubMenuActive('/receive') || isSubMenuActive('/issue')}
                         className='justify-between'
                         >
                         <div className='flex items-center gap-2'>
@@ -117,10 +121,39 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                             </Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
-                         <SidebarMenuSubItem>
-                            <SidebarMenuSubButton asChild isActive={isActive('/order')}>
-                            <Link href="/order">
-                                Order
+                        </SidebarMenuSub>
+                    </CollapsibleContent>
+                </SidebarMenuItem>
+             </Collapsible>
+             
+             <Collapsible open={isPurchasingOpen} onOpenChange={setPurchasingOpen} asChild>
+                <SidebarMenuItem>
+                    <CollapsibleTrigger asChild>
+                        <SidebarMenuButton
+                        tooltip={{ children: 'Purchasing' }}
+                        isActive={isSubMenuActive('/requests') || isSubMenuActive('/orders')}
+                        className='justify-between'
+                        >
+                        <div className='flex items-center gap-2'>
+                            <ShoppingCart />
+                            <span>Purchasing</span>
+                        </div>
+                        <ChevronDown className={cn('h-4 w-4 transition-transform', isPurchasingOpen && 'rotate-180')} />
+                        </SidebarMenuButton>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                        <SidebarMenuSub>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/requests')}>
+                            <Link href="/requests">
+                                Purchase Requests
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/orders')}>
+                            <Link href="/orders">
+                                Purchase Orders
                             </Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuSubItem>

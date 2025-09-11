@@ -3,8 +3,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { PurchaseOrderItem, PurchaseOrder } from '@/types';
-import { OrderStatus } from '@/types';
+import type { PurchaseRequestItem, PurchaseRequest } from '@/types';
+import { RequestStatus } from '@/types';
 import {
   Table,
   TableBody,
@@ -22,12 +22,12 @@ import { Save, Loader2, AlertCircle } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
-interface EditOrderDialogProps {
-  order: PurchaseOrder;
-  onOrderUpdated: () => void;
+interface EditRequestDialogProps {
+  request: PurchaseRequest;
+  onRequestUpdated: () => void;
 }
 
-type EditableOrderItem = PurchaseOrderItem & {
+type EditableRequestItem = PurchaseRequestItem & {
   spare_parts: {
     item_code: string;
     item_name: string;
@@ -36,22 +36,22 @@ type EditableOrderItem = PurchaseOrderItem & {
   }
 };
 
-export function EditOrderDialog({ order, onOrderUpdated }: EditOrderDialogProps) {
+export function EditRequestDialog({ request, onRequestUpdated }: EditRequestDialogProps) {
   const [loading, setLoading] = useState(true);
-  const [orderItems, setOrderItems] = useState<Map<string, EditableOrderItem>>(new Map());
+  const [requestItems, setRequestItems] = useState<Map<string, EditableRequestItem>>(new Map());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
 
   const isEditable = useMemo(() => {
-    return ![OrderStatus.Approved, OrderStatus.Completed, OrderStatus.Cancelled, OrderStatus.Updated, OrderStatus.Confirmed].includes(order.status)
-  }, [order.status]);
+    return ![RequestStatus.Approved, RequestStatus.Completed, RequestStatus.Cancelled, RequestStatus.Processing].includes(request.status)
+  }, [request.status]);
 
   useEffect(() => {
-    const fetchOrderDetails = async () => {
+    const fetchRequestDetails = async () => {
       setLoading(true);
       try {
         const { data, error } = await supabase
-          .from('purchase_order_items')
+          .from('purchase_request_items')
           .select(`
             *,
             spare_parts (
@@ -61,13 +61,13 @@ export function EditOrderDialog({ order, onOrderUpdated }: EditOrderDialogProps)
                 unit_of_measure
             )
           `)
-          .eq('purchase_order_id', order.id);
+          .eq('purchase_request_id', request.id);
 
         if (error) throw error;
         
         if (data) {
           const itemsMap = new Map(data.map(item => {
-            const newItem = { ...item } as EditableOrderItem;
+            const newItem = { ...item } as EditableRequestItem;
             if (!newItem.item_name) {
               newItem.item_name = newItem.spare_parts.item_name;
             }
@@ -76,11 +76,11 @@ export function EditOrderDialog({ order, onOrderUpdated }: EditOrderDialogProps)
             }
             return [item.id, newItem];
           }));
-          setOrderItems(itemsMap);
+          setRequestItems(itemsMap);
         }
       } catch (error) {
         toast({
-          title: 'Error fetching order details',
+          title: 'Error fetching request details',
           description: (error as Error).message,
           variant: 'destructive',
         });
@@ -89,13 +89,13 @@ export function EditOrderDialog({ order, onOrderUpdated }: EditOrderDialogProps)
       }
     };
 
-    if (order.id) {
-      fetchOrderDetails();
+    if (request.id) {
+      fetchRequestDetails();
     }
-  }, [order.id, toast]);
+  }, [request.id, toast]);
 
   const handleItemChange = (itemId: string, field: 'quantity' | 'unit_price' | 'notes' | 'item_name' | 'image_url' | 'currency', value: string | number) => {
-    setOrderItems(prev => {
+    setRequestItems(prev => {
       const newItems = new Map(prev);
       const item = newItems.get(itemId);
       if (!item) return prev;
@@ -116,9 +116,9 @@ export function EditOrderDialog({ order, onOrderUpdated }: EditOrderDialogProps)
 
   const handleSaveChanges = async () => {
     setIsSubmitting(true);
-    const updates = Array.from(orderItems.values()).map(item => ({
+    const updates = Array.from(requestItems.values()).map(item => ({
       id: item.id,
-      purchase_order_id: item.purchase_order_id,
+      purchase_request_id: item.purchase_request_id,
       spare_part_id: item.spare_part_id,
       quantity: item.quantity,
       unit_price: item.unit_price,
@@ -131,40 +131,40 @@ export function EditOrderDialog({ order, onOrderUpdated }: EditOrderDialogProps)
 
     try {
         const { error: itemsError } = await supabase
-            .from('purchase_order_items')
+            .from('purchase_request_items')
             .upsert(updates);
         
         if (itemsError) throw itemsError;
 
         const { data: { user } } = await supabase.auth.getUser();
          if (!user) {
-            toast({ title: 'Not authenticated', description: 'You must be logged in to update an order.', variant: 'destructive' });
+            toast({ title: 'Not authenticated', description: 'You must be logged in to update a request.', variant: 'destructive' });
             setIsSubmitting(false);
             return;
         }
         
-        // After updating items, update the parent order's status
-        const { error: orderError } = await supabase
-          .from('purchase_orders')
+        // After updating items, update the parent request's status
+        const { error: requestError } = await supabase
+          .from('purchase_requests')
           .update({ 
-              status: OrderStatus.Updated,
+              status: RequestStatus.Submitted, // Revert to submitted for re-approval
               updated_by: user.email,
               updated_date: new Date().toISOString()
             })
-          .eq('id', order.id);
+          .eq('id', request.id);
 
-        if (orderError) throw orderError;
+        if (requestError) throw requestError;
 
 
         toast({
-            title: 'Order Updated!',
-            description: 'The purchase order has been successfully updated.',
+            title: 'Request Updated!',
+            description: 'The purchase request has been successfully updated and sent for re-approval.',
         });
-        onOrderUpdated();
+        onRequestUpdated();
 
     } catch (error) {
         toast({
-            title: 'Error Updating Order',
+            title: 'Error Updating Request',
             description: (error as Error).message,
             variant: 'destructive',
         });
@@ -173,7 +173,7 @@ export function EditOrderDialog({ order, onOrderUpdated }: EditOrderDialogProps)
     }
   };
   
-  const currentOrderItems = useMemo(() => Array.from(orderItems.values()), [orderItems]);
+  const currentRequestItems = useMemo(() => Array.from(requestItems.values()), [requestItems]);
 
   if (loading) {
     return (
@@ -192,9 +192,9 @@ export function EditOrderDialog({ order, onOrderUpdated }: EditOrderDialogProps)
         {!isEditable && (
             <Alert variant="default" className="bg-yellow-50 border-yellow-200 text-yellow-800">
                 <AlertCircle className="h-4 w-4 !text-yellow-500" />
-                <AlertTitle>Order Not Editable</AlertTitle>
+                <AlertTitle>Request Not Editable</AlertTitle>
                 <AlertDescription>
-                    This order has a status of "{order.status}" and can no longer be edited.
+                    This request has a status of "{request.status}" and can no longer be edited.
                 </AlertDescription>
             </Alert>
         )}
@@ -205,7 +205,7 @@ export function EditOrderDialog({ order, onOrderUpdated }: EditOrderDialogProps)
               <TableRow>
                 <TableHead className="w-[80px]">Image</TableHead>
                 <TableHead>Item Name</TableHead>
-                <TableHead className="w-[120px]">Order Qty</TableHead>
+                <TableHead className="w-[120px]">Request Qty</TableHead>
                 <TableHead className="w-[150px]">Unit Price</TableHead>
                 <TableHead className="w-[150px]">Total Price</TableHead>
                 <TableHead className="w-[120px]">Currency</TableHead>
@@ -213,8 +213,8 @@ export function EditOrderDialog({ order, onOrderUpdated }: EditOrderDialogProps)
               </TableRow>
             </TableHeader>
             <TableBody>
-              {currentOrderItems.length > 0 ? (
-                currentOrderItems.map((item) => (
+              {currentRequestItems.length > 0 ? (
+                currentRequestItems.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell>
                       <div className="flex flex-col gap-2">
@@ -309,7 +309,7 @@ export function EditOrderDialog({ order, onOrderUpdated }: EditOrderDialogProps)
               ) : (
                 <TableRow>
                   <TableCell colSpan={7} className="h-24 text-center">
-                    No items found in this order.
+                    No items found in this request.
                   </TableCell>
                 </TableRow>
               )}

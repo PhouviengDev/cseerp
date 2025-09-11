@@ -3,8 +3,8 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { PurchaseOrder, PurchaseOrderItem } from '@/types';
-import { OrderStatus } from '@/types';
+import type { PurchaseRequest, PurchaseRequestItem } from '@/types';
+import { RequestStatus } from '@/types';
 import {
   Table,
   TableBody,
@@ -19,15 +19,15 @@ import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from './ui/skeleton';
 import { format } from 'date-fns';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from './ui/card';
-import { CheckCircle, Loader2 } from 'lucide-react';
+import { CheckCircle, Loader2, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 
-interface ViewOrderDialogProps {
-  orderId: string;
-  onOrderConfirmed: () => void;
+interface ViewRequestDialogProps {
+  requestId: string;
+  onRequestApproved: () => void;
 }
 
-type OrderItemWithDetails = PurchaseOrderItem & {
+type RequestItemWithDetails = PurchaseRequestItem & {
   spare_parts: {
     item_code: string;
     item_name: string;
@@ -36,26 +36,26 @@ type OrderItemWithDetails = PurchaseOrderItem & {
   }
 };
 
-type FullOrder = PurchaseOrder & {
-    purchase_order_items: OrderItemWithDetails[];
+type FullRequest = PurchaseRequest & {
+    purchase_request_items: RequestItemWithDetails[];
 }
 
 
-export function ViewOrderDialog({ orderId, onOrderConfirmed }: ViewOrderDialogProps) {
+export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestDialogProps) {
   const [loading, setLoading] = useState(true);
-  const [order, setOrder] = useState<FullOrder | null>(null);
-  const [isConfirming, setIsConfirming] = useState(false);
+  const [request, setRequest] = useState<FullRequest | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
   const { toast } = useToast();
 
-  const fetchOrderDetails = async () => {
+  const fetchRequestDetails = async () => {
       setLoading(true);
       try {
         const { data, error } = await supabase
-          .from('purchase_orders')
+          .from('purchase_requests')
           .select(`
             *,
             locations (name),
-            purchase_order_items (
+            purchase_request_items (
                 *,
                 spare_parts (
                     item_code,
@@ -65,17 +65,17 @@ export function ViewOrderDialog({ orderId, onOrderConfirmed }: ViewOrderDialogPr
                 )
             )
           `)
-          .eq('id', orderId)
+          .eq('id', requestId)
           .single();
 
         if (error) throw error;
         
         if (data) {
-          setOrder(data as any);
+          setRequest(data as any);
         }
       } catch (error) {
         toast({
-          title: 'Error fetching order details',
+          title: 'Error fetching request details',
           description: (error as Error).message,
           variant: 'destructive',
         });
@@ -85,46 +85,46 @@ export function ViewOrderDialog({ orderId, onOrderConfirmed }: ViewOrderDialogPr
     };
 
   useEffect(() => {
-    if (orderId) {
-      fetchOrderDetails();
+    if (requestId) {
+      fetchRequestDetails();
     }
-  }, [orderId, toast]);
+  }, [requestId, toast]);
   
-  const handleConfirm = async () => {
-    if (!order) return;
-    setIsConfirming(true);
+  const handleApproval = async (newStatus: RequestStatus) => {
+    if (!request) return;
+    setIsProcessing(true);
     try {
        const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         toast({ title: 'Not authenticated', variant: 'destructive' });
-        setIsConfirming(false);
+        setIsProcessing(false);
         return;
       }
       
       const { error } = await supabase
-        .from('purchase_orders')
+        .from('purchase_requests')
         .update({ 
-            confirmed_date: new Date().toISOString(), 
-            status: OrderStatus.Confirmed,
-            confirmed_by: user.email
+            approved_date: new Date().toISOString(), 
+            status: newStatus,
+            approved_by: user.email
          })
-        .eq('id', order.id);
+        .eq('id', request.id);
 
       if (error) throw error;
 
       toast({
-        title: 'Order Confirmed!',
-        description: 'You have successfully confirmed this purchase order.',
+        title: `Request ${newStatus}!`,
+        description: `You have successfully ${newStatus.toLowerCase()} this purchase request.`,
       });
-      onOrderConfirmed();
+      onRequestApproved();
     } catch (error) {
       toast({
-        title: 'Confirmation Error',
+        title: 'Approval Error',
         description: (error as Error).message,
         variant: 'destructive',
       });
     } finally {
-      setIsConfirming(false);
+      setIsProcessing(false);
     }
   };
 
@@ -138,88 +138,93 @@ export function ViewOrderDialog({ orderId, onOrderConfirmed }: ViewOrderDialogPr
     )
   }
 
-  if (!order) {
-    return <p className="p-4">Order not found.</p>
+  if (!request) {
+    return <p className="p-4">Request not found.</p>
   }
 
-  const getStatusBadgeVariant = (status: OrderStatus): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
-    switch (status) {
-      case OrderStatus.Completed:
+  const getStatusBadgeVariant = (status: RequestStatus): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
+     switch (status) {
+      case RequestStatus.Completed:
         return 'success';
-      case OrderStatus.Confirmed:
-      case OrderStatus.Approved:
+      case RequestStatus.Approved:
         return 'default';
-      case OrderStatus.Cancelled:
+      case RequestStatus.Cancelled:
+      case RequestStatus.Rejected:
         return 'destructive';
-      case OrderStatus.Updated:
+      case RequestStatus.Processing:
         return 'warning';
       default:
         return 'secondary';
     }
   }
   
-  const totalCost = order.purchase_order_items.reduce((acc, item) => acc + Number(item.total_price || 0), 0);
-  const canConfirm = order.purchase_order_items.every(item => item.unit_price && Number(item.unit_price) > 0);
+  const totalCost = request.purchase_request_items.reduce((acc, item) => acc + Number(item.total_price || 0), 0);
+  const canApprove = request.purchase_request_items.every(item => item.unit_price && Number(item.unit_price) > 0);
+  const isActionable = request.status === RequestStatus.Submitted;
 
   return (
     <div className="space-y-6 max-h-[75vh] overflow-y-auto p-1">
         <Card>
             <CardHeader>
-                <CardTitle>Order Summary</CardTitle>
+                <CardTitle>Request Summary</CardTitle>
                 <CardDescription>
-                    Order #{order.id.substring(0,8)} created on {format(new Date(order.created_at), 'PPP')}
+                    Request #{request.id.substring(0,8)} created on {format(new Date(request.created_at), 'PPP')}
                 </CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                 <div>
-                    <p className="text-muted-foreground">Order Date</p>
-                    <p className="font-medium">{format(new Date(order.order_date), 'PPP')}</p>
+                    <p className="text-muted-foreground">Request Date</p>
+                    <p className="font-medium">{format(new Date(request.request_date), 'PPP')}</p>
                 </div>
                  <div>
                     <p className="text-muted-foreground">Total Items</p>
-                    <p className="font-medium">{order.total_items}</p>
+                    <p className="font-medium">{request.total_items}</p>
                 </div>
                 <div>
                     <p className="text-muted-foreground">Status</p>
-                    <Badge variant={getStatusBadgeVariant(order.status)}>{order.status}</Badge>
+                    <Badge variant={getStatusBadgeVariant(request.status)}>{request.status}</Badge>
                 </div>
                 <div>
                     <p className="text-muted-foreground">Location</p>
-                    <p className="font-medium">{order.locations?.name || 'N/A'}</p>
+                    <p className="font-medium">{request.locations?.name || 'N/A'}</p>
                 </div>
                 <div>
-                    <p className="text-muted-foreground">Total Cost</p>
+                    <p className="text-muted-foreground">Estimated Cost</p>
                     <p className="font-medium">${Number(totalCost).toFixed(2)}</p>
                 </div>
-                {order.confirmed_date && (
-                    <div className="col-span-2 md:col-span-4">
-                        <p className="text-muted-foreground">Requester Confirmation</p>
-                        <p className="font-medium text-green-600 flex items-center gap-2">
-                           <CheckCircle className="h-4 w-4" />
-                           Confirmed by {order.confirmed_by} on {format(new Date(order.confirmed_date), 'PPP p')}
+                {request.approved_date && (
+                    <div className="col-span-2">
+                        <p className="text-muted-foreground">Manager Approval</p>
+                        <p className={`font-medium flex items-center gap-2 ${request.status === RequestStatus.Approved ? 'text-green-600' : 'text-red-600'}`}>
+                           {request.status === RequestStatus.Approved ? <ThumbsUp className="h-4 w-4" /> : <ThumbsDown className="h-4 w-4" />}
+                           {request.status} by {request.approved_by} on {format(new Date(request.approved_date), 'PPP p')}
                         </p>
                     </div>
                 )}
             </CardContent>
-            {!order.confirmed_date && (order.status === OrderStatus.Submitted || order.status === OrderStatus.Updated) && (
-              <CardFooter>
+            {isActionable && (
+              <CardFooter className="gap-4">
                   <TooltipProvider>
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <span tabIndex={0}>
-                                <Button onClick={handleConfirm} disabled={isConfirming || !canConfirm}>
-                                    {isConfirming ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <CheckCircle className="mr-2"/>}
-                                    {isConfirming ? 'Confirming...' : 'Confirm Order Details'}
+                                <Button onClick={() => handleApproval(RequestStatus.Approved)} disabled={isProcessing || !canApprove} variant="default">
+                                    {isProcessing ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <ThumbsUp className="mr-2"/>}
+                                    Approve
                                 </Button>
                             </span>
                         </TooltipTrigger>
-                        {!canConfirm && (
+                        {!canApprove && (
                             <TooltipContent>
-                                <p>All items must have a unit price before confirming.</p>
+                                <p>All items must have a unit price before approving.</p>
                             </TooltipContent>
                         )}
                     </Tooltip>
                   </TooltipProvider>
+                  <Button onClick={() => handleApproval(RequestStatus.Rejected)} disabled={isProcessing} variant="destructive">
+                      {isProcessing ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <ThumbsDown className="mr-2"/>}
+                      Reject
+                  </Button>
               </CardFooter>
             )}
         </Card>
@@ -232,7 +237,6 @@ export function ViewOrderDialog({ orderId, onOrderConfirmed }: ViewOrderDialogPr
                 <TableHead className="w-[80px]">Image</TableHead>
                 <TableHead>Item Name</TableHead>
                 <TableHead>Quantity</TableHead>
-                <TableHead>Received</TableHead>
                 <TableHead>Unit Price</TableHead>
                 <TableHead>Total Price</TableHead>
                 <TableHead>Currency</TableHead>
@@ -240,8 +244,8 @@ export function ViewOrderDialog({ orderId, onOrderConfirmed }: ViewOrderDialogPr
               </TableRow>
             </TableHeader>
             <TableBody>
-              {order.purchase_order_items.length > 0 ? (
-                order.purchase_order_items.map((item) => (
+              {request.purchase_request_items.length > 0 ? (
+                request.purchase_request_items.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell>
                          <img 
@@ -255,9 +259,6 @@ export function ViewOrderDialog({ orderId, onOrderConfirmed }: ViewOrderDialogPr
                     </TableCell>
                     <TableCell>
                       {item.quantity}
-                    </TableCell>
-                    <TableCell>
-                      {item.quantity_received || 0}
                     </TableCell>
                     <TableCell>
                       {item.unit_price ? `$${Number(item.unit_price).toFixed(2)}` : <span className="text-muted-foreground">N/A</span>}
@@ -275,8 +276,8 @@ export function ViewOrderDialog({ orderId, onOrderConfirmed }: ViewOrderDialogPr
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={8} className="h-24 text-center">
-                    No items found in this order.
+                  <TableCell colSpan={7} className="h-24 text-center">
+                    No items found in this request.
                   </TableCell>
                 </TableRow>
               )}
