@@ -160,13 +160,15 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
     }
 
     try {
+        const now = new Date().toISOString();
         // 1. Create the main purchase request record
         const { data: request, error: requestError } = await supabase
             .from('purchase_requests')
             .insert({
                 user_id: user.id,
                 submitted_by: user.email,
-                request_date: new Date().toISOString(),
+                request_date: now,
+                order_date: now, // Legacy column to prevent crash
                 status: RequestStatus.Submitted,
                 total_items: requestData.length,
                 location_id: selectedLocationId
@@ -339,5 +341,3 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
       </div>
   );
 }
-
-    
