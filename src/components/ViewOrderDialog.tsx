@@ -227,6 +227,7 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
                 <TableHead className="w-[80px]">Image</TableHead>
                 <TableHead>Item Name</TableHead>
                 <TableHead>Quantity</TableHead>
+                <TableHead>Received</TableHead>
                 <TableHead>Unit Price</TableHead>
                 <TableHead>Total Price</TableHead>
                 <TableHead>Currency</TableHead>
@@ -251,6 +252,9 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
                       {item.quantity}
                     </TableCell>
                     <TableCell>
+                      {item.quantity_received || 0}
+                    </TableCell>
+                    <TableCell>
                       {item.unit_price ? `$${Number(item.unit_price).toFixed(2)}` : <span className="text-muted-foreground">N/A</span>}
                     </TableCell>
                      <TableCell>
@@ -266,7 +270,7 @@ export function ViewOrderDialog({ orderId }: ViewOrderDialogProps) {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={7} className="h-24 text-center">
+                  <TableCell colSpan={8} className="h-24 text-center">
                     No items found in this order.
                   </TableCell>
                 </TableRow>
