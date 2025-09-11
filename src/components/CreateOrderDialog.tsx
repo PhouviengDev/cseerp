@@ -117,6 +117,12 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
     
     const itemsForOrder = Array.from(orderItems.values());
 
+    if (itemsForOrder.length === 0) {
+      toast({ title: 'No approved items', description: 'This request has no approved items to create an order from.', variant: 'destructive' });
+      setIsSubmitting(false);
+      return;
+    }
+
     try {
         // 1. Create the main Purchase Order
         const totalCost = itemsForOrder.reduce((acc, current) => acc + (current.item.unit_price || 0) * current.quantity, 0);

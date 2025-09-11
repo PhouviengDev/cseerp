@@ -95,7 +95,10 @@ export default function OrdersPage() {
             .select(`
                 *,
                 locations ( name, code ),
-                purchase_order_items ( * )
+                purchase_order_items ( 
+                  *,
+                  spare_parts(*)
+                )
             `)
             .order('created_at', { ascending: false });
         
@@ -249,7 +252,12 @@ export default function OrdersPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => openReceiveDialog(order)}>Receive Items</DropdownMenuItem>
+                            <DropdownMenuItem 
+                              onClick={() => openReceiveDialog(order)}
+                              disabled={order.status === OrderStatus.Completed}
+                            >
+                              Receive Items
+                            </DropdownMenuItem>
                             <DropdownMenuItem disabled>View Details</DropdownMenuItem>
                             <DropdownMenuItem disabled className="text-red-600">Cancel Order</DropdownMenuItem>
                           </DropdownMenuContent>
