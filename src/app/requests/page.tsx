@@ -397,7 +397,7 @@ export default function RequestsPage() {
                   <TableHead>Status</TableHead>
                   <TableHead>Submitted By</TableHead>
                   <TableHead>Updated By</TableHead>
-                  <TableHead>Approved By</TableHead>
+                  <TableHead>Confirmed By</TableHead>
                   <TableHead>Approved Date</TableHead>
                   <TableHead>Location</TableHead>
                   <TableHead>
@@ -574,3 +574,4 @@ export default function RequestsPage() {
     
 
     
+
