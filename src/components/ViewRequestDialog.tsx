@@ -246,7 +246,7 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
             <TableBody>
               {request.purchase_request_items.length > 0 ? (
                 request.purchase_request_items.map((item) => {
-                  const isActionable = item.status === RequestStatus.Submitted;
+                  const isActionable = item.status === RequestStatus.Submitted || request.status === RequestStatus.Updated;
                   const canApprove = item.unit_price && Number(item.unit_price) > 0;
                   return (
                     <TableRow key={item.id}>
