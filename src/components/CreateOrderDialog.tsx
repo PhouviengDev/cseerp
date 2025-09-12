@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { PurchaseRequest, PurchaseRequestItem } from '@/types';
+import type { PurchaseRequest, PurchaseRequestItem, Supplier } from '@/types';
 import { RequestStatus, OrderStatus } from '@/types';
 import {
   Table,
@@ -49,41 +49,59 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRequestSelectorOpen, setRequestSelectorOpen] = useState(false);
   const [supplierInfo, setSupplierInfo] = useState('');
+  const [allSuppliers, setAllSuppliers] = useState<Supplier[]>([]);
+  const [isSupplierSelectorOpen, setSupplierSelectorOpen] = useState(false);
+
 
   const { toast } = useToast();
   
   useEffect(() => {
-    const fetchConfirmedRequests = async () => {
-      if (requests) { // If requests are passed as props, don't fetch
-          setLoading(false);
-          return;
-      }
+    const fetchInitialData = async () => {
       setLoading(true);
       try {
-        const { data, error } = await supabase
-            .from('purchase_requests')
-            .select(`
-                *,
-                locations ( name, code ),
-                purchase_request_items (
-                    *,
-                    spare_parts (
-                        item_code,
-                        item_name,
-                        image_url,
-                        unit_of_measure,
-                        unit_price_usd
-                    )
-                )
-            `)
-            .eq('status', RequestStatus.Confirmed);
+        const fetchPromises = [
+            supabase.from('suppliers').select('*').order('supplier_company_name', { ascending: true })
+        ];
 
-        if (error) throw error;
-        setConfirmedRequests(data || []);
+        if (!requests) {
+             fetchPromises.push(
+                supabase
+                    .from('purchase_requests')
+                    .select(`
+                        *,
+                        locations ( name, code ),
+                        purchase_request_items (
+                            *,
+                            spare_parts (
+                                item_code,
+                                item_name,
+                                image_url,
+                                unit_of_measure,
+                                unit_price_usd
+                            )
+                        )
+                    `)
+                    .eq('status', RequestStatus.Confirmed)
+             );
+        }
+
+        const [
+            { data: suppliersData, error: suppliersError },
+            requestsResponse
+        ] = await Promise.all(fetchPromises);
+
+        if (suppliersError) throw suppliersError;
+        setAllSuppliers(suppliersData || []);
+
+        if (requestsResponse) {
+            const { data: requestsData, error: requestsError } = requestsResponse;
+            if (requestsError) throw requestsError;
+            setConfirmedRequests(requestsData || []);
+        }
 
       } catch (error) {
         toast({
-          title: 'Error fetching confirmed requests',
+          title: 'Error fetching initial data',
           description: (error as Error).message,
           variant: 'destructive',
         });
@@ -91,7 +109,7 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
         setLoading(false);
       }
     };
-    fetchConfirmedRequests();
+    fetchInitialData();
   }, [requests, toast]);
 
   const handleRequestSelect = (requestId: string) => {
@@ -106,6 +124,12 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
     }
     setRequestSelectorOpen(false);
   }
+
+  const handleSupplierSelect = (supplierName: string) => {
+    setSupplierInfo(supplierName);
+    setSupplierSelectorOpen(false);
+  }
+
 
   // Auto-select the request if it's passed as a prop
   useEffect(() => {
@@ -244,9 +268,44 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
                       </PopoverContent>
                   </Popover>
             </div>
-            <div>
-                <Label htmlFor='supplier-info'>Supplier Info (Optional)</Label>
-                <Input id='supplier-info' value={supplierInfo} onChange={e => setSupplierInfo(e.target.value)} placeholder="e.g. ACME Corporation" />
+             <div>
+                <Label htmlFor='supplier-info'>Supplier Info</Label>
+                 <Popover open={isSupplierSelectorOpen} onOpenChange={setSupplierSelectorOpen}>
+                    <PopoverTrigger asChild>
+                        <Button
+                            variant="outline"
+                            role="combobox"
+                            className="w-full justify-between"
+                        >
+                            {supplierInfo || "Select a supplier or type to add..."}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                        <Command>
+                           <CommandInput 
+                                placeholder="Search supplier or add new..." 
+                                value={supplierInfo}
+                                onValueChange={setSupplierInfo}
+                            />
+                            <CommandList>
+                                <CommandEmpty>No supplier found. You can add a new one by typing.</CommandEmpty>
+                                <CommandGroup>
+                                    {allSuppliers.map((supplier) => (
+                                        <CommandItem
+                                            value={supplier.supplier_company_name!}
+                                            key={supplier.id}
+                                            onSelect={() => handleSupplierSelect(supplier.supplier_company_name!)}
+                                        >
+                                          <Check className={cn("mr-2 h-4 w-4", supplierInfo === supplier.supplier_company_name ? "opacity-100" : "opacity-0")} />
+                                          {supplier.supplier_company_name}
+                                        </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                            </CommandList>
+                        </Command>
+                    </PopoverContent>
+                </Popover>
             </div>
         </div>
 
