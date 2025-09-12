@@ -197,7 +197,7 @@ export interface PurchaseRequestItem {
   unit_price?: number;
   total_price?: number;
   currency?: string;
-notes?: string;
+  notes?: string;
   created_at: string;
   item_name?: string;
   image_url?: string;

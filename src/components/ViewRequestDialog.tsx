@@ -167,6 +167,7 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
       case RequestStatus.Rejected:
         return 'destructive';
       case RequestStatus.Processing:
+      case RequestStatus.Updated:
         return 'warning';
       default:
         return 'secondary';
