@@ -68,6 +68,22 @@ export interface Stock {
   created_at: string;
 }
 
+export interface Supplier {
+  id: string;
+  created_at: string;
+  user_id?: string;
+  supplier_company_name?: string;
+  score?: number;
+  grade?: string;
+  coordinator_name?: string;
+  phone_number?: string;
+  email?: string;
+  location?: string;
+  office_address?: string;
+  department?: string;
+  remarks?: string;
+}
+
 export interface SparePart {
   id: string;
   user_id: string;

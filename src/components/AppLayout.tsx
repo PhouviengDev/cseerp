@@ -29,6 +29,7 @@ import {
   ArrowRightLeft,
   ShoppingCart,
   FileStack,
+  Users,
 } from 'lucide-react';
 import { Header } from './Header';
 import { usePathname } from 'next/navigation';
@@ -51,7 +52,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
     isSubMenuActive('/receive') || isSubMenuActive('/issue')
   );
   const [isPurchasingOpen, setPurchasingOpen] = useState(
-    isSubMenuActive('/requests') || isSubMenuActive('/order')
+    isSubMenuActive('/requests') || isSubMenuActive('/order') || isSubMenuActive('/suppliers')
   );
 
 
@@ -131,7 +132,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                 <CollapsibleTrigger asChild>
                   <SidebarMenuButton
                     tooltip={{ children: 'Purchasing' }}
-                    isActive={isSubMenuActive('/requests') || isSubMenuActive('/order')}
+                    isActive={isSubMenuActive('/requests') || isSubMenuActive('/order') || isSubMenuActive('/suppliers')}
                     className="justify-between"
                   >
                     <div className="flex items-center gap-2">
@@ -154,6 +155,13 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                       <SidebarMenuSubButton asChild isActive={isActive('/order')}>
                         <Link href="/order">
                           Purchase Orders
+                        </Link>
+                      </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
+                     <SidebarMenuSubItem>
+                      <SidebarMenuSubButton asChild isActive={isActive('/suppliers')}>
+                        <Link href="/suppliers">
+                          Suppliers
                         </Link>
                       </SidebarMenuSubButton>
                     </SidebarMenuSubItem>
