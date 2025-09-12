@@ -265,6 +265,7 @@ export default function RequestsPage() {
       case RequestStatus.Rejected:
         return 'destructive';
       case RequestStatus.Processing:
+      case RequestStatus.Updated:
         return 'warning';
       default:
         return 'secondary';

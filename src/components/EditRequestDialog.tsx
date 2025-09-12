@@ -147,7 +147,7 @@ export function EditRequestDialog({ request, onRequestUpdated }: EditRequestDial
         const { error: requestError } = await supabase
           .from('purchase_requests')
           .update({ 
-              status: RequestStatus.Updated, // Revert to submitted for re-approval
+              status: RequestStatus.Updated, // Set status to Updated for re-approval
               updated_by: user.email,
               updated_date: new Date().toISOString()
             })

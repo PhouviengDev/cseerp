@@ -15,6 +15,7 @@ export enum TransactionType {
 export enum RequestStatus {
   Draft = 'Draft',
   Submitted = 'Submitted',
+  Updated = 'Updated',
   Approved = 'Approved',
   Rejected = 'Rejected',
   Processing = 'Processing',
