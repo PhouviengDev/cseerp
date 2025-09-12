@@ -59,7 +59,7 @@ function ReceiveSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(11)].map((_, i) => (
+              {[...Array(10)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -69,7 +69,7 @@ function ReceiveSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(11)].map((_, j) => (
+                {[...Array(10)].map((_, j) => (
                   <TableCell key={j}>
                     <Skeleton className="h-5 w-full" />
                   </TableCell>
@@ -294,7 +294,6 @@ export default function ReceivePage() {
                   <TableHead>Currency</TableHead>
                   <TableHead>Received By</TableHead>
                   <TableHead>Receiving Type</TableHead>
-                  <TableHead>Location Code</TableHead>
                   <TableHead>Location Name</TableHead>
                   <TableHead>Receiving Date/Time</TableHead>
                   <TableHead>Remarks</TableHead>
@@ -306,7 +305,7 @@ export default function ReceivePage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={16} className="h-24 text-center">
+                    <TableCell colSpan={15} className="h-24 text-center">
                       Loading...
                     </TableCell>
                   </TableRow>
@@ -325,7 +324,6 @@ export default function ReceivePage() {
                       <TableCell>{part.currency}</TableCell>
                       <TableCell>{part.received_by}</TableCell>
                       <TableCell>{part.receiving_type}</TableCell>
-                      <TableCell>{part.location_code}</TableCell>
                       <TableCell>{part.location_name}</TableCell>
                       <TableCell>{part.receiving_datetime ? new Date(part.receiving_datetime).toLocaleString() : 'N/A'}</TableCell>
                       <TableCell>{part.remarks}</TableCell>
@@ -348,7 +346,7 @@ export default function ReceivePage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={16} className="h-24 text-center">
+                    <TableCell colSpan={15} className="h-24 text-center">
                       No received parts found.
                     </TableCell>
                   </TableRow>

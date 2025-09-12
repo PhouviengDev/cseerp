@@ -58,7 +58,7 @@ function IssueSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(16)].map((_, i) => (
+              {[...Array(15)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -68,7 +68,7 @@ function IssueSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(16)].map((_, j) => (
+                {[...Array(15)].map((_, j) => (
                   <TableCell key={j}>
                     <Skeleton className="h-5 w-full" />
                   </TableCell>
@@ -291,7 +291,6 @@ export default function IssuePage() {
                   <TableHead>Total Price (USD)</TableHead>
                   <TableHead>Requested By</TableHead>
                   <TableHead>Issued By</TableHead>
-                  <TableHead>Location Code</TableHead>
                   <TableHead>Location Name</TableHead>
                   <TableHead>Issue Date</TableHead>
                   <TableHead>Remarks</TableHead>
@@ -303,7 +302,7 @@ export default function IssuePage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={17} className="h-24 text-center">
+                    <TableCell colSpan={16} className="h-24 text-center">
                       Loading...
                     </TableCell>
                   </TableRow>
@@ -322,7 +321,6 @@ export default function IssuePage() {
                       <TableCell>{part.total_price_usd}</TableCell>
                       <TableCell>{part.requested_by}</TableCell>
                       <TableCell>{part.issued_by}</TableCell>
-                      <TableCell>{part.location_code}</TableCell>
                       <TableCell>{part.location_name}</TableCell>
                       <TableCell>{part.issue_date ? new Date(part.issue_date).toLocaleDateString() : 'N/A'}</TableCell>
                       <TableCell>{part.remarks}</TableCell>
@@ -345,7 +343,7 @@ export default function IssuePage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={17} className="h-24 text-center">
+                    <TableCell colSpan={16} className="h-24 text-center">
                       No issued parts found.
                     </TableCell>
                   </TableRow>
