@@ -99,7 +99,7 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
         if (requestsResponse) {
             const { data: requestsData, error: requestsError } = requestsResponse;
             if (requestsError) throw requestsError;
-            setConfirmedRequests(requestsData || []);
+            setConfirmedRequests(requestsData as any || []);
         }
 
       } catch (error) {
@@ -137,10 +137,10 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
 
   // Auto-select the request if it's passed as a prop
   useEffect(() => {
-    if (requests && requests.length === 1 && !selectedRequest) {
+    if (requests && requests.length === 1 && confirmedRequests.length > 0 && !selectedRequest) {
       handleRequestSelect(requests[0].id);
     }
-  }, [requests, confirmedRequests]);
+  }, [requests, confirmedRequests, selectedRequest]);
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
