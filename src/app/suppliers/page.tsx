@@ -16,7 +16,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Search } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Search, Upload } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,7 +32,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -47,6 +46,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SupplierForm } from '@/components/SupplierForm';
+import { SupplierImportDialog } from '@/components/SupplierImportDialog';
 
 
 function SuppliersSkeleton() {
@@ -86,6 +86,7 @@ export default function SuppliersPage() {
   const [loading, setLoading] = useState(true);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [isFormOpen, setFormOpen] = useState(false);
+  const [isImportDialogOpen, setImportDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -151,6 +152,11 @@ export default function SuppliersPage() {
     setFormOpen(false);
     setSelectedSupplier(null);
   }
+
+  const handleSuppliersImported = () => {
+    fetchSuppliers();
+    setImportDialogOpen(false);
+  };
 
   const openCreateDialog = () => {
     setSelectedSupplier(null);
@@ -232,6 +238,11 @@ export default function SuppliersPage() {
               <PlusCircle className="mr-2" />
               Create Supplier
             </Button>
+            <Button variant="outline" onClick={() => setImportDialogOpen(true)}>
+              <Upload className="mr-2" />
+              Import
+            </Button>
+            <SupplierImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleSuppliersImported}/>
           </div>
         </div>
         <div className="mb-4">
