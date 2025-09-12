@@ -245,6 +245,7 @@ export interface PurchaseOrderItem {
   created_at: string;
   item_name?: string;
   image_url?: string;
+  purchase_request_id?: string; // To link back to the PR
   spare_parts: { // Joined spare part data
     item_code: string;
     item_name: string;
@@ -253,5 +254,3 @@ export interface PurchaseOrderItem {
     unit_of_measure?: string;
   }
 }
-
-    

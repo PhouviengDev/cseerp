@@ -7,7 +7,7 @@ import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
 import type { PurchaseOrder } from '@/types';
-import { OrderStatus } from '@/types';
+import { OrderStatus, RequestStatus } from '@/types';
 import {
   Table,
   TableBody,
@@ -26,6 +26,16 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -39,6 +49,7 @@ import {
 import { format } from 'date-fns';
 import { CreateOrderDialog } from '@/components/CreateOrderDialog';
 import { ReceiveOrderDialog } from '@/components/ReceiveOrderDialog';
+import { ViewOrderDialog } from '@/components/ViewOrderDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 function OrderPageSkeleton() {
@@ -80,6 +91,8 @@ export default function OrdersPage() {
   const [selectedOrder, setSelectedOrder] = useState<PurchaseOrder | null>(null);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const [isReceiveDialogOpen, setReceiveDialogOpen] = useState(false);
+  const [isViewDialogOpen, setViewDialogOpen] = useState(false);
+  const [isCancelDialogOpen, setCancelDialogOpen] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
   
@@ -153,6 +166,57 @@ export default function OrdersPage() {
     setSelectedOrder(order);
     setReceiveDialogOpen(true);
   }
+  
+  const openViewDialog = (order: PurchaseOrder) => {
+    setSelectedOrder(order);
+    setViewDialogOpen(true);
+  }
+  
+  const openCancelDialog = (order: PurchaseOrder) => {
+    setSelectedOrder(order);
+    setCancelDialogOpen(true);
+  }
+  
+  const handleCancelConfirm = async () => {
+      if (!selectedOrder) return;
+
+      try {
+          const { error: orderUpdateError } = await supabase
+              .from('purchase_orders')
+              .update({ status: OrderStatus.Cancelled })
+              .eq('id', selectedOrder.id);
+          
+          if (orderUpdateError) throw orderUpdateError;
+
+          // Also update related purchase request back to 'Confirmed'
+          const relatedPR = await supabase
+            .from('purchase_requests')
+            .select('id')
+            .eq('id', selectedOrder.purchase_order_items[0]?.purchase_request_id) // This is a bit of a hack
+            .single();
+
+          if (relatedPR.data) {
+            await supabase.from('purchase_requests').update({ status: RequestStatus.Confirmed }).eq('id', relatedPR.data.id);
+          }
+          
+          toast({
+              title: 'Order Cancelled',
+              description: `Purchase Order #${selectedOrder.id.substring(0,8)} has been cancelled.`,
+          });
+          fetchOrders();
+
+      } catch (error) {
+           toast({
+              title: 'Error Cancelling Order',
+              description: (error as Error).message,
+              variant: 'destructive',
+          });
+      } finally {
+          setCancelDialogOpen(false);
+          setSelectedOrder(null);
+      }
+  }
+
 
   const getStatusBadgeVariant = (status: OrderStatus): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
     switch (status) {
@@ -254,12 +318,18 @@ export default function OrdersPage() {
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
                             <DropdownMenuItem 
                               onClick={() => openReceiveDialog(order)}
-                              disabled={order.status === OrderStatus.Completed}
+                              disabled={order.status === OrderStatus.Completed || order.status === OrderStatus.Cancelled}
                             >
                               Receive Items
                             </DropdownMenuItem>
-                            <DropdownMenuItem disabled>View Details</DropdownMenuItem>
-                            <DropdownMenuItem disabled className="text-red-600">Cancel Order</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openViewDialog(order)}>View Details</DropdownMenuItem>
+                            <DropdownMenuItem 
+                              onClick={() => openCancelDialog(order)}
+                              className="text-red-600"
+                              disabled={order.status === OrderStatus.Completed || order.status === OrderStatus.Cancelled}
+                             >
+                              Cancel Order
+                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>
@@ -339,6 +409,42 @@ export default function OrdersPage() {
           </DialogContent>
         </Dialog>
       )}
+
+      {/* View Order Dialog */}
+      {selectedOrder && (
+        <Dialog open={isViewDialogOpen} onOpenChange={setViewDialogOpen}>
+          <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
+            <DialogHeader>
+              <DialogTitle>View Order #{selectedOrder.id.substring(0, 8)}</DialogTitle>
+              <DialogDescription>
+                Review the details of this purchase order.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex-grow overflow-hidden">
+                <ViewOrderDialog order={selectedOrder} />
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Cancel Confirmation Dialog */}
+      <AlertDialog open={isCancelDialogOpen} onOpenChange={setCancelDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action will cancel Purchase Order #{selectedOrder?.id.substring(0, 8)}. 
+              This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Back</AlertDialogCancel>
+            <AlertDialogAction onClick={handleCancelConfirm}>
+              Confirm Cancellation
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
     </AppLayout>
   );

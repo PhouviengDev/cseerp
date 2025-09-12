@@ -161,6 +161,7 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
         const poItemsToInsert = itemsForOrder.map(oi => ({
             purchase_order_id: newOrder.id,
             spare_part_id: oi.item.spare_part_id,
+            purchase_request_id: selectedRequest.id, // Link back to the PR
             quantity: oi.quantity,
             unit_price: oi.item.unit_price,
             total_price: (oi.item.unit_price || 0) * oi.quantity,
