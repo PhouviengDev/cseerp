@@ -30,6 +30,8 @@ import {
 import { Label } from './ui/label';
 import { Skeleton } from './ui/skeleton';
 import { cn } from '@/lib/utils';
+import { Checkbox } from './ui/checkbox';
+
 
 type OrderItem = {
   item: PurchaseRequestItem;
@@ -46,6 +48,7 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
   const [confirmedRequests, setConfirmedRequests] = useState<PurchaseRequest[]>(requests || []);
   const [selectedRequest, setSelectedRequest] = useState<PurchaseRequest | null>(requests && requests.length === 1 ? requests[0] : null);
   const [orderItems, setOrderItems] = useState<Map<string, OrderItem>>(new Map());
+  const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRequestSelectorOpen, setRequestSelectorOpen] = useState(false);
   const [supplierInfo, setSupplierInfo] = useState('');
@@ -116,11 +119,13 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
     const request = confirmedRequests.find(r => r.id === requestId);
     if(request) {
         setSelectedRequest(request);
-        const confirmedItems = request.purchase_request_items.filter(item => item.status === RequestStatus.Confirmed);
+        // Only include items that are confirmed and not yet processing
+        const availableItems = request.purchase_request_items.filter(item => item.status === RequestStatus.Confirmed);
         const newOrderItems = new Map(
-            confirmedItems.map(item => [item.id, { item: item, quantity: item.quantity }])
+            availableItems.map(item => [item.id, { item: item, quantity: item.quantity }])
         );
         setOrderItems(newOrderItems);
+        setSelectedItems(new Set()); // Reset selection
     }
     setRequestSelectorOpen(false);
   }
@@ -130,13 +135,33 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
     setSupplierSelectorOpen(false);
   }
 
-
   // Auto-select the request if it's passed as a prop
   useEffect(() => {
       if (requests && requests.length === 1) {
           handleRequestSelect(requests[0].id);
       }
   }, [requests]);
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      const allItemIds = Array.from(orderItems.keys());
+      setSelectedItems(new Set(allItemIds));
+    } else {
+      setSelectedItems(new Set());
+    }
+  };
+
+  const handleItemSelect = (itemId: string, checked: boolean) => {
+    setSelectedItems(prev => {
+      const newSelected = new Set(prev);
+      if (checked) {
+        newSelected.add(itemId);
+      } else {
+        newSelected.delete(itemId);
+      }
+      return newSelected;
+    });
+  };
 
   const handleCreateOrder = async () => {
     if (!selectedRequest) {
@@ -152,10 +177,10 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
          return;
     }
     
-    const itemsForOrder = Array.from(orderItems.values());
+    const itemsForOrder = Array.from(orderItems.values()).filter(oi => selectedItems.has(oi.item.id));
 
     if (itemsForOrder.length === 0) {
-      toast({ title: 'No confirmed items', description: 'This request has no confirmed items to create an order from.', variant: 'destructive' });
+      toast({ title: 'No items selected', description: 'Please select at least one item to create an order.', variant: 'destructive' });
       setIsSubmitting(false);
       return;
     }
@@ -199,10 +224,27 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
 
         if (poItemsError) throw poItemsError;
 
-        // 3. Update the original Purchase Request status to 'Processing'
+        // 3. Update the status of the selected Purchase Request Items to 'Processing'
+        const itemIdsToUpdate = itemsForOrder.map(oi => oi.item.id);
+        const { error: prItemUpdateError } = await supabase
+            .from('purchase_request_items')
+            .update({ status: RequestStatus.Processing })
+            .in('id', itemIdsToUpdate);
+        
+        if (prItemUpdateError) throw prItemUpdateError;
+
+        // 4. Check if the original Purchase Request is fully processed or now partially processed
+        const { data: remainingItems } = await supabase
+          .from('purchase_request_items')
+          .select('id')
+          .eq('purchase_request_id', selectedRequest.id)
+          .eq('status', RequestStatus.Confirmed);
+        
+        const newRequestStatus = (remainingItems && remainingItems.length > 0) ? RequestStatus.Processing : RequestStatus.Completed;
+
         const { error: requestUpdateError } = await supabase
             .from('purchase_requests')
-            .update({ status: RequestStatus.Processing })
+            .update({ status: newRequestStatus })
             .eq('id', selectedRequest.id);
         
         if (requestUpdateError) throw requestUpdateError;
@@ -225,7 +267,11 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
   };
   
   const currentOrderItems = Array.from(orderItems.values());
-  const totalCost = currentOrderItems.reduce((acc, {item, quantity}) => acc + (Number(item.unit_price || 0) * quantity), 0);
+  const totalCost = currentOrderItems
+    .filter(oi => selectedItems.has(oi.item.id))
+    .reduce((acc, {item, quantity}) => acc + (Number(item.unit_price || 0) * quantity), 0);
+
+  const allItemsInTableSelected = orderItems.size > 0 && selectedItems.size === orderItems.size;
 
   return (
       <div className="space-y-4 h-full flex flex-col">
@@ -314,6 +360,13 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-[50px] px-4">
+                    <Checkbox
+                      checked={allItemsInTableSelected}
+                      onCheckedChange={(checked) => handleSelectAll(checked as boolean)}
+                      aria-label="Select all"
+                    />
+                  </TableHead>
                   <TableHead className="w-[80px]">Image</TableHead>
                   <TableHead>Item Name</TableHead>
                   <TableHead>Qty</TableHead>
@@ -324,10 +377,17 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
               </TableHeader>
               <TableBody>
                 {loading ? (
-                    <TableRow><TableCell colSpan={6}><Skeleton className="h-20 w-full"/></TableCell></TableRow>
+                    <TableRow><TableCell colSpan={7}><Skeleton className="h-20 w-full"/></TableCell></TableRow>
                 ) : currentOrderItems.length > 0 ? (
                   currentOrderItems.map(({ item, quantity }) => (
-                    <TableRow key={item.id}>
+                    <TableRow key={item.id} data-state={selectedItems.has(item.id) && "selected"}>
+                        <TableCell className="px-4">
+                           <Checkbox
+                            checked={selectedItems.has(item.id)}
+                            onCheckedChange={(checked) => handleItemSelect(item.id, checked as boolean)}
+                            aria-label={`Select item ${item.item_name}`}
+                          />
+                        </TableCell>
                         <TableCell>
                             <img src={item.image_url || item.spare_parts?.image_url || 'https://placehold.co/60'} alt={item.item_name || item.spare_parts?.item_name} className="w-12 h-12 object-cover rounded-md"/>
                         </TableCell>
@@ -340,8 +400,8 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center">
-                      {selectedRequest ? 'No confirmed items in this request.' : 'Please select a purchase request to see its items.'}
+                    <TableCell colSpan={7} className="h-24 text-center">
+                      {selectedRequest ? 'No available items in this request.' : 'Please select a purchase request to see its items.'}
                     </TableCell>
                   </TableRow>
                 )}
@@ -353,7 +413,7 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
              <div className="text-lg font-bold">
                 Total Estimated Cost: ${totalCost.toFixed(2)}
             </div>
-             <Button onClick={handleCreateOrder} disabled={isSubmitting || !selectedRequest || currentOrderItems.length === 0}>
+             <Button onClick={handleCreateOrder} disabled={isSubmitting || !selectedRequest || selectedItems.size === 0}>
                 <Send className="mr-2" />
                 {isSubmitting ? 'Creating...' : 'Create Purchase Order'}
             </Button>

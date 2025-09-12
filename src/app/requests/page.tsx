@@ -216,7 +216,8 @@ export default function RequestsPage() {
     fetchRequests(); // Refetch requests to update their status
     setCreateOrderDialogOpen(false);
     setSelectedRequest(null);
-    router.push('/order'); // Navigate to orders page after creation
+    // Do not navigate away, user might want to create another PO from the same PR
+    // router.push('/order'); 
   }
 
   const openEditDialog = (request: PurchaseRequest) => {
@@ -471,7 +472,7 @@ export default function RequestsPage() {
                              <DropdownMenuSeparator />
                               <DropdownMenuItem 
                                 onClick={() => openCreateOrderDialog(request)}
-                                disabled={request.status !== RequestStatus.Confirmed}
+                                disabled={request.status !== RequestStatus.Confirmed && request.status !== RequestStatus.Processing}
                               >
                                 <FilePlus className="mr-2 h-4 w-4" />
                                 Create Purchase Order
