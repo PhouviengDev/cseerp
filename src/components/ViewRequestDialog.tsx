@@ -219,7 +219,7 @@ export function ViewRequestDialog({ requestId, onRequestConfirmed: onRequestConf
                 </div>
                 {request.approved_date && (
                     <div className="col-span-2">
-                        <p className="text-muted-foreground">Manager Confirmation</p>
+                        <p className="text-muted-foreground">Specification Confirmation</p>
                         <p className={`font-medium flex items-center gap-2 ${request.status === RequestStatus.Confirmed ? 'text-green-600' : 'text-red-600'}`}>
                            {request.status === RequestStatus.Confirmed ? <ThumbsUp className="h-4 w-4" /> : <ThumbsDown className="h-4 w-4" />}
                            {request.status} by {request.approved_by} on {format(new Date(request.approved_date), 'PPP p')}
