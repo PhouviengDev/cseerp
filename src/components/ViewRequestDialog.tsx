@@ -95,6 +95,14 @@ export function ViewRequestDialog({ requestId, onRequestConfirmed: onRequestConf
   const handleItemConfirmation = async (item: PurchaseRequestItem, newStatus: RequestStatus.Confirmed | RequestStatus.Rejected) => {
     setIsProcessing(item.id);
     try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user || !user.email) {
+            toast({ title: 'Error', description: 'Could not identify the current user.', variant: 'destructive'});
+            setIsProcessing(null);
+            return;
+        }
+
+
       const { error: itemUpdateError } = await supabase
         .from('purchase_request_items')
         .update({ status: newStatus })
@@ -115,12 +123,16 @@ export function ViewRequestDialog({ requestId, onRequestConfirmed: onRequestConf
         
         const { error: requestUpdateError } = await supabase
           .from('purchase_requests')
-          .update({ status: finalRequestStatus, approved_date: new Date().toISOString() })
+          .update({ 
+              status: finalRequestStatus, 
+              approved_by: user.email, 
+              approved_date: new Date().toISOString() 
+            })
           .eq('id', requestId);
         
         if (requestUpdateError) throw requestUpdateError;
         
-        setRequest(prev => prev ? { ...prev, status: finalRequestStatus, purchase_request_items: updatedItems } : null);
+        setRequest(prev => prev ? { ...prev, status: finalRequestStatus, purchase_request_items: updatedItems, approved_by: user.email } : null);
         
         toast({
           title: 'Request Finalized',
@@ -293,15 +305,28 @@ export function ViewRequestDialog({ requestId, onRequestConfirmed: onRequestConf
                                             )}
                                         </Tooltip>
                                     </TooltipProvider>
-                                     <Button 
-                                        size="icon" 
-                                        variant="outline" 
-                                        className="h-8 w-8 text-red-600 hover:bg-red-50 hover:text-red-700 border-red-200"
-                                        onClick={() => handleItemConfirmation(item, RequestStatus.Rejected)}
-                                        disabled={isProcessing !== null}
-                                    >
-                                        {isProcessing === item.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <ThumbsDown className="h-4 w-4" />}
-                                    </Button>
+                                     <TooltipProvider>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <span tabIndex={0}>
+                                                     <Button 
+                                                        size="icon" 
+                                                        variant="outline" 
+                                                        className="h-8 w-8 text-red-600 hover:bg-red-50 hover:text-red-700 border-red-200"
+                                                        onClick={() => handleItemConfirmation(item, RequestStatus.Rejected)}
+                                                        disabled={isProcessing !== null || !canConfirm}
+                                                    >
+                                                        {isProcessing === item.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <ThumbsDown className="h-4 w-4" />}
+                                                    </Button>
+                                                </span>
+                                            </TooltipTrigger>
+                                            {!canConfirm && (
+                                                <TooltipContent>
+                                                    <p>Item must have a unit price to be rejected.</p>
+                                                </TooltipContent>
+                                            )}
+                                        </Tooltip>
+                                     </TooltipProvider>
                                 </div>
                             ) : (
                                 <span className="text-muted-foreground text-xs italic">Reviewed</span>
