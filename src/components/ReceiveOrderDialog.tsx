@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -36,6 +37,7 @@ type EditableReceiveItem = {
   spare_part_id: string;
   unit_of_measure?: string;
   unit_price?: number;
+  item_code: string;
 };
 
 export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialogProps) {
@@ -59,6 +61,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
           spare_part_id: item.spare_part_id,
           unit_of_measure: item.spare_parts?.unit_of_measure,
           unit_price: item.unit_price,
+          item_code: item.spare_parts.item_code,
         },
       ])
     );
@@ -111,7 +114,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
       const transactionsToInsert = itemsToProcess.map(item => ({
         user_id: user.id,
         transaction_type: TransactionType.Receive,
-        item_code: order.id.substring(0,8), // Placeholder, needs actual item code
+        item_code: item.item_code,
         item_name: item.item_name,
         image_url: item.image_url,
         received_quantity: item.new_receive_qty,
@@ -278,3 +281,5 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
     </div>
   );
 }
+
+    

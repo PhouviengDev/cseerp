@@ -185,6 +185,7 @@ export interface PurchaseRequest {
   location_id?: string;
   locations?: { name: string; code: string; };
   updated_date?: string;
+  order_date: string;
   purchase_request_items: PurchaseRequestItem[];
 }
 
@@ -252,3 +253,5 @@ export interface PurchaseOrderItem {
     unit_of_measure?: string;
   }
 }
+
+    
