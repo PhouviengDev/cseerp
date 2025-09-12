@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart } from '@/types';
+import type { SparePart, Location } from '@/types';
 import {
   Table,
   TableBody,
@@ -89,12 +89,14 @@ export default function CatalogPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [parts, setParts] = useState<SparePart[]>([]);
+  const [allLocations, setAllLocations] = useState<Location[]>([]);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const [isImportDialogOpen, setImportDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [locationFilter, setLocationFilter] = useState('all');
   const router = useRouter();
   const { toast } = useToast();
 
@@ -104,7 +106,6 @@ export default function CatalogPage() {
 
   const fetchParts = async () => {
     try {
-      setLoading(true);
       const { data, error } = await supabase
         .from('spare_parts')
         .select(`
@@ -128,13 +129,22 @@ export default function CatalogPage() {
         description: (error as Error).message,
         variant: 'destructive',
       });
-    } finally {
-      setLoading(false);
     }
   };
+  
+  const fetchLocations = async () => {
+    try {
+      const { data, error } = await supabase.from('locations').select('*').order('name', { ascending: true });
+      if (error) throw error;
+      setAllLocations(data || []);
+    } catch (error) {
+      toast({ title: 'Error fetching locations', description: (error as Error).message, variant: 'destructive' });
+    }
+  }
+
 
   useEffect(() => {
-    const getSessionAndParts = async () => {
+    const getSessionAndData = async () => {
       setLoading(true);
       const { data: { session } } = await supabase.auth.getSession();
       setSession(session);
@@ -144,11 +154,15 @@ export default function CatalogPage() {
         return;
       }
 
-      await fetchParts();
+      await Promise.all([
+        fetchParts(),
+        fetchLocations()
+      ]);
+
       setLoading(false);
     };
 
-    getSessionAndParts();
+    getSessionAndData();
 
     const { data: authListener } = supabase.auth.onAuthStateChange(
       (_event, session) => {
@@ -254,14 +268,18 @@ export default function CatalogPage() {
   };
 
   const filteredParts = useMemo(() => {
-    if (!searchQuery) return parts;
     return parts.filter(part => {
       const query = searchQuery.toLowerCase();
-      const itemCode = part.item_code?.toLowerCase() || '';
-      const itemName = part.item_name?.toLowerCase() || '';
-      return itemCode.includes(query) || itemName.includes(query);
+      const searchMatch = (
+        part.item_code?.toLowerCase().includes(query) ||
+        part.item_name?.toLowerCase().includes(query)
+      );
+
+      const locationMatch = locationFilter === 'all' || part.location_id === locationFilter;
+      
+      return searchMatch && locationMatch;
     });
-  }, [parts, searchQuery]);
+  }, [parts, searchQuery, locationFilter]);
 
   // Pagination logic
   const paginatedParts = useMemo(() => {
@@ -313,7 +331,7 @@ export default function CatalogPage() {
             </Button>
           </div>
         </div>
-        <div className="mb-4">
+        <div className="flex items-center gap-4 mb-4">
             <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
@@ -322,6 +340,21 @@ export default function CatalogPage() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-10 w-full max-w-sm"
                 />
+            </div>
+            <div className="w-full max-w-xs">
+              <Select value={locationFilter} onValueChange={setLocationFilter}>
+                  <SelectTrigger>
+                      <SelectValue placeholder="Filter by Location" />
+                  </SelectTrigger>
+                  <SelectContent>
+                      <SelectItem value="all">All Locations</SelectItem>
+                      {allLocations.map(loc => (
+                          <SelectItem key={loc.id} value={loc.id}>
+                              {loc.name}
+                          </SelectItem>
+                      ))}
+                  </SelectContent>
+              </Select>
             </div>
         </div>
         <div className="rounded-md border">
@@ -477,4 +510,5 @@ export default function CatalogPage() {
 }
 
 
+    
     
