@@ -67,7 +67,7 @@ function RequestSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(10)].map((_, i) => (
+              {[...Array(11)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -77,7 +77,7 @@ function RequestSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(10)].map((_, j) => (
+                {[...Array(11)].map((_, j) => (
                   <TableCell key={j}>
                     <Skeleton className="h-5 w-full" />
                   </TableCell>
@@ -397,6 +397,7 @@ export default function RequestsPage() {
                   <TableHead>Status</TableHead>
                   <TableHead>Submitted By</TableHead>
                   <TableHead>Updated By</TableHead>
+                  <TableHead>Updated Date</TableHead>
                   <TableHead>Confirmed By</TableHead>
                   <TableHead>Confirmed Date</TableHead>
                   <TableHead>Location</TableHead>
@@ -408,7 +409,7 @@ export default function RequestsPage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={10} className="h-24 text-center">
+                    <TableCell colSpan={11} className="h-24 text-center">
                       Loading...
                     </TableCell>
                   </TableRow>
@@ -425,6 +426,7 @@ export default function RequestsPage() {
                       </TableCell>
                        <TableCell>{request.submitted_by || 'N/A'}</TableCell>
                        <TableCell>{request.updated_by || 'N/A'}</TableCell>
+                       <TableCell>{request.updated_date ? format(new Date(request.updated_date), 'Pp') : 'N/A'}</TableCell>
                        <TableCell>{request.approved_by || 'N/A'}</TableCell>
                        <TableCell>{request.approved_date ? format(new Date(request.approved_date), 'Pp') : 'N/A'}</TableCell>
                        <TableCell>{request.locations?.name || 'N/A'}</TableCell>
@@ -454,7 +456,7 @@ export default function RequestsPage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={10} className="h-24 text-center">
+                    <TableCell colSpan={11} className="h-24 text-center">
                       No requests found matching your criteria.
                     </TableCell>
                   </TableRow>
@@ -574,5 +576,6 @@ export default function RequestsPage() {
     
 
     
+
 
 
