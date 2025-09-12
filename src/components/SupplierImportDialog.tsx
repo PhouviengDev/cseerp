@@ -86,7 +86,7 @@ export function SupplierImportDialog({ isOpen, onOpenChange, onImported }: Suppl
             const suppliersToUpsert = new Map<string, Omit<Supplier, 'id' | 'created_at'>>();
 
             for (const row of parsedData) {
-                if (!row.supplier_company_name && !row.email) {
+                if (!row.supplier_company_name) {
                     skippedRowCount++;
                     continue; 
                 }
@@ -107,21 +107,20 @@ export function SupplierImportDialog({ isOpen, onOpenChange, onImported }: Suppl
                     }
                 }
                 
-                // Use email as a unique key for upserting, or company name if email is absent
-                const uniqueKey = row.email || row.supplier_company_name;
-                suppliersToUpsert.set(uniqueKey, supplierData);
+                // Use company name as the unique key
+                suppliersToUpsert.set(row.supplier_company_name, supplierData);
             }
             
             const processedSuppliers = Array.from(suppliersToUpsert.values());
 
             if (processedSuppliers.length > 0) {
-                const { error } = await supabase.from('suppliers').upsert(processedSuppliers, { onConflict: 'email', ignoreDuplicates: false });
+                const { error } = await supabase.from('suppliers').upsert(processedSuppliers, { onConflict: 'supplier_company_name', ignoreDuplicates: false });
                 if (error) throw error;
             }
 
             toast({
                 title: 'Import Successful',
-                description: `${processedSuppliers.length} suppliers were imported/updated. ${skippedRowCount > 0 ? `${skippedRowCount} rows were skipped due to missing identifiers.` : ''}`,
+                description: `${processedSuppliers.length} suppliers were imported/updated. ${skippedRowCount > 0 ? `${skippedRowCount} rows were skipped due to missing company name.` : ''}`,
             });
             onImported();
             onOpenChange(false);
@@ -153,7 +152,7 @@ export function SupplierImportDialog({ isOpen, onOpenChange, onImported }: Suppl
         <DialogHeader>
           <DialogTitle>Import Suppliers</DialogTitle>
           <DialogDescription>
-            Upload a CSV file to add or update suppliers. Existing suppliers are matched by 'email' if provided, otherwise by 'supplier_company_name'.
+            Upload a CSV file to add or update suppliers. Existing suppliers are matched by 'supplier_company_name'.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
