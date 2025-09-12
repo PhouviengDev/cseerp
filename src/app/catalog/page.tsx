@@ -289,17 +289,24 @@ export default function CatalogPage() {
 
   const totalPages = Math.ceil(filteredParts.length / rowsPerPage);
 
+  const getPartStatus = (remainingQuantity: number | null | undefined): string => {
+    const qty = remainingQuantity || 0;
+    if (qty < 1) {
+      return 'ເຄື່ອງໝົດ'; // Out of stock
+    }
+    if (qty < 10) {
+      return 'ຄວນເຕີມ'; // Should restock
+    }
+    return 'ມີໃຊ້'; // Available
+  };
+
   const getStatusVariant = (status?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
     switch (status) {
-      case 'Active':
+      case 'ມີໃຊ້':
         return 'success';
-      case 'Inactive':
-        return 'secondary';
-      case 'Pending':
+      case 'ຄວນເຕີມ':
         return 'warning';
-      case 'Approved':
-        return 'default';
-      case 'Rejected':
+      case 'ເຄື່ອງໝົດ':
         return 'destructive';
       default:
         return 'outline';
@@ -403,41 +410,45 @@ export default function CatalogPage() {
                   </TableCell>
                 </TableRow>
               ) : paginatedParts.length > 0 ? (
-                paginatedParts.map((part) => (
-                  <TableRow key={part.id}>
-                    <TableCell>{part.groups?.categories?.name || 'N/A'}</TableCell>
-                    <TableCell>{part.groups?.name || 'N/A'}</TableCell>
-                    <TableCell>{part.item_code || 'N/A'}</TableCell>
-                    <TableCell className="font-medium">{part.item_name || 'N/A'}</TableCell>
-                    <TableCell>{part.locations?.name || 'N/A'}</TableCell>
-                    <TableCell className="font-medium">{part.stocks?.name || 'N/A'}</TableCell>
-                    <TableCell>{part.opening_balance_quantity || 0}</TableCell>
-                    <TableCell>{part.received_quantity || 0}</TableCell>
-                    <TableCell>{part.total_quantity || 0}</TableCell>
-                    <TableCell>{part.issued_quantity || 0}</TableCell>
-                    <TableCell>{part.remaining_quantity || 0}</TableCell>
-                    <TableCell>
-                      <Badge variant={getStatusVariant(part.status)}>
-                        {part.status || 'N/A'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button aria-haspopup="true" size="icon" variant="ghost">
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem onClick={() => openEditDialog(part)}>Edit</DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => openDeleteDialog(part)} className="text-red-600">Delete</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))
+                paginatedParts.map((part) => {
+                  const status = getPartStatus(part.remaining_quantity);
+                  const variant = getStatusVariant(status);
+                  return (
+                    <TableRow key={part.id}>
+                      <TableCell>{part.groups?.categories?.name || 'N/A'}</TableCell>
+                      <TableCell>{part.groups?.name || 'N/A'}</TableCell>
+                      <TableCell>{part.item_code || 'N/A'}</TableCell>
+                      <TableCell className="font-medium">{part.item_name || 'N/A'}</TableCell>
+                      <TableCell>{part.locations?.name || 'N/A'}</TableCell>
+                      <TableCell className="font-medium">{part.stocks?.name || 'N/A'}</TableCell>
+                      <TableCell>{part.opening_balance_quantity || 0}</TableCell>
+                      <TableCell>{part.received_quantity || 0}</TableCell>
+                      <TableCell>{part.total_quantity || 0}</TableCell>
+                      <TableCell>{part.issued_quantity || 0}</TableCell>
+                      <TableCell>{part.remaining_quantity || 0}</TableCell>
+                      <TableCell>
+                        <Badge variant={variant}>
+                          {status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button aria-haspopup="true" size="icon" variant="ghost">
+                              <MoreHorizontal className="h-4 w-4" />
+                              <span className="sr-only">Toggle menu</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => openEditDialog(part)}>Edit</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openDeleteDialog(part)} className="text-red-600">Delete</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })
               ) : (
                 <TableRow>
                   <TableCell colSpan={13} className="h-24 text-center">
@@ -531,8 +542,3 @@ export default function CatalogPage() {
     </AppLayout>
   );
 }
-
-
-    
-    
-    
