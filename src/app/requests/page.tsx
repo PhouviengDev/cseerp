@@ -243,16 +243,25 @@ export default function RequestsPage() {
     if (!selectedRequest) return;
 
     try {
-      const { error } = await supabase
+      // First, delete all items associated with the request
+      const { error: itemsError } = await supabase
+        .from('purchase_request_items')
+        .delete()
+        .eq('purchase_request_id', selectedRequest.id);
+
+      if (itemsError) throw itemsError;
+
+      // Then, delete the request itself
+      const { error: requestError } = await supabase
         .from('purchase_requests')
         .delete()
         .eq('id', selectedRequest.id);
 
-      if (error) throw error;
+      if (requestError) throw requestError;
 
       toast({
         title: 'Success!',
-        description: `Request #${selectedRequest.id.substring(0,8)} has been deleted.`,
+        description: `Request #${selectedRequest.id.substring(0,8)} and its items have been deleted.`,
       });
       fetchRequests();
     } catch (error) {
