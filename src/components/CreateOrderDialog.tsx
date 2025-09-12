@@ -46,7 +46,7 @@ interface CreateOrderDialogProps {
 export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialogProps) {
   const [loading, setLoading] = useState(true);
   const [confirmedRequests, setConfirmedRequests] = useState<PurchaseRequest[]>(requests || []);
-  const [selectedRequest, setSelectedRequest] = useState<PurchaseRequest | null>(requests && requests.length === 1 ? requests[0] : null);
+  const [selectedRequest, setSelectedRequest] = useState<PurchaseRequest | null>(null);
   const [orderItems, setOrderItems] = useState<Map<string, OrderItem>>(new Map());
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -84,7 +84,7 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
                             )
                         )
                     `)
-                    .eq('status', RequestStatus.Confirmed)
+                    .in('status', [RequestStatus.Confirmed, RequestStatus.Processing])
              );
         }
 
@@ -137,10 +137,10 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
 
   // Auto-select the request if it's passed as a prop
   useEffect(() => {
-      if (requests && requests.length === 1 && !selectedRequest) {
-          handleRequestSelect(requests[0].id);
-      }
-  }, [requests, selectedRequest]);
+    if (requests && requests.length === 1 && !selectedRequest) {
+      handleRequestSelect(requests[0].id);
+    }
+  }, [requests, confirmedRequests]);
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
