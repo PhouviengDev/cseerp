@@ -51,6 +51,7 @@ import { CreateOrderDialog } from '@/components/CreateOrderDialog';
 import { ReceiveOrderDialog } from '@/components/ReceiveOrderDialog';
 import { ViewOrderDialog } from '@/components/ViewOrderDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
 
 function OrderPageSkeleton() {
   return (
@@ -97,7 +98,8 @@ export default function OrdersPage() {
   const router = useRouter();
   const { toast } = useToast();
   
-  // Pagination state
+  // Search and Pagination state
+  const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   
@@ -278,14 +280,21 @@ export default function OrdersPage() {
         return 'secondary';
     }
   };
+
+  const filteredOrders = useMemo(() => {
+    if (!searchQuery) return orders;
+    return orders.filter(order => 
+      order.id.substring(0, 8).toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [orders, searchQuery]);
   
     // Pagination logic
   const paginatedOrders = useMemo(() => {
     const startIndex = (page - 1) * rowsPerPage;
-    return orders.slice(startIndex, startIndex + rowsPerPage);
-  }, [orders, page, rowsPerPage]);
+    return filteredOrders.slice(startIndex, startIndex + rowsPerPage);
+  }, [filteredOrders, page, rowsPerPage]);
 
-  const totalPages = Math.ceil(orders.length / rowsPerPage);
+  const totalPages = Math.ceil(filteredOrders.length / rowsPerPage);
 
   if (loading || !session) {
     return (
@@ -323,6 +332,18 @@ export default function OrdersPage() {
           </div>
         </div>
         
+        <div className="mb-4">
+            <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                    placeholder="Search by Order ID..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10 w-full max-w-sm"
+                />
+            </div>
+        </div>
+
         <div className="rounded-md border">
             <Table>
               <TableHeader>
