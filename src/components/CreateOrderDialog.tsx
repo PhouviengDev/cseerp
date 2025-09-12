@@ -137,10 +137,10 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
 
   // Auto-select the request if it's passed as a prop
   useEffect(() => {
-      if (requests && requests.length === 1) {
+      if (requests && requests.length === 1 && !selectedRequest) {
           handleRequestSelect(requests[0].id);
       }
-  }, [requests]);
+  }, [requests, selectedRequest]);
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
