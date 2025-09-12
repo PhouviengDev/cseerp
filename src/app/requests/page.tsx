@@ -438,7 +438,7 @@ export default function RequestsPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => openViewDialog(request)}>View & Approve</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openViewDialog(request)}>View & Confirm</DropdownMenuItem>
                             <DropdownMenuItem 
                                 onClick={() => openEditDialog(request)}
                                 disabled={[RequestStatus.Approved, RequestStatus.Completed, RequestStatus.Cancelled].includes(request.status)}
