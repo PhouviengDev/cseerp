@@ -93,6 +93,7 @@ export default function OrdersPage() {
   const [isReceiveDialogOpen, setReceiveDialogOpen] = useState(false);
   const [isViewDialogOpen, setViewDialogOpen] = useState(false);
   const [isCancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
   
@@ -176,6 +177,11 @@ export default function OrdersPage() {
     setSelectedOrder(order);
     setCancelDialogOpen(true);
   }
+
+  const openDeleteDialog = (order: PurchaseOrder) => {
+    setSelectedOrder(order);
+    setDeleteDialogOpen(true);
+  };
   
   const handleCancelConfirm = async () => {
       if (!selectedOrder) return;
@@ -215,6 +221,44 @@ export default function OrdersPage() {
           setCancelDialogOpen(false);
           setSelectedOrder(null);
       }
+  }
+  
+  const handleDeleteConfirm = async () => {
+    if (!selectedOrder) return;
+    
+    try {
+        // First delete all items associated with the order
+        const { error: itemsError } = await supabase
+            .from('purchase_order_items')
+            .delete()
+            .eq('purchase_order_id', selectedOrder.id);
+        
+        if (itemsError) throw itemsError;
+
+        // Then delete the order itself
+        const { error: orderError } = await supabase
+            .from('purchase_orders')
+            .delete()
+            .eq('id', selectedOrder.id);
+            
+        if (orderError) throw orderError;
+        
+        toast({
+            title: 'Order Deleted',
+            description: `Purchase Order #${selectedOrder.id.substring(0,8)} has been permanently deleted.`,
+        });
+        fetchOrders();
+
+    } catch (error) {
+        toast({
+            title: 'Error Deleting Order',
+            description: (error as Error).message,
+            variant: 'destructive',
+        });
+    } finally {
+        setDeleteDialogOpen(false);
+        setSelectedOrder(null);
+    }
   }
 
 
@@ -325,10 +369,15 @@ export default function OrdersPage() {
                             <DropdownMenuItem onClick={() => openViewDialog(order)}>View Details</DropdownMenuItem>
                             <DropdownMenuItem 
                               onClick={() => openCancelDialog(order)}
-                              className="text-red-600"
                               disabled={order.status === OrderStatus.Completed || order.status === OrderStatus.Cancelled}
                              >
                               Cancel Order
+                             </DropdownMenuItem>
+                             <DropdownMenuItem 
+                              onClick={() => openDeleteDialog(order)}
+                              className="text-red-600"
+                             >
+                              Delete
                              </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -441,6 +490,24 @@ export default function OrdersPage() {
             <AlertDialogCancel>Back</AlertDialogCancel>
             <AlertDialogAction onClick={handleCancelConfirm}>
               Confirm Cancellation
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action will permanently delete Purchase Order #{selectedOrder?.id.substring(0, 8)} and all of its associated items. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm}>
+              Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
