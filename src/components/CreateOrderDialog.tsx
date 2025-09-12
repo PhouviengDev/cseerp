@@ -37,13 +37,14 @@ type OrderItem = {
 };
 
 interface CreateOrderDialogProps {
+    requests?: PurchaseRequest[];
     onOrderCreated: () => void;
 }
 
-export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
+export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialogProps) {
   const [loading, setLoading] = useState(true);
-  const [confirmedRequests, setConfirmedRequests] = useState<PurchaseRequest[]>([]);
-  const [selectedRequest, setSelectedRequest] = useState<PurchaseRequest | null>(null);
+  const [confirmedRequests, setConfirmedRequests] = useState<PurchaseRequest[]>(requests || []);
+  const [selectedRequest, setSelectedRequest] = useState<PurchaseRequest | null>(requests && requests.length === 1 ? requests[0] : null);
   const [orderItems, setOrderItems] = useState<Map<string, OrderItem>>(new Map());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRequestSelectorOpen, setRequestSelectorOpen] = useState(false);
@@ -53,6 +54,10 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
   
   useEffect(() => {
     const fetchConfirmedRequests = async () => {
+      if (requests) { // If requests are passed as props, don't fetch
+          setLoading(false);
+          return;
+      }
       setLoading(true);
       try {
         const { data, error } = await supabase
@@ -87,7 +92,7 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
       }
     };
     fetchConfirmedRequests();
-  }, [toast]);
+  }, [requests, toast]);
 
   const handleRequestSelect = (requestId: string) => {
     const request = confirmedRequests.find(r => r.id === requestId);
@@ -101,6 +106,13 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
     }
     setRequestSelectorOpen(false);
   }
+
+  // Auto-select the request if it's passed as a prop
+  useEffect(() => {
+      if (requests && requests.length === 1) {
+          handleRequestSelect(requests[0].id);
+      }
+  }, [requests]);
 
   const handleCreateOrder = async () => {
     if (!selectedRequest) {
@@ -201,6 +213,7 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
                             variant="outline"
                             role="combobox"
                             className="w-full justify-between"
+                            disabled={!!requests} // Disable if a request is passed in
                         >
                             {selectedRequest
                             ? `#${selectedRequest.id.substring(0, 8)} - ${selectedRequest.locations?.name}`

@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Search, Calendar as CalendarIcon, X } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Search, Calendar as CalendarIcon, X, FilePlus } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -57,6 +57,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
+import { CreateOrderDialog } from '@/components/CreateOrderDialog';
 
 
 function RequestSkeleton() {
@@ -96,6 +97,7 @@ export default function RequestsPage() {
   const [loading, setLoading] = useState(true);
   const [requests, setRequests] = useState<PurchaseRequest[]>([]);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
+  const [isCreateOrderDialogOpen, setCreateOrderDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isViewDialogOpen, setViewDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -117,7 +119,6 @@ export default function RequestsPage() {
   const fetchRequests = async () => {
     try {
       setLoading(true);
-      // NOTE: We assume the table is named 'purchase_requests' now
       const { data, error } = await supabase
         .from('purchase_requests')
         .select(`
@@ -209,7 +210,13 @@ export default function RequestsPage() {
     fetchRequests();
     setViewDialogOpen(false);
     setSelectedRequest(null);
-    router.refresh();
+  }
+  
+  const handleOrderCreated = () => {
+    fetchRequests(); // Refetch requests to update their status
+    setCreateOrderDialogOpen(false);
+    setSelectedRequest(null);
+    router.push('/order'); // Navigate to orders page after creation
   }
 
   const openEditDialog = (request: PurchaseRequest) => {
@@ -226,6 +233,11 @@ export default function RequestsPage() {
     setSelectedRequest(request);
     setDeleteDialogOpen(true);
   };
+  
+  const openCreateOrderDialog = (request: PurchaseRequest) => {
+    setSelectedRequest(request);
+    setCreateOrderDialogOpen(true);
+  }
 
   const handleDeleteConfirm = async () => {
     if (!selectedRequest) return;
@@ -448,6 +460,13 @@ export default function RequestsPage() {
                                 Edit
                             </DropdownMenuItem>
                              <DropdownMenuSeparator />
+                              <DropdownMenuItem 
+                                onClick={() => openCreateOrderDialog(request)}
+                                disabled={request.status !== RequestStatus.Confirmed}
+                              >
+                                <FilePlus className="mr-2 h-4 w-4" />
+                                Create Purchase Order
+                              </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => openDeleteDialog(request)} className="text-red-600">Delete</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -549,6 +568,26 @@ export default function RequestsPage() {
           </DialogContent>
         </Dialog>
       )}
+      
+      {/* Create Order Dialog */}
+      {selectedRequest && (
+        <Dialog open={isCreateOrderDialogOpen} onOpenChange={setCreateOrderDialogOpen}>
+          <DialogContent className="max-w-6xl max-h-[90vh] flex flex-col">
+            <DialogHeader>
+              <DialogTitle>Create New Purchase Order</DialogTitle>
+              <DialogDescription>
+                Select items from confirmed Purchase Request #{selectedRequest.id.substring(0, 8)} to generate a Purchase Order.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex-grow overflow-hidden">
+                <CreateOrderDialog 
+                    requests={[selectedRequest]}
+                    onOrderCreated={handleOrderCreated}
+                />
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
@@ -572,10 +611,3 @@ export default function RequestsPage() {
     </AppLayout>
   );
 }
-
-    
-
-    
-
-
-
