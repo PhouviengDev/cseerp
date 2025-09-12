@@ -97,12 +97,24 @@ export default function CatalogPage() {
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [locationFilter, setLocationFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
   const router = useRouter();
   const { toast } = useToast();
 
   // Pagination state
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+
+  const getPartStatus = (remainingQuantity: number | null | undefined): string => {
+    const qty = remainingQuantity || 0;
+    if (qty < 1) {
+      return 'ເຄື່ອງໝົດ'; // Out of stock
+    }
+    if (qty < 10) {
+      return 'ຄວນເຕີມ'; // Should restock
+    }
+    return 'ມີໃຊ້'; // Available
+  };
 
   const fetchParts = async () => {
     try {
@@ -277,9 +289,12 @@ export default function CatalogPage() {
 
       const locationMatch = locationFilter === 'all' || part.location_id === locationFilter;
       
-      return searchMatch && locationMatch;
+      const partStatus = getPartStatus(part.remaining_quantity);
+      const statusMatch = statusFilter === 'all' || partStatus === statusFilter;
+
+      return searchMatch && locationMatch && statusMatch;
     });
-  }, [parts, searchQuery, locationFilter]);
+  }, [parts, searchQuery, locationFilter, statusFilter]);
 
   // Pagination logic
   const paginatedParts = useMemo(() => {
@@ -288,17 +303,6 @@ export default function CatalogPage() {
   }, [filteredParts, page, rowsPerPage]);
 
   const totalPages = Math.ceil(filteredParts.length / rowsPerPage);
-
-  const getPartStatus = (remainingQuantity: number | null | undefined): string => {
-    const qty = remainingQuantity || 0;
-    if (qty < 1) {
-      return 'ເຄື່ອງໝົດ'; // Out of stock
-    }
-    if (qty < 10) {
-      return 'ຄວນເຕີມ'; // Should restock
-    }
-    return 'ມີໃຊ້'; // Available
-  };
 
   const getStatusVariant = (status?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
     switch (status) {
@@ -380,6 +384,19 @@ export default function CatalogPage() {
                   </SelectContent>
               </Select>
             </div>
+             <div className="w-full max-w-xs">
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger>
+                      <SelectValue placeholder="Filter by Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                      <SelectItem value="all">All Statuses</SelectItem>
+                      <SelectItem value="ມີໃຊ້">ມີໃຊ້ (Available)</SelectItem>
+                      <SelectItem value="ຄວນເຕີມ">ຄວນເຕີມ (Should restock)</SelectItem>
+                      <SelectItem value="ເຄື່ອງໝົດ">ເຄື່ອງໝົດ (Out of stock)</SelectItem>
+                  </SelectContent>
+              </Select>
+            </div>
         </div>
         <div className="rounded-md border">
           <Table>
@@ -442,7 +459,7 @@ export default function CatalogPage() {
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
                             <DropdownMenuItem onClick={() => openEditDialog(part)}>Edit</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => openDeleteDialog(part)} className="text-red-600">Delete</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openDeleteDialog(part)} className="text-destructive">Delete</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>
