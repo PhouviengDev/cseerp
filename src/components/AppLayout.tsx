@@ -125,42 +125,6 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                     </CollapsibleContent>
                 </SidebarMenuItem>
              </Collapsible>
-             
-             <Collapsible open={isPurchasingOpen} onOpenChange={setPurchasingOpen} asChild>
-                <SidebarMenuItem>
-                    <CollapsibleTrigger asChild>
-                        <SidebarMenuButton
-                        tooltip={{ children: 'Purchasing' }}
-                        isActive={isSubMenuActive('/requests') || isSubMenuActive('/order')}
-                        className='justify-between'
-                        >
-                        <div className='flex items-center gap-2'>
-                            <ShoppingCart />
-                            <span>Purchasing</span>
-                        </div>
-                        <ChevronDown className={cn('h-4 w-4 transition-transform', isPurchasingOpen && 'rotate-180')} />
-                        </SidebarMenuButton>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent>
-                        <SidebarMenuSub>
-                        <SidebarMenuSubItem>
-                            <SidebarMenuSubButton asChild isActive={isActive('/requests')}>
-                            <Link href="/requests">
-                                Purchase Requests
-                            </Link>
-                            </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                         <SidebarMenuSubItem>
-                            <SidebarMenuSubButton asChild isActive={isActive('/order')}>
-                            <Link href="/order">
-                                Purchase Orders
-                            </Link>
-                            </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                        </SidebarMenuSub>
-                    </CollapsibleContent>
-                </SidebarMenuItem>
-             </Collapsible>
             
             <SidebarSeparator />
 
