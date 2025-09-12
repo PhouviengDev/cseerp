@@ -25,7 +25,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/t
 
 interface ViewRequestDialogProps {
   requestId: string;
-  onRequestApproved: () => void;
+  onRequestConfirmed: () => void;
 }
 
 type RequestItemWithDetails = PurchaseRequestItem & {
@@ -43,7 +43,7 @@ type FullRequest = PurchaseRequest & {
 }
 
 
-export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestDialogProps) {
+export function ViewRequestDialog({ requestId, onRequestConfirmed: onRequestConfirmed }: ViewRequestDialogProps) {
   const [loading, setLoading] = useState(true);
   const [request, setRequest] = useState<FullRequest | null>(null);
   const [isProcessing, setIsProcessing] = useState<string | null>(null); // Store item ID being processed
@@ -92,7 +92,7 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
     }
   }, [requestId]);
   
-  const handleItemApproval = async (item: PurchaseRequestItem, newStatus: RequestStatus.Approved | RequestStatus.Rejected) => {
+  const handleItemConfirmation = async (item: PurchaseRequestItem, newStatus: RequestStatus.Confirmed | RequestStatus.Rejected) => {
     setIsProcessing(item.id);
     try {
       const { error: itemUpdateError } = await supabase
@@ -107,11 +107,11 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
         i.id === item.id ? { ...i, status: newStatus } : i
       );
       
-      const allItemsDecided = updatedItems.every(i => i.status === RequestStatus.Approved || i.status === RequestStatus.Rejected);
+      const allItemsDecided = updatedItems.every(i => i.status === RequestStatus.Confirmed || i.status === RequestStatus.Rejected);
 
       if (allItemsDecided) {
-        const hasApprovedItems = updatedItems.some(i => i.status === RequestStatus.Approved);
-        const finalRequestStatus = hasApprovedItems ? RequestStatus.Approved : RequestStatus.Rejected;
+        const hasConfirmedItems = updatedItems.some(i => i.status === RequestStatus.Confirmed);
+        const finalRequestStatus = hasConfirmedItems ? RequestStatus.Confirmed : RequestStatus.Rejected;
         
         const { error: requestUpdateError } = await supabase
           .from('purchase_requests')
@@ -126,7 +126,7 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
           title: 'Request Finalized',
           description: `All items have been reviewed. The request is now ${finalRequestStatus.toLowerCase()}.`
         });
-        onRequestApproved();
+        onRequestConfirmed();
       } else {
          setRequest(prev => prev ? { ...prev, purchase_request_items: updatedItems } : null);
          toast({ title: 'Item Updated', description: `${item.item_name || 'Item'} has been ${newStatus.toLowerCase()}.`})
@@ -134,7 +134,7 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
 
     } catch (error) {
        toast({
-        title: 'Approval Error',
+        title: 'Confirmation Error',
         description: (error as Error).message,
         variant: 'destructive',
       });
@@ -161,7 +161,7 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
      switch (status) {
       case RequestStatus.Completed:
         return 'success';
-      case RequestStatus.Approved:
+      case RequestStatus.Confirmed:
         return 'default';
       case RequestStatus.Cancelled:
       case RequestStatus.Rejected:
@@ -176,7 +176,7 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
 
   const getItemStatusBadgeVariant = (status?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
      switch (status) {
-      case RequestStatus.Approved:
+      case RequestStatus.Confirmed:
         return 'success';
       case RequestStatus.Rejected:
         return 'destructive';
@@ -219,9 +219,9 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
                 </div>
                 {request.approved_date && (
                     <div className="col-span-2">
-                        <p className="text-muted-foreground">Manager Approval</p>
-                        <p className={`font-medium flex items-center gap-2 ${request.status === RequestStatus.Approved ? 'text-green-600' : 'text-red-600'}`}>
-                           {request.status === RequestStatus.Approved ? <ThumbsUp className="h-4 w-4" /> : <ThumbsDown className="h-4 w-4" />}
+                        <p className="text-muted-foreground">Manager Confirmation</p>
+                        <p className={`font-medium flex items-center gap-2 ${request.status === RequestStatus.Confirmed ? 'text-green-600' : 'text-red-600'}`}>
+                           {request.status === RequestStatus.Confirmed ? <ThumbsUp className="h-4 w-4" /> : <ThumbsDown className="h-4 w-4" />}
                            {request.status} by {request.approved_by} on {format(new Date(request.approved_date), 'PPP p')}
                         </p>
                     </div>
@@ -247,7 +247,7 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
               {request.purchase_request_items.length > 0 ? (
                 request.purchase_request_items.map((item) => {
                   const isActionable = item.status === RequestStatus.Submitted || request.status === RequestStatus.Updated;
-                  const canApprove = item.unit_price && Number(item.unit_price) > 0;
+                  const canConfirm = item.unit_price && Number(item.unit_price) > 0;
                   return (
                     <TableRow key={item.id}>
                         <TableCell>
@@ -279,16 +279,16 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
                                                         size="icon" 
                                                         variant="outline"
                                                         className="h-8 w-8 text-green-600 hover:bg-green-50 hover:text-green-700 border-green-200"
-                                                        onClick={() => handleItemApproval(item, RequestStatus.Approved)}
-                                                        disabled={isProcessing !== null || !canApprove}
+                                                        onClick={() => handleItemConfirmation(item, RequestStatus.Confirmed)}
+                                                        disabled={isProcessing !== null || !canConfirm}
                                                     >
-                                                        {isProcessing === item.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <ThumbsUp className="h-4 w-4" />}
+                                                        {isProcessing === item.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <CheckCircle className="h-4 w-4" />}
                                                     </Button>
                                                 </span>
                                             </TooltipTrigger>
-                                            {!canApprove && (
+                                            {!canConfirm && (
                                                 <TooltipContent>
-                                                    <p>Item must have a unit price to be approved.</p>
+                                                    <p>Item must have a unit price to be confirmed.</p>
                                                 </TooltipContent>
                                             )}
                                         </Tooltip>
@@ -297,7 +297,7 @@ export function ViewRequestDialog({ requestId, onRequestApproved }: ViewRequestD
                                         size="icon" 
                                         variant="outline" 
                                         className="h-8 w-8 text-red-600 hover:bg-red-50 hover:text-red-700 border-red-200"
-                                        onClick={() => handleItemApproval(item, RequestStatus.Rejected)}
+                                        onClick={() => handleItemConfirmation(item, RequestStatus.Rejected)}
                                         disabled={isProcessing !== null}
                                     >
                                         {isProcessing === item.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <ThumbsDown className="h-4 w-4" />}

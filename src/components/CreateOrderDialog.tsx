@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -41,7 +42,7 @@ interface CreateOrderDialogProps {
 
 export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
   const [loading, setLoading] = useState(true);
-  const [approvedRequests, setApprovedRequests] = useState<PurchaseRequest[]>([]);
+  const [confirmedRequests, setConfirmedRequests] = useState<PurchaseRequest[]>([]);
   const [selectedRequest, setSelectedRequest] = useState<PurchaseRequest | null>(null);
   const [orderItems, setOrderItems] = useState<Map<string, OrderItem>>(new Map());
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -51,7 +52,7 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
   const { toast } = useToast();
   
   useEffect(() => {
-    const fetchApprovedRequests = async () => {
+    const fetchConfirmedRequests = async () => {
       setLoading(true);
       try {
         const { data, error } = await supabase
@@ -70,14 +71,14 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
                     )
                 )
             `)
-            .eq('status', RequestStatus.Approved);
+            .eq('status', RequestStatus.Confirmed);
 
         if (error) throw error;
-        setApprovedRequests(data || []);
+        setConfirmedRequests(data || []);
 
       } catch (error) {
         toast({
-          title: 'Error fetching approved requests',
+          title: 'Error fetching confirmed requests',
           description: (error as Error).message,
           variant: 'destructive',
         });
@@ -85,16 +86,16 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
         setLoading(false);
       }
     };
-    fetchApprovedRequests();
+    fetchConfirmedRequests();
   }, [toast]);
 
   const handleRequestSelect = (requestId: string) => {
-    const request = approvedRequests.find(r => r.id === requestId);
+    const request = confirmedRequests.find(r => r.id === requestId);
     if(request) {
         setSelectedRequest(request);
-        const approvedItems = request.purchase_request_items.filter(item => item.status === RequestStatus.Approved);
+        const confirmedItems = request.purchase_request_items.filter(item => item.status === RequestStatus.Confirmed);
         const newOrderItems = new Map(
-            approvedItems.map(item => [item.id, { item: item, quantity: item.quantity }])
+            confirmedItems.map(item => [item.id, { item: item, quantity: item.quantity }])
         );
         setOrderItems(newOrderItems);
     }
@@ -118,7 +119,7 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
     const itemsForOrder = Array.from(orderItems.values());
 
     if (itemsForOrder.length === 0) {
-      toast({ title: 'No approved items', description: 'This request has no approved items to create an order from.', variant: 'destructive' });
+      toast({ title: 'No confirmed items', description: 'This request has no confirmed items to create an order from.', variant: 'destructive' });
       setIsSubmitting(false);
       return;
     }
@@ -193,7 +194,7 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
       <div className="space-y-4 h-full flex flex-col">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-                 <Label>Select Approved Purchase Request</Label>
+                 <Label>Select Confirmed Purchase Request</Label>
                   <Popover open={isRequestSelectorOpen} onOpenChange={setRequestSelectorOpen}>
                       <PopoverTrigger asChild>
                         <Button
@@ -211,9 +212,9 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
                           <Command>
                               <CommandInput placeholder="Search request ID..." />
                               <CommandList>
-                                  <CommandEmpty>No approved requests found.</CommandEmpty>
+                                  <CommandEmpty>No confirmed requests found.</CommandEmpty>
                                   <CommandGroup>
-                                      {approvedRequests.map((req) => (
+                                      {confirmedRequests.map((req) => (
                                           <CommandItem
                                               value={req.id}
                                               key={req.id}
@@ -267,7 +268,7 @@ export function CreateOrderDialog({ onOrderCreated }: CreateOrderDialogProps) {
                 ) : (
                   <TableRow>
                     <TableCell colSpan={6} className="h-24 text-center">
-                      {selectedRequest ? 'No approved items in this request.' : 'Please select a purchase request to see its items.'}
+                      {selectedRequest ? 'No confirmed items in this request.' : 'Please select a purchase request to see its items.'}
                     </TableCell>
                   </TableRow>
                 )}

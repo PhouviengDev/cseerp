@@ -16,7 +16,7 @@ export enum RequestStatus {
   Draft = 'Draft',
   Submitted = 'Submitted',
   Updated = 'Updated',
-  Approved = 'Approved',
+  Confirmed = 'Confirmed',
   Rejected = 'Rejected',
   Processing = 'Processing',
   Completed = 'Completed',

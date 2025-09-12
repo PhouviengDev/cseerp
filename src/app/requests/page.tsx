@@ -205,7 +205,7 @@ export default function RequestsPage() {
     setSelectedRequest(null);
   }
 
-  const handleRequestApproved = () => {
+  const handleRequestConfirmed = () => {
     fetchRequests();
     setViewDialogOpen(false);
     setSelectedRequest(null);
@@ -259,7 +259,7 @@ export default function RequestsPage() {
     switch (status) {
       case RequestStatus.Completed:
         return 'success';
-      case RequestStatus.Approved:
+      case RequestStatus.Confirmed:
         return 'default';
       case RequestStatus.Cancelled:
       case RequestStatus.Rejected:
@@ -441,7 +441,7 @@ export default function RequestsPage() {
                             <DropdownMenuItem onClick={() => openViewDialog(request)}>View & Confirm</DropdownMenuItem>
                             <DropdownMenuItem 
                                 onClick={() => openEditDialog(request)}
-                                disabled={[RequestStatus.Approved, RequestStatus.Completed, RequestStatus.Cancelled].includes(request.status)}
+                                disabled={[RequestStatus.Confirmed, RequestStatus.Completed, RequestStatus.Cancelled].includes(request.status)}
                             >
                                 Edit
                             </DropdownMenuItem>
@@ -521,7 +521,7 @@ export default function RequestsPage() {
             <div className="flex-grow overflow-hidden">
               <ViewRequestDialog
                 requestId={selectedRequest.id}
-                onRequestApproved={handleRequestApproved}
+                onRequestConfirmed={handleRequestConfirmed}
               />
             </div>
           </DialogContent>

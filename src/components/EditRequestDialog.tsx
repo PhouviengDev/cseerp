@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -43,7 +44,7 @@ export function EditRequestDialog({ request, onRequestUpdated }: EditRequestDial
   const { toast } = useToast();
 
   const isEditable = useMemo(() => {
-    return ![RequestStatus.Approved, RequestStatus.Completed, RequestStatus.Cancelled, RequestStatus.Processing].includes(request.status)
+    return ![RequestStatus.Confirmed, RequestStatus.Completed, RequestStatus.Cancelled, RequestStatus.Processing].includes(request.status)
   }, [request.status]);
 
   useEffect(() => {
