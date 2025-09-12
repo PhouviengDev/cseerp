@@ -61,7 +61,7 @@ function CatalogSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(14)].map((_, i) => (
+              {[...Array(15)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -71,7 +71,7 @@ function CatalogSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(14)].map((_, j) => (
+                {[...Array(15)].map((_, j) => (
                   <TableCell key={j}>
                     <Skeleton className="h-5 w-full" />
                   </TableCell>
@@ -289,6 +289,23 @@ export default function CatalogPage() {
 
   const totalPages = Math.ceil(filteredParts.length / rowsPerPage);
 
+  const getStatusVariant = (status?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
+    switch (status) {
+      case 'Active':
+        return 'success';
+      case 'Inactive':
+        return 'secondary';
+      case 'Pending':
+        return 'warning';
+      case 'Approved':
+        return 'default';
+      case 'Rejected':
+        return 'destructive';
+      default:
+        return 'outline';
+    }
+  };
+
   if (loading || !session) {
     return (
       <AppLayout session={session}>
@@ -372,6 +389,7 @@ export default function CatalogPage() {
                 <TableHead>Total Quantity</TableHead>
                 <TableHead>Issued Quantity</TableHead>
                 <TableHead>Remaining Quantity</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead>
                   <span className="sr-only">Actions</span>
                 </TableHead>
@@ -380,7 +398,7 @@ export default function CatalogPage() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={12} className="h-24 text-center">
+                  <TableCell colSpan={13} className="h-24 text-center">
                     Loading parts...
                   </TableCell>
                 </TableRow>
@@ -398,6 +416,11 @@ export default function CatalogPage() {
                     <TableCell>{part.total_quantity || 0}</TableCell>
                     <TableCell>{part.issued_quantity || 0}</TableCell>
                     <TableCell>{part.remaining_quantity || 0}</TableCell>
+                    <TableCell>
+                      <Badge variant={getStatusVariant(part.status)}>
+                        {part.status || 'N/A'}
+                      </Badge>
+                    </TableCell>
                     <TableCell>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -417,7 +440,7 @@ export default function CatalogPage() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={12} className="h-24 text-center">
+                  <TableCell colSpan={13} className="h-24 text-center">
                     No spare parts found.
                   </TableCell>
                 </TableRow>
@@ -510,5 +533,6 @@ export default function CatalogPage() {
 }
 
 
+    
     
     
