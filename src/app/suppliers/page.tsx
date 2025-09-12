@@ -90,6 +90,8 @@ export default function SuppliersPage() {
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [departmentFilter, setDepartmentFilter] = useState('all');
+  const [uniqueDepartments, setUniqueDepartments] = useState<string[]>([]);
   const router = useRouter();
   const { toast } = useToast();
 
@@ -105,7 +107,11 @@ export default function SuppliersPage() {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      if (data) setSuppliers(data);
+      if (data) {
+        setSuppliers(data);
+        const departments = Array.from(new Set(data.map(s => s.department).filter(Boolean) as string[]));
+        setUniqueDepartments(departments);
+      }
     } catch (error) {
       toast({
         title: 'Error fetching suppliers',
@@ -202,16 +208,20 @@ export default function SuppliersPage() {
   };
 
   const filteredSuppliers = useMemo(() => {
-    if (!searchQuery) return suppliers;
     return suppliers.filter(supplier => {
       const query = searchQuery.toLowerCase();
-      return (
+      
+      const searchMatch = !searchQuery || (
         supplier.supplier_company_name?.toLowerCase().includes(query) ||
         supplier.email?.toLowerCase().includes(query) ||
         supplier.coordinator_name?.toLowerCase().includes(query)
       );
+      
+      const departmentMatch = departmentFilter === 'all' || supplier.department === departmentFilter;
+
+      return searchMatch && departmentMatch;
     });
-  }, [suppliers, searchQuery]);
+  }, [suppliers, searchQuery, departmentFilter]);
 
   const paginatedSuppliers = useMemo(() => {
     const startIndex = (page - 1) * rowsPerPage;
@@ -245,15 +255,30 @@ export default function SuppliersPage() {
             <SupplierImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleSuppliersImported}/>
           </div>
         </div>
-        <div className="mb-4">
+        <div className="flex items-center gap-4 mb-4">
             <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                    placeholder="Search by company name, email, or coordinator..."
+                    placeholder="Search by company, email, or coordinator..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-10 w-full max-w-sm"
                 />
+            </div>
+             <div className="w-full max-w-xs">
+              <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
+                  <SelectTrigger>
+                      <SelectValue placeholder="Filter by Department" />
+                  </SelectTrigger>
+                  <SelectContent>
+                      <SelectItem value="all">All Departments</SelectItem>
+                      {uniqueDepartments.map(dep => (
+                          <SelectItem key={dep} value={dep}>
+                              {dep}
+                          </SelectItem>
+                      ))}
+                  </SelectContent>
+              </Select>
             </div>
         </div>
         <div className="rounded-md border">
