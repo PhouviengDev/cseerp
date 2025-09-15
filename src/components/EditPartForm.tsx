@@ -28,7 +28,7 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
-import type { SparePart, Category, Group, Location, Stock } from '@/types';
+import type { SparePart, Category, Group, Location, Stock, Type } from '@/types';
 import { useEffect, useState } from 'react';
 
 const formSchema = z.object({
@@ -60,7 +60,7 @@ const formSchema = z.object({
    // Helper fields for the form, not in the DB
   category_id: z.string().optional(),
   // Asset specific fields
-  type: z.string().optional().or(z.literal('')),
+  type_id: z.string().optional(),
   color: z.string().optional().or(z.literal('')),
   department: z.string().optional().or(z.literal('')),
   owner: z.string().optional().or(z.literal('')),
@@ -81,6 +81,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [groups, setGroups] = useState<Group[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [stocks, setStocks] = useState<Stock[]>([]);
+  const [types, setTypes] = useState<Type[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   
   const [isNewCategory, setIsNewCategory] = useState(false);
@@ -98,6 +99,9 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [isNewStock, setIsNewStock] = useState(false);
   const [newStockName, setNewStockName] = useState('');
   const [newStockCode, setNewStockCode] = useState('');
+  
+  const [isNewType, setIsNewType] = useState(false);
+  const [newTypeName, setNewTypeName] = useState('');
 
   const getDefaultValues = (partToEdit: SparePart | null) => {
     if (!partToEdit) {
@@ -158,21 +162,24 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         { data: groupsData, error: grpError },
         { data: locationsData, error: locError },
         { data: stocksData, error: stkError },
+        { data: typesData, error: typeError },
       ] = await Promise.all([
         supabase.from('categories').select('*'),
         supabase.from('groups').select('*'),
         supabase.from('locations').select('*'),
         supabase.from('stocks').select('*'),
+        supabase.from('types').select('*'),
       ]);
 
-      if (catError || grpError || locError || stkError) {
-        throw catError || grpError || locError || stkError;
+      if (catError || grpError || locError || stkError || typeError) {
+        throw catError || grpError || locError || stkError || typeError;
       }
       
       setCategories(categoriesData || []);
       setGroups(groupsData || []);
       setLocations(locationsData || []);
       setStocks(stocksData || []);
+      setTypes(typesData || []);
 
       // Pre-populate groups if a category is already selected
       const initialCategoryId = form.getValues('category_id');
@@ -235,6 +242,16 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     } else {
       setIsNewStock(false);
       form.setValue('stock_id', stockId);
+    }
+  }
+
+  const handleTypeChange = (typeId: string) => {
+    if(typeId === 'new') {
+      setIsNewType(true);
+      form.setValue('type_id', 'new');
+    } else {
+      setIsNewType(false);
+      form.setValue('type_id', typeId);
     }
   }
 
@@ -325,6 +342,26 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     setNewStockName('');
     form.setValue('stock_id', newStock.id);
   }
+  
+  const handleAddNewType = async () => {
+    if (!newTypeName) {
+        toast({title: "Validation Error", description: "Please enter a name for the new type.", variant: "destructive"});
+        return;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    
+    const {data: newType, error} = await supabase.from('types').insert({name: newTypeName, user_id: user.id}).select().single();
+    if (error) {
+        toast({title: "Error creating new type", description: error.message, variant: "destructive"});
+        return;
+    }
+    await fetchFormData();
+    toast({title: "Success", description: "New type created."});
+    setIsNewType(false);
+    setNewTypeName('');
+    form.setValue('type_id', newType.id);
+  }
 
 
   async function onSubmit(values: EditPartFormValues) {
@@ -337,7 +374,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       };
 
       if (tableName !== 'asset_parts') {
-        delete finalValues.type;
+        delete finalValues.type_id;
         delete finalValues.color;
         delete finalValues.department;
         delete finalValues.owner;
@@ -374,7 +411,38 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           <div className="space-y-4">
              {isAsset && (
               <>
-                 <FormField control={form.control} name="type" render={({ field }) => (<FormItem><FormLabel>Type</FormLabel><FormControl><Input placeholder="e.g. Laptop" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                 <FormField
+                  control={form.control}
+                  name="type_id"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Type</FormLabel>
+                      <Select onValueChange={handleTypeChange} value={field.value}>
+                        <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select type" />
+                            </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {types.map((type) => (
+                              <SelectItem key={type.id} value={type.id}>
+                                {type.name}
+                              </SelectItem>
+                          ))}
+                          <SelectItem value="new">Create New Type...</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                 {isNewType && (
+                    <div className='p-4 border rounded-md space-y-4'>
+                        <h3 className='font-medium'>New Type</h3>
+                        <Input placeholder='Type Name' value={newTypeName} onChange={e => setNewTypeName(e.target.value)} />
+                        <Button type='button' onClick={handleAddNewType}>Add Type</Button>
+                    </div>
+                )}
                  <FormField control={form.control} name="color" render={({ field }) => (<FormItem><FormLabel>Color</FormLabel><FormControl><Input placeholder="e.g. Silver" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                  <FormField control={form.control} name="department" render={({ field }) => (<FormItem><FormLabel>Department/Section</FormLabel><FormControl><Input placeholder="e.g. IT" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                  <FormField control={form.control} name="owner" render={({ field }) => (<FormItem><FormLabel>Owner</FormLabel><FormControl><Input placeholder="e.g. Alice" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />

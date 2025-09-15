@@ -129,7 +129,8 @@ export default function AssetPage() {
             )
           ),
           locations (name),
-          stocks (name)
+          stocks (name),
+          types (name)
         `)
         .order('created_at', { ascending: false });
 
@@ -225,7 +226,11 @@ export default function AssetPage() {
     const csvData = parts.map(part => {
         const row: any = {};
         orderedHeaders.forEach(header => {
-            row[header] = (part as any)[header];
+            if (header === 'type') {
+                 row[header] = part.types?.name;
+            } else {
+                row[header] = (part as any)[header];
+            }
         });
         return row;
     });
@@ -288,7 +293,7 @@ export default function AssetPage() {
       const searchMatch = (
         part.item_code?.toLowerCase().includes(query) ||
         part.item_name?.toLowerCase().includes(query) ||
-        part.type?.toLowerCase().includes(query) ||
+        part.types?.name?.toLowerCase().includes(query) ||
         part.owner?.toLowerCase().includes(query) ||
         part.department?.toLowerCase().includes(query)
       );
@@ -443,7 +448,7 @@ export default function AssetPage() {
                     <TableRow key={part.id}>
                       <TableCell>{part.item_code || 'N/A'}</TableCell>
                       <TableCell className="font-medium">{part.item_name || 'N/A'}</TableCell>
-                      <TableCell>{part.type || 'N/A'}</TableCell>
+                      <TableCell>{part.types?.name || 'N/A'}</TableCell>
                       <TableCell>{part.color || 'N/A'}</TableCell>
                       <TableCell>{part.department || 'N/A'}</TableCell>
                       <TableCell>{part.owner || 'N/A'}</TableCell>

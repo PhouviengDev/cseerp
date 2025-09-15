@@ -68,6 +68,13 @@ export interface Stock {
   created_at: string;
 }
 
+export interface Type {
+  id: string;
+  name: string;
+  user_id: string;
+  created_at: string;
+}
+
 export interface Supplier {
   id: string;
   created_at: string;
@@ -118,7 +125,7 @@ export interface SparePart {
   record_date?: string;
 
   // Asset specific fields
-  type?: string;
+  type_id?: string;
   color?: string;
   department?: string;
   owner?: string;
@@ -137,6 +144,7 @@ export interface SparePart {
   };
   locations?: { id: string, name: string; code: string; };
   stocks?: { name: string };
+  types?: { id: string, name: string };
 }
 
 
