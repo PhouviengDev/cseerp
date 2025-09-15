@@ -119,6 +119,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   
   const [isNewType, setIsNewType] = useState(false);
   const [newTypeName, setNewTypeName] = useState('');
+  const [newTypeCode, setNewTypeCode] = useState('');
 
 
   const form = useForm<CreatePartFormValues>({
@@ -323,14 +324,14 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   }
   
   const handleAddNewType = async () => {
-    if (!newTypeName) {
-        toast({title: "Validation Error", description: "Please enter a name for the new type.", variant: "destructive"});
+    if (!newTypeCode || !newTypeName) {
+        toast({title: "Validation Error", description: "Please enter both a code and name for the new type.", variant: "destructive"});
         return;
     }
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
     
-    const {data: newType, error} = await supabase.from('types').insert({name: newTypeName, user_id: user.id}).select().single();
+    const {data: newType, error} = await supabase.from('types').insert({code: newTypeCode, name: newTypeName, user_id: user.id}).select().single();
     if (error) {
         toast({title: "Error creating new type", description: error.message, variant: "destructive"});
         return;
@@ -338,6 +339,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     await fetchFormData();
     toast({title: "Success", description: "New type created."});
     setIsNewType(false);
+    setNewTypeCode('');
     setNewTypeName('');
     form.setValue('type_id', newType.id);
   }
@@ -423,6 +425,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                  {isNewType && (
                     <div className='p-4 border rounded-md space-y-4'>
                         <h3 className='font-medium'>New Type</h3>
+                        <Input placeholder='Type Code' value={newTypeCode} onChange={e => setNewTypeCode(e.target.value)} />
                         <Input placeholder='Type Name' value={newTypeName} onChange={e => setNewTypeName(e.target.value)} />
                         <Button type='button' onClick={handleAddNewType}>Add Type</Button>
                     </div>

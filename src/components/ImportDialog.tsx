@@ -45,7 +45,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
     "remaining_value_usd", "status", "item_barcode", "recorded_by", "record_date"
   ];
 
-  const assetHeaders = ["type", "color", "department", "owner"];
+  const assetHeaders = ["type_code", "type_name", "color", "department", "owner"];
 
   const orderedHeaders = tableName === 'asset_parts' ? [...baseHeaders, ...assetHeaders] : baseHeaders;
 
@@ -103,25 +103,29 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 { data: existingGroupsData, error: grpErr },
                 { data: existingLocationsData, error: locErr },
                 { data: existingStocksData, error: stkErr },
+                { data: existingTypesData, error: typeErr },
             ] = await Promise.all([
                 supabase.from('categories').select('id,code'),
                 supabase.from('groups').select('id,code'),
                 supabase.from('locations').select('id,code'),
                 supabase.from('stocks').select('id,code'),
+                supabase.from('types').select('id,code'),
             ]);
 
-            if (catErr || grpErr || locErr || stkErr) throw catErr || grpErr || locErr || stkErr;
+            if (catErr || grpErr || locErr || stkErr || typeErr) throw catErr || grpErr || locErr || stkErr || typeErr;
 
-            const categoriesMap = new Map(existingCategoriesData.map(c => [c.code, c.id]));
-            const groupsMap = new Map(existingGroupsData.map(g => [g.code, g.id]));
-            const locationsMap = new Map(existingLocationsData.map(l => [l.code, l.id]));
-            const stocksMap = new Map(existingStocksData.map(s => [s.code, s.id]));
+            const categoriesMap = new Map(existingCategoriesData!.map(c => [c.code, c.id]));
+            const groupsMap = new Map(existingGroupsData!.map(g => [g.code, g.id]));
+            const locationsMap = new Map(existingLocationsData!.map(l => [l.code, l.id]));
+            const stocksMap = new Map(existingStocksData!.map(s => [s.code, s.id]));
+            const typesMap = new Map(existingTypesData!.map(t => [t.code, t.id]));
             
             // 2. Identify new entities to create
             const newCategories = new Map<string, {code: string, name: string, user_id: string}>();
             const newGroups = new Map<string, {code: string, name: string, user_id: string, category_code?: string}>();
             const newLocations = new Map<string, {code: string, name: string, user_id: string}>();
             const newStocks = new Map<string, {code: string, name: string, user_id: string}>();
+            const newTypes = new Map<string, {code: string, name: string, user_id: string}>();
 
             for (const row of parsedData) {
                 if (row.category_code && !categoriesMap.has(row.category_code)) {
@@ -135,6 +139,9 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 }
                 if (row.stock_code && !stocksMap.has(row.stock_code)) {
                     newStocks.set(row.stock_code, { code: row.stock_code, name: row.stock_name || row.stock_code, user_id: user.id });
+                }
+                if (tableName === 'asset_parts' && row.type_code && !typesMap.has(row.type_code)) {
+                    newTypes.set(row.type_code, { code: row.type_code, name: row.type_name || row.type_code, user_id: user.id });
                 }
             }
 
@@ -168,6 +175,11 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 if (error) throw error;
                 data.forEach(s => stocksMap.set(s.code, s.id));
             }
+             if (newTypes.size > 0) {
+                const { data, error } = await supabase.from('types').insert(Array.from(newTypes.values())).select('id,code');
+                if (error) throw error;
+                data.forEach(t => typesMap.set(t.code, t.id));
+            }
 
             // 4. Process and prepare parts for upsert, handling duplicates.
             const partsToUpsert = new Map<string, Omit<SparePart, 'id' | 'created_at' | 'groups' | 'locations' | 'stocks'>>();
@@ -184,6 +196,10 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                     location_id: locationsMap.get(row.location_code),
                     stock_id: stocksMap.get(row.stock_code),
                  };
+
+                 if (tableName === 'asset_parts') {
+                    partData.type_id = typesMap.get(row.type_code);
+                 }
                 
                 const numericFields = [
                     'opening_balance_quantity', 'opening_balance_value', 'received_quantity', 'issued_quantity',
@@ -201,7 +217,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                         } else if (dateFields.includes(trimmedKey)) {
                             const date = new Date(row[trimmedKey]);
                             if (!isNaN(date.getTime())) partData[trimmedKey] = date.toISOString();
-                        } else if (!['category_code', 'category_name', 'group_code', 'group_name', 'location_code', 'location_name', 'stock_code', 'stock_name'].includes(trimmedKey)) {
+                        } else if (!['category_code', 'category_name', 'group_code', 'group_name', 'location_code', 'location_name', 'stock_code', 'stock_name', 'type_code', 'type_name'].includes(trimmedKey)) {
                            partData[trimmedKey] = row[trimmedKey];
                         }
                     }

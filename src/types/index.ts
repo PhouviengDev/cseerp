@@ -70,6 +70,7 @@ export interface Stock {
 
 export interface Type {
   id: string;
+  code: string;
   name: string;
   user_id: string;
   created_at: string;
