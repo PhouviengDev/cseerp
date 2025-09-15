@@ -59,6 +59,11 @@ const formSchema = z.object({
   record_date: z.date().optional(),
   // Helper fields for the form, not in the DB
   category_id: z.string().optional(),
+  // Asset specific fields
+  type: z.string().optional().or(z.literal('')),
+  color: z.string().optional().or(z.literal('')),
+  department: z.string().optional().or(z.literal('')),
+  owner: z.string().optional().or(z.literal('')),
 });
 
 
@@ -84,7 +89,7 @@ const defaultFormValues: Partial<CreatePartFormValues> = {
 
 interface CreatePartFormProps {
   onPartCreated: () => void;
-  tableName: 'spare_parts' | 'consumable_parts';
+  tableName: 'spare_parts' | 'consumable_parts' | 'asset_parts';
 }
 
 export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps) {
@@ -312,10 +317,16 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
 
       const finalValues = {
         ...submissionValues,
-        group_id: values.group_id,
         record_date: values.record_date ? values.record_date.toISOString() : null,
         user_id: user.id
       };
+      
+      if (tableName !== 'asset_parts') {
+        delete (finalValues as any).type;
+        delete (finalValues as any).color;
+        delete (finalValues as any).department;
+        delete (finalValues as any).owner;
+      }
 
       const { error } = await supabase
         .from(tableName)
@@ -336,6 +347,8 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
       });
     }
   }
+  
+  const isAsset = tableName === 'asset_parts';
 
   return (
     <Form {...form}>
@@ -343,6 +356,14 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Column 1 */}
           <div className="space-y-4">
+             {isAsset && (
+              <>
+                 <FormField control={form.control} name="type" render={({ field }) => (<FormItem><FormLabel>Type</FormLabel><FormControl><Input placeholder="e.g. Laptop" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                 <FormField control={form.control} name="color" render={({ field }) => (<FormItem><FormLabel>Color</FormLabel><FormControl><Input placeholder="e.g. Silver" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                 <FormField control={form.control} name="department" render={({ field }) => (<FormItem><FormLabel>Department/Section</FormLabel><FormControl><Input placeholder="e.g. IT" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                 <FormField control={form.control} name="owner" render={({ field }) => (<FormItem><FormLabel>Owner</FormLabel><FormControl><Input placeholder="e.g. Alice" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+              </>
+            )}
             <FormField
               control={form.control}
               name="category_id"

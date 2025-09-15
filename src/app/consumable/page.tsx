@@ -539,6 +539,7 @@ export default function ConsumablePage() {
             <EditPartForm
               part={selectedPart}
               onPartUpdated={handlePartUpdated}
+              tableName="consumable_parts"
             />
           </DialogContent>
         </Dialog>

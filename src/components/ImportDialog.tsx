@@ -23,7 +23,7 @@ interface ImportDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   onImported: () => void;
-  tableName: 'spare_parts' | 'consumable_parts';
+  tableName: 'spare_parts' | 'consumable_parts' | 'asset_parts';
   templateFileName: string;
 }
 
@@ -32,7 +32,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
   const [isImporting, setIsImporting] = useState(false);
   const { toast } = useToast();
   
-   const orderedHeaders = [
+  const baseHeaders = [
     "item_code", "item_name", "image_url",
     "category_code", "category_name", 
     "group_code", "group_name", 
@@ -44,6 +44,10 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
     "exchange_rate", "equivalent_in_usd", "unit_price_usd", "issued_value_usd",
     "remaining_value_usd", "status", "item_barcode", "recorded_by", "record_date"
   ];
+
+  const assetHeaders = ["type", "color", "department", "owner"];
+
+  const orderedHeaders = tableName === 'asset_parts' ? [...baseHeaders, ...assetHeaders] : baseHeaders;
 
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {

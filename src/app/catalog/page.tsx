@@ -539,6 +539,7 @@ export default function CatalogPage() {
             <EditPartForm
               part={selectedPart}
               onPartUpdated={handlePartUpdated}
+              tableName="spare_parts"
             />
           </DialogContent>
         </Dialog>

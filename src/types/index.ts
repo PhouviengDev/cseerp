@@ -117,6 +117,12 @@ export interface SparePart {
   recorded_by?: string;
   record_date?: string;
 
+  // Asset specific fields
+  type?: string;
+  color?: string;
+  department?: string;
+  owner?: string;
+
   // Joined fields
   groups?: {
     id: string;

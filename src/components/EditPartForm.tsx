@@ -59,6 +59,11 @@ const formSchema = z.object({
   record_date: z.date().optional(),
    // Helper fields for the form, not in the DB
   category_id: z.string().optional(),
+  // Asset specific fields
+  type: z.string().optional().or(z.literal('')),
+  color: z.string().optional().or(z.literal('')),
+  department: z.string().optional().or(z.literal('')),
+  owner: z.string().optional().or(z.literal('')),
 });
 
 
@@ -67,9 +72,10 @@ type EditPartFormValues = z.infer<typeof formSchema>;
 interface EditPartFormProps {
   part: SparePart;
   onPartUpdated: () => void;
+  tableName: 'spare_parts' | 'consumable_parts' | 'asset_parts';
 }
 
-export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
+export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormProps) {
   const { toast } = useToast();
   const [categories, setCategories] = useState<Category[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
@@ -325,13 +331,20 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
     try {
       const { category_id, ...submissionValues } = values;
 
-      const finalValues = {
+      const finalValues: any = {
         ...submissionValues,
         record_date: values.record_date ? values.record_date.toISOString() : null,
       };
 
+      if (tableName !== 'asset_parts') {
+        delete finalValues.type;
+        delete finalValues.color;
+        delete finalValues.department;
+        delete finalValues.owner;
+      }
+
       const { error } = await supabase
-        .from('spare_parts')
+        .from(tableName)
         .update(finalValues)
         .eq('id', part.id);
 
@@ -339,7 +352,7 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
 
       toast({
         title: 'Success!',
-        description: 'Spare part has been updated.',
+        description: 'Part has been updated.',
       });
       onPartUpdated();
     } catch (error) {
@@ -350,6 +363,8 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
       });
     }
   }
+  
+  const isAsset = tableName === 'asset_parts';
 
   return (
     <Form {...form}>
@@ -357,6 +372,14 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Column 1 */}
           <div className="space-y-4">
+             {isAsset && (
+              <>
+                 <FormField control={form.control} name="type" render={({ field }) => (<FormItem><FormLabel>Type</FormLabel><FormControl><Input placeholder="e.g. Laptop" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                 <FormField control={form.control} name="color" render={({ field }) => (<FormItem><FormLabel>Color</FormLabel><FormControl><Input placeholder="e.g. Silver" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                 <FormField control={form.control} name="department" render={({ field }) => (<FormItem><FormLabel>Department/Section</FormLabel><FormControl><Input placeholder="e.g. IT" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                 <FormField control={form.control} name="owner" render={({ field }) => (<FormItem><FormLabel>Owner</FormLabel><FormControl><Input placeholder="e.g. Alice" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+              </>
+            )}
              <FormField
               control={form.control}
               name="category_id"
@@ -847,5 +870,3 @@ export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
     </Form>
   );
 }
-
-    

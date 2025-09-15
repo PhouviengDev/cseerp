@@ -31,6 +31,7 @@ import {
   FileStack,
   Users,
   FlaskConical,
+  Archive,
 } from 'lucide-react';
 import { Header } from './Header';
 import { usePathname } from 'next/navigation';
@@ -101,6 +102,19 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                 <Link href="/consumable">
                   <FlaskConical />
                   <span>Consumable</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={isActive('/asset')}
+                tooltip={{ children: 'Asset Parts' }}
+              >
+                <Link href="/asset">
+                  <Archive />
+                  <span>Asset Parts</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
