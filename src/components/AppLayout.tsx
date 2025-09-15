@@ -30,6 +30,7 @@ import {
   ShoppingCart,
   FileStack,
   Users,
+  FlaskConical,
 } from 'lucide-react';
 import { Header } from './Header';
 import { usePathname } from 'next/navigation';
@@ -91,6 +92,19 @@ export function AppLayout({ session, children }: AppLayoutProps) {
               </SidebarMenuButton>
             </SidebarMenuItem>
             
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={isActive('/consumable')}
+                tooltip={{ children: 'Consumable' }}
+              >
+                <Link href="/consumable">
+                  <FlaskConical />
+                  <span>Consumable</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+
             <Collapsible open={isTransactionsOpen} onOpenChange={setTransactionsOpen} asChild>
                 <SidebarMenuItem>
                     <CollapsibleTrigger asChild>
