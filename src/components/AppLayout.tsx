@@ -110,11 +110,11 @@ export function AppLayout({ session, children }: AppLayoutProps) {
               <SidebarMenuButton
                 asChild
                 isActive={isActive('/asset')}
-                tooltip={{ children: 'Asset Parts' }}
+                tooltip={{ children: 'Asset' }}
               >
                 <Link href="/asset">
                   <Archive />
-                  <span>Asset Parts</span>
+                  <span>Asset</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
