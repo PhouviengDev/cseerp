@@ -352,7 +352,13 @@ export default function CatalogPage() {
               <Upload className="mr-2" />
               Import
             </Button>
-            <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handlePartsImported}/>
+            <ImportDialog 
+                isOpen={isImportDialogOpen} 
+                onOpenChange={setImportDialogOpen} 
+                onImported={handlePartsImported}
+                tableName="spare_parts"
+                templateFileName="spare_parts_template.csv"
+            />
             <Button variant="outline" onClick={handleExport}>
               <Download className="mr-2" />
               Export

@@ -23,9 +23,11 @@ interface ImportDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   onImported: () => void;
+  tableName: 'spare_parts' | 'consumable_parts';
+  templateFileName: string;
 }
 
-export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogProps) {
+export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName }: ImportDialogProps) {
   const [file, setFile] = useState<File | null>(null);
   const [isImporting, setIsImporting] = useState(false);
   const { toast } = useToast();
@@ -57,7 +59,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
-    link.setAttribute('download', 'spare_parts_template.csv');
+    link.setAttribute('download', templateFileName);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -213,7 +215,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
 
             // 5. Batch-upsert parts
             if (processedParts.length > 0) {
-                const { error } = await supabase.from('spare_parts').upsert(processedParts, { onConflict: 'item_code', ignoreDuplicates: false });
+                const { error } = await supabase.from(tableName).upsert(processedParts, { onConflict: 'item_code', ignoreDuplicates: false });
                 if (error) throw error;
             }
 
@@ -249,9 +251,9 @@ export function ImportDialog({ isOpen, onOpenChange, onImported }: ImportDialogP
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Import Spare Parts</DialogTitle>
+          <DialogTitle>Import Parts</DialogTitle>
           <DialogDescription>
-            Upload a CSV file to add or update spare parts in the catalog. Parts are matched by 'item_code'.
+            Upload a CSV file to add or update parts in the catalog. Parts are matched by 'item_code'.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
