@@ -345,7 +345,7 @@ export default function ConsumablePage() {
                     Fill out the form below to add a new consumable part.
                   </DialogDescription>
                 </DialogHeader>
-                <CreatePartForm onPartCreated={handlePartCreated} />
+                <CreatePartForm onPartCreated={handlePartCreated} tableName="consumable_parts" />
               </DialogContent>
             </Dialog>
             <Button variant="outline" onClick={() => setImportDialogOpen(true)}>

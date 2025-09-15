@@ -84,9 +84,10 @@ const defaultFormValues: Partial<CreatePartFormValues> = {
 
 interface CreatePartFormProps {
   onPartCreated: () => void;
+  tableName: 'spare_parts' | 'consumable_parts';
 }
 
-export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
+export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps) {
   const { toast } = useToast();
   const [categories, setCategories] = useState<Category[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
@@ -317,14 +318,14 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
       };
 
       const { error } = await supabase
-        .from('spare_parts')
+        .from(tableName)
         .insert([finalValues]);
 
       if (error) throw error;
 
       toast({
         title: 'Success!',
-        description: 'New spare part has been added.',
+        description: 'New part has been added.',
       });
       onPartCreated();
     } catch (error) {
@@ -833,5 +834,3 @@ export function CreatePartForm({ onPartCreated }: CreatePartFormProps) {
     </Form>
   );
 }
-
-    

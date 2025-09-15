@@ -345,7 +345,7 @@ export default function CatalogPage() {
                     Fill out the form below to add a new spare part to the catalog.
                   </DialogDescription>
                 </DialogHeader>
-                <CreatePartForm onPartCreated={handlePartCreated} />
+                <CreatePartForm onPartCreated={handlePartCreated} tableName="spare_parts" />
               </DialogContent>
             </Dialog>
             <Button variant="outline" onClick={() => setImportDialogOpen(true)}>
