@@ -208,9 +208,11 @@ export function AppLayout({ session, children }: AppLayoutProps) {
             </SidebarMenuItem>
 
             <SidebarMenuItem>
-              <SidebarMenuButton tooltip={{ children: 'Transfer' }}>
-                <Replace />
-                <span>Transfer</span>
+              <SidebarMenuButton asChild isActive={isActive('/transfer')} tooltip={{ children: 'Transfer' }}>
+                <Link href="/transfer">
+                  <Replace />
+                  <span>Transfer</span>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             
