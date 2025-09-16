@@ -193,7 +193,7 @@ export function TransferForm() {
             if (destUpdateError) throw destUpdateError;
         } else {
             // 3b. If it doesn't exist, create a new record
-            const { id, created_at, user_id, locations, remaining_quantity, issued_quantity, received_quantity, total_quantity, opening_balance_quantity, ...restOfPart } = selectedPart as any;
+            const { id, created_at, user_id, locations, remaining_quantity, issued_quantity, received_quantity, total_quantity, opening_balance_quantity, part_type, ...restOfPart } = selectedPart as any;
             
             const newPartData = {
                 ...restOfPart,
@@ -434,3 +434,4 @@ export function TransferForm() {
     </Form>
   );
 }
+
