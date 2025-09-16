@@ -10,7 +10,6 @@ export enum ApprovalStatus {
 export enum TransactionType {
   Receive = 'Receive',
   Issue = 'Issue',
-  Transfer = 'Transfer',
 }
 
 export enum RequestStatus {
@@ -157,7 +156,7 @@ export interface Transaction {
   user_id: string;
   created_at: string;
 
-  transaction_type: 'Receive' | 'Issue' | 'Transfer';
+  transaction_type: 'Receive' | 'Issue';
   part_type?: PartType;
 
   // Shared fields

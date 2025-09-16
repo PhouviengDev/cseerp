@@ -72,7 +72,7 @@ export default function MovementPage() {
       const { data, error } = await supabase
         .from('transactions')
         .select('*')
-        .eq('transaction_type', TransactionType.Transfer)
+        .like('remarks', 'Transfer from%')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -128,6 +128,10 @@ export default function MovementPage() {
 
   const totalPages = Math.ceil(transactions.length / rowsPerPage);
 
+  const getTransactionTypeVariant = (type: TransactionType): 'success' | 'destructive' => {
+      return type === TransactionType.Receive ? 'success' : 'destructive';
+  }
+
   if (loading || !session) {
     return (
       <AppLayout session={session}>
@@ -140,50 +144,52 @@ export default function MovementPage() {
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
         <div className="flex justify-between items-center mb-4">
-          <h1 className="text-2xl font-bold">Inventory Movement</h1>
+          <h1 className="text-2xl font-bold">Inventory Movement History</h1>
         </div>
         <div className="rounded-md border">
           <div className="relative w-full overflow-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Image</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Date</TableHead>
                   <TableHead>Item Code</TableHead>
                   <TableHead>Item Name</TableHead>
                   <TableHead>Part Type</TableHead>
-                  <TableHead>From</TableHead>
-                  <TableHead>To</TableHead>
+                  <TableHead>Location</TableHead>
                   <TableHead>Qty</TableHead>
                   <TableHead>Transferred By</TableHead>
-                  <TableHead>Date</TableHead>
                   <TableHead>Remarks</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={10} className="h-24 text-center">
+                    <TableCell colSpan={9} className="h-24 text-center">
                       Loading...
                     </TableCell>
                   </TableRow>
                 ) : paginatedTransactions.length > 0 ? (
                   paginatedTransactions.map((tx) => (
                     <TableRow key={tx.id}>
-                      <TableCell><img src={tx.image_url || 'https://placehold.co/60'} alt={tx.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
+                      <TableCell>
+                        <Badge variant={getTransactionTypeVariant(tx.transaction_type)}>
+                            {tx.transaction_type}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{tx.created_at ? format(new Date(tx.created_at), 'PPP p') : 'N/A'}</TableCell>
                       <TableCell>{tx.item_code}</TableCell>
                       <TableCell>{tx.item_name}</TableCell>
                       <TableCell><Badge variant="outline">{tx.part_type?.replace('_', ' ')}</Badge></TableCell>
-                      <TableCell>{tx.source_location_name}</TableCell>
-                      <TableCell>{tx.destination_location_name}</TableCell>
-                      <TableCell>{tx.transferred_quantity}</TableCell>
-                      <TableCell>{tx.transferred_by}</TableCell>
-                      <TableCell>{tx.transfer_date ? format(new Date(tx.transfer_date), 'PPP p') : 'N/A'}</TableCell>
+                      <TableCell>{tx.location_name}</TableCell>
+                      <TableCell>{tx.transaction_type === 'Receive' ? tx.received_quantity : tx.issued_quantity}</TableCell>
+                      <TableCell>{tx.transaction_type === 'Receive' ? tx.received_by : tx.issued_by}</TableCell>
                       <TableCell>{tx.remarks}</TableCell>
                     </TableRow>
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={10} className="h-24 text-center">
+                    <TableCell colSpan={9} className="h-24 text-center">
                       No transfer records found.
                     </TableCell>
                   </TableRow>

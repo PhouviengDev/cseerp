@@ -122,7 +122,7 @@ export function TransferForm() {
             part_id: part.id,
             source_location_id: part.location_id || '',
             destination_location_id: '',
-            quantity: 0,
+            quantity: 1,
             remarks: ''
         });
 
@@ -156,9 +156,10 @@ export function TransferForm() {
         
         // 1. Decrement quantity from the source part record
         const newRemainingQty = (selectedPart.remaining_quantity || 0) - values.quantity;
+        const newIssuedQty = (selectedPart.issued_quantity || 0) + values.quantity;
         const { error: updateError } = await supabase
             .from(values.part_type)
-            .update({ remaining_quantity: newRemainingQty })
+            .update({ remaining_quantity: newRemainingQty, issued_quantity: newIssuedQty })
             .eq('id', values.part_id);
 
         if (updateError) throw new Error(`Failed to update source inventory: ${updateError.message}`);
@@ -177,22 +178,29 @@ export function TransferForm() {
         
         if (existingDestPart) {
             // 3a. If it exists, update its quantity
-            const updatedQty = (existingDestPart.remaining_quantity || 0) + values.quantity;
+            const updatedReceivedQty = (existingDestPart.received_quantity || 0) + values.quantity;
+            const updatedTotalQty = (existingDestPart.opening_balance_quantity || 0) + updatedReceivedQty;
+            const updatedRemainingQty = updatedTotalQty - (existingDestPart.issued_quantity || 0);
+
             const { error: destUpdateError } = await supabase
                 .from(values.part_type)
-                .update({ remaining_quantity: updatedQty, total_quantity: (existingDestPart.total_quantity || 0) + values.quantity })
+                .update({ 
+                    received_quantity: updatedReceivedQty,
+                    total_quantity: updatedTotalQty,
+                    remaining_quantity: updatedRemainingQty 
+                })
                 .eq('id', existingDestPart.id);
             if (destUpdateError) throw destUpdateError;
         } else {
             // 3b. If it doesn't exist, create a new record
-            const { id, created_at, user_id, locations, remaining_quantity, issued_quantity, received_quantity, total_quantity, opening_balance_quantity, part_type, ...restOfPart } = selectedPart as any;
+            const { id, created_at, user_id, locations, remaining_quantity, issued_quantity, received_quantity, total_quantity, opening_balance_quantity, ...restOfPart } = selectedPart as any;
             
             const newPartData = {
                 ...restOfPart,
                 user_id: user.id,
                 location_id: values.destination_location_id,
-                opening_balance_quantity: values.quantity, // Start with the transferred amount
-                received_quantity: 0,
+                opening_balance_quantity: 0,
+                received_quantity: values.quantity,
                 issued_quantity: 0,
                 total_quantity: values.quantity,
                 remaining_quantity: values.quantity,
@@ -202,26 +210,50 @@ export function TransferForm() {
             if (insertError) throw insertError;
         }
         
-        // 4. Log the transfer transaction
+        // 4. Log the two-part transfer transaction (Issue and Receive)
         const sourceLocation = locations.find(l => l.id === selectedPart.location_id);
         const destLocation = locations.find(l => l.id === values.destination_location_id);
+        const now = new Date().toISOString();
+        const transferRemark = `Transfer from ${sourceLocation?.name} to ${destLocation?.name}. ${values.remarks || ''}`.trim();
 
-        const transactionData = {
-            user_id: user.id,
-            transaction_type: TransactionType.Transfer,
-            part_type: values.part_type,
-            item_code: selectedPart.item_code,
-            item_name: selectedPart.item_name,
-            image_url: selectedPart.image_url,
-            transferred_quantity: values.quantity,
-            source_location_name: sourceLocation?.name,
-            destination_location_name: destLocation?.name,
-            transfer_date: new Date().toISOString(),
-            transferred_by: user.email,
-            remarks: values.remarks,
-        };
+        const transactionsToInsert = [
+            // Issue from source
+            {
+                user_id: user.id,
+                transaction_type: TransactionType.Issue,
+                part_type: values.part_type,
+                item_code: selectedPart.item_code,
+                item_name: selectedPart.item_name,
+                image_url: selectedPart.image_url,
+                issued_quantity: values.quantity,
+                location_name: sourceLocation?.name,
+                issue_date: now,
+                issued_by: user.email,
+                requested_by: `Transfer to ${destLocation?.name}`,
+                remarks: transferRemark,
+                unit_price: selectedPart.unit_price_usd,
+                total_price_usd: (selectedPart.unit_price_usd || 0) * values.quantity,
+            },
+             // Receive at destination
+            {
+                user_id: user.id,
+                transaction_type: TransactionType.Receive,
+                part_type: values.part_type,
+                item_code: selectedPart.item_code,
+                item_name: selectedPart.item_name,
+                image_url: selectedPart.image_url,
+                received_quantity: values.quantity,
+                location_name: destLocation?.name,
+                receiving_datetime: now,
+                received_by: user.email,
+                receiving_type: 'Transfer',
+                remarks: transferRemark,
+                unit_price: selectedPart.unit_price_usd,
+                total_price: (selectedPart.unit_price_usd || 0) * values.quantity,
+            }
+        ];
 
-        const { error: transactionError } = await supabase.from('transactions').insert(transactionData);
+        const { error: transactionError } = await supabase.from('transactions').insert(transactionsToInsert);
         if (transactionError) throw new Error(`Failed to log transfer: ${transactionError.message}`);
 
 
@@ -269,7 +301,7 @@ export function TransferForm() {
                 render={({ field }) => (
                 <FormItem>
                     <FormLabel>Part Type</FormLabel>
-                    <Select onValueChange={(value) => { field.onChange(value); setSelectedPart(null); form.setValue('part_id', ''); }} value={field.value}>
+                    <Select onValueChange={(value) => { field.onChange(value); setSelectedPart(null); form.reset({ part_type: value as PartType, part_id: '', remarks: '', quantity: 1, destination_location_id: '' }); }} value={field.value}>
                     <FormControl>
                         <SelectTrigger>
                         <SelectValue />
