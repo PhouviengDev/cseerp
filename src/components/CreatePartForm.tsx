@@ -278,9 +278,10 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   
   const handlePartSelect = (itemCode: string) => {
     const groupId = form.getValues('group_id');
+    // Ensure we only pre-fill from parts within the same selected group to avoid conflicts
     const selectedPart = partsInGroup.find(p => p.item_code === itemCode && p.group_id === groupId);
     if (selectedPart) {
-      const { id, created_at, user_id, groups, locations, stocks, types, ...formData } = selectedPart;
+      const { id, created_at, user_id, locations, stocks, types, ...formData } = selectedPart;
       const values: Partial<CreatePartFormValues> = {};
       for (const key in formSchema.shape) {
         if (key in formData) {
@@ -416,31 +417,57 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
 
   async function onSubmit(values: CreatePartFormValues) {
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('You must be logged in to create a part.');
-      
+
       const { category_id, ...submissionValues } = values;
 
-      const finalValues = {
+      const finalValues: any = {
         ...submissionValues,
         record_date: values.record_date ? values.record_date.toISOString() : null,
-        user_id: user.id
+        user_id: user.id,
       };
-      
+
       if (tableName !== 'asset_parts') {
-        delete (finalValues as any).type_id;
-        delete (finalValues as any).color;
-        delete (finalValues as any).department;
-        delete (finalValues as any).owner;
+        delete finalValues.type_id;
+        delete finalValues.color;
+        delete finalValues.department;
+        delete finalValues.owner;
+      }
+      
+      // Manual upsert logic
+      const { data: existingPart, error: findError } = await supabase
+        .from(tableName)
+        .select('id')
+        .eq('item_code', values.item_code!)
+        .eq('location_id', values.location_id!)
+        .single();
+
+      if (findError && findError.code !== 'PGRST116') { // PGRST116 means no rows found
+        throw findError;
       }
 
-      const { error } = await supabase
-        .from(tableName)
-        .upsert(finalValues, { onConflict: 'item_code,location_id' });
+      let errorMessage = '';
 
-      if (error) throw error;
+      if (existingPart) {
+        // Update existing part
+        const { error } = await supabase
+          .from(tableName)
+          .update(finalValues)
+          .eq('id', existingPart.id);
+        if (error) errorMessage = error.message;
+      } else {
+        // Insert new part
+        const { error } = await supabase
+          .from(tableName)
+          .insert(finalValues);
+        if (error) errorMessage = error.message;
+      }
+
+      if (errorMessage) {
+          throw new Error(errorMessage);
+      }
+
 
       toast({
         title: 'Success!',
@@ -449,7 +476,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
       onPartCreated();
     } catch (error) {
       toast({
-        title: 'Error creating part',
+        title: 'Error creating/updating part',
         description: (error as Error).message,
         variant: 'destructive',
       });
