@@ -13,12 +13,15 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Boxes, FlaskConical, Archive } from 'lucide-react';
 
 export default function Home() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [dashboardLoading, setDashboardLoading] = useState(true);
-  const [totalStock, setTotalStock] = useState(0);
+  const [sparePartsCount, setSparePartsCount] = useState(0);
+  const [consumablePartsCount, setConsumablePartsCount] = useState(0);
+  const [assetPartsCount, setAssetPartsCount] = useState(0);
   const router = useRouter();
 
   useEffect(() => {
@@ -57,9 +60,9 @@ export default function Home() {
 
       try {
         const [
-          { count: sparePartsCount, error: spError },
-          { count: consumablePartsCount, error: cpError },
-          { count: assetPartsCount, error: apError },
+          { count: spCount, error: spError },
+          { count: cpCount, error: cpError },
+          { count: apCount, error: apError },
         ] = await Promise.all([
           supabase.from('spare_parts').select('*', { count: 'exact', head: true }),
           supabase.from('consumable_parts').select('*', { count: 'exact', head: true }),
@@ -72,8 +75,9 @@ export default function Home() {
           return;
         }
 
-        const total = (sparePartsCount || 0) + (consumablePartsCount || 0) + (assetPartsCount || 0);
-        setTotalStock(total);
+        setSparePartsCount(spCount || 0);
+        setConsumablePartsCount(cpCount || 0);
+        setAssetPartsCount(apCount || 0);
 
       } catch (error) {
         console.error("Failed to fetch dashboard data:", error);
@@ -106,45 +110,57 @@ export default function Home() {
         <h1 className="text-2xl font-bold mb-4">Dashboard</h1>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
            <Card>
-            <CardHeader>
-              <CardTitle>Total Stock</CardTitle>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Spare Parts</CardTitle>
+              <Boxes className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               {dashboardLoading ? (
                 <Skeleton className="h-8 w-24" />
               ) : (
-                <div className="text-2xl font-bold">{totalStock.toLocaleString()}</div>
+                <div className="text-2xl font-bold">{sparePartsCount.toLocaleString()}</div>
               )}
                <p className="text-xs text-muted-foreground">
-                Total items across all modules
+                Items in the spare parts catalog
               </p>
             </CardContent>
           </Card>
            <Card>
-            <CardHeader>
-              <CardTitle>Items Received</CardTitle>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Consumables</CardTitle>
+               <FlaskConical className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">1,203</div>
+              {dashboardLoading ? (
+                <Skeleton className="h-8 w-24" />
+              ) : (
+                <div className="text-2xl font-bold">{consumablePartsCount.toLocaleString()}</div>
+              )}
                <p className="text-xs text-muted-foreground">
-                +5% from last month
+                Items in the consumables catalog
               </p>
             </CardContent>
           </Card>
            <Card>
-            <CardHeader>
-              <CardTitle>Items Issued</CardTitle>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Assets</CardTitle>
+              <Archive className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">894</div>
+               {dashboardLoading ? (
+                <Skeleton className="h-8 w-24" />
+              ) : (
+                <div className="text-2xl font-bold">{assetPartsCount.toLocaleString()}</div>
+              )}
               <p className="text-xs text-muted-foreground">
-                +8% from last month
+                Items in the asset catalog
               </p>
             </CardContent>
           </Card>
            <Card>
-            <CardHeader>
-              <CardTitle>Pending Approvals</CardTitle>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Pending Approvals</CardTitle>
+               <HelpCircle className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">12</div>
