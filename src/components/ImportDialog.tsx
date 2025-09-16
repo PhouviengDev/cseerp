@@ -181,11 +181,11 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 data.forEach(t => typesMap.set(t.code, t.id));
             }
 
-            // 4. Process and prepare parts for upsert, handling duplicates.
-            const partsToUpsert = new Map<string, Omit<SparePart, 'id' | 'created_at' | 'groups' | 'locations' | 'stocks'>>();
+            // 4. Process and prepare parts for upsert.
+            const partsToUpsert: Omit<SparePart, 'id' | 'created_at' | 'groups' | 'locations' | 'stocks'>[] = [];
 
             for (const row of parsedData) {
-                if (!row.item_code) {
+                if (!row.item_code || !row.location_code) {
                     skippedRowCount++;
                     continue; 
                 }
@@ -227,21 +227,18 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 partData.total_quantity = (partData.opening_balance_quantity || 0) + (partData.received_quantity || 0);
                 partData.remaining_quantity = partData.total_quantity - (partData.issued_quantity || 0);
 
-                // Use a Map to automatically handle duplicates; the last one wins.
-                partsToUpsert.set(partData.item_code, partData);
+                partsToUpsert.push(partData);
             }
-            
-            const processedParts = Array.from(partsToUpsert.values());
 
             // 5. Batch-upsert parts
-            if (processedParts.length > 0) {
-                const { error } = await supabase.from(tableName).upsert(processedParts, { onConflict: 'item_code', ignoreDuplicates: false });
+            if (partsToUpsert.length > 0) {
+                const { error } = await supabase.from(tableName).upsert(partsToUpsert, { onConflict: 'item_code,location_id', ignoreDuplicates: false });
                 if (error) throw error;
             }
 
             toast({
                 title: 'Import Successful',
-                description: `${processedParts.length} parts were imported/updated. ${skippedRowCount > 0 ? `${skippedRowCount} rows were skipped due to missing item codes.` : ''}`,
+                description: `${partsToUpsert.length} parts were imported/updated. ${skippedRowCount > 0 ? `${skippedRowCount} rows were skipped due to missing item_code or location_code.` : ''}`,
             });
             onImported();
             onOpenChange(false);
@@ -273,7 +270,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
         <DialogHeader>
           <DialogTitle>Import Parts</DialogTitle>
           <DialogDescription>
-            Upload a CSV file to add or update parts in the catalog. Parts are matched by 'item_code'.
+            Upload a CSV file to add or update parts. Parts are uniquely identified by the combination of 'item_code' and 'location_code'.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">

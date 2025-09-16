@@ -277,7 +277,8 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   }
   
   const handlePartSelect = (itemCode: string) => {
-    const selectedPart = partsInGroup.find(p => p.item_code === itemCode);
+    const groupId = form.getValues('group_id');
+    const selectedPart = partsInGroup.find(p => p.item_code === itemCode && p.group_id === groupId);
     if (selectedPart) {
       const { id, created_at, user_id, groups, locations, stocks, types, ...formData } = selectedPart;
       const values: Partial<CreatePartFormValues> = {};
@@ -292,7 +293,10 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           }
         }
       }
-      form.reset(values);
+      form.reset({
+          ...values,
+          location_id: form.getValues('location_id') // Keep the currently selected location
+      });
       form.setValue('item_code', selectedPart.item_code || ''); // Ensure item code is set
     }
     setItemSelectorOpen(false);
@@ -434,13 +438,13 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
 
       const { error } = await supabase
         .from(tableName)
-        .insert([finalValues]);
+        .upsert(finalValues, { onConflict: 'item_code,location_id' });
 
       if (error) throw error;
 
       toast({
         title: 'Success!',
-        description: 'New part has been added.',
+        description: 'New part has been created or updated for the selected location.',
       });
       onPartCreated();
     } catch (error) {
@@ -1025,7 +1029,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         </div>
 
         <Button type="submit" disabled={form.formState.isSubmitting}>
-          {form.formState.isSubmitting ? 'Creating...' : 'Create Part'}
+          {form.formState.isSubmitting ? 'Submitting...' : 'Create or Update Part'}
         </Button>
       </form>
     </Form>

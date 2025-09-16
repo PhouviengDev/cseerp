@@ -155,22 +155,51 @@ export function TransferForm() {
 
     try {
         // --- Transactional Logic ---
-
-        // 1. Find the destination part record
-        const { data: destPart, error: findError } = await supabase
+        let { data: destPart, error: findError } = await supabase
             .from(values.part_type)
             .select('*')
             .eq('item_code', selectedPart.item_code!)
             .eq('location_id', values.destination_location_id)
             .single();
 
-        if (findError && findError.code !== 'PGRST116') { // PGRST116 means no rows found, which is an error in this new logic
-            throw new Error(`Could not find a record for this item at the destination. Please create one first. Error: ${findError.message}`);
-        }
-         if (!destPart) {
-            throw new Error(`No record for "${selectedPart.item_name}" exists at the destination location. Please create an entry for it before transferring.`);
-        }
+        // If part does not exist at destination, create it
+        if (findError && findError.code === 'PGRST116') {
+            const { id, created_at, user_id, locations, groups, stocks, types, remaining_quantity, ...newPartData } = selectedPart;
+            
+            const partToCreate: any = {
+                ...newPartData,
+                location_id: values.destination_location_id,
+                opening_balance_quantity: 0,
+                opening_balance_value: 0,
+                received_quantity: 0,
+                total_quantity: 0,
+                issued_quantity: 0,
+                remaining_quantity: 0,
+                user_id: user.id,
+            };
+            
+            // Remove asset-specific fields if not an asset
+            if (values.part_type !== 'asset_parts') {
+                delete partToCreate.type_id;
+                delete partToCreate.color;
+                delete partToCreate.department;
+                delete partToCreate.owner;
+            }
+             delete partToCreate.part_type; // remove internal-only field
+            
+            const { data: createdPart, error: createError } = await supabase
+                .from(values.part_type)
+                .insert(partToCreate)
+                .select()
+                .single();
 
+            if (createError) {
+                throw new Error(`Failed to create part record at destination: ${createError.message}`);
+            }
+            destPart = createdPart;
+        } else if (findError) {
+            throw new Error(`Error finding part at destination: ${findError.message}`);
+        }
 
         // 2. Decrement quantity from the source part record
         const newSourceRemaining = (selectedPart.remaining_quantity || 0) - values.quantity;
@@ -182,11 +211,11 @@ export function TransferForm() {
         if (sourceUpdateError) throw new Error(`Failed to update source inventory: ${sourceUpdateError.message}`);
 
         // 3. Increment quantity at the destination part record
-        const newDestRemaining = (destPart.remaining_quantity || 0) + values.quantity;
+        const newDestRemaining = (destPart!.remaining_quantity || 0) + values.quantity;
          const { error: destUpdateError } = await supabase
             .from(values.part_type)
             .update({ remaining_quantity: newDestRemaining })
-            .eq('id', destPart.id);
+            .eq('id', destPart!.id);
 
         if (destUpdateError) throw new Error(`Failed to update destination inventory: ${destUpdateError.message}`);
 
@@ -415,5 +444,6 @@ export function TransferForm() {
     </Form>
   );
 }
+
 
 
