@@ -79,8 +79,9 @@ interface EditPartFormProps {
 
 export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormProps) {
   const { toast } = useToast();
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [groups, setGroups] = useState<Group[]>([]);
+  const [allCategories, setAllCategories] = useState<Category[]>([]);
+  const [relevantCategories, setRelevantCategories] = useState<Category[]>([]);
+  const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [stocks, setStocks] = useState<Stock[]>([]);
   const [types, setTypes] = useState<Type[]>([]);
@@ -158,50 +159,66 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     form.reset(getDefaultValues(part));
   }, [part, form]);
 
-  const fetchFormData = async () => {
-    try {
-      const [
-        { data: categoriesData, error: catError },
-        { data: groupsData, error: grpError },
-        { data: locationsData, error: locError },
-        { data: stocksData, error: stkError },
-        { data: typesData, error: typeError },
-      ] = await Promise.all([
-        supabase.from('categories').select('*'),
-        supabase.from('groups').select('*'),
-        supabase.from('locations').select('*'),
-        supabase.from('stocks').select('*'),
-        supabase.from('types').select('*'),
-      ]);
-
-      if (catError || grpError || locError || stkError || typeError) {
-        throw catError || grpError || locError || stkError || typeError;
-      }
-      
-      setCategories(categoriesData || []);
-      setGroups(groupsData || []);
-      setLocations(locationsData || []);
-      setStocks(stocksData || []);
-      setTypes(typesData || []);
-
-      // Pre-populate groups if a category is already selected
-      const initialCategoryId = form.getValues('category_id');
-      if (initialCategoryId && groupsData) {
-        const groupsForCategory = groupsData.filter(g => g.category_id === initialCategoryId);
-        setFilteredGroups(groupsForCategory);
-      }
-      
-    } catch (error) {
-      toast({ title: 'Error fetching form data', description: (error as Error).message, variant: 'destructive' });
-    }
-  };
-
   useEffect(() => {
+    const fetchFormData = async () => {
+      try {
+        const [
+          { data: categoriesData, error: catError },
+          { data: groupsData, error: grpError },
+          { data: locationsData, error: locError },
+          { data: stocksData, error: stkError },
+          { data: typesData, error: typeError },
+        ] = await Promise.all([
+          supabase.from('categories').select('*'),
+          supabase.from('groups').select('*'),
+          supabase.from('locations').select('*'),
+          supabase.from('stocks').select('*'),
+          supabase.from('types').select('*'),
+        ]);
+
+        if (catError || grpError || locError || stkError || typeError) {
+          throw catError || grpError || locError || stkError || typeError;
+        }
+        
+        setAllCategories(categoriesData || []);
+        setAllGroups(groupsData || []);
+        setLocations(locationsData || []);
+        setStocks(stocksData || []);
+        setTypes(typesData || []);
+
+        // Filter categories based on the current table context
+        const { data: relevantPartsData, error: partsError } = await supabase
+            .from(tableName)
+            .select('group_id')
+            .not('group_id', 'is', null);
+
+        if (partsError) throw partsError;
+
+        let filteredCategories = categoriesData || [];
+        if (relevantPartsData && groupsData && categoriesData) {
+            const relevantGroupIds = new Set(relevantPartsData.map(p => p.group_id));
+            const relevantCategoryIds = new Set(
+                groupsData.filter(g => relevantGroupIds.has(g.id)).map(g => g.category_id)
+            );
+            filteredCategories = categoriesData.filter(c => relevantCategoryIds.has(c.id));
+            setRelevantCategories(filteredCategories);
+        } else {
+            setRelevantCategories(categoriesData || []);
+        }
+
+        // Pre-populate groups if a category is already selected
+        const initialCategoryId = form.getValues('category_id');
+        if (initialCategoryId && groupsData) {
+          const groupsForCategory = groupsData.filter(g => g.category_id === initialCategoryId);
+          setFilteredGroups(groupsForCategory);
+        }
+        
+      } catch (error) {
+        toast({ title: 'Error fetching form data', description: (error as Error).message, variant: 'destructive' });
+      }
+    };
     fetchFormData();
-    // This effect should run when the component mounts and whenever the part prop changes to re-initialize the form state.
-    // The form.reset in the other useEffect handles re-initialization.
-    // fetchFormData is only for populating the dropdowns.
-  }, [toast]);
+  }, [toast, tableName]);
 
   const handleCategoryChange = (categoryId: string) => {
     if(categoryId === 'new') {
@@ -212,7 +229,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     } else {
       setIsNewCategory(false);
       form.setValue('category_id', categoryId);
-      const groupsForCategory = groups.filter(g => g.category_id === categoryId);
+      const groupsForCategory = allGroups.filter(g => g.category_id === categoryId);
       setFilteredGroups(groupsForCategory);
       form.setValue('group_id', '');
     }
@@ -271,7 +288,8 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         toast({title: "Error", description: error.message, variant: "destructive"});
         return;
     }
-    await fetchFormData(); // Refetch all data
+    setAllCategories(prev => [...prev, newCategory]);
+    setRelevantCategories(prev => [...prev, newCategory]);
     toast({title: "Success", description: "New category created."});
     setIsNewCategory(false);
     setNewCategoryCode('');
@@ -294,12 +312,12 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         toast({title: "Error", description: error.message, variant: "destructive"});
         return;
     }
-    await fetchFormData();
+    setAllGroups(prev => [...prev, newGroup]);
     toast({title: "Success", description: "New group created."});
     setIsNewGroup(false);
     setNewGroupCode('');
     setNewGroupName('');
-    const groupsForCategory = [...groups, newGroup].filter(g => g.category_id === categoryId);
+    const groupsForCategory = [...allGroups, newGroup].filter(g => g.category_id === categoryId);
     setFilteredGroups(groupsForCategory);
     form.setValue('group_id', newGroup.id);
   }
@@ -317,7 +335,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         toast({title: "Error", description: error.message, variant: "destructive"});
         return;
     }
-    await fetchFormData();
+    setLocations(prev => [...prev, newLocation]);
     toast({title: "Success", description: "New location created."});
     setIsNewLocation(false);
     setNewLocationCode('');
@@ -338,7 +356,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         toast({title: "Error", description: error.message, variant: "destructive"});
         return;
     }
-    await fetchFormData();
+    setStocks(prev => [...prev, newStock]);
     toast({title: "Success", description: "New stock created."});
     setIsNewStock(false);
     setNewStockCode('');
@@ -359,7 +377,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         toast({title: "Error creating new type", description: error.message, variant: "destructive"});
         return;
     }
-    await fetchFormData();
+    setTypes(prev => [...prev, newType]);
     toast({title: "Success", description: "New type created."});
     setIsNewType(false);
     setNewTypeCode('');
@@ -466,7 +484,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {categories.map((cat) => (
+                      {relevantCategories.map((cat) => (
                         <SelectItem key={cat.id} value={cat.id}>
                           {cat.name} ({cat.code})
                         </SelectItem>
@@ -943,3 +961,5 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     </Form>
   );
 }
+
+    

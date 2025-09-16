@@ -95,8 +95,9 @@ interface CreatePartFormProps {
 
 export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps) {
   const { toast } = useToast();
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [groups, setGroups] = useState<Group[]>([]);
+  const [allCategories, setAllCategories] = useState<Category[]>([]);
+  const [relevantCategories, setRelevantCategories] = useState<Category[]>([]);
+  const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [stocks, setStocks] = useState<Stock[]>([]);
   const [types, setTypes] = useState<Type[]>([]);
@@ -148,40 +149,58 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     form.setValue('remaining_quantity', tq - iq);
   }, [total_quantity, issued_quantity, form]);
 
-  const fetchFormData = async () => {
-    try {
-      const [
-        { data: categoriesData, error: catError },
-        { data: groupsData, error: grpError },
-        { data: locationsData, error: locError },
-        { data: stocksData, error: stkError },
-        { data: typesData, error: typeError },
-      ] = await Promise.all([
-        supabase.from('categories').select('*'),
-        supabase.from('groups').select('*'),
-        supabase.from('locations').select('*'),
-        supabase.from('stocks').select('*'),
-        supabase.from('types').select('*'),
-      ]);
-
-      if (catError || grpError || locError || stkError || typeError) {
-        throw catError || grpError || locError || stkError || typeError;
-      }
-      
-      setCategories(categoriesData || []);
-      setGroups(groupsData || []);
-      setLocations(locationsData || []);
-      setStocks(stocksData || []);
-      setTypes(typesData || []);
-      
-    } catch (error) {
-      toast({ title: 'Error fetching form data', description: (error as Error).message, variant: 'destructive' });
-    }
-  };
-
   useEffect(() => {
+    const fetchFormData = async () => {
+      try {
+        const [
+          { data: categoriesData, error: catError },
+          { data: groupsData, error: grpError },
+          { data: locationsData, error: locError },
+          { data: stocksData, error: stkError },
+          { data: typesData, error: typeError },
+        ] = await Promise.all([
+          supabase.from('categories').select('*'),
+          supabase.from('groups').select('*'),
+          supabase.from('locations').select('*'),
+          supabase.from('stocks').select('*'),
+          supabase.from('types').select('*'),
+        ]);
+
+        if (catError || grpError || locError || stkError || typeError) {
+          throw catError || grpError || locError || stkError || typeError;
+        }
+        
+        setAllCategories(categoriesData || []);
+        setAllGroups(groupsData || []);
+        setLocations(locationsData || []);
+        setStocks(stocksData || []);
+        setTypes(typesData || []);
+
+        // Filter categories based on the current table context
+        const { data: relevantPartsData, error: partsError } = await supabase
+            .from(tableName)
+            .select('group_id')
+            .not('group_id', 'is', null);
+
+        if (partsError) throw partsError;
+
+        if (relevantPartsData && groupsData && categoriesData) {
+            const relevantGroupIds = new Set(relevantPartsData.map(p => p.group_id));
+            const relevantCategoryIds = new Set(
+                groupsData.filter(g => relevantGroupIds.has(g.id)).map(g => g.category_id)
+            );
+            const filteredCategories = categoriesData.filter(c => relevantCategoryIds.has(c.id));
+            setRelevantCategories(filteredCategories);
+        } else {
+            setRelevantCategories(categoriesData || []);
+        }
+        
+      } catch (error) {
+        toast({ title: 'Error fetching form data', description: (error as Error).message, variant: 'destructive' });
+      }
+    };
     fetchFormData();
-  }, [toast]);
+  }, [toast, tableName]);
   
   const fetchPartsForGroup = async (groupId: string) => {
     try {
@@ -205,7 +224,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     } else {
       setIsNewCategory(false);
       form.setValue('category_id', categoryId);
-      const groupsForCategory = groups.filter(g => g.category_id === categoryId);
+      const groupsForCategory = allGroups.filter(g => g.category_id === categoryId);
       setFilteredGroups(groupsForCategory);
       form.setValue('group_id', '');
       setPartsInGroup([]);
@@ -256,7 +275,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const handlePartSelect = (itemCode: string) => {
     const selectedPart = partsInGroup.find(p => p.item_code === itemCode);
     if (selectedPart) {
-      const { id, created_at, user_id, ...formData } = selectedPart;
+      const { id, created_at, user_id, groups, locations, stocks, types, ...formData } = selectedPart;
       const values: Partial<CreatePartFormValues> = {};
       for (const key in formSchema.shape) {
         if (key in formData) {
@@ -289,7 +308,8 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         toast({title: "Error", description: error.message, variant: "destructive"});
         return;
     }
-    await fetchFormData(); // Refetch all data
+    setAllCategories(prev => [...prev, newCategory]);
+    setRelevantCategories(prev => [...prev, newCategory]);
     toast({title: "Success", description: "New category created."});
     setIsNewCategory(false);
     setNewCategoryCode('');
@@ -312,12 +332,12 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         toast({title: "Error", description: error.message, variant: "destructive"});
         return;
     }
-    await fetchFormData();
+    setAllGroups(prev => [...prev, newGroup]);
     toast({title: "Success", description: "New group created."});
     setIsNewGroup(false);
     setNewGroupCode('');
     setNewGroupName('');
-    const groupsForCategory = [...groups, newGroup].filter(g => g.category_id === categoryId);
+    const groupsForCategory = [...allGroups, newGroup].filter(g => g.category_id === categoryId);
     setFilteredGroups(groupsForCategory);
     form.setValue('group_id', newGroup.id);
   }
@@ -335,7 +355,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         toast({title: "Error", description: error.message, variant: "destructive"});
         return;
     }
-    await fetchFormData();
+    setLocations(prev => [...prev, newLocation]);
     toast({title: "Success", description: "New location created."});
     setIsNewLocation(false);
     setNewLocationCode('');
@@ -356,7 +376,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         toast({title: "Error", description: error.message, variant: "destructive"});
         return;
     }
-    await fetchFormData();
+    setStocks(prev => [...prev, newStock]);
     toast({title: "Success", description: "New stock created."});
     setIsNewStock(false);
     setNewStockCode('');
@@ -377,7 +397,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         toast({title: "Error creating new type", description: error.message, variant: "destructive"});
         return;
     }
-    await fetchFormData();
+    setTypes(prev => [...prev, newType]);
     toast({title: "Success", description: "New type created."});
     setIsNewType(false);
     setNewTypeCode('');
@@ -489,7 +509,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {categories.map((cat) => (
+                      {relevantCategories.map((cat) => (
                         <SelectItem key={cat.id} value={cat.id}>
                           {cat.name} ({cat.code})
                         </SelectItem>
