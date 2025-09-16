@@ -64,6 +64,8 @@ export function TransferForm() {
     defaultValues: {
         part_type: 'spare_parts',
         remarks: '',
+        quantity: 0,
+        destination_location_id: '',
     },
   });
 
@@ -112,8 +114,15 @@ export function TransferForm() {
     const part = allParts.find(p => p.id === partId);
     if(part) {
         setSelectedPart(part);
-        form.setValue('part_id', part.id);
-        form.setValue('source_location_id', part.location_id || '');
+        form.reset({ // Reset the form with new defaults
+            part_type: partType,
+            part_id: part.id,
+            source_location_id: part.location_id || '',
+            destination_location_id: '',
+            quantity: 0,
+            remarks: ''
+        });
+
         if (part.location_id === form.getValues('destination_location_id')) {
             form.setValue('destination_location_id', '');
         }
@@ -226,7 +235,7 @@ export function TransferForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8" key={selectedPart?.id || 'new'}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <FormField
                 control={form.control}
