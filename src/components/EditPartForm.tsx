@@ -431,46 +431,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Column 1 */}
           <div className="space-y-4">
-             {isAsset && (
-              <>
-                 <FormField
-                  control={form.control}
-                  name="type_id"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Type</FormLabel>
-                      <Select onValueChange={handleTypeChange} value={field.value}>
-                        <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select type" />
-                            </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {types.map((type) => (
-                              <SelectItem key={type.id} value={type.id}>
-                                {type.name} ({type.code})
-                              </SelectItem>
-                          ))}
-                          <SelectItem value="new">Create New Type...</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                 {isNewType && (
-                    <div className='p-4 border rounded-md space-y-4'>
-                        <h3 className='font-medium'>New Type</h3>
-                        <Input placeholder='Type Code' value={newTypeCode} onChange={e => setNewTypeCode(e.target.value)} />
-                        <Input placeholder='Type Name' value={newTypeName} onChange={e => setNewTypeName(e.target.value)} />
-                        <Button type='button' onClick={handleAddNewType}>Add Type</Button>
-                    </div>
-                )}
-                 <FormField control={form.control} name="color" render={({ field }) => (<FormItem><FormLabel>Color</FormLabel><FormControl><Input placeholder="e.g. Silver" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-                 <FormField control={form.control} name="department" render={({ field }) => (<FormItem><FormLabel>Department/Section</FormLabel><FormControl><Input placeholder="e.g. IT" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-                 <FormField control={form.control} name="owner" render={({ field }) => (<FormItem><FormLabel>Owner</FormLabel><FormControl><Input placeholder="e.g. Alice" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-              </>
-            )}
              <FormField
               control={form.control}
               name="category_id"
@@ -951,6 +911,46 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                 </FormItem>
               )}
             />
+             {isAsset && (
+              <>
+                 <FormField
+                  control={form.control}
+                  name="type_id"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Type</FormLabel>
+                      <Select onValueChange={handleTypeChange} value={field.value}>
+                        <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select type" />
+                            </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {types.map((type) => (
+                              <SelectItem key={type.id} value={type.id}>
+                                {type.name} ({type.code})
+                              </SelectItem>
+                          ))}
+                          <SelectItem value="new">Create New Type...</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                 {isNewType && (
+                    <div className='p-4 border rounded-md space-y-4'>
+                        <h3 className='font-medium'>New Type</h3>
+                        <Input placeholder='Type Code' value={newTypeCode} onChange={e => setNewTypeCode(e.target.value)} />
+                        <Input placeholder='Type Name' value={newTypeName} onChange={e => setNewTypeName(e.target.value)} />
+                        <Button type='button' onClick={handleAddNewType}>Add Type</Button>
+                    </div>
+                )}
+                 <FormField control={form.control} name="color" render={({ field }) => (<FormItem><FormLabel>Color</FormLabel><FormControl><Input placeholder="e.g. Silver" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                 <FormField control={form.control} name="department" render={({ field }) => (<FormItem><FormLabel>Department/Section</FormLabel><FormControl><Input placeholder="e.g. IT" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                 <FormField control={form.control} name="owner" render={({ field }) => (<FormItem><FormLabel>Owner</FormLabel><FormControl><Input placeholder="e.g. Alice" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+              </>
+            )}
           </div>
         </div>
 
