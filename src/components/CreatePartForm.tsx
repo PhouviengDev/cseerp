@@ -34,7 +34,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 
 const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
-  location_id: z.string().optional(),
+  location_id: z.string().min(1, 'Location is required.'),
   stock_id: z.string().optional(),
   item_code: z.string().min(1, 'Item code is required.').optional().or(z.literal('')),
   item_name: z.string().min(2, 'Item Name must be at least 2 characters.'),
@@ -209,16 +209,19 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   
   const fetchPartsForGroup = async (groupId: string) => {
     try {
-      let selectQuery = '*, groups(*, categories(*)), locations(*), stocks(*)';
-      if (tableName === 'asset_parts') {
-        selectQuery += ', types(*)';
-      }
+      let selectQuery = 'item_code, item_name, group_id';
+      
       const { data, error } = await supabase
         .from(tableName)
         .select(selectQuery)
         .eq('group_id', groupId);
+
       if (error) throw error;
-      setPartsInGroup(data || []);
+      // Get unique parts by item_code for pre-filling generic data
+      const uniqueParts = data.filter((part, index, self) =>
+            part.item_code && self.findIndex(p => p.item_code === part.item_code) === index
+      );
+      setPartsInGroup(uniqueParts as any);
     } catch (error) {
       toast({ title: 'Error fetching parts for group', description: (error as Error).message, variant: 'destructive' });
     }
@@ -281,30 +284,43 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     }
   }
   
-  const handlePartSelect = (itemCode: string) => {
-    const groupId = form.getValues('group_id');
-    // Ensure we only pre-fill from parts within the same selected group to avoid conflicts
-    const selectedPart = partsInGroup.find(p => p.item_code === itemCode && p.group_id === groupId);
-    if (selectedPart) {
-      const { id, created_at, user_id, locations, stocks, types, ...formData } = selectedPart;
-      const values: Partial<CreatePartFormValues> = {};
-      for (const key in formSchema.shape) {
-        if (key in formData) {
-          const partKey = key as keyof typeof formData;
-          const value = formData[partKey];
-          if (key === 'record_date' && typeof value === 'string') {
-            (values as any)[key] = new Date(value);
-          } else if(value !== null && value !== undefined) {
-            (values as any)[key] = value;
-          }
+  const handlePartSelect = async (itemCode: string) => {
+    try {
+        const { data, error } = await supabase
+            .from(tableName)
+            .select('*')
+            .eq('item_code', itemCode)
+            .limit(1)
+            .single();
+
+        if (error && error.code !== 'PGRST116') throw error; // Ignore "no rows found"
+
+        if (data) {
+             const selectedPart = data as SparePart;
+             const { id, created_at, user_id, locations, stocks, types, location_id, ...formData } = selectedPart;
+             const values: Partial<CreatePartFormValues> = {};
+            for (const key in formSchema.shape) {
+                if (key in formData) {
+                    const partKey = key as keyof typeof formData;
+                    const value = formData[partKey];
+                    if (key === 'record_date' && typeof value === 'string') {
+                        (values as any)[key] = new Date(value);
+                    } else if(value !== null && value !== undefined) {
+                        (values as any)[key] = value;
+                    }
+                }
+            }
+             form.reset({
+                ...values,
+                location_id: '', // Clear location so user has to select a new one
+            });
+            form.setValue('item_code', selectedPart.item_code || ''); // Ensure item code is set
         }
-      }
-      form.reset({
-          ...values,
-          location_id: selectedPart.location_id || undefined, // Pre-fill location as well
-      });
-      form.setValue('item_code', selectedPart.item_code || ''); // Ensure item code is set
+
+    } catch (e) {
+        toast({ title: 'Error pre-filling part data', description: (e as Error).message, variant: 'destructive' });
     }
+    
     setItemSelectorOpen(false);
   };
 
@@ -444,10 +460,13 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         .from(tableName)
         .select('id')
         .eq('item_code', values.item_code!)
+        .eq('location_id', values.location_id!)
         .single();
       
-      // If an existing part is found, we are in "update" mode.
-      // If not, we are in "create" mode.
+      if (findError && findError.code !== 'PGRST116') { // PGRST116 means no rows found
+          throw findError;
+      }
+
       if (existingPart) {
           const { error: updateError } = await supabase
             .from(tableName)
@@ -455,13 +474,32 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
             .eq('id', existingPart.id);
           
           if (updateError) throw updateError;
-          toast({ title: 'Success!', description: 'Part has been updated.' });
+          toast({ title: 'Success!', description: 'Part has been updated for this location.' });
 
       } else {
-          // This is a new part, insert it.
+          // Check if item code is globally unique before inserting.
+          // This prevents violating the unique constraint on item_code if it exists.
+          const { data: globallyExistingPart, error: globalFindError } = await supabase
+            .from(tableName)
+            .select('id')
+            .eq('item_code', values.item_code!)
+            .limit(1)
+            .single();
+
+          if (globalFindError && globalFindError.code !== 'PGRST116') throw globalFindError;
+
+          // If it doesn't exist anywhere, it's a completely new part.
+          // If it *does* exist globally but not at this location, it's a new entry for this location.
           const { error: insertError } = await supabase.from(tableName).insert(finalValues);
           if (insertError) {
-            // Re-throw to be caught by the outer catch block
+             if (insertError.code === '23505') { // Unique violation
+                toast({
+                    title: 'Error: Duplicate Item Code',
+                    description: `The item code "${values.item_code}" already exists in the database and must be unique. You cannot create a new item with this code.`,
+                    variant: 'destructive',
+                });
+                return; // Stop execution
+            }
             throw insertError;
           }
           toast({ title: 'Success!', description: 'New part has been created.' });
@@ -1056,3 +1094,5 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     </Form>
   );
 }
+
+    

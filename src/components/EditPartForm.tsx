@@ -218,7 +218,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       }
     };
     fetchFormData();
-  }, [toast, tableName]);
+  }, [toast, tableName, form]);
 
   const handleCategoryChange = (categoryId: string) => {
     if(categoryId === 'new') {
@@ -506,7 +506,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                 <FormItem>
                   <FormLabel>Item Code</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g. EOF-001" {...field} value={field.value ?? ''}/>
+                    <Input placeholder="e.g. EOF-001" {...field} value={field.value ?? ''} disabled/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -961,3 +961,5 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     </Form>
   );
 }
+
+    

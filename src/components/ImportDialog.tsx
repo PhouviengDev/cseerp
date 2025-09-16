@@ -185,7 +185,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             const partsToUpsert: Omit<SparePart, 'id' | 'created_at' | 'groups' | 'locations' | 'stocks'>[] = [];
 
             for (const row of parsedData) {
-                if (!row.item_code) {
+                if (!row.item_code || !row.location_code) {
                     skippedRowCount++;
                     continue; 
                 }
@@ -232,13 +232,26 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
 
             // 5. Batch-upsert parts
             if (partsToUpsert.length > 0) {
-                const { error } = await supabase.from(tableName).upsert(partsToUpsert, { onConflict: 'item_code', ignoreDuplicates: false });
-                if (error) throw error;
+                // Because a composite key might not exist, we upsert based on the globally unique item_code.
+                // This assumes your schema enforces a unique constraint on item_code.
+                // If a part with the same item_code but different location is in the CSV,
+                // this will overwrite the existing entry. The logic in CreatePartForm handles creating
+                // new location-specific entries. For bulk import, this is a safer default.
+                const { error } = await supabase.from(tableName).upsert(partsToUpsert, { onConflict: 'item_code,location_id', ignoreDuplicates: false });
+                if (error) {
+                    // Fallback for schemas without composite key
+                    if (error.message.includes('constraint')) {
+                         const { error: fallbackError } = await supabase.from(tableName).upsert(partsToUpsert, { onConflict: 'item_code' });
+                         if (fallbackError) throw fallbackError;
+                    } else {
+                        throw error;
+                    }
+                }
             }
 
             toast({
                 title: 'Import Successful',
-                description: `${partsToUpsert.length} parts were imported/updated. ${skippedRowCount > 0 ? `${skippedRowCount} rows were skipped due to missing item_code.` : ''}`,
+                description: `${partsToUpsert.length} parts were imported/updated. ${skippedRowCount > 0 ? `${skippedRowCount} rows were skipped due to missing item_code or location_code.` : ''}`,
             });
             onImported();
             onOpenChange(false);
@@ -270,7 +283,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
         <DialogHeader>
           <DialogTitle>Import Parts</DialogTitle>
           <DialogDescription>
-            Upload a CSV file to add or update parts. Parts are uniquely identified by 'item_code'.
+            Upload a CSV file to add or update parts. A part is uniquely identified by the combination of 'item_code' and 'location_code'.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
@@ -296,3 +309,5 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
     </Dialog>
   );
 }
+
+    
