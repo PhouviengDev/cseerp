@@ -36,7 +36,7 @@ const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
   location_id: z.string().optional(),
   stock_id: z.string().optional(),
-  item_code: z.string().optional().or(z.literal('')),
+  item_code: z.string().min(1, 'Item code is required.').optional().or(z.literal('')),
   item_name: z.string().min(2, 'Item Name must be at least 2 characters.'),
   image_url: z.string().url().optional().or(z.literal('')),
   opening_balance_quantity: z.coerce.number().optional(),
@@ -152,6 +152,11 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   useEffect(() => {
     const fetchFormData = async () => {
       try {
+        let selectQuery = '*, groups(*, categories(*)), locations(*), stocks(*)';
+        if (tableName === 'asset_parts') {
+          selectQuery += ', types(*)';
+        }
+        
         const [
           { data: categoriesData, error: catError },
           { data: groupsData, error: grpError },
@@ -296,7 +301,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
       }
       form.reset({
           ...values,
-          location_id: form.getValues('location_id') // Keep the currently selected location
+          location_id: selectedPart.location_id || undefined, // Pre-fill location as well
       });
       form.setValue('item_code', selectedPart.item_code || ''); // Ensure item code is set
     }
@@ -435,44 +440,33 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         delete finalValues.owner;
       }
       
-      // Manual upsert logic
       const { data: existingPart, error: findError } = await supabase
         .from(tableName)
         .select('id')
         .eq('item_code', values.item_code!)
-        .eq('location_id', values.location_id!)
         .single();
-
-      if (findError && findError.code !== 'PGRST116') { // PGRST116 means no rows found
-        throw findError;
-      }
-
-      let errorMessage = '';
-
+      
+      // If an existing part is found, we are in "update" mode.
+      // If not, we are in "create" mode.
       if (existingPart) {
-        // Update existing part
-        const { error } = await supabase
-          .from(tableName)
-          .update(finalValues)
-          .eq('id', existingPart.id);
-        if (error) errorMessage = error.message;
+          const { error: updateError } = await supabase
+            .from(tableName)
+            .update(finalValues)
+            .eq('id', existingPart.id);
+          
+          if (updateError) throw updateError;
+          toast({ title: 'Success!', description: 'Part has been updated.' });
+
       } else {
-        // Insert new part
-        const { error } = await supabase
-          .from(tableName)
-          .insert(finalValues);
-        if (error) errorMessage = error.message;
+          // This is a new part, insert it.
+          const { error: insertError } = await supabase.from(tableName).insert(finalValues);
+          if (insertError) {
+            // Re-throw to be caught by the outer catch block
+            throw insertError;
+          }
+          toast({ title: 'Success!', description: 'New part has been created.' });
       }
 
-      if (errorMessage) {
-          throw new Error(errorMessage);
-      }
-
-
-      toast({
-        title: 'Success!',
-        description: 'New part has been created or updated for the selected location.',
-      });
       onPartCreated();
     } catch (error) {
       toast({
@@ -564,7 +558,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
               name="item_code"
               render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel>Item Code (Select to pre-fill)</FormLabel>
+                  <FormLabel>Item Code (Select to pre-fill/update)</FormLabel>
                   <Popover open={isItemSelectorOpen} onOpenChange={setItemSelectorOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
@@ -591,7 +585,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                             onValueChange={(value) => form.setValue('item_code', value)}
                         />
                         <CommandList>
-                          <CommandEmpty>No parts found in this group.</CommandEmpty>
+                          <CommandEmpty>No parts found in this group. Type to create new.</CommandEmpty>
                           <CommandGroup>
                             {partsInGroup.map((part) => (
                               <CommandItem
@@ -600,7 +594,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                                 onSelect={() => handlePartSelect(part.item_code!)}
                               >
                                 <Check className={cn('mr-2 h-4 w-4', part.item_code === field.value ? 'opacity-100' : 'opacity-0')} />
-                                {part.item_code}
+                                {part.item_code} - {part.item_name}
                               </CommandItem>
                             ))}
                           </CommandGroup>
