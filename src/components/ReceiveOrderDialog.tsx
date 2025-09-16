@@ -35,7 +35,7 @@ type EditableReceiveItem = {
   new_receive_qty: number;
   remarks: string;
   spare_part_id: string; // This is the generic part_id
-  part_type?: PartType;
+  part_type: PartType;
   unit_of_measure?: string;
   unit_price?: number;
   item_code: string;
@@ -60,7 +60,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
           new_receive_qty: 0,
           remarks: '',
           spare_part_id: item.spare_part_id,
-          part_type: item.part_type,
+          part_type: item.part_type!,
           unit_of_measure: item.spare_parts?.unit_of_measure,
           unit_price: item.unit_price,
           item_code: item.spare_parts.item_code,
@@ -150,15 +150,15 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
 
         const { data: part, error: partError } = await supabase
             .from(item.part_type)
-            .select('received_quantity, total_quantity, remaining_quantity')
+            .select('received_quantity, total_quantity, remaining_quantity, opening_balance_quantity, issued_quantity')
             .eq('id', item.spare_part_id) // spare_part_id is the generic part_id
             .single();
             
         if (partError || !part) return;
 
         const newReceived = (part.received_quantity || 0) + item.new_receive_qty;
-        const newTotal = (part.total_quantity || 0) + item.new_receive_qty;
-        const newRemaining = (part.remaining_quantity || 0) + item.new_receive_qty;
+        const newTotal = (part.opening_balance_quantity || 0) + newReceived;
+        const newRemaining = newTotal - (part.issued_quantity || 0);
 
         return supabase
           .from(item.part_type)

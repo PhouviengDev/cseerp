@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { PurchaseRequest, PurchaseRequestItem, Supplier } from '@/types';
+import type { PurchaseRequest, PurchaseRequestItem, Supplier, PartType } from '@/types';
 import { RequestStatus, OrderStatus } from '@/types';
 import {
   Table,
@@ -218,7 +218,7 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
             notes: oi.item.notes,
             item_name: oi.item.item_name || oi.item.spare_parts.item_name,
             image_url: oi.item.image_url || oi.item.spare_parts.image_url,
-            part_type: oi.item.part_type,
+            part_type: oi.item.part_type as PartType,
         }));
 
         const { error: poItemsError } = await supabase.from('purchase_order_items').insert(poItemsToInsert);

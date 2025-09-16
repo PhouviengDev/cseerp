@@ -73,11 +73,12 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
           throw spError || cpError || apError || locationsError;
         }
 
-        setAllParts([
-            ...(sparePartsData || []),
-            ...(consumablePartsData || []),
-            ...(assetPartsData || []),
-        ]);
+        const combinedParts = [
+          ...(sparePartsData || []).map(p => ({...p, part_type: 'spare_parts'})),
+          ...(consumablePartsData || []).map(p => ({...p, part_type: 'consumable_parts'})),
+          ...(assetPartsData || []).map(p => ({...p, part_type: 'asset_parts'})),
+        ]
+        setAllParts(combinedParts as any);
         if (locationsData) setLocations(locationsData);
 
       } catch (error) {
@@ -94,9 +95,9 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
   }, [toast]);
   
   const filteredParts = useMemo(() => {
-    if (!selectedLocationId) return [];
-    return allParts.filter(part => part.location_id === selectedLocationId);
-  }, [allParts, selectedLocationId]);
+    if (!selectedLocationId || !selectedPartType) return [];
+    return allParts.filter(part => part.location_id === selectedLocationId && (part as any).part_type === selectedPartType);
+  }, [allParts, selectedLocationId, selectedPartType]);
   
   const addPartToRequest = (part: SparePart) => {
      setRequestItems(prev => {
@@ -195,7 +196,7 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
             quantity: item.quantity,
             unit_price: item.part.unit_price_usd || 0,
             notes: item.notes,
-            part_type: selectedPartType,
+            part_type: (item.part as any).part_type,
         }));
         
         const { error: itemsError } = await supabase
