@@ -17,6 +17,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 export default function Home() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
+  const [dashboardLoading, setDashboardLoading] = useState(true);
+  const [totalStock, setTotalStock] = useState(0);
   const router = useRouter();
 
   useEffect(() => {
@@ -46,6 +48,43 @@ export default function Home() {
       authListener?.subscription.unsubscribe();
     };
   }, [router]);
+  
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      if (!session) return;
+      
+      setDashboardLoading(true);
+
+      try {
+        const [
+          { count: sparePartsCount, error: spError },
+          { count: consumablePartsCount, error: cpError },
+          { count: assetPartsCount, error: apError },
+        ] = await Promise.all([
+          supabase.from('spare_parts').select('*', { count: 'exact', head: true }),
+          supabase.from('consumable_parts').select('*', { count: 'exact', head: true }),
+          supabase.from('asset_parts').select('*', { count: 'exact', head: true }),
+        ]);
+
+        if (spError || cpError || apError) {
+          console.error("Error fetching counts:", spError || cpError || apError);
+          // Optionally set an error state to show in the UI
+          return;
+        }
+
+        const total = (sparePartsCount || 0) + (consumablePartsCount || 0) + (assetPartsCount || 0);
+        setTotalStock(total);
+
+      } catch (error) {
+        console.error("Failed to fetch dashboard data:", error);
+      } finally {
+        setDashboardLoading(false);
+      }
+    };
+    
+    fetchDashboardData();
+  }, [session]);
+
 
   if (loading || !session) {
     return (
@@ -71,9 +110,13 @@ export default function Home() {
               <CardTitle>Total Stock</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">10,482</div>
+              {dashboardLoading ? (
+                <Skeleton className="h-8 w-24" />
+              ) : (
+                <div className="text-2xl font-bold">{totalStock.toLocaleString()}</div>
+              )}
                <p className="text-xs text-muted-foreground">
-                +12% from last month
+                Total items across all modules
               </p>
             </CardContent>
           </Card>
