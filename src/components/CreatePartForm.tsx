@@ -204,9 +204,13 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   
   const fetchPartsForGroup = async (groupId: string) => {
     try {
+      let selectQuery = '*, groups(*, categories(*)), locations(*), stocks(*)';
+      if (tableName === 'asset_parts') {
+        selectQuery += ', types(*)';
+      }
       const { data, error } = await supabase
         .from(tableName)
-        .select('*, groups(*, categories(*)), locations(*), stocks(*), types(*)')
+        .select(selectQuery)
         .eq('group_id', groupId);
       if (error) throw error;
       setPartsInGroup(data || []);
@@ -1027,5 +1031,3 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     </Form>
   );
 }
-
-    
