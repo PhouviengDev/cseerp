@@ -209,7 +209,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   
   const fetchPartsForGroup = async (groupId: string) => {
     try {
-      let selectQuery = 'item_code, item_name, group_id';
+      let selectQuery = 'item_code, item_name, group_id, id';
       
       const { data, error } = await supabase
         .from(tableName)
@@ -495,7 +495,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
              if (insertError.code === '23505') { // Unique violation
                 toast({
                     title: 'Error: Duplicate Item Code',
-                    description: `The item code "${values.item_code}" already exists in the database and must be unique. You cannot create a new item with this code.`,
+                    description: `The item code "${values.item_code}" already exists in the database and must be unique across all locations. You cannot create a new item with this code.`,
                     variant: 'destructive',
                 });
                 return; // Stop execution
@@ -627,8 +627,8 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                           <CommandGroup>
                             {partsInGroup.map((part) => (
                               <CommandItem
-                                value={part.item_code!}
                                 key={part.id}
+                                value={part.item_code!}
                                 onSelect={() => handlePartSelect(part.item_code!)}
                               >
                                 <Check className={cn('mr-2 h-4 w-4', part.item_code === field.value ? 'opacity-100' : 'opacity-0')} />
