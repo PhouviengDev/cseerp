@@ -30,6 +30,7 @@ import { cn } from '@/lib/utils';
 import { Textarea } from './ui/textarea';
 import React, { useEffect, useState, useMemo } from 'react';
 import type { SparePart, Location, PartType } from '@/types';
+import { TransactionType } from '@/types';
 import {
   Command,
   CommandEmpty,
@@ -184,7 +185,7 @@ export function TransferForm() {
             if (destUpdateError) throw destUpdateError;
         } else {
             // 3b. If it doesn't exist, create a new record
-            const { id, created_at, user_id, locations, remaining_quantity, issued_quantity, received_quantity, total_quantity, opening_balance_quantity, ...restOfPart } = selectedPart as any;
+            const { id, created_at, user_id, locations, remaining_quantity, issued_quantity, received_quantity, total_quantity, opening_balance_quantity, part_type, ...restOfPart } = selectedPart as any;
             
             const newPartData = {
                 ...restOfPart,
@@ -197,11 +198,32 @@ export function TransferForm() {
                 remaining_quantity: values.quantity,
             };
 
-            delete newPartData.part_type; // This is the crucial fix
-
             const { error: insertError } = await supabase.from(values.part_type).insert(newPartData);
             if (insertError) throw insertError;
         }
+        
+        // 4. Log the transfer transaction
+        const sourceLocation = locations.find(l => l.id === selectedPart.location_id);
+        const destLocation = locations.find(l => l.id === values.destination_location_id);
+
+        const transactionData = {
+            user_id: user.id,
+            transaction_type: TransactionType.Transfer,
+            part_type: values.part_type,
+            item_code: selectedPart.item_code,
+            item_name: selectedPart.item_name,
+            image_url: selectedPart.image_url,
+            transferred_quantity: values.quantity,
+            source_location_name: sourceLocation?.name,
+            destination_location_name: destLocation?.name,
+            transfer_date: new Date().toISOString(),
+            transferred_by: user.email,
+            remarks: values.remarks,
+        };
+
+        const { error: transactionError } = await supabase.from('transactions').insert(transactionData);
+        if (transactionError) throw new Error(`Failed to log transfer: ${transactionError.message}`);
+
 
         toast({
             title: 'Transfer Successful!',

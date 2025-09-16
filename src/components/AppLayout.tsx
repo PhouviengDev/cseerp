@@ -201,10 +201,12 @@ export function AppLayout({ session, children }: AppLayoutProps) {
             <SidebarSeparator />
 
             <SidebarMenuItem>
-              <SidebarMenuButton tooltip={{ children: 'Movement' }}>
-                <History />
-                <span>Movement</span>
-              </SidebarMenuButton>
+                <SidebarMenuButton asChild isActive={isActive('/movement')} tooltip={{ children: 'Movement' }}>
+                    <Link href="/movement">
+                        <History />
+                        <span>Movement</span>
+                    </Link>
+                </SidebarMenuButton>
             </SidebarMenuItem>
 
             <SidebarMenuItem>

@@ -10,6 +10,7 @@ export enum ApprovalStatus {
 export enum TransactionType {
   Receive = 'Receive',
   Issue = 'Issue',
+  Transfer = 'Transfer',
 }
 
 export enum RequestStatus {
@@ -156,7 +157,7 @@ export interface Transaction {
   user_id: string;
   created_at: string;
 
-  transaction_type: 'Receive' | 'Issue';
+  transaction_type: 'Receive' | 'Issue' | 'Transfer';
   part_type?: PartType;
 
   // Shared fields
@@ -199,6 +200,13 @@ export interface Transaction {
   issued_by?: string;
   issue_date?: string;
   issue_time?: string;
+
+  // Transfer-specific fields
+  transferred_quantity?: number;
+  source_location_name?: string;
+  destination_location_name?: string;
+  transfer_date?: string;
+  transferred_by?: string;
 
   // Universal
   remaining_quantity?: number;
@@ -279,5 +287,3 @@ export interface PurchaseOrderItem {
   unit_of_measure?: string;
   item_code?: string;
 }
-
-    
