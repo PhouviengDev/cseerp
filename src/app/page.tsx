@@ -17,6 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Boxes, FlaskConical, Archive, ArrowDown, ArrowUp, Calendar as CalendarIcon } from 'lucide-react';
 import { startOfMonth, endOfMonth, eachDayOfInterval, format, subDays } from 'date-fns';
 import { TransactionType, PartType } from '@/types';
+import type { Location } from '@/types';
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
 import { ChartTooltip, ChartTooltipContent, ChartContainer } from '@/components/ui/chart';
 import { Button } from '@/components/ui/button';
@@ -24,6 +25,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import type { DateRange } from 'react-day-picker';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
 interface MonthlySummaryData {
@@ -49,6 +51,9 @@ export default function Home() {
     from: startOfMonth(new Date()),
     to: endOfMonth(new Date()),
   });
+
+  const [allLocations, setAllLocations] = useState<Location[]>([]);
+  const [locationFilter, setLocationFilter] = useState('all');
 
   const router = useRouter();
 
@@ -90,26 +95,43 @@ export default function Home() {
         const startDate = dateRange.from;
         const endDate = dateRange.to;
 
+        // Base queries
+        let spQuery = supabase.from('spare_parts').select('*', { count: 'exact', head: true });
+        let cpQuery = supabase.from('consumable_parts').select('*', { count: 'exact', head: true });
+        let apQuery = supabase.from('asset_parts').select('*', { count: 'exact', head: true });
+        let transQuery = supabase.from('transactions').select('transaction_type, received_quantity, issued_quantity, part_type, created_at').gte('created_at', startDate.toISOString()).lte('created_at', endDate.toISOString());
+
+        // Apply location filter if not 'all'
+        if (locationFilter !== 'all') {
+            spQuery = spQuery.eq('location_id', locationFilter);
+            cpQuery = cpQuery.eq('location_id', locationFilter);
+            apQuery = apQuery.eq('location_id', locationFilter);
+            transQuery = transQuery.eq('location_id', locationFilter);
+        }
+
         const [
           { count: spCount, error: spError },
           { count: cpCount, error: cpError },
           { count: apCount, error: apError },
           { data: monthlyTransactions, error: transError },
+          { data: locationsData, error: locError }
         ] = await Promise.all([
-          supabase.from('spare_parts').select('*', { count: 'exact', head: true }),
-          supabase.from('consumable_parts').select('*', { count: 'exact', head: true }),
-          supabase.from('asset_parts').select('*', { count: 'exact', head: true }),
-          supabase.from('transactions').select('transaction_type, received_quantity, issued_quantity, part_type, created_at').gte('created_at', startDate.toISOString()).lte('created_at', endDate.toISOString()),
+          spQuery,
+          cpQuery,
+          apQuery,
+          transQuery,
+          supabase.from('locations').select('*').order('name', { ascending: true }) // Fetch locations
         ]);
 
-        if (spError || cpError || apError || transError) {
-          console.error("Error fetching counts:", spError || cpError || apError || transError);
+        if (spError || cpError || apError || transError || locError) {
+          console.error("Error fetching data:", spError || cpError || apError || transError || locError);
           return;
         }
 
         setSparePartsCount(spCount || 0);
         setConsumablePartsCount(cpCount || 0);
         setAssetPartsCount(apCount || 0);
+        setAllLocations(locationsData || []);
 
         if (monthlyTransactions) {
             const receivedTotals = { spare_parts: 0, consumable_parts: 0, asset_parts: 0 };
@@ -139,7 +161,7 @@ export default function Home() {
                 const dayOfMonth = new Date(t.created_at).getDate();
                 const dayIndex = daysInInterval.findIndex(d => new Date(d).getDate() === dayOfMonth);
 
-                if(chartData[dayIndex]) {
+                if(dayIndex > -1 && chartData[dayIndex]) {
                     if (t.transaction_type === TransactionType.Receive) {
                         chartData[dayIndex].received += t.received_quantity || 0;
                     } else if (t.transaction_type === TransactionType.Issue) {
@@ -160,7 +182,7 @@ export default function Home() {
     if (session) {
       fetchDashboardData();
     }
-  }, [session, dateRange]);
+  }, [session, dateRange, locationFilter]);
 
 
   if (loading || !session) {
@@ -193,14 +215,29 @@ export default function Home() {
       <div className="p-4 sm:p-8">
         <div className="flex flex-wrap justify-between items-center mb-4 gap-4">
             <h1 className="text-2xl font-bold">Dashboard</h1>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+                <div className="w-full sm:w-auto">
+                    <Select value={locationFilter} onValueChange={setLocationFilter}>
+                        <SelectTrigger className="w-full sm:w-[200px]">
+                            <SelectValue placeholder="Filter by Location" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All Locations</SelectItem>
+                            {allLocations.map(loc => (
+                                <SelectItem key={loc.id} value={loc.id}>
+                                    {loc.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
                 <Popover>
                     <PopoverTrigger asChild>
                     <Button
                         id="date"
                         variant={"outline"}
                         className={cn(
-                        "w-[300px] justify-start text-left font-normal",
+                        "w-full sm:w-[300px] justify-start text-left font-normal",
                         !dateRange && "text-muted-foreground"
                         )}
                     >
