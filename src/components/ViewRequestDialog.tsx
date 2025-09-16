@@ -28,18 +28,9 @@ interface ViewRequestDialogProps {
   onRequestConfirmed: () => void;
 }
 
-type RequestItemWithDetails = PurchaseRequestItem & {
-  spare_parts: {
-    item_code: string;
-    item_name: string;
-    image_url?: string;
-    unit_of_measure?: string;
-  }
-};
-
 type FullRequest = PurchaseRequest & {
     locations: { name: string; code: string; };
-    purchase_request_items: RequestItemWithDetails[];
+    purchase_request_items: PurchaseRequestItem[];
 }
 
 
@@ -57,15 +48,7 @@ export function ViewRequestDialog({ requestId, onRequestConfirmed: onRequestConf
           .select(`
             *,
             locations ( name, code ),
-            purchase_request_items (
-                *,
-                spare_parts (
-                    item_code,
-                    item_name,
-                    image_url,
-                    unit_of_measure
-                )
-            )
+            purchase_request_items ( * )
           `)
           .eq('id', requestId)
           .single();
@@ -270,7 +253,7 @@ export function ViewRequestDialog({ requestId, onRequestConfirmed: onRequestConf
                             />
                         </TableCell>
                         <TableCell className="font-medium">
-                        {item.item_name || item.spare_parts.item_name}
+                        {item.item_name}
                         </TableCell>
                         <TableCell>{item.quantity}</TableCell>
                         <TableCell>

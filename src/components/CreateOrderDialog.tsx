@@ -73,16 +73,7 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
                     .select(`
                         *,
                         locations ( name, code ),
-                        purchase_request_items (
-                            *,
-                            spare_parts (
-                                item_code,
-                                item_name,
-                                image_url,
-                                unit_of_measure,
-                                unit_price_usd
-                            )
-                        )
+                        purchase_request_items ( * )
                     `)
                     .in('status', [RequestStatus.Confirmed, RequestStatus.Processing])
              );
@@ -209,15 +200,15 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
         // 2. Create the Purchase Order Items
         const poItemsToInsert = itemsForOrder.map(oi => ({
             purchase_order_id: newOrder.id,
-            spare_part_id: oi.item.spare_part_id,
+            spare_part_id: oi.item.spare_part_id, // Keep for reference
             purchase_request_id: selectedRequest.id, // Link back to the PR
             quantity: oi.quantity,
             unit_price: oi.item.unit_price,
             total_price: (oi.item.unit_price || 0) * oi.quantity,
             currency: oi.item.currency,
             notes: oi.item.notes,
-            item_name: oi.item.item_name || oi.item.spare_parts.item_name,
-            image_url: oi.item.image_url || oi.item.spare_parts.image_url,
+            item_name: oi.item.item_name,
+            image_url: oi.item.image_url,
             part_type: oi.item.part_type as PartType,
         }));
 
@@ -390,9 +381,9 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
                           />
                         </TableCell>
                         <TableCell>
-                            <img src={item.image_url || item.spare_parts?.image_url || 'https://placehold.co/60'} alt={item.item_name || item.spare_parts?.item_name} className="w-12 h-12 object-cover rounded-md"/>
+                            <img src={item.image_url || 'https://placehold.co/60'} alt={item.item_name} className="w-12 h-12 object-cover rounded-md"/>
                         </TableCell>
-                        <TableCell className="font-medium">{item.item_name || item.spare_parts?.item_name}</TableCell>
+                        <TableCell className="font-medium">{item.item_name}</TableCell>
                         <TableCell>{quantity}</TableCell>
                         <TableCell>${Number(item.unit_price || 0).toFixed(2)}</TableCell>
                         <TableCell>${(Number(item.unit_price || 0) * quantity).toFixed(2)}</TableCell>

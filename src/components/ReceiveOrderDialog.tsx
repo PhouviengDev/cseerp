@@ -38,7 +38,7 @@ type EditableReceiveItem = {
   part_type: PartType;
   unit_of_measure?: string;
   unit_price?: number;
-  item_code: string;
+  item_code?: string;
 };
 
 export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialogProps) {
@@ -63,7 +63,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
           part_type: item.part_type!,
           unit_of_measure: item.spare_parts?.unit_of_measure,
           unit_price: item.unit_price,
-          item_code: item.spare_parts.item_code,
+          item_code: item.spare_parts?.item_code,
         },
       ])
     );

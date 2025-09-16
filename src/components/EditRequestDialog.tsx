@@ -28,18 +28,10 @@ interface EditRequestDialogProps {
   onRequestUpdated: () => void;
 }
 
-type EditableRequestItem = PurchaseRequestItem & {
-  spare_parts: {
-    item_code: string;
-    item_name: string;
-    image_url?: string;
-    unit_of_measure?: string;
-  }
-};
 
 export function EditRequestDialog({ request, onRequestUpdated }: EditRequestDialogProps) {
   const [loading, setLoading] = useState(true);
-  const [requestItems, setRequestItems] = useState<Map<string, EditableRequestItem>>(new Map());
+  const [requestItems, setRequestItems] = useState<Map<string, PurchaseRequestItem>>(new Map());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
 
@@ -53,30 +45,13 @@ export function EditRequestDialog({ request, onRequestUpdated }: EditRequestDial
       try {
         const { data, error } = await supabase
           .from('purchase_request_items')
-          .select(`
-            *,
-            spare_parts (
-                item_code,
-                item_name,
-                image_url,
-                unit_of_measure
-            )
-          `)
+          .select('*')
           .eq('purchase_request_id', request.id);
 
         if (error) throw error;
         
         if (data) {
-          const itemsMap = new Map(data.map(item => {
-            const newItem = { ...item } as EditableRequestItem;
-            if (!newItem.item_name) {
-              newItem.item_name = newItem.spare_parts.item_name;
-            }
-            if (!newItem.image_url) {
-              newItem.image_url = newItem.spare_parts.image_url;
-            }
-            return [item.id, newItem];
-          }));
+          const itemsMap = new Map(data.map(item => [item.id, item]));
           setRequestItems(itemsMap);
         }
       } catch (error) {
@@ -107,7 +82,7 @@ export function EditRequestDialog({ request, onRequestUpdated }: EditRequestDial
         item[field] = numValue;
         item.total_price = (item.quantity || 0) * (item.unit_price || 0);
       } else {
-        item[field] = String(value);
+        (item as any)[field] = String(value);
       }
 
       newItems.set(itemId, item);

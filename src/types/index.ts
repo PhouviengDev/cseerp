@@ -226,7 +226,7 @@ export interface PurchaseRequest {
 export interface PurchaseRequestItem {
   id: string;
   purchase_request_id: string;
-  spare_part_id: string;
+  spare_part_id: string; // Not a FK, just for reference
   quantity: number;
   quantity_ordered?: number;
   unit_price?: number;
@@ -238,14 +238,6 @@ export interface PurchaseRequestItem {
   image_url?: string;
   status?: RequestStatus;
   part_type?: PartType;
-  spare_parts: {
-    item_code: string;
-    item_name: string;
-    image_url?: string;
-    remaining_quantity?: number;
-    unit_of_measure?: string;
-    locations?: { id:string; name: string; code: string; };
-  }
 }
 
 export interface PurchaseOrder {
@@ -270,7 +262,7 @@ export interface PurchaseOrder {
 export interface PurchaseOrderItem {
   id: string;
   purchase_order_id: string;
-  spare_part_id: string;
+  spare_part_id: string; // Not a FK, just for reference
   quantity: number;
   quantity_received?: number;
   unit_price?: number;
@@ -284,9 +276,5 @@ export interface PurchaseOrderItem {
   part_type?: PartType;
   spare_parts: { // Joined spare part data
     item_code: string;
-    item_name: string;
-    image_url?: string;
-    remaining_quantity?: number;
-    unit_of_measure?: string;
   }
 }

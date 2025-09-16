@@ -124,16 +124,7 @@ export default function RequestsPage() {
         .select(`
             *,
             locations ( name, code ),
-            purchase_request_items (
-                *,
-                spare_parts (
-                    item_code,
-                    item_name,
-                    image_url,
-                    remaining_quantity,
-                    unit_of_measure
-                )
-            )
+            purchase_request_items ( * )
         `)
         .order('created_at', { ascending: false });
 
