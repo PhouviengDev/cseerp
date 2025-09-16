@@ -218,6 +218,7 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
             notes: oi.item.notes,
             item_name: oi.item.item_name || oi.item.spare_parts.item_name,
             image_url: oi.item.image_url || oi.item.spare_parts.image_url,
+            part_type: oi.item.part_type,
         }));
 
         const { error: poItemsError } = await supabase.from('purchase_order_items').insert(poItemsToInsert);

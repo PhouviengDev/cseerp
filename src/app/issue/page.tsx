@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { Transaction } from '@/types';
+import type { Transaction, PartType } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -172,21 +172,23 @@ export default function IssuePage() {
   };
 
   const handleDeleteConfirm = async () => {
-    if (!selectedTransaction || !selectedTransaction.item_code || !selectedTransaction.issued_quantity) {
-      toast({ title: 'Error', description: 'Invalid transaction selected.', variant: 'destructive'});
+    if (!selectedTransaction || !selectedTransaction.item_code || !selectedTransaction.issued_quantity || !selectedTransaction.part_type) {
+      toast({ title: 'Error', description: 'Invalid transaction selected. Cannot revert catalog changes.', variant: 'destructive'});
       return;
     };
 
     try {
-      // 1. Get the corresponding spare part from the catalog
+      const partTable = selectedTransaction.part_type as PartType;
+
+      // 1. Get the corresponding part from the correct catalog table
       const { data: partData, error: partError } = await supabase
-        .from('spare_parts')
+        .from(partTable)
         .select('*')
         .eq('item_code', selectedTransaction.item_code)
         .single();
       
       if (partError || !partData) {
-        throw new Error(`Could not find spare part with item code ${selectedTransaction.item_code}. Cannot update catalog.`);
+        throw new Error(`Could not find part with item code ${selectedTransaction.item_code} in ${partTable}. Cannot update catalog.`);
       }
 
       // 2. Calculate the new quantities
@@ -194,9 +196,9 @@ export default function IssuePage() {
       const newIssuedQuantity = (partData.issued_quantity || 0) - quantityToAddBack;
       const newRemainingQuantity = (partData.remaining_quantity || 0) + quantityToAddBack;
 
-      // 3. Update the spare_parts table
+      // 3. Update the correct parts table
       const { error: updateError } = await supabase
-        .from('spare_parts')
+        .from(partTable)
         .update({
           issued_quantity: newIssuedQuantity,
           remaining_quantity: newRemainingQuantity,
@@ -282,8 +284,7 @@ export default function IssuePage() {
                   <TableHead>Image</TableHead>
                   <TableHead>Item Code</TableHead>
                   <TableHead>Item Name</TableHead>
-                  <TableHead>Group Name</TableHead>
-                  <TableHead>Category Name</TableHead>
+                  <TableHead>Part Type</TableHead>
                   <TableHead>Remaining Qty</TableHead>
                   <TableHead>Issued Qty</TableHead>
                   <TableHead>UoM</TableHead>
@@ -302,7 +303,7 @@ export default function IssuePage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={16} className="h-24 text-center">
+                    <TableCell colSpan={15} className="h-24 text-center">
                       Loading...
                     </TableCell>
                   </TableRow>
@@ -312,8 +313,7 @@ export default function IssuePage() {
                       <TableCell><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
                       <TableCell>{part.item_code}</TableCell>
                       <TableCell>{part.item_name}</TableCell>
-                      <TableCell>{part.group_name}</TableCell>
-                      <TableCell>{part.category_name}</TableCell>
+                      <TableCell><Badge variant="outline">{part.part_type?.replace('_', ' ')}</Badge></TableCell>
                       <TableCell>{part.remaining_quantity}</TableCell>
                       <TableCell>{part.issued_quantity}</TableCell>
                       <TableCell>{part.unit_of_measure}</TableCell>
@@ -343,7 +343,7 @@ export default function IssuePage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={16} className="h-24 text-center">
+                    <TableCell colSpan={15} className="h-24 text-center">
                       No issued parts found.
                     </TableCell>
                   </TableRow>
@@ -435,5 +435,3 @@ export default function IssuePage() {
     </AppLayout>
   );
 }
-
-    

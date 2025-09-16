@@ -33,6 +33,8 @@ export enum OrderStatus {
   Cancelled = 'Cancelled'
 }
 
+export type PartType = 'spare_parts' | 'consumable_parts' | 'asset_parts';
+
 
 export interface Category {
   id: string;
@@ -145,7 +147,7 @@ export interface SparePart {
   };
   locations?: { id: string, name: string; code: string; };
   stocks?: { name: string };
-  types?: { id: string, name: string };
+  types?: { id: string, name: string, code: string };
 }
 
 
@@ -155,6 +157,7 @@ export interface Transaction {
   created_at: string;
 
   transaction_type: 'Receive' | 'Issue';
+  part_type?: PartType;
 
   // Shared fields
   item_code?: string;
@@ -233,7 +236,8 @@ export interface PurchaseRequestItem {
   created_at: string;
   item_name?: string;
   image_url?: string;
-  status?: RequestStatus; // Added status for individual item approval
+  status?: RequestStatus;
+  part_type?: PartType;
   spare_parts: {
     item_code: string;
     item_name: string;
@@ -277,6 +281,7 @@ export interface PurchaseOrderItem {
   item_name?: string;
   image_url?: string;
   purchase_request_id?: string; // To link back to the PR
+  part_type?: PartType;
   spare_parts: { // Joined spare part data
     item_code: string;
     item_name: string;

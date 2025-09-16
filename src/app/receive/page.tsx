@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { Transaction, SparePart } from '@/types';
+import type { Transaction, PartType } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -173,21 +173,22 @@ export default function ReceivePage() {
   };
 
   const handleDeleteConfirm = async () => {
-    if (!selectedTransaction || !selectedTransaction.item_code || !selectedTransaction.received_quantity) {
-        toast({ title: 'Error', description: 'Invalid transaction selected.', variant: 'destructive'});
+    if (!selectedTransaction || !selectedTransaction.item_code || !selectedTransaction.received_quantity || !selectedTransaction.part_type) {
+        toast({ title: 'Error', description: 'Invalid transaction selected. Cannot revert catalog changes.', variant: 'destructive'});
         return;
     };
 
     try {
-      // 1. Get the corresponding spare part from the catalog
+      const partTable = selectedTransaction.part_type as PartType;
+      // 1. Get the corresponding part from the correct catalog
       const { data: partData, error: partError } = await supabase
-        .from('spare_parts')
+        .from(partTable)
         .select('*')
         .eq('item_code', selectedTransaction.item_code)
         .single();
       
       if (partError || !partData) {
-        throw new Error(`Could not find spare part with item code ${selectedTransaction.item_code}. Cannot update catalog.`);
+        throw new Error(`Could not find part with item code ${selectedTransaction.item_code} in ${partTable}. Cannot update catalog.`);
       }
 
       // 2. Calculate the new quantities
@@ -196,9 +197,9 @@ export default function ReceivePage() {
       const newTotalQuantity = (partData.total_quantity || 0) - quantityToSubtract;
       const newRemainingQuantity = (partData.remaining_quantity || 0) - quantityToSubtract;
 
-      // 3. Update the spare_parts table
+      // 3. Update the correct parts table
       const { error: updateError } = await supabase
-        .from('spare_parts')
+        .from(partTable)
         .update({
           received_quantity: newReceivedQuantity,
           total_quantity: newTotalQuantity,
@@ -285,15 +286,14 @@ export default function ReceivePage() {
                   <TableHead>Image</TableHead>
                   <TableHead>Item Code</TableHead>
                   <TableHead>Item Name</TableHead>
+                  <TableHead>Part Type</TableHead>
                   <TableHead>Order ID</TableHead>
                   <TableHead>Received Qty</TableHead>
                   <TableHead>UoM</TableHead>
                   <TableHead>Unit Price</TableHead>
                   <TableHead>Total Price</TableHead>
-                  <TableHead>Total Price (LAK)</TableHead>
                   <TableHead>Currency</TableHead>
                   <TableHead>Received By</TableHead>
-                  <TableHead>Receiving Type</TableHead>
                   <TableHead>Location Name</TableHead>
                   <TableHead>Receiving Date/Time</TableHead>
                   <TableHead>Remarks</TableHead>
@@ -315,15 +315,14 @@ export default function ReceivePage() {
                       <TableCell><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
                       <TableCell>{part.item_code}</TableCell>
                       <TableCell>{part.item_name}</TableCell>
+                      <TableCell><Badge variant="outline">{part.part_type?.replace('_', ' ')}</Badge></TableCell>
                       <TableCell>{part.pr_code ? `#${part.pr_code.substring(0,8)}` : 'N/A'}</TableCell>
                       <TableCell>{part.received_quantity}</TableCell>
                       <TableCell>{part.unit_of_measure}</TableCell>
                       <TableCell>{part.unit_price}</TableCell>
                       <TableCell>{part.total_price}</TableCell>
-                      <TableCell>{part.total_price_lak}</TableCell>
                       <TableCell>{part.currency}</TableCell>
                       <TableCell>{part.received_by}</TableCell>
-                      <TableCell>{part.receiving_type}</TableCell>
                       <TableCell>{part.location_name}</TableCell>
                       <TableCell>{part.receiving_datetime ? new Date(part.receiving_datetime).toLocaleString() : 'N/A'}</TableCell>
                       <TableCell>{part.remarks}</TableCell>
@@ -438,5 +437,3 @@ export default function ReceivePage() {
     </AppLayout>
   );
 }
-
-    

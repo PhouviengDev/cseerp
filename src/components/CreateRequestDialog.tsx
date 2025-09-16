@@ -4,7 +4,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { SparePart, Location } from '@/types';
+import type { SparePart, Location, PartType } from '@/types';
 import { RequestStatus } from '@/types';
 import {
   Table,
@@ -46,6 +46,7 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
   const [allParts, setAllParts] = useState<SparePart[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [selectedLocationId, setSelectedLocationId] = useState<string | undefined>(undefined);
+  const [selectedPartType, setSelectedPartType] = useState<PartType>('spare_parts');
   const [requestItems, setRequestItems] = useState<Map<string, RequestItem>>(new Map());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPartSelectorOpen, setPartSelectorOpen] = useState(false);
@@ -57,17 +58,26 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
       setLoading(true);
       try {
         const [
-          { data: partsData, error: partsError },
+          { data: sparePartsData, error: spError },
+          { data: consumablePartsData, error: cpError },
+          { data: assetPartsData, error: apError },
           { data: locationsData, error: locationsError },
         ] = await Promise.all([
            supabase.from('spare_parts').select('*, locations(*)').order('item_code', { ascending: true }),
+           supabase.from('consumable_parts').select('*, locations(*)').order('item_code', { ascending: true }),
+           supabase.from('asset_parts').select('*, locations(*)').order('item_code', { ascending: true }),
            supabase.from('locations').select('*').order('name', { ascending: true })
         ]);
 
-        if (partsError) throw partsError;
-        if (locationsError) throw locationsError;
+        if (spError || cpError || apError || locationsError) {
+          throw spError || cpError || apError || locationsError;
+        }
 
-        if (partsData) setAllParts(partsData);
+        setAllParts([
+            ...(sparePartsData || []),
+            ...(consumablePartsData || []),
+            ...(assetPartsData || []),
+        ]);
         if (locationsData) setLocations(locationsData);
 
       } catch (error) {
@@ -185,6 +195,7 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
             quantity: item.quantity,
             unit_price: item.part.unit_price_usd || 0,
             notes: item.notes,
+            part_type: selectedPartType,
         }));
         
         const { error: itemsError } = await supabase
@@ -214,8 +225,8 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
   const currentRequestItems = useMemo(() => Array.from(requestItems.values()), [requestItems]);
 
   return (
-      <div className="space-y-4">
-        <div className="p-4 border rounded-lg bg-card grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+      <div className="space-y-4 h-full flex flex-col">
+        <div className="p-4 border rounded-lg bg-card grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
             <div>
               <Label htmlFor='location-select'>Destination Location</Label>
                <Select onValueChange={setSelectedLocationId} value={selectedLocationId}>
@@ -231,8 +242,21 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
                 </SelectContent>
               </Select>
             </div>
+             <div>
+              <Label htmlFor='part-type-select'>Part Type</Label>
+               <Select onValueChange={(v) => setSelectedPartType(v as PartType)} value={selectedPartType}>
+                <SelectTrigger id="part-type-select">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="spare_parts">Spare Parts</SelectItem>
+                  <SelectItem value="consumable_parts">Consumables</SelectItem>
+                  <SelectItem value="asset_parts">Assets</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <div>
-              <h2 className="text-sm font-medium mb-2">Add Items to Request</h2>
+              <Label>Add Item to Request</Label>
               <Popover open={isPartSelectorOpen} onOpenChange={setPartSelectorOpen}>
                   <PopoverTrigger asChild>
                       <Button variant="outline" className="w-full" disabled={!selectedLocationId}>
@@ -264,7 +288,7 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
             </div>
         </div>
 
-        <div className="rounded-md border">
+        <div className="rounded-md border flex-grow overflow-hidden">
           <div className="relative w-full overflow-auto max-h-[50vh]">
             <Table>
               <TableHeader>
@@ -332,7 +356,7 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
             </Table>
           </div>
         </div>
-         <div className="flex justify-end">
+         <div className="flex justify-end pt-4">
              <Button onClick={handleCreateRequest} disabled={isSubmitting || requestItems.size === 0}>
                 <Send className="mr-2" />
                 {isSubmitting ? 'Submitting...' : 'Create Request'}

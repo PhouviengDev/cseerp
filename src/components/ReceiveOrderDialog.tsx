@@ -4,7 +4,7 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { PurchaseOrder, PurchaseOrderItem } from '@/types';
+import type { PurchaseOrder, PartType, PurchaseOrderItem } from '@/types';
 import { TransactionType, OrderStatus } from '@/types';
 import {
   Table,
@@ -34,7 +34,8 @@ type EditableReceiveItem = {
   already_received_qty: number;
   new_receive_qty: number;
   remarks: string;
-  spare_part_id: string;
+  spare_part_id: string; // This is the generic part_id
+  part_type?: PartType;
   unit_of_measure?: string;
   unit_price?: number;
   item_code: string;
@@ -48,7 +49,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
 
   useEffect(() => {
     const itemsMap = new Map(
-      order.purchase_order_items.map((item) => [
+      order.purchase_order_items.map((item: PurchaseOrderItem) => [
         item.id,
         {
           id: item.id,
@@ -59,6 +60,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
           new_receive_qty: 0,
           remarks: '',
           spare_part_id: item.spare_part_id,
+          part_type: item.part_type,
           unit_of_measure: item.spare_parts?.unit_of_measure,
           unit_price: item.unit_price,
           item_code: item.spare_parts.item_code,
@@ -114,6 +116,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
       const transactionsToInsert = itemsToProcess.map(item => ({
         user_id: user.id,
         transaction_type: TransactionType.Receive,
+        part_type: item.part_type,
         item_code: item.item_code,
         item_name: item.item_name,
         image_url: item.image_url,
@@ -141,13 +144,16 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
       );
       await Promise.all(itemUpdates);
       
-      // 3. Update the Spare Parts catalog for each item
+      // 3. Update the correct inventory table for each item
       const catalogUpdates = itemsToProcess.map(async (item) => {
+        if (!item.part_type) return;
+
         const { data: part, error: partError } = await supabase
-            .from('spare_parts')
+            .from(item.part_type)
             .select('received_quantity, total_quantity, remaining_quantity')
-            .eq('id', item.spare_part_id)
+            .eq('id', item.spare_part_id) // spare_part_id is the generic part_id
             .single();
+            
         if (partError || !part) return;
 
         const newReceived = (part.received_quantity || 0) + item.new_receive_qty;
@@ -155,7 +161,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
         const newRemaining = (part.remaining_quantity || 0) + item.new_receive_qty;
 
         return supabase
-          .from('spare_parts')
+          .from(item.part_type)
           .update({
             received_quantity: newReceived,
             total_quantity: newTotal,
@@ -281,5 +287,3 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
     </div>
   );
 }
-
-    

@@ -30,8 +30,8 @@ import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
 import { ApprovalStatus } from '@/types';
-import React, { useEffect, useState } from 'react';
-import type { SparePart } from '@/types';
+import React, { useEffect, useState, useMemo } from 'react';
+import type { SparePart, PartType } from '@/types';
 import {
   Command,
   CommandEmpty,
@@ -43,7 +43,8 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 
 const formSchema = z.object({
-  item_code: z.string().optional(),
+  part_type: z.enum(['spare_parts', 'consumable_parts', 'asset_parts']),
+  item_code: z.string().min(1, "Please select an item."),
   item_name: z.string().min(2, 'Name must be at least 2 chars.'),
   unit_of_measure: z.string().optional(),
   unit_price: z.coerce.number().optional(),
@@ -81,14 +82,14 @@ interface CreateTransactionFormProps {
 
 export function CreateTransactionForm({ transactionType, onTransactionCreated }: CreateTransactionFormProps) {
   const { toast } = useToast();
-  const [spareParts, setSpareParts] = useState<SparePart[]>([]);
+  const [allParts, setAllParts] = useState<SparePart[]>([]);
   const [isItemSelectorOpen, setItemSelectorOpen] = useState(false);
   
   const isReceive = transactionType === 'Receive';
   const isIssue = transactionType === 'Issue';
 
-
   const defaultValues: Partial<CreateTransactionFormValues> = {
+    part_type: 'spare_parts',
     item_code: '',
     item_name: '',
     currency: 'USD',
@@ -103,35 +104,38 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
     defaultValues,
   });
 
+  const partType = form.watch('part_type');
+
   useEffect(() => {
-    async function fetchSpareParts() {
-      const { data, error } = await supabase
-        .from('spare_parts')
-        .select(`
-          *,
-          groups (
-            name,
-            code,
-            categories (
-              name,
-              code
-            )
-          ),
-          locations (name),
-          stocks (name)
-        `);
-      if (error) {
-        toast({ title: 'Error fetching spare parts', description: error.message, variant: 'destructive' });
-      } else if (data) {
-        const uniqueParts = data.filter((part, index, self) =>
-            part.item_code && self.findIndex(p => p.item_code === part.item_code) === index
-        );
-        setSpareParts(uniqueParts);
+    async function fetchAllParts() {
+      const [
+          { data: sparePartsData, error: spError },
+          { data: consumablePartsData, error: cpError },
+          { data: assetPartsData, error: apError },
+      ] = await Promise.all([
+          supabase.from('spare_parts').select('*'),
+          supabase.from('consumable_parts').select('*'),
+          supabase.from('asset_parts').select('*'),
+      ]);
+
+      if(spError || cpError || apError) {
+          toast({ title: 'Error fetching parts', description: (spError || cpError || apError)?.message, variant: 'destructive' });
+      } else {
+        const combinedParts = [
+          ...(sparePartsData || []).map(p => ({...p, part_type: 'spare_parts'})),
+          ...(consumablePartsData || []).map(p => ({...p, part_type: 'consumable_parts'})),
+          ...(assetPartsData || []).map(p => ({...p, part_type: 'asset_parts'})),
+        ]
+        setAllParts(combinedParts as any);
       }
     }
-    fetchSpareParts();
+    fetchAllParts();
   }, [toast]);
   
+  const filteredParts = useMemo(() => {
+    return allParts.filter((p: any) => p.part_type === partType);
+  }, [allParts, partType]);
+
   const received_quantity = form.watch('received_quantity');
   const issued_quantity = form.watch('issued_quantity');
   const unit_price = form.watch('unit_price');
@@ -148,7 +152,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
   }, [received_quantity, issued_quantity, unit_price, form, isReceive, isIssue]);
   
   const handlePartSelect = (itemCode: string) => {
-    const selectedPart = spareParts.find(p => p.item_code === itemCode);
+    const selectedPart = allParts.find(p => p.item_code === itemCode && (p as any).part_type === partType);
     if(selectedPart) {
       form.setValue('item_code', selectedPart.item_code || '');
       form.setValue('item_name', selectedPart.item_name || '');
@@ -165,7 +169,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('You must be logged in to create a record.');
       
-      const selectedPart = spareParts.find(p => p.item_code === values.item_code);
+      const selectedPart = allParts.find(p => p.item_code === values.item_code && (p as any).part_type === values.part_type);
 
       if (isIssue) {
         const originalRemaining = selectedPart?.remaining_quantity || 0;
@@ -222,7 +226,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
               }
             }
              const { error: updateError } = await supabase
-              .from('spare_parts')
+              .from(values.part_type)
               .update(updatePayload)
               .eq('id', selectedPart.id);
 
@@ -274,10 +278,32 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
             <div className="space-y-4">
               <FormField
                 control={form.control}
+                name="part_type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Part Type</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="spare_parts">Spare Part</SelectItem>
+                        <SelectItem value="consumable_parts">Consumable</SelectItem>
+                        <SelectItem value="asset_parts">Asset</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
                 name="item_code"
                 render={({ field }) => (
                   <FormItem className="flex flex-col">
-                    <FormLabel>Item Code</FormLabel>
+                    <FormLabel>Item</FormLabel>
                     <Popover open={isItemSelectorOpen} onOpenChange={setItemSelectorOpen}>
                       <PopoverTrigger asChild>
                         <FormControl>
@@ -290,26 +316,23 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                             )}
                           >
                             {field.value
-                              ? spareParts.find(
-                                  (part) => part.item_code === field.value
-                                )?.item_code
-                              : "Select item code"}
+                              ? filteredParts.find(part => part.item_code === field.value)?.item_name
+                              : "Select item"}
                             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
                       <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                         <Command>
-                          <CommandInput placeholder="Search item code..." />
+                          <CommandInput placeholder="Search item..." />
                           <CommandList>
-                            <CommandEmpty>No item found.</CommandEmpty>
+                            <CommandEmpty>No item found for this type.</CommandEmpty>
                             <CommandGroup>
-                              {spareParts.map((part) => (
+                              {filteredParts.map((part) => (
                                 <CommandItem
-                                  value={part.item_code!}
+                                  value={`${part.item_code!} ${part.item_name!}`}
                                   key={part.id}
                                   onSelect={() => {
-                                    form.setValue("item_code", part.item_code!);
                                     handlePartSelect(part.item_code!);
                                     setItemSelectorOpen(false);
                                   }}
@@ -322,7 +345,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                                         : "opacity-0"
                                     )}
                                   />
-                                  {part.item_code} - {part.item_name}
+                                  {part.item_name} ({part.item_code})
                                 </CommandItem>
                               ))}
                             </CommandGroup>
@@ -334,7 +357,6 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                   </FormItem>
                 )}
               />
-              <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             </div>
 
             {/* Column 2 - Type-Specific Fields */}
@@ -372,5 +394,3 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
     </Form>
   );
 }
-
-    
