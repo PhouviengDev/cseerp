@@ -144,10 +144,10 @@ export interface SparePart {
       name: string;
       code: string;
     }
-  };
-  locations?: { id: string, name: string; code: string; };
-  stocks?: { name: string };
-  types?: { id: string, name: string, code: string };
+  } | null;
+  locations?: { id: string, name: string; code: string; } | null;
+  stocks?: { name: string } | null;
+  types?: { id: string, name: string, code: string } | null;
 }
 
 
@@ -226,7 +226,7 @@ export interface PurchaseRequest {
 export interface PurchaseRequestItem {
   id: string;
   purchase_request_id: string;
-  spare_part_id: string; // Not a FK, just for reference
+  spare_part_id: string; // This is the original part ID for reference
   quantity: number;
   quantity_ordered?: number;
   unit_price?: number;
@@ -264,7 +264,7 @@ export interface PurchaseOrder {
 export interface PurchaseOrderItem {
   id: string;
   purchase_order_id: string;
-  spare_part_id: string; // Not a FK, just for reference
+  spare_part_id: string; // This is the original part ID for reference
   quantity: number;
   quantity_received?: number;
   unit_price?: number;
@@ -279,3 +279,5 @@ export interface PurchaseOrderItem {
   unit_of_measure?: string;
   item_code?: string;
 }
+
+    
