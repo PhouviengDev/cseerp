@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { z } from 'zod';
@@ -63,6 +64,7 @@ export function TransferForm() {
     resolver: zodResolver(formSchema),
     defaultValues: {
         part_type: 'spare_parts',
+        part_id: '',
         remarks: '',
         quantity: 0,
         destination_location_id: '',
@@ -182,7 +184,7 @@ export function TransferForm() {
             if (destUpdateError) throw destUpdateError;
         } else {
             // 3b. If it doesn't exist, create a new record
-            const { id, created_at, user_id, locations, remaining_quantity, issued_quantity, received_quantity, total_quantity, opening_balance_quantity, ...restOfPart } = selectedPart;
+            const { id, created_at, user_id, locations, remaining_quantity, issued_quantity, received_quantity, total_quantity, opening_balance_quantity, ...restOfPart } = selectedPart as any;
             
             const newPartData = {
                 ...restOfPart,
@@ -194,6 +196,8 @@ export function TransferForm() {
                 total_quantity: values.quantity,
                 remaining_quantity: values.quantity,
             };
+
+            delete newPartData.part_type; // This is the crucial fix
 
             const { error: insertError } = await supabase.from(values.part_type).insert(newPartData);
             if (insertError) throw insertError;
