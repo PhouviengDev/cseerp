@@ -23,13 +23,14 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, Upload } from 'lucide-react';
+import { CalendarIcon, Upload, ChevronsUpDown, Check } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { useEffect, useState } from 'react';
 import type { SparePart, Category, Group, Location, Stock, Type } from '@/types';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 
 const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
@@ -100,6 +101,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [stocks, setStocks] = useState<Stock[]>([]);
   const [types, setTypes] = useState<Type[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
+  const [partsInGroup, setPartsInGroup] = useState<SparePart[]>([]);
   
   const [isNewCategory, setIsNewCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -120,6 +122,8 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [isNewType, setIsNewType] = useState(false);
   const [newTypeName, setNewTypeName] = useState('');
   const [newTypeCode, setNewTypeCode] = useState('');
+  
+  const [isItemSelectorOpen, setItemSelectorOpen] = useState(false);
 
 
   const form = useForm<CreatePartFormValues>({
@@ -178,6 +182,19 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   useEffect(() => {
     fetchFormData();
   }, [toast]);
+  
+  const fetchPartsForGroup = async (groupId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from(tableName)
+        .select('*')
+        .eq('group_id', groupId);
+      if (error) throw error;
+      setPartsInGroup(data || []);
+    } catch (error) {
+      toast({ title: 'Error fetching parts for group', description: (error as Error).message, variant: 'destructive' });
+    }
+  };
 
   const handleCategoryChange = (categoryId: string) => {
     if(categoryId === 'new') {
@@ -191,6 +208,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
       const groupsForCategory = groups.filter(g => g.category_id === categoryId);
       setFilteredGroups(groupsForCategory);
       form.setValue('group_id', '');
+      setPartsInGroup([]);
     }
   };
 
@@ -201,6 +219,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     } else {
       setIsNewGroup(false);
       form.setValue('group_id', groupId);
+      fetchPartsForGroup(groupId);
     }
   }
 
@@ -233,6 +252,28 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
       form.setValue('type_id', typeId);
     }
   }
+  
+  const handlePartSelect = (itemCode: string) => {
+    const selectedPart = partsInGroup.find(p => p.item_code === itemCode);
+    if (selectedPart) {
+      const { id, created_at, user_id, ...formData } = selectedPart;
+      const values: Partial<CreatePartFormValues> = {};
+      for (const key in formSchema.shape) {
+        if (key in formData) {
+          const partKey = key as keyof typeof formData;
+          const value = formData[partKey];
+          if (key === 'record_date' && typeof value === 'string') {
+            (values as any)[key] = new Date(value);
+          } else if(value !== null && value !== undefined) {
+            (values as any)[key] = value;
+          }
+        }
+      }
+      form.reset(values);
+      form.setValue('item_code', selectedPart.item_code || ''); // Ensure item code is set
+    }
+    setItemSelectorOpen(false);
+  };
 
 
   const handleAddNewCategory = async () => {
@@ -412,7 +453,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                         <SelectContent>
                           {types.map((type) => (
                               <SelectItem key={type.id} value={type.id}>
-                                {type.name}
+                                {type.name} ({type.code})
                               </SelectItem>
                           ))}
                           <SelectItem value="new">Create New Type...</SelectItem>
@@ -507,11 +548,51 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
               control={form.control}
               name="item_code"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Item Code</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. EOF-001" {...field} value={field.value ?? ''} />
-                  </FormControl>
+                <FormItem className="flex flex-col">
+                  <FormLabel>Item Code (Select to pre-fill)</FormLabel>
+                  <Popover open={isItemSelectorOpen} onOpenChange={setItemSelectorOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          className={cn(
+                            'w-full justify-between',
+                            !field.value && 'text-muted-foreground'
+                          )}
+                          disabled={partsInGroup.length === 0}
+                        >
+                          {field.value
+                            ? partsInGroup.find((part) => part.item_code === field.value)?.item_code
+                            : 'Select item or type new code'}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                      <Command>
+                        <CommandInput 
+                            placeholder="Search item code..." 
+                            onValueChange={(value) => form.setValue('item_code', value)}
+                        />
+                        <CommandList>
+                          <CommandEmpty>No parts found in this group.</CommandEmpty>
+                          <CommandGroup>
+                            {partsInGroup.map((part) => (
+                              <CommandItem
+                                value={part.item_code!}
+                                key={part.id}
+                                onSelect={() => handlePartSelect(part.item_code!)}
+                              >
+                                <Check className={cn('mr-2 h-4 w-4', part.item_code === field.value ? 'opacity-100' : 'opacity-0')} />
+                                {part.item_code}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
                   <FormMessage />
                 </FormItem>
               )}

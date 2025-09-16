@@ -23,13 +23,15 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, Upload } from 'lucide-react';
+import { CalendarIcon, Upload, ChevronsUpDown, Check } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import type { SparePart, Category, Group, Location, Stock, Type } from '@/types';
 import { useEffect, useState } from 'react';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
+
 
 const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
@@ -428,7 +430,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                         <SelectContent>
                           {types.map((type) => (
                               <SelectItem key={type.id} value={type.id}>
-                                {type.name}
+                                {type.name} ({type.code})
                               </SelectItem>
                           ))}
                           <SelectItem value="new">Create New Type...</SelectItem>
