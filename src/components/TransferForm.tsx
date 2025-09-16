@@ -67,7 +67,7 @@ export function TransferForm() {
         part_type: 'spare_parts',
         part_id: '',
         remarks: '',
-        quantity: 0,
+        quantity: 1,
         destination_location_id: '',
     },
   });
@@ -149,66 +149,47 @@ export function TransferForm() {
         form.setError('quantity', { type: 'manual', message: 'Transfer quantity cannot exceed remaining quantity.'});
         return;
     }
+    
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('You must be logged in to perform a transfer.');
 
     try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) throw new Error('You must be logged in to perform a transfer.');
-        
-        // 1. Decrement quantity from the source part record
-        const newRemainingQty = (selectedPart.remaining_quantity || 0) - values.quantity;
-        const newIssuedQty = (selectedPart.issued_quantity || 0) + values.quantity;
-        const { error: updateError } = await supabase
-            .from(values.part_type)
-            .update({ remaining_quantity: newRemainingQty, issued_quantity: newIssuedQty })
-            .eq('id', values.part_id);
+        // --- Transactional Logic ---
 
-        if (updateError) throw new Error(`Failed to update source inventory: ${updateError.message}`);
-
-        // 2. Find if a record for this item already exists at the destination
-        const { data: existingDestPart, error: findError } = await supabase
+        // 1. Find the destination part record
+        const { data: destPart, error: findError } = await supabase
             .from(values.part_type)
             .select('*')
             .eq('item_code', selectedPart.item_code!)
             .eq('location_id', values.destination_location_id)
             .single();
-        
-        if (findError && findError.code !== 'PGRST116') { // PGRST116 is "exact one row not found"
-            throw new Error(`Error checking destination: ${findError.message}`);
-        }
-        
-        if (existingDestPart) {
-            // 3a. If it exists, update its quantity
-            const updatedReceivedQty = (existingDestPart.received_quantity || 0) + values.quantity;
-            const updatedTotalQty = (existingDestPart.opening_balance_quantity || 0) + updatedReceivedQty;
-            const updatedRemainingQty = updatedTotalQty - (existingDestPart.issued_quantity || 0);
 
-            const { error: destUpdateError } = await supabase
-                .from(values.part_type)
-                .update({ 
-                    received_quantity: updatedReceivedQty,
-                    total_quantity: updatedTotalQty,
-                    remaining_quantity: updatedRemainingQty 
-                })
-                .eq('id', existingDestPart.id);
-            if (destUpdateError) throw destUpdateError;
-        } else {
-            // 3b. If it doesn't exist, create a new record
-            const { id, created_at, user_id, locations, remaining_quantity, issued_quantity, received_quantity, total_quantity, opening_balance_quantity, part_type, ...restOfPart } = selectedPart as any;
-            
-            const newPartData = {
-                ...restOfPart,
-                user_id: user.id,
-                location_id: values.destination_location_id,
-                opening_balance_quantity: 0,
-                received_quantity: values.quantity,
-                issued_quantity: 0,
-                total_quantity: values.quantity,
-                remaining_quantity: values.quantity,
-            };
-
-            const { error: insertError } = await supabase.from(values.part_type).insert(newPartData);
-            if (insertError) throw insertError;
+        if (findError && findError.code !== 'PGRST116') { // PGRST116 means no rows found, which is an error in this new logic
+            throw new Error(`Could not find a record for this item at the destination. Please create one first. Error: ${findError.message}`);
         }
+         if (!destPart) {
+            throw new Error(`No record for "${selectedPart.item_name}" exists at the destination location. Please create an entry for it before transferring.`);
+        }
+
+
+        // 2. Decrement quantity from the source part record
+        const newSourceRemaining = (selectedPart.remaining_quantity || 0) - values.quantity;
+        const { error: sourceUpdateError } = await supabase
+            .from(values.part_type)
+            .update({ remaining_quantity: newSourceRemaining })
+            .eq('id', selectedPart.id);
+
+        if (sourceUpdateError) throw new Error(`Failed to update source inventory: ${sourceUpdateError.message}`);
+
+        // 3. Increment quantity at the destination part record
+        const newDestRemaining = (destPart.remaining_quantity || 0) + values.quantity;
+         const { error: destUpdateError } = await supabase
+            .from(values.part_type)
+            .update({ remaining_quantity: newDestRemaining })
+            .eq('id', destPart.id);
+
+        if (destUpdateError) throw new Error(`Failed to update destination inventory: ${destUpdateError.message}`);
+
         
         // 4. Log the two-part transfer transaction (Issue and Receive)
         const sourceLocation = locations.find(l => l.id === selectedPart.location_id);
@@ -227,9 +208,9 @@ export function TransferForm() {
                 image_url: selectedPart.image_url,
                 issued_quantity: values.quantity,
                 location_name: sourceLocation?.name,
+                location_id: sourceLocation?.id,
                 issue_date: now,
                 issued_by: user.email,
-                requested_by: `Transfer to ${destLocation?.name}`,
                 remarks: transferRemark,
                 unit_price: selectedPart.unit_price_usd,
                 total_price_usd: (selectedPart.unit_price_usd || 0) * values.quantity,
@@ -244,9 +225,9 @@ export function TransferForm() {
                 image_url: selectedPart.image_url,
                 received_quantity: values.quantity,
                 location_name: destLocation?.name,
+                location_id: destLocation?.id,
                 receiving_datetime: now,
                 received_by: user.email,
-                receiving_type: 'Transfer',
                 remarks: transferRemark,
                 unit_price: selectedPart.unit_price_usd,
                 total_price: (selectedPart.unit_price_usd || 0) * values.quantity,
@@ -434,4 +415,5 @@ export function TransferForm() {
     </Form>
   );
 }
+
 
