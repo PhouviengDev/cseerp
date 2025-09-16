@@ -61,9 +61,9 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
           remarks: '',
           spare_part_id: item.spare_part_id,
           part_type: item.part_type!,
-          unit_of_measure: item.spare_parts?.unit_of_measure,
+          unit_of_measure: item.unit_of_measure,
           unit_price: item.unit_price,
-          item_code: item.spare_parts?.item_code,
+          item_code: item.item_code,
         },
       ])
     );

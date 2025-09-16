@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { PurchaseOrder, PurchaseOrderItem } from '@/types';
+import type { PurchaseOrder } from '@/types';
 import { OrderStatus } from '@/types';
 import {
   Table,
@@ -37,10 +37,7 @@ export function ViewOrderDialog({ order: initialOrder }: ViewOrderDialogProps) {
           .select(`
             *,
             locations ( name, code ),
-            purchase_order_items (
-                *,
-                spare_parts ( item_code, item_name, image_url, unit_of_measure )
-            )
+            purchase_order_items ( * )
           `)
           .eq('id', initialOrder.id)
           .single();

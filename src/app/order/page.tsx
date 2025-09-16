@@ -111,10 +111,7 @@ export default function OrdersPage() {
             .select(`
                 *,
                 locations ( name, code ),
-                purchase_order_items ( 
-                  *,
-                  spare_parts(*)
-                )
+                purchase_order_items ( * )
             `)
             .order('created_at', { ascending: false });
         

@@ -238,6 +238,8 @@ export interface PurchaseRequestItem {
   image_url?: string;
   status?: RequestStatus;
   part_type?: PartType;
+  unit_of_measure?: string;
+  item_code?: string;
 }
 
 export interface PurchaseOrder {
@@ -274,7 +276,6 @@ export interface PurchaseOrderItem {
   image_url?: string;
   purchase_request_id?: string; // To link back to the PR
   part_type?: PartType;
-  spare_parts: { // Joined spare part data
-    item_code: string;
-  }
+  unit_of_measure?: string;
+  item_code?: string;
 }
