@@ -13,7 +13,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Boxes, FlaskConical, Archive } from 'lucide-react';
+import { Boxes, FlaskConical, Archive, HelpCircle } from 'lucide-react';
 
 export default function Home() {
   const [session, setSession] = useState<AuthSession | null>(null);
