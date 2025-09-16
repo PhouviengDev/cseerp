@@ -14,11 +14,16 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Boxes, FlaskConical, Archive, FilePlus2, FileOutput, ArrowDown, ArrowUp } from 'lucide-react';
-import { startOfMonth, endOfMonth, eachDayOfInterval, format } from 'date-fns';
+import { Boxes, FlaskConical, Archive, ArrowDown, ArrowUp, Calendar as CalendarIcon } from 'lucide-react';
+import { startOfMonth, endOfMonth, eachDayOfInterval, format, subDays } from 'date-fns';
 import { TransactionType, PartType } from '@/types';
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
 import { ChartTooltip, ChartTooltipContent, ChartContainer } from '@/components/ui/chart';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
+import type { DateRange } from 'react-day-picker';
 
 
 interface MonthlySummaryData {
@@ -39,6 +44,11 @@ export default function Home() {
   const [monthlyReceived, setMonthlyReceived] = useState({ spare_parts: 0, consumable_parts: 0, asset_parts: 0 });
   const [monthlyIssued, setMonthlyIssued] = useState({ spare_parts: 0, consumable_parts: 0, asset_parts: 0 });
   const [monthlySummaryData, setMonthlySummaryData] = useState<MonthlySummaryData[]>([]);
+  
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+    from: startOfMonth(new Date()),
+    to: endOfMonth(new Date()),
+  });
 
   const router = useRouter();
 
@@ -72,14 +82,13 @@ export default function Home() {
   
   useEffect(() => {
     const fetchDashboardData = async () => {
-      if (!session) return;
+      if (!session || !dateRange?.from || !dateRange?.to) return;
       
       setDashboardLoading(true);
 
       try {
-        const now = new Date();
-        const startDate = startOfMonth(now);
-        const endDate = endOfMonth(now);
+        const startDate = dateRange.from;
+        const endDate = dateRange.to;
 
         const [
           { count: spCount, error: spError },
@@ -119,15 +128,17 @@ export default function Home() {
             setMonthlyIssued(issuedTotals);
 
             // Prepare data for the bar chart
-            const daysInMonth = eachDayOfInterval({ start: startDate, end: endDate });
-            const chartData: MonthlySummaryData[] = daysInMonth.map(day => ({
+            const daysInInterval = eachDayOfInterval({ start: startDate, end: endDate });
+            const chartData: MonthlySummaryData[] = daysInInterval.map(day => ({
                 name: format(day, 'd'),
                 received: 0,
                 issued: 0
             }));
 
             monthlyTransactions.forEach(t => {
-                const dayIndex = new Date(t.created_at).getDate() - 1;
+                const dayOfMonth = new Date(t.created_at).getDate();
+                const dayIndex = daysInInterval.findIndex(d => new Date(d).getDate() === dayOfMonth);
+
                 if(chartData[dayIndex]) {
                     if (t.transaction_type === TransactionType.Receive) {
                         chartData[dayIndex].received += t.received_quantity || 0;
@@ -149,7 +160,7 @@ export default function Home() {
     if (session) {
       fetchDashboardData();
     }
-  }, [session]);
+  }, [session, dateRange]);
 
 
   if (loading || !session) {
@@ -158,6 +169,7 @@ export default function Home() {
         <div className="p-4 sm:p-8">
           <h1 className="text-2xl font-bold mb-4">Dashboard</h1>
            <div className="space-y-4">
+              <Skeleton className="h-10 w-full" />
               <Skeleton className="h-32 w-full" />
               <Skeleton className="h-64 w-full" />
             </div>
@@ -166,10 +178,60 @@ export default function Home() {
     );
   }
 
+  const getChartTitle = () => {
+    if (dateRange?.from && dateRange?.to) {
+      if (format(dateRange.from, 'yyyy-MM-dd') === format(dateRange.to, 'yyyy-MM-dd')) {
+        return format(dateRange.from, 'MMMM d, yyyy');
+      }
+      return `${format(dateRange.from, 'LLL d')} - ${format(dateRange.to, 'LLL d, yyyy')}`;
+    }
+    return 'Summary';
+  };
+
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
-        <h1 className="text-2xl font-bold mb-4">Dashboard</h1>
+        <div className="flex flex-wrap justify-between items-center mb-4 gap-4">
+            <h1 className="text-2xl font-bold">Dashboard</h1>
+            <div className="flex items-center gap-2">
+                <Popover>
+                    <PopoverTrigger asChild>
+                    <Button
+                        id="date"
+                        variant={"outline"}
+                        className={cn(
+                        "w-[300px] justify-start text-left font-normal",
+                        !dateRange && "text-muted-foreground"
+                        )}
+                    >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {dateRange?.from ? (
+                        dateRange.to ? (
+                            <>
+                            {format(dateRange.from, "LLL dd, y")} -{" "}
+                            {format(dateRange.to, "LLL dd, y")}
+                            </>
+                        ) : (
+                            format(dateRange.from, "LLL dd, y")
+                        )
+                        ) : (
+                        <span>Pick a date</span>
+                        )}
+                    </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="end">
+                    <Calendar
+                        initialFocus
+                        mode="range"
+                        defaultMonth={dateRange?.from}
+                        selected={dateRange}
+                        onSelect={setDateRange}
+                        numberOfMonths={2}
+                    />
+                    </PopoverContent>
+                </Popover>
+            </div>
+        </div>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
            <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -252,8 +314,8 @@ export default function Home() {
         </div>
          <Card className="mt-8">
             <CardHeader>
-              <CardTitle>Monthly Summary ({format(new Date(), 'MMMM yyyy')})</CardTitle>
-              <CardDescription>Daily received vs. issued parts activity for the current month.</CardDescription>
+              <CardTitle>Daily Summary ({getChartTitle()})</CardTitle>
+              <CardDescription>Daily received vs. issued parts activity for the selected period.</CardDescription>
             </CardHeader>
             <CardContent className="pl-2">
                {dashboardLoading ? (
