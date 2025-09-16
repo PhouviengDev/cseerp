@@ -192,7 +192,7 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
         // 2. Create the items for that request
         const itemsToInsert = requestData.map(item => ({
             purchase_request_id: request.id,
-            spare_part_id: item.part.id, // Keep for reference, but not as a strict foreign key
+            spare_part_id: item.part.id, // This is not a strict FK anymore, just for reference
             quantity: item.quantity,
             unit_price: item.part.unit_price_usd || 0,
             notes: item.notes,
