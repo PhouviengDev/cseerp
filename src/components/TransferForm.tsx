@@ -157,9 +157,13 @@ export function TransferForm() {
   
         // 1. Decrement quantity from source part
         const newSourceQuantity = (selectedPart.remaining_quantity || 0) - values.quantity;
+        const newSourceIssuedQuantity = (selectedPart.issued_quantity || 0) + values.quantity;
         const { error: sourceUpdateError } = await supabase
             .from(values.part_type)
-            .update({ remaining_quantity: newSourceQuantity })
+            .update({ 
+                remaining_quantity: newSourceQuantity,
+                issued_quantity: newSourceIssuedQuantity
+            })
             .eq('id', selectedPart.id);
   
         if (sourceUpdateError) throw new Error(`Failed to update source: ${sourceUpdateError.message}`);
@@ -178,26 +182,39 @@ export function TransferForm() {
   
         if (destPart) {
             // Part exists at destination, update it
-            const newDestQuantity = (destPart.remaining_quantity || 0) + values.quantity;
+            const newDestReceived = (destPart.received_quantity || 0) + values.quantity;
+            const newDestTotal = (destPart.opening_balance_quantity || 0) + newDestReceived;
+            const newDestRemaining = newDestTotal - (destPart.issued_quantity || 0);
+
             const { error: destUpdateError } = await supabase
                 .from(values.part_type)
-                .update({ remaining_quantity: newDestQuantity })
+                .update({ 
+                    received_quantity: newDestReceived,
+                    total_quantity: newDestTotal,
+                    remaining_quantity: newDestRemaining
+                })
                 .eq('id', destPart.id);
             if (destUpdateError) throw new Error(`Failed to update destination: ${destUpdateError.message}`);
         } else {
             // Part does not exist at destination, create it
-            const { id, created_at, user_id, locations, ...newPartData } = selectedPart;
+            const { id, created_at, user_id, locations, part_type, ...restOfPart } = selectedPart as any;
+            
+            const newPartData = {
+                ...restOfPart,
+                location_id: values.destination_location_id,
+                opening_balance_quantity: 0,
+                opening_balance_value: 0,
+                received_quantity: values.quantity,
+                issued_quantity: 0,
+                total_quantity: values.quantity,
+                remaining_quantity: values.quantity,
+                user_id: user.id
+            };
+
             const { error: createError } = await supabase
                 .from(values.part_type)
-                .insert({
-                    ...newPartData,
-                    location_id: values.destination_location_id,
-                    opening_balance_quantity: 0,
-                    received_quantity: 0,
-                    issued_quantity: 0,
-                    remaining_quantity: values.quantity, // Start with the transferred quantity
-                    user_id: user.id
-                });
+                .insert(newPartData);
+
             if (createError) throw new Error(`Failed to create part at destination: ${createError.message}`);
         }
         
@@ -418,3 +435,4 @@ export function TransferForm() {
     </Form>
   );
 }
+
