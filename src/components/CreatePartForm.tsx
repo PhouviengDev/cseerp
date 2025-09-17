@@ -153,9 +153,11 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   useEffect(() => {
     const fetchFormData = async () => {
       try {
-        let selectQuery = '*, groups(*, categories(*)), locations(*), stocks(*)';
+        let selectQuery = '*, groups(*, categories(*)), locations(*)';
         if (tableName === 'asset_parts') {
-          selectQuery += ', types(*)';
+          selectQuery += ', stocks(*), types(*)';
+        } else {
+          selectQuery += ', stocks(*)';
         }
         
         const [
@@ -210,7 +212,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   
   const fetchPartsForGroup = async (groupId: string) => {
     try {
-      const selectQuery = 'item_code, item_name, group_id, id';
+      let selectQuery = 'item_code, item_name, group_id, id';
       
       const { data, error } = await supabase
         .from(tableName)
@@ -1074,3 +1076,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     </Form>
   );
 }
+
+
+    
