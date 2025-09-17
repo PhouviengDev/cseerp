@@ -321,7 +321,7 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
                         />
                       </TableCell>
                       <TableCell>{part.remaining_quantity ?? 0}</TableCell>
-                      <TableCell>{part.unit_of_measure || 'N/A'}</TableCell>
+                      <TableCell>{part.uom?.name || 'N/A'}</TableCell>
                       <TableCell>
                         <Input
                           type="number"

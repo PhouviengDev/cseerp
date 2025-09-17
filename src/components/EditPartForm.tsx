@@ -86,6 +86,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [stocks, setStocks] = useState<Stock[]>([]);
   const [types, setTypes] = useState<Type[]>([]);
   const [uoms, setUoms] = useState<Uom[]>([]);
+  const [currencies, setCurrencies] = useState<{code: string, name: string}[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   
   const [isNewCategory, setIsNewCategory] = useState(false);
@@ -174,6 +175,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           { data: stocksData, error: stkError },
           { data: typesData, error: typeError },
           { data: uomsData, error: uomError },
+          { data: currenciesData, error: currError },
         ] = await Promise.all([
           supabase.from('categories').select('*'),
           supabase.from('groups').select('*'),
@@ -181,10 +183,11 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           supabase.from('stocks').select('*'),
           supabase.from('types').select('*'),
           supabase.from('uom').select('*'),
+          supabase.from('currencies').select('code, name'),
         ]);
 
-        if (catError || grpError || locError || stkError || typeError || uomError) {
-          throw catError || grpError || locError || stkError || typeError || uomError;
+        if (catError || grpError || locError || stkError || typeError || uomError || currError) {
+          throw catError || grpError || locError || stkError || typeError || uomError || currError;
         }
         
         setAllCategories(categoriesData || []);
@@ -193,6 +196,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         setStocks(stocksData || []);
         setTypes(typesData || []);
         setUoms(uomsData || []);
+        setCurrencies(currenciesData || []);
 
         // Filter categories based on the current table context
         const { data: relevantPartsData, error: partsError } = await supabase
@@ -750,9 +754,11 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="USD">USD</SelectItem>
-                      <SelectItem value="LAK">LAK</SelectItem>
-                      <SelectItem value="THB">THB</SelectItem>
+                       {currencies.map(c => (
+                        <SelectItem key={c.code} value={c.code}>
+                          {c.name} ({c.code})
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <FormMessage />

@@ -32,6 +32,7 @@ interface EditRequestDialogProps {
 export function EditRequestDialog({ request, onRequestUpdated }: EditRequestDialogProps) {
   const [loading, setLoading] = useState(true);
   const [requestItems, setRequestItems] = useState<Map<string, PurchaseRequestItem>>(new Map());
+  const [currencies, setCurrencies] = useState<{code: string, name: string}[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
 
@@ -43,17 +44,26 @@ export function EditRequestDialog({ request, onRequestUpdated }: EditRequestDial
     const fetchRequestDetails = async () => {
       setLoading(true);
       try {
-        const { data, error } = await supabase
-          .from('purchase_request_items')
-          .select('*')
-          .eq('purchase_request_id', request.id);
+        const [
+            { data, error },
+            { data: currenciesData, error: currenciesError }
+        ] = await Promise.all([
+            supabase
+              .from('purchase_request_items')
+              .select('*')
+              .eq('purchase_request_id', request.id),
+            supabase.from('currencies').select('code, name')
+        ]);
 
         if (error) throw error;
+        if (currenciesError) throw currenciesError;
         
         if (data) {
           const itemsMap = new Map(data.map(item => [item.id, item]));
           setRequestItems(itemsMap);
         }
+        setCurrencies(currenciesData || []);
+
       } catch (error) {
         toast({
           title: 'Error fetching request details',
@@ -264,9 +274,11 @@ export function EditRequestDialog({ request, onRequestUpdated }: EditRequestDial
                             <SelectValue placeholder="Select"/>
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="USD">USD</SelectItem>
-                            <SelectItem value="LAK">LAK</SelectItem>
-                            <SelectItem value="THB">THB</SelectItem>
+                            {currencies.map(c => (
+                                <SelectItem key={c.code} value={c.code}>
+                                    {c.code}
+                                </SelectItem>
+                            ))}
                         </SelectContent>
                       </Select>
                     </TableCell>
