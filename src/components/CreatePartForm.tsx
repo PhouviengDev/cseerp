@@ -30,13 +30,14 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { useEffect, useState } from 'react';
-import type { SparePart, Category, Group, Location, Stock, Type } from '@/types';
+import type { SparePart, Category, Group, Location, Stock, Type, Uom } from '@/types';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 
 const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
   location_id: z.string().min(1, 'Location is required.'),
   stock_id: z.string().optional(),
+  uom_id: z.string().optional(),
   item_code: z.string().min(1, 'Item code is required.').optional().or(z.literal('')),
   item_name: z.string().min(2, 'Item Name must be at least 2 characters.'),
   image_url: z.string().url().optional().or(z.literal('')),
@@ -44,7 +45,6 @@ const formSchema = z.object({
   opening_balance_value: z.coerce.number().optional(),
   received_quantity: z.coerce.number().optional(),
   total_quantity: z.coerce.number().optional(),
-  unit_of_measure: z.string().optional().or(z.literal('')),
   original_currency: z.string().optional().or(z.literal('')),
   monthly_received_value: z.coerce.number().optional(),
   cumulative_received_value: z.coerce.number().optional(),
@@ -102,6 +102,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [locations, setLocations] = useState<Location[]>([]);
   const [stocks, setStocks] = useState<Stock[]>([]);
   const [types, setTypes] = useState<Type[]>([]);
+  const [uoms, setUoms] = useState<Uom[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   const [partsInGroup, setPartsInGroup] = useState<SparePart[]>([]);
   
@@ -124,6 +125,10 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [isNewType, setIsNewType] = useState(false);
   const [newTypeName, setNewTypeName] = useState('');
   const [newTypeCode, setNewTypeCode] = useState('');
+
+  const [isNewUom, setIsNewUom] = useState(false);
+  const [newUomName, setNewUomName] = useState('');
+  const [newUomCode, setNewUomCode] = useState('');
   
   const [isItemSelectorOpen, setItemSelectorOpen] = useState(false);
 
@@ -166,16 +171,18 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           { data: locationsData, error: locError },
           { data: stocksData, error: stkError },
           { data: typesData, error: typeError },
+          { data: uomsData, error: uomError },
         ] = await Promise.all([
           supabase.from('categories').select('*'),
           supabase.from('groups').select('*'),
           supabase.from('locations').select('*'),
           supabase.from('stocks').select('*'),
           supabase.from('types').select('*'),
+          supabase.from('uom').select('*'),
         ]);
 
-        if (catError || grpError || locError || stkError || typeError) {
-          throw catError || grpError || locError || stkError || typeError;
+        if (catError || grpError || locError || stkError || typeError || uomError) {
+          throw catError || grpError || locError || stkError || typeError || uomError;
         }
         
         setAllCategories(categoriesData || []);
@@ -183,6 +190,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         setLocations(locationsData || []);
         setStocks(stocksData || []);
         setTypes(typesData || []);
+        setUoms(uomsData || []);
 
         // Filter categories based on the current table context
         const { data: relevantPartsData, error: partsError } = await supabase
@@ -286,6 +294,16 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
       form.setValue('type_id', typeId);
     }
   }
+
+  const handleUomChange = (uomId: string) => {
+    if(uomId === 'new') {
+      setIsNewUom(true);
+      form.setValue('uom_id', 'new');
+    } else {
+      setIsNewUom(false);
+      form.setValue('uom_id', uomId);
+    }
+  }
   
   const handlePartSelect = async (itemCode: string) => {
     try {
@@ -300,7 +318,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
 
         if (data) {
              const selectedPart = data as SparePart;
-             const { id, created_at, user_id, locations, stocks, types, location_id, ...formData } = selectedPart;
+             const { id, created_at, user_id, locations, stocks, types, uom, location_id, ...formData } = selectedPart;
              const values: Partial<CreatePartFormValues> = {};
             for (const key in formSchema.shape) {
                 if (key in formData) {
@@ -436,6 +454,27 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     setNewTypeCode('');
     setNewTypeName('');
     form.setValue('type_id', newType.id);
+  }
+
+  const handleAddNewUom = async () => {
+    if (!newUomCode || !newUomName) {
+        toast({title: "Validation Error", description: "Please enter both a code and name for the new Unit of Measure.", variant: "destructive"});
+        return;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    
+    const {data: newUom, error} = await supabase.from('uom').insert({code: newUomCode, name: newUomName, user_id: user.id}).select().single();
+    if (error) {
+        toast({title: "Error creating new UoM", description: error.message, variant: "destructive"});
+        return;
+    }
+    setUoms(prev => [...prev, newUom]);
+    toast({title: "Success", description: "New Unit of Measure created."});
+    setIsNewUom(false);
+    setNewUomCode('');
+    setNewUomName('');
+    form.setValue('uom_id', newUom.id);
   }
 
 
@@ -781,17 +820,37 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
             />
             <FormField
               control={form.control}
-              name="unit_of_measure"
+              name="uom_id"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Unit of Measure</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. PCS" {...field} value={field.value ?? ''}/>
-                  </FormControl>
+                  <Select onValueChange={handleUomChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a UoM" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {uoms.map((uom) => (
+                        <SelectItem key={uom.id} value={uom.id}>
+                          {uom.name} ({uom.code})
+                        </SelectItem>
+                      ))}
+                      <SelectItem value="new">Create New UoM...</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
             />
+            {isNewUom && (
+                <div className='p-4 border rounded-md space-y-4'>
+                    <h3 className='font-medium'>New Unit of Measure</h3>
+                    <Input placeholder='UoM Code (e.g. PCS)' value={newUomCode} onChange={e => setNewUomCode(e.target.value)} />
+                    <Input placeholder='UoM Name (e.g. Pieces)' value={newUomName} onChange={e => setNewUomName(e.target.value)} />
+                    <Button type='button' onClick={handleAddNewUom}>Add UoM</Button>
+                </div>
+            )}
             <FormField
               control={form.control}
               name="original_currency"
@@ -1076,6 +1135,3 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     </Form>
   );
 }
-
-
-    

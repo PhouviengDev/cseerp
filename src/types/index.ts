@@ -78,6 +78,12 @@ export interface Type {
   created_at: string;
 }
 
+export interface Uom {
+  id: string;
+  code: string;
+  name: string;
+}
+
 export interface Supplier {
   id: string;
   created_at: string;
@@ -106,12 +112,13 @@ export interface SparePart {
   group_id?: string;
   location_id?: string;
   stock_id?: string;
+  uom_id?: string;
   
   opening_balance_quantity?: number;
   opening_balance_value?: number;
   received_quantity?: number;
   total_quantity?: number;
-  unit_of_measure?: string;
+  unit_of_measure?: string; // Legacy, will be replaced by uom_id
   original_currency?: string;
   monthly_received_value?: number;
   cumulative_received_value?: number;
@@ -148,6 +155,7 @@ export interface SparePart {
   locations?: { id: string, name: string; code: string; } | null;
   stocks?: { name: string } | null;
   types?: { id: string, name: string, code: string } | null;
+  uom?: { id: string, name: string, code: string } | null;
 }
 
 
@@ -276,7 +284,7 @@ export interface PurchaseOrderItem {
   unit_price?: number;
   total_price?: number;
   currency?: string;
-  notes?: string;
+notes?: string;
   created_at: string;
   item_name?: string;
   image_url?: string;
@@ -285,4 +293,3 @@ export interface PurchaseOrderItem {
   unit_of_measure?: string;
   item_code?: string;
 }
-
