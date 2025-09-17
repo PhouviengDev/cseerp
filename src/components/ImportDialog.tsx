@@ -163,32 +163,50 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 data.forEach(t => typesMap.set(t.code, t.id));
             }
             
-            const partsToUpsert = [];
+            const aggregatedParts = new Map<string, any>();
+
             for (const row of parsedData) {
                 if (!row.item_code || !row.location_code) {
                     skippedRowCount++;
                     continue;
                 }
-                const partData: any = { user_id: user.id };
-                for (const key of orderedHeaders) {
-                    if (row[key] !== null && row[key] !== undefined && row[key] !== '') {
-                        partData[key] = row[key];
-                    }
-                }
-                 partData.group_id = groupsMap.get(row.group_code);
-                 partData.location_id = locationsMap.get(row.location_code);
-                 partData.stock_id = stocksMap.get(row.stock_code);
-                 if (tableName === 'asset_parts') {
-                     partData.type_id = typesMap.get(row.type_code);
-                 }
-                partData.total_quantity = (Number(partData.opening_balance_quantity) || 0) + (Number(partData.received_quantity) || 0);
-                partData.remaining_quantity = partData.total_quantity - (Number(partData.issued_quantity) || 0);
+                const compositeKey = `${row.item_code}|${row.location_code}`;
 
-                // Clean up non-db columns
-                const {category_code, category_name, group_code, group_name, location_code, location_name, stock_code, stock_name, type_code, type_name, ...dbData} = partData;
-                
-                partsToUpsert.push(dbData);
+                if (aggregatedParts.has(compositeKey)) {
+                    // If part already exists in map, aggregate numeric values
+                    const existingPart = aggregatedParts.get(compositeKey);
+                    Object.keys(row).forEach(key => {
+                        const value = Number(row[key]);
+                        if (!isNaN(value) && typeof existingPart[key] === 'number') {
+                            existingPart[key] += value;
+                        }
+                    });
+                } else {
+                    // If part is new, create a new entry
+                    const partData: any = { user_id: user.id };
+                    for (const key of orderedHeaders) {
+                        if (row[key] !== null && row[key] !== undefined && row[key] !== '') {
+                            const numValue = Number(row[key]);
+                            partData[key] = isNaN(numValue) || key === 'item_code' || key === 'item_barcode' ? row[key] : numValue;
+                        }
+                    }
+                     partData.group_id = groupsMap.get(row.group_code);
+                     partData.location_id = locationsMap.get(row.location_code);
+                     partData.stock_id = stocksMap.get(row.stock_code);
+                     if (tableName === 'asset_parts') {
+                         partData.type_id = typesMap.get(row.type_code);
+                     }
+                    partData.total_quantity = (Number(partData.opening_balance_quantity) || 0) + (Number(partData.received_quantity) || 0);
+                    partData.remaining_quantity = partData.total_quantity - (Number(partData.issued_quantity) || 0);
+
+                    aggregatedParts.set(compositeKey, partData);
+                }
             }
+
+            const partsToUpsert = Array.from(aggregatedParts.values()).map(part => {
+                const {category_code, category_name, group_code, group_name, location_code, location_name, stock_code, stock_name, type_code, type_name, ...dbData} = part;
+                return dbData;
+            });
             
             if (partsToUpsert.length > 0) {
                 const { error } = await supabase.from(tableName).upsert(partsToUpsert, { onConflict: 'item_code,location_id' });
@@ -256,4 +274,6 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
     </Dialog>
   );
 }
+    
+
     
