@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState } from 'react';
@@ -162,63 +163,49 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 data.forEach(t => typesMap.set(t.code, t.id));
             }
             
-            const partsToUpsertMap = new Map<string, any>();
-
+            const partsToUpsert = [];
             for (const row of parsedData) {
-                if (!row.item_code) {
+                if (!row.item_code || !row.location_code) {
                     skippedRowCount++;
-                    continue; 
+                    continue;
                 }
-
-                const partData: any = partsToUpsertMap.get(row.item_code) || { item_code: row.item_code, user_id: user.id };
-                
-                const numericFields = [ 'opening_balance_quantity', 'opening_balance_value', 'received_quantity', 'issued_quantity', 'monthly_received_value', 'cumulative_received_value', 'exchange_rate', 'equivalent_in_usd', 'unit_price_usd', 'issued_value_usd', 'remaining_value_usd' ];
-                const dateFields = ['record_date'];
-                
+                const partData: any = { user_id: user.id };
                 for (const key of orderedHeaders) {
-                    if (row[key] !== null && row[key] !== '' && row[key] !== undefined) {
-                        if (numericFields.includes(key)) {
-                             // For numeric fields, we aggregate (sum) them.
-                            const currentVal = partData[key] || 0;
-                            const newVal = Number(row[key]);
-                            if (!isNaN(newVal)) partData[key] = currentVal + newVal;
-                        } else if (dateFields.includes(key)) {
-                             // For dates and other fields, we take the value from the first row we see.
-                            if (!partData[key]) {
-                                const date = new Date(row[key]);
-                                if (!isNaN(date.getTime())) partData[key] = date.toISOString();
-                            }
-                        } else if (!['category_code', 'category_name', 'group_code', 'group_name', 'location_code', 'location_name', 'stock_code', 'stock_name', 'type_code', 'type_name', 'item_code'].includes(key)) {
-                             // Take the first non-empty value encountered for other fields
-                            if (!partData[key]) partData[key] = row[key];
-                        }
+                    if (row[key] !== null && row[key] !== undefined && row[key] !== '') {
+                        partData[key] = row[key];
                     }
                 }
-
-                // Assign foreign keys from the first encountered row
-                if (!partData.group_id) partData.group_id = groupsMap.get(row.group_code);
-                if (!partData.location_id) partData.location_id = locationsMap.get(row.location_code);
-                if (!partData.stock_id) partData.stock_id = stocksMap.get(row.stock_code);
-                if (tableName === 'asset_parts' && !partData.type_id) partData.type_id = typesMap.get(row.type_code);
-                
-                partsToUpsertMap.set(row.item_code, partData);
+                 partData.group_id = groupsMap.get(row.group_code);
+                 partData.location_id = locationsMap.get(row.location_code);
+                 partData.stock_id = stocksMap.get(row.stock_code);
+                 if (tableName === 'asset_parts') {
+                     partData.type_id = typesMap.get(row.type_code);
+                 }
+                partData.total_quantity = (Number(partData.opening_balance_quantity) || 0) + (Number(partData.received_quantity) || 0);
+                partData.remaining_quantity = partData.total_quantity - (Number(partData.issued_quantity) || 0);
+                partsToUpsert.push(partData);
             }
-            
-            const partsToUpsert = Array.from(partsToUpsertMap.values());
-            
+
             for(const partData of partsToUpsert) {
-              partData.total_quantity = (partData.opening_balance_quantity || 0) + (partData.received_quantity || 0);
-              partData.remaining_quantity = partData.total_quantity - (partData.issued_quantity || 0);
+                const { data: existing } = await supabase.from(tableName)
+                    .select('id')
+                    .eq('item_code', partData.item_code)
+                    .eq('location_id', partData.location_id)
+                    .single();
+                
+                const {category_code, category_name, group_code, group_name, location_code, location_name, stock_code, stock_name, type_code, type_name, ...dbData} = partData;
+
+                if (existing) {
+                    await supabase.from(tableName).update(dbData).eq('id', existing.id);
+                } else {
+                    await supabase.from(tableName).insert(dbData);
+                }
             }
 
-            if (partsToUpsert.length > 0) {
-                const { error } = await supabase.from(tableName).upsert(partsToUpsert, { onConflict: 'item_code' });
-                if (error) throw error;
-            }
 
             toast({
                 title: 'Import Successful',
-                description: `${partsToUpsert.length} unique parts were imported/updated. ${skippedRowCount > 0 ? `${skippedRowCount} rows were skipped due to missing item_code.` : ''}`,
+                description: `${partsToUpsert.length} part records were imported/updated. ${skippedRowCount > 0 ? `${skippedRowCount} rows were skipped due to missing item_code or location_code.` : ''}`,
             });
             onImported();
             onOpenChange(false);
@@ -250,7 +237,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
         <DialogHeader>
           <DialogTitle>Import Parts</DialogTitle>
           <DialogDescription>
-            Upload a CSV file to add or update parts. Parts are uniquely identified by 'item_code'. Rows with the same item_code will be aggregated.
+            Upload a CSV file to add or update parts. A part is uniquely identified by the combination of 'item_code' and 'location_code'.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
@@ -276,5 +263,3 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
     </Dialog>
   );
 }
-
-    

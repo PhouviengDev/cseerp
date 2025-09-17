@@ -139,7 +139,7 @@ export function TransferForm() {
       toast({ title: "Error", description: "No part selected for transfer.", variant: "destructive" });
       return;
     }
-
+  
     if (values.quantity > (selectedPart.remaining_quantity || 0)) {
         form.setError('quantity', { type: 'manual', message: 'Transfer quantity cannot exceed remaining quantity.'});
         return;
@@ -147,26 +147,64 @@ export function TransferForm() {
     
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('You must be logged in to perform a transfer.');
-
+  
     try {
         const sourceLocation = locations.find(l => l.id === selectedPart.location_id);
         const destLocation = locations.find(l => l.id === values.destination_location_id);
         if (!sourceLocation || !destLocation) {
             throw new Error("Source or destination location not found.");
         }
-
-        // 1. Update the location_id on the part record
-        const { error: updateError } = await supabase
+  
+        // 1. Decrement quantity from source part
+        const newSourceQuantity = (selectedPart.remaining_quantity || 0) - values.quantity;
+        const { error: sourceUpdateError } = await supabase
             .from(values.part_type)
-            .update({ location_id: values.destination_location_id })
+            .update({ remaining_quantity: newSourceQuantity })
             .eq('id', selectedPart.id);
-
-        if (updateError) throw updateError;
+  
+        if (sourceUpdateError) throw new Error(`Failed to update source: ${sourceUpdateError.message}`);
+  
+        // 2. Find or create part at destination and increment quantity
+        const { data: destPart, error: findError } = await supabase
+            .from(values.part_type)
+            .select('*')
+            .eq('item_code', selectedPart.item_code!)
+            .eq('location_id', values.destination_location_id)
+            .single();
+  
+        if (findError && findError.code !== 'PGRST116') { // PGRST116 means no rows found
+            throw findError;
+        }
+  
+        if (destPart) {
+            // Part exists at destination, update it
+            const newDestQuantity = (destPart.remaining_quantity || 0) + values.quantity;
+            const { error: destUpdateError } = await supabase
+                .from(values.part_type)
+                .update({ remaining_quantity: newDestQuantity })
+                .eq('id', destPart.id);
+            if (destUpdateError) throw new Error(`Failed to update destination: ${destUpdateError.message}`);
+        } else {
+            // Part does not exist at destination, create it
+            const { id, created_at, user_id, locations, ...newPartData } = selectedPart;
+            const { error: createError } = await supabase
+                .from(values.part_type)
+                .insert({
+                    ...newPartData,
+                    location_id: values.destination_location_id,
+                    opening_balance_quantity: 0,
+                    received_quantity: 0,
+                    issued_quantity: 0,
+                    remaining_quantity: values.quantity, // Start with the transferred quantity
+                    user_id: user.id
+                });
+            if (createError) throw new Error(`Failed to create part at destination: ${createError.message}`);
+        }
         
-        // 2. Log the two-part transfer transaction (Issue and Receive)
+        // 3. Log the two-part transfer transaction (Issue and Receive)
         const now = new Date().toISOString();
         const transferRemark = `Transfer from ${sourceLocation?.name} to ${destLocation?.name}. ${values.remarks || ''}`.trim();
-
+  
         const transactionsToInsert = [
             // Issue from source
             {
@@ -203,20 +241,20 @@ export function TransferForm() {
                 total_price: (selectedPart.unit_price_usd || 0) * values.quantity,
             }
         ];
-
+  
         const { error: transactionError } = await supabase.from('transactions').insert(transactionsToInsert);
         if (transactionError) throw new Error(`Failed to log transfer: ${transactionError.message}`);
-
+  
         toast({
             title: 'Transfer Successful!',
-            description: `"${selectedPart.item_name}" has been moved to ${destLocation.name}.`,
+            description: `Moved ${values.quantity} of "${selectedPart.item_name}" to ${destLocation.name}.`,
         });
         
         // Reset form and refetch data
         form.reset();
         setSelectedPart(null);
         await fetchAllData();
-
+  
     } catch (error) {
       toast({
         title: 'Error during transfer',
@@ -225,6 +263,7 @@ export function TransferForm() {
       });
     }
   }
+  
   
   if (loading) {
     return (
@@ -379,5 +418,3 @@ export function TransferForm() {
     </Form>
   );
 }
-
-    

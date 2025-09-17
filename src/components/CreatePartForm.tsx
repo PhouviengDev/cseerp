@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { z } from 'zod';
@@ -209,7 +210,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   
   const fetchPartsForGroup = async (groupId: string) => {
     try {
-      let selectQuery = 'item_code, item_name, group_id, id';
+      const selectQuery = 'item_code, item_name, group_id, id';
       
       const { data, error } = await supabase
         .from(tableName)
@@ -477,29 +478,8 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           toast({ title: 'Success!', description: 'Part has been updated for this location.' });
 
       } else {
-          // Check if item code is globally unique before inserting.
-          // This prevents violating the unique constraint on item_code if it exists.
-          const { data: globallyExistingPart, error: globalFindError } = await supabase
-            .from(tableName)
-            .select('id')
-            .eq('item_code', values.item_code!)
-            .limit(1)
-            .single();
-
-          if (globalFindError && globalFindError.code !== 'PGRST116') throw globalFindError;
-
-          // If it doesn't exist anywhere, it's a completely new part.
-          // If it *does* exist globally but not at this location, it's a new entry for this location.
           const { error: insertError } = await supabase.from(tableName).insert(finalValues);
           if (insertError) {
-             if (insertError.code === '23505') { // Unique violation
-                toast({
-                    title: 'Error: Duplicate Item Code',
-                    description: `The item code "${values.item_code}" already exists in the database and must be unique across all locations. You cannot create a new item with this code.`,
-                    variant: 'destructive',
-                });
-                return; // Stop execution
-            }
             throw insertError;
           }
           toast({ title: 'Success!', description: 'New part has been created.' });
@@ -1094,5 +1074,3 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     </Form>
   );
 }
-
-    
