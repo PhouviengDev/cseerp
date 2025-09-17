@@ -104,6 +104,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [types, setTypes] = useState<Type[]>([]);
   const [uoms, setUoms] = useState<Uom[]>([]);
   const [currencies, setCurrencies] = useState<{code: string, name: string}[]>([]);
+  const [existingColors, setExistingColors] = useState<string[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   const [partsInGroup, setPartsInGroup] = useState<SparePart[]>([]);
   
@@ -132,6 +133,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [newUomCode, setNewUomCode] = useState('');
   
   const [isItemSelectorOpen, setItemSelectorOpen] = useState(false);
+  const [isColorSelectorOpen, setColorSelectorOpen] = useState(false);
 
 
   const form = useForm<CreatePartFormValues>({
@@ -166,6 +168,20 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           selectQuery += ', stocks(*)';
         }
         
+        const promises = [
+          supabase.from('categories').select('*'),
+          supabase.from('groups').select('*'),
+          supabase.from('locations').select('*'),
+          supabase.from('stocks').select('*'),
+          supabase.from('types').select('*'),
+          supabase.from('uom').select('*'),
+          supabase.from('currencies').select('code, name'),
+        ];
+        
+        if (tableName === 'asset_parts') {
+            promises.push(supabase.from('asset_parts').select('color').not('color', 'is', null));
+        }
+
         const [
           { data: categoriesData, error: catError },
           { data: groupsData, error: grpError },
@@ -174,15 +190,8 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           { data: typesData, error: typeError },
           { data: uomsData, error: uomError },
           { data: currenciesData, error: currError },
-        ] = await Promise.all([
-          supabase.from('categories').select('*'),
-          supabase.from('groups').select('*'),
-          supabase.from('locations').select('*'),
-          supabase.from('stocks').select('*'),
-          supabase.from('types').select('*'),
-          supabase.from('uom').select('*'),
-          supabase.from('currencies').select('code, name'),
-        ]);
+          colorsResponse
+        ] = await Promise.all(promises as any);
 
         if (catError || grpError || locError || stkError || typeError || uomError || currError) {
           throw catError || grpError || locError || stkError || typeError || uomError || currError;
@@ -195,6 +204,11 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         setTypes(typesData || []);
         setUoms(uomsData || []);
         setCurrencies(currenciesData || []);
+
+        if (colorsResponse && colorsResponse.data) {
+            const distinctColors = Array.from(new Set(colorsResponse.data.map((c: {color: string}) => c.color)));
+            setExistingColors(distinctColors);
+        }
 
         // Filter categories based on the current table context
         const { data: relevantPartsData, error: partsError } = await supabase
@@ -1126,7 +1140,56 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                         <Button type='button' onClick={handleAddNewType}>Add Type</Button>
                     </div>
                 )}
-                 <FormField control={form.control} name="color" render={({ field }) => (<FormItem><FormLabel>Color</FormLabel><FormControl><Input placeholder="e.g. Silver" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                 <FormField
+                    control={form.control}
+                    name="color"
+                    render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                            <FormLabel>Color</FormLabel>
+                            <Popover open={isColorSelectorOpen} onOpenChange={setColorSelectorOpen}>
+                                <PopoverTrigger asChild>
+                                    <FormControl>
+                                        <Button
+                                            variant="outline"
+                                            role="combobox"
+                                            className={cn("w-full justify-between", !field.value && "text-muted-foreground")}
+                                        >
+                                            {field.value || "Select or type a color..."}
+                                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                        </Button>
+                                    </FormControl>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                    <Command>
+                                        <CommandInput
+                                            placeholder="Search color..."
+                                            onValueChange={field.onChange}
+                                        />
+                                        <CommandList>
+                                          <CommandEmpty>No colors found. Type to add new.</CommandEmpty>
+                                          <CommandGroup>
+                                                {existingColors.map((color) => (
+                                                    <CommandItem
+                                                        key={color}
+                                                        value={color}
+                                                        onSelect={() => {
+                                                            form.setValue("color", color);
+                                                            setColorSelectorOpen(false);
+                                                        }}
+                                                    >
+                                                        <Check className={cn("mr-2 h-4 w-4", color === field.value ? "opacity-100" : "opacity-0")} />
+                                                        {color}
+                                                    </CommandItem>
+                                                ))}
+                                            </CommandGroup>
+                                        </CommandList>
+                                    </Command>
+                                </PopoverContent>
+                            </Popover>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
                  <FormField control={form.control} name="department" render={({ field }) => (<FormItem><FormLabel>Department/Section</FormLabel><FormControl><Input placeholder="e.g. IT" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                  <FormField control={form.control} name="owner" render={({ field }) => (<FormItem><FormLabel>Owner</FormLabel><FormControl><Input placeholder="e.g. Alice" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
               </>
