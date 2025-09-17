@@ -173,7 +173,6 @@ export interface Transaction {
   exchange_rate?: number;
   equivalent_in_usd?: number;
   location_id?: string;
-  location_code?: string;
   location_name?: string;
   approval_status?: ApprovalStatus;
   approver_email?: string;
@@ -286,3 +285,4 @@ export interface PurchaseOrderItem {
   unit_of_measure?: string;
   item_code?: string;
 }
+

@@ -31,7 +31,7 @@ import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
 import { ApprovalStatus } from '@/types';
 import React, { useEffect, useState, useMemo } from 'react';
-import type { SparePart, PartType } from '@/types';
+import type { SparePart, PartType, Location } from '@/types';
 import {
   Command,
   CommandEmpty,
@@ -49,7 +49,7 @@ const formSchema = z.object({
   unit_of_measure: z.string().optional(),
   unit_price: z.coerce.number().optional(),
   currency: z.string().optional(),
-  location_code: z.string().optional(),
+  location_id: z.string().optional(),
   remarks: z.string().optional(),
   
   // Receive specific
@@ -83,6 +83,7 @@ interface CreateTransactionFormProps {
 export function CreateTransactionForm({ transactionType, onTransactionCreated }: CreateTransactionFormProps) {
   const { toast } = useToast();
   const [allParts, setAllParts] = useState<SparePart[]>([]);
+  const [allLocations, setAllLocations] = useState<Location[]>([]);
   const [isItemSelectorOpen, setItemSelectorOpen] = useState(false);
   
   const isReceive = transactionType === 'Receive';
@@ -112,14 +113,16 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
           { data: sparePartsData, error: spError },
           { data: consumablePartsData, error: cpError },
           { data: assetPartsData, error: apError },
+          { data: locationsData, error: locError },
       ] = await Promise.all([
-          supabase.from('spare_parts').select('*'),
-          supabase.from('consumable_parts').select('*'),
-          supabase.from('asset_parts').select('*'),
+          supabase.from('spare_parts').select('*, locations(name)'),
+          supabase.from('consumable_parts').select('*, locations(name)'),
+          supabase.from('asset_parts').select('*, locations(name)'),
+          supabase.from('locations').select('*'),
       ]);
 
-      if(spError || cpError || apError) {
-          toast({ title: 'Error fetching parts', description: (spError || cpError || apError)?.message, variant: 'destructive' });
+      if(spError || cpError || apError || locError) {
+          toast({ title: 'Error fetching data', description: (spError || cpError || apError || locError)?.message, variant: 'destructive' });
       } else {
         const combinedParts = [
           ...(sparePartsData || []).map(p => ({...p, part_type: 'spare_parts'})),
@@ -127,6 +130,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
           ...(assetPartsData || []).map(p => ({...p, part_type: 'asset_parts'})),
         ]
         setAllParts(combinedParts as any);
+        setAllLocations(locationsData || []);
       }
     }
     fetchAllParts();
@@ -159,7 +163,9 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
       form.setValue('unit_of_measure', selectedPart.unit_of_measure || '');
       form.setValue('unit_price', selectedPart.unit_price_usd || 0);
       form.setValue('remaining_quantity', selectedPart.remaining_quantity || 0);
-      form.setValue('location_code', selectedPart.locations?.name || '');
+      if(isIssue) {
+        form.setValue('location_id', selectedPart.location_id || '');
+      }
     }
     setItemSelectorOpen(false);
   }
@@ -169,10 +175,23 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('You must be logged in to create a record.');
       
-      const selectedPart = allParts.find(p => p.item_code === values.item_code && (p as any).part_type === values.part_type);
+      const partTable = values.part_type;
+      const { data: selectedPart, error: partError } = await supabase
+        .from(partTable)
+        .select('*')
+        .eq('item_code', values.item_code!)
+        .eq('location_id', (isIssue ? values.location_id : form.getValues('location_id'))!)
+        .single();
+        
+      if (partError && partError.code !== 'PGRST116') throw partError;
+
 
       if (isIssue) {
-        const originalRemaining = selectedPart?.remaining_quantity || 0;
+        if (!selectedPart) {
+          toast({ title: 'Part not found', description: 'The selected part does not exist at the specified location.', variant: 'destructive' });
+          return;
+        }
+        const originalRemaining = selectedPart.remaining_quantity || 0;
         if ((values.issued_quantity || 0) > originalRemaining) {
           toast({
               title: 'Insufficient stock',
@@ -182,14 +201,13 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
           return;
         }
       }
+      
+      const location = allLocations.find(l => l.id === values.location_id);
 
       const submissionValues = {
         ...values,
         image_url: selectedPart?.image_url || undefined,
-        group_code: selectedPart?.groups?.code,
-        group_name: selectedPart?.groups?.name,
-        category_code: selectedPart?.groups?.categories?.code,
-        category_name: selectedPart?.groups?.categories?.name,
+        location_name: location?.name,
         transaction_type: transactionType,
         user_id: user.id,
         issue_date: values.issue_date?.toISOString().split('T')[0],
@@ -203,34 +221,64 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
 
       if (insertError) throw insertError;
       
-      // Update catalog only for Receive and Issue
-      if ((isReceive || isIssue) && values.item_code) {
-          if(selectedPart) {
-            let updatePayload = {};
-            if(isReceive && values.received_quantity) {
-              const newReceived = (selectedPart.received_quantity || 0) + values.received_quantity;
-              const newTotal = (selectedPart.opening_balance_quantity || 0) + newReceived;
-              updatePayload = {
-                received_quantity: newReceived,
-                total_quantity: newTotal,
-                remaining_quantity: newTotal - (selectedPart.issued_quantity || 0)
-              };
-            } else if (isIssue && values.issued_quantity) {
-              const newIssued = (selectedPart.issued_quantity || 0) + values.issued_quantity;
-              const newRemaining = (selectedPart.remaining_quantity || 0) - values.issued_quantity;
-              updatePayload = {
-                issued_quantity: newIssued,
-                remaining_quantity: newRemaining,
-                issued_value_usd: (selectedPart.issued_value_usd || 0) + (values.total_price_usd || 0),
-                remaining_value_usd: (selectedPart.remaining_value_usd || 0) - (values.total_price_usd || 0),
-              }
+      // Update catalog for Receive and Issue
+      if ((isReceive || isIssue) && values.item_code && values.location_id) {
+          if (isReceive) {
+            let partToUpdate = selectedPart;
+            if (!partToUpdate) {
+                // If part does not exist at location, we need to create it.
+                // We must find a representative part to copy from.
+                const representativePart = allParts.find(p => p.item_code === values.item_code && (p as any).part_type === values.part_type);
+                if (!representativePart) throw new Error("Could not find a representative part to create new inventory record.");
+                
+                const { id, created_at, locations, groups, stocks, types, ...newPartData } = representativePart;
+                const { data: newDbPart, error: createError } = await supabase
+                    .from(partTable)
+                    .insert({
+                        ...newPartData,
+                        location_id: values.location_id,
+                        opening_balance_quantity: 0,
+                        opening_balance_value: 0,
+                        received_quantity: 0,
+                        issued_quantity: 0,
+                        user_id: user.id,
+                    })
+                    .select()
+                    .single();
+
+                if (createError) throw new Error(`Failed to create part at destination: ${createError.message}`);
+                partToUpdate = newDbPart;
+
             }
-             const { error: updateError } = await supabase
-              .from(values.part_type)
-              .update(updatePayload)
-              .eq('id', selectedPart.id);
+            
+            const newReceived = (partToUpdate.received_quantity || 0) + (values.received_quantity || 0);
+            const newTotal = (partToUpdate.opening_balance_quantity || 0) + newReceived;
+            const newRemaining = newTotal - (partToUpdate.issued_quantity || 0);
+            
+            const { error: updateError } = await supabase
+                .from(partTable)
+                .update({ 
+                    received_quantity: newReceived,
+                    total_quantity: newTotal,
+                    remaining_quantity: newRemaining,
+                })
+                .eq('id', partToUpdate.id);
 
             if (updateError) throw new Error(`Failed to update catalog: ${updateError.message}`);
+          } else if (isIssue && selectedPart && values.issued_quantity) {
+              const newIssued = (selectedPart.issued_quantity || 0) + values.issued_quantity;
+              const newRemaining = (selectedPart.remaining_quantity || 0) - values.issued_quantity;
+              const { error: updateError } = await supabase
+                .from(partTable)
+                .update({
+                  issued_quantity: newIssued,
+                  remaining_quantity: newRemaining,
+                  issued_value_usd: (selectedPart.issued_value_usd || 0) + (values.total_price_usd || 0),
+                  remaining_value_usd: (selectedPart.remaining_value_usd || 0) - (values.total_price_usd || 0),
+                })
+                .eq('id', selectedPart.id);
+
+              if (updateError) throw new Error(`Failed to update catalog: ${updateError.message}`);
           }
       }
 
@@ -266,7 +314,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
         <FormField control={form.control} name="issued_quantity" render={({ field }) => (<FormItem><FormLabel>Issued Quantity</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
         <FormField control={form.control} name="unit_of_measure" render={({ field }) => (<FormItem><FormLabel>Unit of Measure</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
         <FormField control={form.control} name="unit_price" render={({ field }) => (<FormItem><FormLabel>Unit Price (USD)</FormLabel><FormControl><Input type="number" step="0.01" readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-        <FormField control={form.control} name="total_price_usd" render={({ field }) => (<FormItem><FormLabel>Total Price (USD)</FormLabel><FormControl><Input type="number" step="0.01" readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+        <FormField control={form.control} name="total_price_usd" render={({ field }) => (<FormItem><FormLabel>Total Price (USD)</FormLabel><FormControl><Input type="number" step="0.01" readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormMessage>)} />
     </>
   )
 
@@ -345,7 +393,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                                         : "opacity-0"
                                     )}
                                   />
-                                  {part.item_name} ({part.item_code})
+                                  {part.item_name} ({part.item_code}) - {part.locations?.name}
                                 </CommandItem>
                               ))}
                             </CommandGroup>
@@ -371,14 +419,47 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                   <>
                     <FormField control={form.control} name="received_by" render={({ field }) => (<FormItem><FormLabel>Received By</FormLabel><FormControl><Input placeholder="e.g. John Doe" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="receiving_type" render={({ field }) => (<FormItem><FormLabel>Receiving Type</FormLabel><FormControl><Input placeholder="e.g. PO" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="location_code" render={({ field }) => (<FormItem><FormLabel>Location Code</FormLabel><FormControl><Input placeholder="e.g. WH-A1" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                     <FormField
+                        control={form.control}
+                        name="location_id"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Location Name</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select location" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {allLocations.map((loc) => (
+                                  <SelectItem key={loc.id} value={loc.id}>
+                                    {loc.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     <FormField control={form.control} name="receiving_datetime" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Receiving Date/Time</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal',!field.value && 'text-muted-foreground')}><>{field.value ? (format(field.value, 'PPP p')) : (<span>Pick a date</span>)}</> <CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
                   </>
               ) : isIssue ? (
                   <>
                     <FormField control={form.control} name="requested_by" render={({ field }) => (<FormItem><FormLabel>Requested By</FormLabel><FormControl><Input placeholder="e.g. Jane Smith" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="issued_by" render={({ field }) => (<FormItem><FormLabel>Issued By</FormLabel><FormControl><Input placeholder="e.g. John Doe" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="location_code" render={({ field }) => (<FormItem><FormLabel>Location Code</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                     <FormField
+                        control={form.control}
+                        name="location_id"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Location Name</FormLabel>
+                             <Input readOnly value={allLocations.find(l => l.id === field.value)?.name || 'N/A'} />
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     <FormField control={form.control} name="issue_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Issue Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal',!field.value && 'text-muted-foreground')}><>{field.value ? (format(field.value, 'PPP')) : (<span>Pick a date</span>)}</> <CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="issue_time" render={({ field }) => (<FormItem><FormLabel>Issue Time</FormLabel><FormControl><Input type="time" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                   </>
@@ -394,3 +475,4 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
     </Form>
   );
 }
+
