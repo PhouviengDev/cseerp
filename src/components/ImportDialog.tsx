@@ -183,23 +183,16 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                  }
                 partData.total_quantity = (Number(partData.opening_balance_quantity) || 0) + (Number(partData.received_quantity) || 0);
                 partData.remaining_quantity = partData.total_quantity - (Number(partData.issued_quantity) || 0);
-                partsToUpsert.push(partData);
-            }
 
-            for(const partData of partsToUpsert) {
-                const { data: existing } = await supabase.from(tableName)
-                    .select('id')
-                    .eq('item_code', partData.item_code)
-                    .eq('location_id', partData.location_id)
-                    .single();
-                
+                // Clean up non-db columns
                 const {category_code, category_name, group_code, group_name, location_code, location_name, stock_code, stock_name, type_code, type_name, ...dbData} = partData;
-
-                if (existing) {
-                    await supabase.from(tableName).update(dbData).eq('id', existing.id);
-                } else {
-                    await supabase.from(tableName).insert(dbData);
-                }
+                
+                partsToUpsert.push(dbData);
+            }
+            
+            if (partsToUpsert.length > 0) {
+                const { error } = await supabase.from(tableName).upsert(partsToUpsert, { onConflict: 'item_code,location_id' });
+                if (error) throw error;
             }
 
 
@@ -263,6 +256,4 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
     </Dialog>
   );
 }
-
-
     
