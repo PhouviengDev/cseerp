@@ -105,6 +105,8 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [uoms, setUoms] = useState<Uom[]>([]);
   const [currencies, setCurrencies] = useState<{code: string, name: string}[]>([]);
   const [existingColors, setExistingColors] = useState<string[]>([]);
+  const [existingDepartments, setExistingDepartments] = useState<string[]>([]);
+  const [existingOwners, setExistingOwners] = useState<string[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   const [partsInGroup, setPartsInGroup] = useState<SparePart[]>([]);
   
@@ -134,6 +136,8 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   
   const [isItemSelectorOpen, setItemSelectorOpen] = useState(false);
   const [isColorSelectorOpen, setColorSelectorOpen] = useState(false);
+  const [isDepartmentSelectorOpen, setDepartmentSelectorOpen] = useState(false);
+  const [isOwnerSelectorOpen, setOwnerSelectorOpen] = useState(false);
 
 
   const form = useForm<CreatePartFormValues>({
@@ -168,7 +172,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           selectQuery += ', stocks(*)';
         }
         
-        const promises = [
+        const promises: any[] = [
           supabase.from('categories').select('*'),
           supabase.from('groups').select('*'),
           supabase.from('locations').select('*'),
@@ -179,7 +183,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         ];
         
         if (tableName === 'asset_parts') {
-            promises.push(supabase.from('asset_parts').select('color').not('color', 'is', null));
+            promises.push(supabase.from('asset_parts').select('color,department,owner'));
         }
 
         const [
@@ -190,8 +194,8 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           { data: typesData, error: typeError },
           { data: uomsData, error: uomError },
           { data: currenciesData, error: currError },
-          colorsResponse
-        ] = await Promise.all(promises as any);
+          assetFieldsResponse
+        ] = await Promise.all(promises);
 
         if (catError || grpError || locError || stkError || typeError || uomError || currError) {
           throw catError || grpError || locError || stkError || typeError || uomError || currError;
@@ -205,9 +209,11 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         setUoms(uomsData || []);
         setCurrencies(currenciesData || []);
 
-        if (colorsResponse && colorsResponse.data) {
-            const distinctColors = Array.from(new Set(colorsResponse.data.map((c: {color: string}) => c.color)));
-            setExistingColors(distinctColors);
+        if (assetFieldsResponse && assetFieldsResponse.data) {
+            const data = assetFieldsResponse.data as { color: string | null, department: string | null, owner: string | null }[];
+            setExistingColors(Array.from(new Set(data.map(d => d.color).filter(Boolean) as string[])));
+            setExistingDepartments(Array.from(new Set(data.map(d => d.department).filter(Boolean) as string[])));
+            setExistingOwners(Array.from(new Set(data.map(d => d.owner).filter(Boolean) as string[])));
         }
 
         // Filter categories based on the current table context
@@ -1190,8 +1196,78 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                         </FormItem>
                     )}
                 />
-                 <FormField control={form.control} name="department" render={({ field }) => (<FormItem><FormLabel>Department/Section</FormLabel><FormControl><Input placeholder="e.g. IT" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-                 <FormField control={form.control} name="owner" render={({ field }) => (<FormItem><FormLabel>Owner</FormLabel><FormControl><Input placeholder="e.g. Alice" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                 <FormField
+                  control={form.control}
+                  name="department"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel>Department/Section</FormLabel>
+                      <Popover open={isDepartmentSelectorOpen} onOpenChange={setDepartmentSelectorOpen}>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between", !field.value && "text-muted-foreground")}>
+                              {field.value || "Select or type department..."}
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                          <Command>
+                            <CommandInput placeholder="Search department..." onValueChange={field.onChange} />
+                            <CommandList>
+                              <CommandEmpty>No departments found. Type to add new.</CommandEmpty>
+                              <CommandGroup>
+                                {existingDepartments.map((dep) => (
+                                  <CommandItem key={dep} value={dep} onSelect={() => { form.setValue("department", dep); setDepartmentSelectorOpen(false); }}>
+                                    <Check className={cn("mr-2 h-4 w-4", dep === field.value ? "opacity-100" : "opacity-0")} />
+                                    {dep}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="owner"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel>Owner</FormLabel>
+                      <Popover open={isOwnerSelectorOpen} onOpenChange={setOwnerSelectorOpen}>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between", !field.value && "text-muted-foreground")}>
+                              {field.value || "Select or type owner..."}
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                          <Command>
+                            <CommandInput placeholder="Search owner..." onValueChange={field.onChange} />
+                            <CommandList>
+                              <CommandEmpty>No owners found. Type to add new.</CommandEmpty>
+                              <CommandGroup>
+                                {existingOwners.map((owner) => (
+                                  <CommandItem key={owner} value={owner} onSelect={() => { form.setValue("owner", owner); setOwnerSelectorOpen(false); }}>
+                                    <Check className={cn("mr-2 h-4 w-4", owner === field.value ? "opacity-100" : "opacity-0")} />
+                                    {owner}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </>
             )}
           </div>
