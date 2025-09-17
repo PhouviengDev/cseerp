@@ -29,7 +29,7 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
-import type { SparePart, Category, Group, Location, Stock, Type, Uom, Currency, Department } from '@/types';
+import type { SparePart, Category, Group, Location, Stock, Type, Uom, Currency, Department, Color } from '@/types';
 import { useEffect, useState } from 'react';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 
@@ -64,7 +64,7 @@ const formSchema = z.object({
   category_id: z.string().optional(),
   // Asset specific fields
   type_id: z.string().optional(),
-  color: z.string().optional().or(z.literal('')),
+  color_id: z.string().optional(),
   department_id: z.string().optional(),
   owner: z.string().optional().or(z.literal('')),
 });
@@ -89,7 +89,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [uoms, setUoms] = useState<Uom[]>([]);
   const [currencies, setCurrencies] = useState<Currency[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
-  const [existingColors, setExistingColors] = useState<string[]>([]);
+  const [colors, setColors] = useState<Color[]>([]);
   const [existingOwners, setExistingOwners] = useState<string[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   
@@ -121,7 +121,9 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [newDepartmentName, setNewDepartmentName] = useState('');
   const [newDepartmentCode, setNewDepartmentCode] = useState('');
   
-  const [isColorSelectorOpen, setColorSelectorOpen] = useState(false);
+  const [isNewColor, setIsNewColor] = useState(false);
+  const [newColorName, setNewColorName] = useState('');
+
   const [isOwnerSelectorOpen, setOwnerSelectorOpen] = useState(false);
 
   const getDefaultValues = (partToEdit: SparePart | null) => {
@@ -188,10 +190,11 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           supabase.from('uom').select('*'),
           supabase.from('currencies').select('*'),
           supabase.from('departments').select('*'),
+          supabase.from('colors').select('*'),
         ];
         
         if (tableName === 'asset_parts') {
-            promises.push(supabase.from('asset_parts').select('color,owner'));
+            promises.push(supabase.from('asset_parts').select('owner'));
         }
 
 
@@ -204,11 +207,12 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           { data: uomsData, error: uomError },
           { data: currenciesData, error: currError },
           { data: departmentsData, error: deptError },
+          { data: colorsData, error: colorError },
           assetFieldsResponse
         ] = await Promise.all(promises);
 
-        if (catError || grpError || locError || stkError || typeError || uomError || currError || deptError) {
-          throw catError || grpError || locError || stkError || typeError || uomError || currError || deptError;
+        if (catError || grpError || locError || stkError || typeError || uomError || currError || deptError || colorError) {
+          throw catError || grpError || locError || stkError || typeError || uomError || currError || deptError || colorError;
         }
         
         setAllCategories(categoriesData || []);
@@ -219,10 +223,10 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         setUoms(uomsData || []);
         setCurrencies(currenciesData || []);
         setDepartments(departmentsData || []);
+        setColors(colorsData || []);
 
         if (assetFieldsResponse && assetFieldsResponse.data) {
-            const data = assetFieldsResponse.data as { color: string | null, owner: string | null }[];
-            setExistingColors(Array.from(new Set(data.map(d => d.color).filter(Boolean) as string[])));
+            const data = assetFieldsResponse.data as { owner: string | null }[];
             setExistingOwners(Array.from(new Set(data.map(d => d.owner).filter(Boolean) as string[])));
         }
 
@@ -334,6 +338,16 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       form.setValue('department_id', departmentId);
     }
   }
+  
+    const handleColorChange = (colorId: string) => {
+    if (colorId === 'new') {
+      setIsNewColor(true);
+      form.setValue('color_id', 'new');
+    } else {
+      setIsNewColor(false);
+      form.setValue('color_id', colorId);
+    }
+  };
 
   const handleAddNewCategory = async () => {
     if (!newCategoryCode || !newCategoryName) {
@@ -487,6 +501,27 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     form.setValue('department_id', newDepartment.id);
   }
 
+  const handleAddNewColor = async () => {
+    if (!newColorName) {
+      toast({ title: 'Validation Error', description: 'Please enter a name for the new color.', variant: 'destructive' });
+      return;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const { data: newColor, error } = await supabase.from('colors').insert({ name: newColorName, user_id: user.id }).select().single();
+    if (error) {
+      toast({ title: 'Error creating new color', description: error.message, variant: 'destructive' });
+      return;
+    }
+    setColors((prev) => [...prev, newColor]);
+    toast({ title: 'Success', description: 'New color created.' });
+    setIsNewColor(false);
+    setNewColorName('');
+    form.setValue('color_id', newColor.id);
+  };
+
+
   async function onSubmit(values: EditPartFormValues) {
     try {
       const { category_id, ...submissionValues } = values;
@@ -498,7 +533,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
 
       if (tableName !== 'asset_parts') {
         delete finalValues.type_id;
-        delete finalValues.color;
+        delete finalValues.color_id;
         delete finalValues.department_id;
         delete finalValues.owner;
       }
@@ -1069,56 +1104,38 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                         <Button type='button' onClick={handleAddNewType}>Add Type</Button>
                     </div>
                 )}
-                 <FormField
-                    control={form.control}
-                    name="color"
-                    render={({ field }) => (
-                        <FormItem className="flex flex-col">
-                            <FormLabel>Color</FormLabel>
-                            <Popover open={isColorSelectorOpen} onOpenChange={setColorSelectorOpen}>
-                                <PopoverTrigger asChild>
-                                    <FormControl>
-                                        <Button
-                                            variant="outline"
-                                            role="combobox"
-                                            className={cn("w-full justify-between", !field.value && "text-muted-foreground")}
-                                        >
-                                            {field.value || "Select or type a color..."}
-                                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                        </Button>
-                                    </FormControl>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                                    <Command>
-                                        <CommandInput
-                                            placeholder="Search color..."
-                                            onValueChange={field.onChange}
-                                        />
-                                        <CommandList>
-                                          <CommandEmpty>No colors found. Type to add new.</CommandEmpty>
-                                          <CommandGroup>
-                                                {existingColors.map((color) => (
-                                                    <CommandItem
-                                                        key={color}
-                                                        value={color}
-                                                        onSelect={() => {
-                                                            form.setValue("color", color);
-                                                            setColorSelectorOpen(false);
-                                                        }}
-                                                    >
-                                                        <Check className={cn("mr-2 h-4 w-4", color === field.value ? "opacity-100" : "opacity-0")} />
-                                                        {color}
-                                                    </CommandItem>
-                                                ))}
-                                            </CommandGroup>
-                                        </CommandList>
-                                    </Command>
-                                </PopoverContent>
-                            </Popover>
-                            <FormMessage />
-                        </FormItem>
-                    )}
+                <FormField
+                  control={form.control}
+                  name="color_id"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Color</FormLabel>
+                      <Select onValueChange={handleColorChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select color" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {colors.map((color) => (
+                            <SelectItem key={color.id} value={color.id}>
+                              {color.name}
+                            </SelectItem>
+                          ))}
+                          <SelectItem value="new">Create New Color...</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
+                {isNewColor && (
+                  <div className="p-4 border rounded-md space-y-4">
+                    <h3 className="font-medium">New Color</h3>
+                    <Input placeholder="Color Name" value={newColorName} onChange={(e) => setNewColorName(e.target.value)} />
+                    <Button type="button" onClick={handleAddNewColor}>Add Color</Button>
+                  </div>
+                )}
                 <FormField
                   control={form.control}
                   name="department_id"

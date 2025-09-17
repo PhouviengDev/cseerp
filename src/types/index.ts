@@ -95,6 +95,11 @@ export interface Department {
   name: string;
 }
 
+export interface Color {
+  id: string;
+  name: string;
+}
+
 export interface Supplier {
   id: string;
   created_at: string;
@@ -146,10 +151,9 @@ export interface SparePart {
 
   // Asset specific fields
   type_id?: string;
-  color?: string;
+  color_id?: string;
   department_id?: string;
   owner?: string;
-  department?: string; // Legacy text field
 
   // Joined fields
   groups?: {
@@ -168,6 +172,7 @@ export interface SparePart {
   types?: { id: string, name: string, code: string } | null;
   uom?: { id: string, name: string, code: string } | null;
   departments?: { id: string, name: string, code: string } | null;
+  colors?: { id: string, name: string } | null;
 }
 
 

@@ -132,7 +132,8 @@ export default function AssetPage() {
           locations (name),
           stocks (name),
           types (name),
-          departments (name)
+          departments (name),
+          colors (name)
         `)
         .order('created_at', { ascending: false });
 
@@ -230,6 +231,8 @@ export default function AssetPage() {
         orderedHeaders.forEach(header => {
             if (header === 'type') {
                  row[header] = part.types?.name;
+            } else if (header === 'color') {
+                 row[header] = (part as any).colors?.name;
             } else {
                 row[header] = (part as any)[header];
             }
@@ -451,7 +454,7 @@ export default function AssetPage() {
                       <TableCell>{part.item_code || 'N/A'}</TableCell>
                       <TableCell className="font-medium">{part.item_name || 'N/A'}</TableCell>
                       <TableCell>{part.types?.name || 'N/A'}</TableCell>
-                      <TableCell>{part.color || 'N/A'}</TableCell>
+                      <TableCell>{(part as any).colors?.name || 'N/A'}</TableCell>
                       <TableCell>{part.departments?.name || 'N/A'}</TableCell>
                       <TableCell>{part.owner || 'N/A'}</TableCell>
                       <TableCell>{part.locations?.name || 'N/A'}</TableCell>
