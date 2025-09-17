@@ -84,6 +84,17 @@ export interface Uom {
   name: string;
 }
 
+export interface Currency {
+    code: string;
+    name: string;
+}
+
+export interface Department {
+  id: string;
+  code: string;
+  name: string;
+}
+
 export interface Supplier {
   id: string;
   created_at: string;
@@ -118,7 +129,6 @@ export interface SparePart {
   opening_balance_value?: number;
   received_quantity?: number;
   total_quantity?: number;
-  unit_of_measure?: string; // Legacy, will be replaced by uom_id
   original_currency?: string;
   monthly_received_value?: number;
   cumulative_received_value?: number;
@@ -137,8 +147,9 @@ export interface SparePart {
   // Asset specific fields
   type_id?: string;
   color?: string;
-  department?: string;
+  department_id?: string;
   owner?: string;
+  department?: string; // Legacy text field
 
   // Joined fields
   groups?: {
@@ -156,6 +167,7 @@ export interface SparePart {
   stocks?: { name: string } | null;
   types?: { id: string, name: string, code: string } | null;
   uom?: { id: string, name: string, code: string } | null;
+  departments?: { id: string, name: string, code: string } | null;
 }
 
 

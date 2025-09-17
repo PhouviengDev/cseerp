@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { useEffect, useState } from 'react';
-import type { SparePart, Category, Group, Location, Stock, Type, Uom } from '@/types';
+import type { SparePart, Category, Group, Location, Stock, Type, Uom, Currency, Department } from '@/types';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 
 const formSchema = z.object({
@@ -64,7 +64,7 @@ const formSchema = z.object({
   // Asset specific fields
   type_id: z.string().optional(),
   color: z.string().optional().or(z.literal('')),
-  department: z.string().optional().or(z.literal('')),
+  department_id: z.string().optional(),
   owner: z.string().optional().or(z.literal('')),
 });
 
@@ -103,9 +103,9 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [stocks, setStocks] = useState<Stock[]>([]);
   const [types, setTypes] = useState<Type[]>([]);
   const [uoms, setUoms] = useState<Uom[]>([]);
-  const [currencies, setCurrencies] = useState<{code: string, name: string}[]>([]);
+  const [currencies, setCurrencies] = useState<Currency[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [existingColors, setExistingColors] = useState<string[]>([]);
-  const [existingDepartments, setExistingDepartments] = useState<string[]>([]);
   const [existingOwners, setExistingOwners] = useState<string[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   const [partsInGroup, setPartsInGroup] = useState<SparePart[]>([]);
@@ -133,10 +133,13 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [isNewUom, setIsNewUom] = useState(false);
   const [newUomName, setNewUomName] = useState('');
   const [newUomCode, setNewUomCode] = useState('');
+
+  const [isNewDepartment, setIsNewDepartment] = useState(false);
+  const [newDepartmentName, setNewDepartmentName] = useState('');
+  const [newDepartmentCode, setNewDepartmentCode] = useState('');
   
   const [isItemSelectorOpen, setItemSelectorOpen] = useState(false);
   const [isColorSelectorOpen, setColorSelectorOpen] = useState(false);
-  const [isDepartmentSelectorOpen, setDepartmentSelectorOpen] = useState(false);
   const [isOwnerSelectorOpen, setOwnerSelectorOpen] = useState(false);
 
 
@@ -179,11 +182,12 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           supabase.from('stocks').select('*'),
           supabase.from('types').select('*'),
           supabase.from('uom').select('*'),
-          supabase.from('currencies').select('code, name'),
+          supabase.from('currencies').select('*'),
+          supabase.from('departments').select('*'),
         ];
         
         if (tableName === 'asset_parts') {
-            promises.push(supabase.from('asset_parts').select('color,department,owner'));
+            promises.push(supabase.from('asset_parts').select('color,owner'));
         }
 
         const [
@@ -194,11 +198,12 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           { data: typesData, error: typeError },
           { data: uomsData, error: uomError },
           { data: currenciesData, error: currError },
+          { data: departmentsData, error: deptError },
           assetFieldsResponse
         ] = await Promise.all(promises);
 
-        if (catError || grpError || locError || stkError || typeError || uomError || currError) {
-          throw catError || grpError || locError || stkError || typeError || uomError || currError;
+        if (catError || grpError || locError || stkError || typeError || uomError || currError || deptError) {
+          throw catError || grpError || locError || stkError || typeError || uomError || currError || deptError;
         }
         
         setAllCategories(categoriesData || []);
@@ -208,11 +213,11 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         setTypes(typesData || []);
         setUoms(uomsData || []);
         setCurrencies(currenciesData || []);
+        setDepartments(departmentsData || []);
 
         if (assetFieldsResponse && assetFieldsResponse.data) {
-            const data = assetFieldsResponse.data as { color: string | null, department: string | null, owner: string | null }[];
+            const data = assetFieldsResponse.data as { color: string | null, owner: string | null }[];
             setExistingColors(Array.from(new Set(data.map(d => d.color).filter(Boolean) as string[])));
-            setExistingDepartments(Array.from(new Set(data.map(d => d.department).filter(Boolean) as string[])));
             setExistingOwners(Array.from(new Set(data.map(d => d.owner).filter(Boolean) as string[])));
         }
 
@@ -329,6 +334,16 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     }
   }
   
+  const handleDepartmentChange = (departmentId: string) => {
+    if(departmentId === 'new') {
+      setIsNewDepartment(true);
+      form.setValue('department_id', 'new');
+    } else {
+      setIsNewDepartment(false);
+      form.setValue('department_id', departmentId);
+    }
+  }
+
   const handlePartSelect = async (itemCode: string) => {
     try {
         const { data, error } = await supabase
@@ -501,6 +516,27 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     form.setValue('uom_id', newUom.id);
   }
 
+  const handleAddNewDepartment = async () => {
+    if (!newDepartmentCode || !newDepartmentName) {
+        toast({title: "Validation Error", description: "Please enter both a code and name for the new department.", variant: "destructive"});
+        return;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    
+    const {data: newDepartment, error} = await supabase.from('departments').insert({code: newDepartmentCode, name: newDepartmentName, user_id: user.id}).select().single();
+    if (error) {
+        toast({title: "Error creating new department", description: error.message, variant: "destructive"});
+        return;
+    }
+    setDepartments(prev => [...prev, newDepartment]);
+    toast({title: "Success", description: "New department created."});
+    setIsNewDepartment(false);
+    setNewDepartmentCode('');
+    setNewDepartmentName('');
+    form.setValue('department_id', newDepartment.id);
+  }
+
 
   async function onSubmit(values: CreatePartFormValues) {
     try {
@@ -518,7 +554,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
       if (tableName !== 'asset_parts') {
         delete finalValues.type_id;
         delete finalValues.color;
-        delete finalValues.department;
+        delete finalValues.department_id;
         delete finalValues.owner;
       }
       
@@ -1198,40 +1234,37 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                 />
                  <FormField
                   control={form.control}
-                  name="department"
+                  name="department_id"
                   render={({ field }) => (
-                    <FormItem className="flex flex-col">
+                    <FormItem>
                       <FormLabel>Department/Section</FormLabel>
-                      <Popover open={isDepartmentSelectorOpen} onOpenChange={setDepartmentSelectorOpen}>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button variant="outline" role="combobox" className={cn("w-full justify-between", !field.value && "text-muted-foreground")}>
-                              {field.value || "Select or type department..."}
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                          <Command>
-                            <CommandInput placeholder="Search department..." onValueChange={field.onChange} />
-                            <CommandList>
-                              <CommandEmpty>No departments found. Type to add new.</CommandEmpty>
-                              <CommandGroup>
-                                {existingDepartments.map((dep) => (
-                                  <CommandItem key={dep} value={dep} onSelect={() => { form.setValue("department", dep); setDepartmentSelectorOpen(false); }}>
-                                    <Check className={cn("mr-2 h-4 w-4", dep === field.value ? "opacity-100" : "opacity-0")} />
-                                    {dep}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
+                      <Select onValueChange={handleDepartmentChange} value={field.value}>
+                        <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select department" />
+                            </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {departments.map((dept) => (
+                              <SelectItem key={dept.id} value={dept.id}>
+                                {dept.name} ({dept.code})
+                              </SelectItem>
+                          ))}
+                          <SelectItem value="new">Create New Department...</SelectItem>
+                        </SelectContent>
+                      </Select>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
+                {isNewDepartment && (
+                    <div className='p-4 border rounded-md space-y-4'>
+                        <h3 className='font-medium'>New Department</h3>
+                        <Input placeholder='Department Code' value={newDepartmentCode} onChange={e => setNewDepartmentCode(e.target.value)} />
+                        <Input placeholder='Department Name' value={newDepartmentName} onChange={e => setNewDepartmentName(e.target.value)} />
+                        <Button type='button' onClick={handleAddNewDepartment}>Add Department</Button>
+                    </div>
+                )}
                 <FormField
                   control={form.control}
                   name="owner"

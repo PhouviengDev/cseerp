@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -130,7 +131,8 @@ export default function AssetPage() {
           ),
           locations (name),
           stocks (name),
-          types (name)
+          types (name),
+          departments (name)
         `)
         .order('created_at', { ascending: false });
 
@@ -295,7 +297,7 @@ export default function AssetPage() {
         part.item_name?.toLowerCase().includes(query) ||
         part.types?.name?.toLowerCase().includes(query) ||
         part.owner?.toLowerCase().includes(query) ||
-        part.department?.toLowerCase().includes(query)
+        part.departments?.name?.toLowerCase().includes(query)
       );
 
       const locationMatch = locationFilter === 'all' || part.location_id === locationFilter;
@@ -450,7 +452,7 @@ export default function AssetPage() {
                       <TableCell className="font-medium">{part.item_name || 'N/A'}</TableCell>
                       <TableCell>{part.types?.name || 'N/A'}</TableCell>
                       <TableCell>{part.color || 'N/A'}</TableCell>
-                      <TableCell>{part.department || 'N/A'}</TableCell>
+                      <TableCell>{part.departments?.name || 'N/A'}</TableCell>
                       <TableCell>{part.owner || 'N/A'}</TableCell>
                       <TableCell>{part.locations?.name || 'N/A'}</TableCell>
                       <TableCell>{part.remaining_quantity || 0}</TableCell>
