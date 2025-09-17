@@ -97,7 +97,6 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             const parsedData = results.data as any[];
             let skippedRowCount = 0;
 
-            // 1. Pre-fetch all existing data
             const [
                 { data: existingCategoriesData, error: catErr },
                 { data: existingGroupsData, error: grpErr },
@@ -120,7 +119,6 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             const stocksMap = new Map(existingStocksData!.map(s => [s.code, s.id]));
             const typesMap = new Map(existingTypesData!.map(t => [t.code, t.id]));
             
-            // 2. Identify new entities to create
             const newCategories = new Map<string, {code: string, name: string, user_id: string}>();
             const newGroups = new Map<string, {code: string, name: string, user_id: string, category_code?: string}>();
             const newLocations = new Map<string, {code: string, name: string, user_id: string}>();
@@ -128,37 +126,20 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             const newTypes = new Map<string, {code: string, name: string, user_id: string}>();
 
             for (const row of parsedData) {
-                if (row.category_code && !categoriesMap.has(row.category_code)) {
-                    newCategories.set(row.category_code, { code: row.category_code, name: row.category_name || row.category_code, user_id: user.id });
-                }
-                if (row.group_code && !groupsMap.has(row.group_code)) {
-                    newGroups.set(row.group_code, { code: row.group_code, name: row.group_name || row.group_code, user_id: user.id, category_code: row.category_code });
-                }
-                if (row.location_code && !locationsMap.has(row.location_code)) {
-                    newLocations.set(row.location_code, { code: row.location_code, name: row.location_name || row.location_code, user_id: user.id });
-                }
-                if (row.stock_code && !stocksMap.has(row.stock_code)) {
-                    newStocks.set(row.stock_code, { code: row.stock_code, name: row.stock_name || row.stock_code, user_id: user.id });
-                }
-                if (tableName === 'asset_parts' && row.type_code && !typesMap.has(row.type_code)) {
-                    newTypes.set(row.type_code, { code: row.type_code, name: row.type_name || row.type_code, user_id: user.id });
-                }
+                if (row.category_code && !categoriesMap.has(row.category_code)) newCategories.set(row.category_code, { code: row.category_code, name: row.category_name || row.category_code, user_id: user.id });
+                if (row.group_code && !groupsMap.has(row.group_code)) newGroups.set(row.group_code, { code: row.group_code, name: row.group_name || row.group_code, user_id: user.id, category_code: row.category_code });
+                if (row.location_code && !locationsMap.has(row.location_code)) newLocations.set(row.location_code, { code: row.location_code, name: row.location_name || row.location_code, user_id: user.id });
+                if (row.stock_code && !stocksMap.has(row.stock_code)) newStocks.set(row.stock_code, { code: row.stock_code, name: row.stock_name || row.stock_code, user_id: user.id });
+                if (tableName === 'asset_parts' && row.type_code && !typesMap.has(row.type_code)) newTypes.set(row.type_code, { code: row.type_code, name: row.type_name || row.type_code, user_id: user.id });
             }
 
-            // 3. Batch-create new entities and update maps
             if (newCategories.size > 0) {
                 const { data, error } = await supabase.from('categories').insert(Array.from(newCategories.values())).select('id,code');
                 if (error) throw error;
                 data.forEach(c => categoriesMap.set(c.code, c.id));
             }
              if (newGroups.size > 0) {
-                const groupsToInsert = Array.from(newGroups.values()).map(g => ({
-                    code: g.code,
-                    name: g.name,
-                    user_id: g.user_id,
-                    category_id: categoriesMap.get(g.category_code!)
-                })).filter(g => g.category_id); 
-
+                const groupsToInsert = Array.from(newGroups.values()).map(g => ({ code: g.code, name: g.name, user_id: g.user_id, category_id: categoriesMap.get(g.category_code!) })).filter(g => g.category_id); 
                 if (groupsToInsert.length > 0) {
                     const { data, error } = await supabase.from('groups').insert(groupsToInsert).select('id,code');
                     if (error) throw error;
@@ -180,78 +161,64 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 if (error) throw error;
                 data.forEach(t => typesMap.set(t.code, t.id));
             }
-
-            // 4. Process and prepare parts for upsert.
-            const partsToUpsert: Omit<SparePart, 'id' | 'created_at' | 'groups' | 'locations' | 'stocks'>[] = [];
+            
+            const partsToUpsertMap = new Map<string, any>();
 
             for (const row of parsedData) {
-                if (!row.item_code || !row.location_code) {
+                if (!row.item_code) {
                     skippedRowCount++;
                     continue; 
                 }
 
-                 const partData: any = { 
-                    user_id: user.id,
-                    group_id: groupsMap.get(row.group_code),
-                    location_id: locationsMap.get(row.location_code),
-                    stock_id: stocksMap.get(row.stock_code),
-                 };
-
-                 if (tableName === 'asset_parts') {
-                    partData.type_id = typesMap.get(row.type_code);
-                 }
+                const partData: any = partsToUpsertMap.get(row.item_code) || { item_code: row.item_code, user_id: user.id };
                 
-                const numericFields = [
-                    'opening_balance_quantity', 'opening_balance_value', 'received_quantity', 'issued_quantity',
-                    'monthly_received_value', 'cumulative_received_value', 'exchange_rate', 'equivalent_in_usd',
-                    'unit_price_usd', 'issued_value_usd', 'remaining_value_usd'
-                ];
+                const numericFields = [ 'opening_balance_quantity', 'opening_balance_value', 'received_quantity', 'issued_quantity', 'monthly_received_value', 'cumulative_received_value', 'exchange_rate', 'equivalent_in_usd', 'unit_price_usd', 'issued_value_usd', 'remaining_value_usd' ];
                 const dateFields = ['record_date'];
-
+                
                 for (const key of orderedHeaders) {
-                    const trimmedKey = key.trim();
-                     if (row[trimmedKey] !== null && row[trimmedKey] !== '' && row[trimmedKey] !== undefined) {
-                        if (numericFields.includes(trimmedKey)) {
-                            const num = Number(row[trimmedKey]);
-                            if (!isNaN(num)) partData[trimmedKey] = num;
-                        } else if (dateFields.includes(trimmedKey)) {
-                            const date = new Date(row[trimmedKey]);
-                            if (!isNaN(date.getTime())) partData[trimmedKey] = date.toISOString();
-                        } else if (!['category_code', 'category_name', 'group_code', 'group_name', 'location_code', 'location_name', 'stock_code', 'stock_name', 'type_code', 'type_name'].includes(trimmedKey)) {
-                           partData[trimmedKey] = row[trimmedKey];
+                    if (row[key] !== null && row[key] !== '' && row[key] !== undefined) {
+                        if (numericFields.includes(key)) {
+                             // For numeric fields, we aggregate (sum) them.
+                            const currentVal = partData[key] || 0;
+                            const newVal = Number(row[key]);
+                            if (!isNaN(newVal)) partData[key] = currentVal + newVal;
+                        } else if (dateFields.includes(key)) {
+                             // For dates and other fields, we take the value from the first row we see.
+                            if (!partData[key]) {
+                                const date = new Date(row[key]);
+                                if (!isNaN(date.getTime())) partData[key] = date.toISOString();
+                            }
+                        } else if (!['category_code', 'category_name', 'group_code', 'group_name', 'location_code', 'location_name', 'stock_code', 'stock_name', 'type_code', 'type_name', 'item_code'].includes(key)) {
+                             // Take the first non-empty value encountered for other fields
+                            if (!partData[key]) partData[key] = row[key];
                         }
                     }
                 }
-                
-                // Auto-calculate derived fields
-                partData.total_quantity = (partData.opening_balance_quantity || 0) + (partData.received_quantity || 0);
-                partData.remaining_quantity = partData.total_quantity - (partData.issued_quantity || 0);
 
-                partsToUpsert.push(partData);
+                // Assign foreign keys from the first encountered row
+                if (!partData.group_id) partData.group_id = groupsMap.get(row.group_code);
+                if (!partData.location_id) partData.location_id = locationsMap.get(row.location_code);
+                if (!partData.stock_id) partData.stock_id = stocksMap.get(row.stock_code);
+                if (tableName === 'asset_parts' && !partData.type_id) partData.type_id = typesMap.get(row.type_code);
+                
+                partsToUpsertMap.set(row.item_code, partData);
+            }
+            
+            const partsToUpsert = Array.from(partsToUpsertMap.values());
+            
+            for(const partData of partsToUpsert) {
+              partData.total_quantity = (partData.opening_balance_quantity || 0) + (partData.received_quantity || 0);
+              partData.remaining_quantity = partData.total_quantity - (partData.issued_quantity || 0);
             }
 
-            // 5. Batch-upsert parts
             if (partsToUpsert.length > 0) {
-                // Because a composite key might not exist, we upsert based on the globally unique item_code.
-                // This assumes your schema enforces a unique constraint on item_code.
-                // If a part with the same item_code but different location is in the CSV,
-                // this will overwrite the existing entry. The logic in CreatePartForm handles creating
-                // new location-specific entries. For bulk import, this is a safer default.
-                const { error } = await supabase.from(tableName).upsert(partsToUpsert, { onConflict: 'item_code,location_id', ignoreDuplicates: false });
-                if (error) {
-                    // Fallback for schemas without composite key
-                    if (error.message.includes('constraint')) {
-                         const { error: fallbackError } = await supabase.from(tableName).upsert(partsToUpsert, { onConflict: 'item_code' });
-                         if (fallbackError) throw fallbackError;
-                    } else {
-                        throw error;
-                    }
-                }
+                const { error } = await supabase.from(tableName).upsert(partsToUpsert, { onConflict: 'item_code' });
+                if (error) throw error;
             }
 
             toast({
                 title: 'Import Successful',
-                description: `${partsToUpsert.length} parts were imported/updated. ${skippedRowCount > 0 ? `${skippedRowCount} rows were skipped due to missing item_code or location_code.` : ''}`,
+                description: `${partsToUpsert.length} unique parts were imported/updated. ${skippedRowCount > 0 ? `${skippedRowCount} rows were skipped due to missing item_code.` : ''}`,
             });
             onImported();
             onOpenChange(false);
@@ -283,7 +250,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
         <DialogHeader>
           <DialogTitle>Import Parts</DialogTitle>
           <DialogDescription>
-            Upload a CSV file to add or update parts. A part is uniquely identified by the combination of 'item_code' and 'location_code'.
+            Upload a CSV file to add or update parts. Parts are uniquely identified by 'item_code'. Rows with the same item_code will be aggregated.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
