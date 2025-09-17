@@ -45,7 +45,6 @@ import { Skeleton } from './ui/skeleton';
 const formSchema = z.object({
   part_type: z.enum(['spare_parts', 'consumable_parts', 'asset_parts'], { required_error: 'Part type is required.' }),
   part_id: z.string().min(1, 'You must select a part to transfer.'),
-  source_location_id: z.string(),
   destination_location_id: z.string().min(1, 'You must select a destination.'),
   quantity: z.coerce.number().min(1, 'Quantity must be at least 1.'),
   remarks: z.string().optional(),
@@ -74,39 +73,40 @@ export function TransferForm() {
 
   const partType = form.watch('part_type');
 
+  const fetchAllData = async () => {
+      setLoading(true);
+      try {
+          const [
+              { data: sparePartsData, error: spError },
+              { data: consumablePartsData, error: cpError },
+              { data: assetPartsData, error: apError },
+              { data: locationsData, error: locError },
+          ] = await Promise.all([
+              supabase.from('spare_parts').select('*, locations(id, name)'),
+              supabase.from('consumable_parts').select('*, locations(id, name)'),
+              supabase.from('asset_parts').select('*, locations(id, name)'),
+              supabase.from('locations').select('*').order('name'),
+          ]);
+
+          if (spError || cpError || apError || locError) throw spError || cpError || apError || locError;
+
+          const combinedParts = [
+              ...(sparePartsData || []).map(p => ({...p, part_type: 'spare_parts'})),
+              ...(consumablePartsData || []).map(p => ({...p, part_type: 'consumable_parts'})),
+              ...(assetPartsData || []).map(p => ({...p, part_type: 'asset_parts'})),
+          ];
+          
+          setAllParts(combinedParts as any);
+          setLocations(locationsData || []);
+      } catch(error) {
+            toast({ title: 'Error fetching data', description: (error as Error).message, variant: 'destructive' });
+      } finally {
+          setLoading(false);
+      }
+  }
+
   useEffect(() => {
-    async function fetchInitialData() {
-        setLoading(true);
-        try {
-            const [
-                { data: sparePartsData, error: spError },
-                { data: consumablePartsData, error: cpError },
-                { data: assetPartsData, error: apError },
-                { data: locationsData, error: locError },
-            ] = await Promise.all([
-                supabase.from('spare_parts').select('*, locations(id, name)'),
-                supabase.from('consumable_parts').select('*, locations(id, name)'),
-                supabase.from('asset_parts').select('*, locations(id, name)'),
-                supabase.from('locations').select('*').order('name'),
-            ]);
-
-            if (spError || cpError || apError || locError) throw spError || cpError || apError || locError;
-
-            const combinedParts = [
-                ...(sparePartsData || []).map(p => ({...p, part_type: 'spare_parts'})),
-                ...(consumablePartsData || []).map(p => ({...p, part_type: 'consumable_parts'})),
-                ...(assetPartsData || []).map(p => ({...p, part_type: 'asset_parts'})),
-            ];
-            
-            setAllParts(combinedParts as any);
-            setLocations(locationsData || []);
-        } catch(error) {
-             toast({ title: 'Error fetching data', description: (error as Error).message, variant: 'destructive' });
-        } finally {
-            setLoading(false);
-        }
-    }
-    fetchInitialData();
+    fetchAllData();
   }, [toast]);
   
   const filteredParts = useMemo(() => {
@@ -117,18 +117,13 @@ export function TransferForm() {
     const part = allParts.find(p => p.id === partId);
     if(part) {
         setSelectedPart(part);
-        form.reset({ // Reset the form with new defaults
+        form.reset({
             part_type: partType,
             part_id: part.id,
-            source_location_id: part.location_id || '',
             destination_location_id: '',
             quantity: 1,
             remarks: ''
         });
-
-        if (part.location_id === form.getValues('destination_location_id')) {
-            form.setValue('destination_location_id', '');
-        }
         form.trigger('part_id');
     }
     setItemSelectorOpen(false);
@@ -154,75 +149,21 @@ export function TransferForm() {
     if (!user) throw new Error('You must be logged in to perform a transfer.');
 
     try {
-        // --- Transactional Logic ---
-        let { data: destPart, error: findError } = await supabase
-            .from(values.part_type)
-            .select('*')
-            .eq('item_code', selectedPart.item_code!)
-            .eq('location_id', values.destination_location_id)
-            .single();
-
-        // If part does not exist at destination, create it
-        if (findError && findError.code === 'PGRST116') {
-            const { id, created_at, user_id, locations, groups, stocks, types, remaining_quantity, ...newPartData } = selectedPart;
-            
-            const partToCreate: any = {
-                ...newPartData,
-                location_id: values.destination_location_id,
-                opening_balance_quantity: 0,
-                opening_balance_value: 0,
-                received_quantity: 0,
-                total_quantity: 0,
-                issued_quantity: 0,
-                remaining_quantity: 0,
-                user_id: user.id,
-            };
-            
-            // Remove asset-specific fields if not an asset
-            if (values.part_type !== 'asset_parts') {
-                delete partToCreate.type_id;
-                delete partToCreate.color;
-                delete partToCreate.department;
-                delete partToCreate.owner;
-            }
-             delete partToCreate.part_type; // remove internal-only field
-            
-            const { data: createdPart, error: createError } = await supabase
-                .from(values.part_type)
-                .insert(partToCreate)
-                .select()
-                .single();
-
-            if (createError) {
-                throw new Error(`Failed to create part record at destination: ${createError.message}`);
-            }
-            destPart = createdPart;
-        } else if (findError) {
-            throw new Error(`Error finding part at destination: ${findError.message}`);
-        }
-
-        // 2. Decrement quantity from the source part record
-        const newSourceRemaining = (selectedPart.remaining_quantity || 0) - values.quantity;
-        const { error: sourceUpdateError } = await supabase
-            .from(values.part_type)
-            .update({ remaining_quantity: newSourceRemaining })
-            .eq('id', selectedPart.id);
-
-        if (sourceUpdateError) throw new Error(`Failed to update source inventory: ${sourceUpdateError.message}`);
-
-        // 3. Increment quantity at the destination part record
-        const newDestRemaining = (destPart!.remaining_quantity || 0) + values.quantity;
-         const { error: destUpdateError } = await supabase
-            .from(values.part_type)
-            .update({ remaining_quantity: newDestRemaining })
-            .eq('id', destPart!.id);
-
-        if (destUpdateError) throw new Error(`Failed to update destination inventory: ${destUpdateError.message}`);
-
-        
-        // 4. Log the two-part transfer transaction (Issue and Receive)
         const sourceLocation = locations.find(l => l.id === selectedPart.location_id);
         const destLocation = locations.find(l => l.id === values.destination_location_id);
+        if (!sourceLocation || !destLocation) {
+            throw new Error("Source or destination location not found.");
+        }
+
+        // 1. Update the location_id on the part record
+        const { error: updateError } = await supabase
+            .from(values.part_type)
+            .update({ location_id: values.destination_location_id })
+            .eq('id', selectedPart.id);
+
+        if (updateError) throw updateError;
+        
+        // 2. Log the two-part transfer transaction (Issue and Receive)
         const now = new Date().toISOString();
         const transferRemark = `Transfer from ${sourceLocation?.name} to ${destLocation?.name}. ${values.remarks || ''}`.trim();
 
@@ -266,21 +207,15 @@ export function TransferForm() {
         const { error: transactionError } = await supabase.from('transactions').insert(transactionsToInsert);
         if (transactionError) throw new Error(`Failed to log transfer: ${transactionError.message}`);
 
-
         toast({
             title: 'Transfer Successful!',
-            description: `${values.quantity} of "${selectedPart.item_name}" moved.`,
+            description: `"${selectedPart.item_name}" has been moved to ${destLocation.name}.`,
         });
         
         // Reset form and refetch data
         form.reset();
         setSelectedPart(null);
-        // This is a simplified refresh, a full page reload might be better in a real app
-        const currentPartType = values.part_type;
-        const { data, error } = await supabase.from(currentPartType).select('*, locations(id, name)');
-        if (data) {
-           setAllParts(prev => [...prev.filter((p: any) => p.part_type !== currentPartType), ...data.map(p => ({...p, part_type: currentPartType}))] as any)
-        }
+        await fetchAllData();
 
     } catch (error) {
       toast({
@@ -445,5 +380,4 @@ export function TransferForm() {
   );
 }
 
-
-
+    
