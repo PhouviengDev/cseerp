@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -108,12 +109,12 @@ export default function CatalogPage() {
   const getPartStatus = (remainingQuantity: number | null | undefined): string => {
     const qty = remainingQuantity || 0;
     if (qty < 1) {
-      return 'ເຄື່ອງໝົດ'; // Out of stock
+      return 'Empty';
     }
     if (qty < 10) {
-      return 'ຄວນເຕີມ'; // Should restock
+      return 'Need to refill';
     }
-    return 'ມີໃຊ້'; // Available
+    return 'Available';
   };
 
   const fetchParts = async () => {
@@ -306,11 +307,11 @@ export default function CatalogPage() {
 
   const getStatusVariant = (status?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
     switch (status) {
-      case 'ມີໃຊ້':
+      case 'Available':
         return 'success';
-      case 'ຄວນເຕີມ':
+      case 'Need to refill':
         return 'warning';
-      case 'ເຄື່ອງໝົດ':
+      case 'Empty':
         return 'destructive';
       default:
         return 'outline';
@@ -397,9 +398,9 @@ export default function CatalogPage() {
                   </SelectTrigger>
                   <SelectContent>
                       <SelectItem value="all">All Statuses</SelectItem>
-                      <SelectItem value="ມີໃຊ້">ມີໃຊ້ (Available)</SelectItem>
-                      <SelectItem value="ຄວນເຕີມ">ຄວນເຕີມ (Should restock)</SelectItem>
-                      <SelectItem value="ເຄື່ອງໝົດ">ເຄື່ອງໝົດ (Out of stock)</SelectItem>
+                      <SelectItem value="Available">Available</SelectItem>
+                      <SelectItem value="Need to refill">Need to refill</SelectItem>
+                      <SelectItem value="Empty">Empty</SelectItem>
                   </SelectContent>
               </Select>
             </div>
@@ -408,6 +409,7 @@ export default function CatalogPage() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead>Image</TableHead>
                 <TableHead>Category Name</TableHead>
                 <TableHead>Group Name</TableHead>
                 <TableHead>Item Code</TableHead>
@@ -428,7 +430,7 @@ export default function CatalogPage() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={13} className="h-24 text-center">
+                  <TableCell colSpan={14} className="h-24 text-center">
                     Loading parts...
                   </TableCell>
                 </TableRow>
@@ -438,6 +440,7 @@ export default function CatalogPage() {
                   const variant = getStatusVariant(status);
                   return (
                     <TableRow key={part.id}>
+                      <TableCell><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
                       <TableCell>{part.groups?.categories?.name || 'N/A'}</TableCell>
                       <TableCell>{part.groups?.name || 'N/A'}</TableCell>
                       <TableCell>{part.item_code || 'N/A'}</TableCell>
@@ -474,7 +477,7 @@ export default function CatalogPage() {
                 })
               ) : (
                 <TableRow>
-                  <TableCell colSpan={13} className="h-24 text-center">
+                  <TableCell colSpan={14} className="h-24 text-center">
                     No spare parts found.
                   </TableCell>
                 </TableRow>
