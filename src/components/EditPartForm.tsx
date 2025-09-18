@@ -526,10 +526,18 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     try {
       const { category_id, ...submissionValues } = values;
 
-      const finalValues: any = {
+      const finalValues: { [key: string]: any } = {
         ...submissionValues,
         record_date: values.record_date ? values.record_date.toISOString() : null,
       };
+
+      // Convert empty strings to null for UUID fields
+      const uuidFields = ['location_id', 'stock_id', 'uom_id', 'type_id', 'color_id', 'department_id', 'group_id'];
+      for (const field of uuidFields) {
+          if (finalValues[field] === '') {
+              finalValues[field] = null;
+          }
+      }
 
       if (tableName !== 'asset_parts') {
         delete finalValues.type_id;
@@ -991,11 +999,9 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="Active">Active</SelectItem>
-                      <SelectItem value="Inactive">Inactive</SelectItem>
-                      <SelectItem value="Pending">Pending</SelectItem>
-                      <SelectItem value="Approved">Approved</SelectItem>
-                      <SelectItem value="Rejected">Rejected</SelectItem>
+                      <SelectItem value="Available">Available</SelectItem>
+                      <SelectItem value="Need to refill">Need to refill</SelectItem>
+                      <SelectItem value="Empty">Empty</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
