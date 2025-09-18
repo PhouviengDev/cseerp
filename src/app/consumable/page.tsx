@@ -123,6 +123,7 @@ export default function ConsumablePage() {
         .from('consumable_parts')
         .select(`
           *,
+          image_url,
           groups (
             name,
             categories (

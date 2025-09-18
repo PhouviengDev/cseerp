@@ -123,6 +123,7 @@ export default function CatalogPage() {
         .from('spare_parts')
         .select(`
           *,
+          image_url,
           groups (
             name,
             categories (

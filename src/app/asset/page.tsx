@@ -123,6 +123,7 @@ export default function AssetPage() {
         .from('asset_parts')
         .select(`
           *,
+          image_url,
           groups (
             name,
             categories (
