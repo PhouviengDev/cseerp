@@ -24,13 +24,13 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, Upload } from 'lucide-react';
+import { CalendarIcon, Upload, Loader2 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import type { SparePart, Category, Group, Location, Stock, Type, Uom, Currency, Department, Color } from '@/types';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 
 
 const formSchema = z.object({
@@ -55,7 +55,6 @@ const formSchema = z.object({
   issued_value_usd: z.coerce.number().optional(),
   remaining_quantity: z.coerce.number().optional(),
   remaining_value_usd: z.coerce.number().optional(),
-  status: z.string().optional().or(z.literal('')),
   item_barcode: z.string().optional().or(z.literal('')),
   recorded_by: z.string().optional().or(z.literal('')),
   record_date: z.date().optional(),
@@ -123,6 +122,8 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [newColorName, setNewColorName] = useState('');
 
   const [isOwnerSelectorOpen, setOwnerSelectorOpen] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const getDefaultValues = (partToEdit: SparePart | null) => {
     if (!partToEdit) {
@@ -495,6 +496,44 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     setNewColorName('');
     form.setValue('color_id', newColor.id);
   };
+  
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
+  
+  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("User not authenticated.");
+
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}-${Date.now()}.${fileExt}`;
+      const filePath = `${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('images')
+        .upload(filePath, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('images')
+        .getPublicUrl(filePath);
+      
+      form.setValue('image_url', publicUrl, { shouldValidate: true });
+      toast({ title: 'Image uploaded successfully!', description: 'The public URL has been set.' });
+
+    } catch (error) {
+      toast({ title: 'Upload Error', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+      setIsUploading(false);
+      if(fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
 
 
   async function onSubmit(values: EditPartFormValues) {
@@ -653,8 +692,9 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                    <FormControl>
                     <div className="flex items-center gap-2">
                        <Input placeholder="Image URL or upload" {...field} className="flex-grow" value={field.value ?? ''}/>
-                       <Button type="button" size="icon" variant="outline" disabled>
-                         <Upload className="h-4 w-4"/>
+                       <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
+                       <Button type="button" size="icon" variant="outline" onClick={handleUploadClick} disabled={isUploading}>
+                         {isUploading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Upload className="h-4 w-4"/>}
                        </Button>
                     </div>
                   </FormControl>
