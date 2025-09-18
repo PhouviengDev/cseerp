@@ -55,7 +55,6 @@ const formSchema = z.object({
   issued_value_usd: z.coerce.number().optional(),
   remaining_quantity: z.coerce.number().optional(),
   remaining_value_usd: z.coerce.number().optional(),
-  status: z.string().optional().or(z.literal('')),
   item_barcode: z.string().optional().or(z.literal('')),
   recorded_by: z.string().optional().or(z.literal('')),
   record_date: z.date().optional(),
@@ -73,7 +72,6 @@ type CreatePartFormValues = z.infer<typeof formSchema>;
 
 const defaultFormValues: Partial<CreatePartFormValues> = {
   item_name: '',
-  status: 'Pending',
   opening_balance_quantity: 0,
   opening_balance_value: 0,
   received_quantity: 0,
@@ -337,7 +335,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
       form.setValue('uom_id', uomId);
     }
   }
-  
+
   const handleDepartmentChange = (departmentId: string) => {
     if(departmentId === 'new') {
       setIsNewDepartment(true);
@@ -711,7 +709,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
               name="item_code"
               render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel>Item Code (Select to pre-fill/update)</FormLabel>
+                  <FormLabel>Item Code</FormLabel>
                   <Popover open={isItemSelectorOpen} onOpenChange={setItemSelectorOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
@@ -722,11 +720,9 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                             'w-full justify-between',
                             !field.value && 'text-muted-foreground'
                           )}
-                          disabled={partsInGroup.length === 0}
+                          disabled={!form.getValues('group_id') || form.getValues('group_id') === 'new'}
                         >
-                          {field.value
-                            ? partsInGroup.find((part) => part.item_code === field.value)?.item_code
-                            : 'Select item or type new code'}
+                          {field.value || "Select item or type new code"}
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </FormControl>
@@ -735,10 +731,17 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                       <Command>
                         <CommandInput 
                             placeholder="Search item code..." 
-                            onValueChange={(value) => form.setValue('item_code', value)}
+                            onValueChange={(search) => {
+                                const isExisting = partsInGroup.some(p => p.item_code === search);
+                                if (!isExisting) {
+                                    // If it's a new code, just update the field
+                                    form.setValue('item_code', search);
+                                    form.setValue('item_name', ''); // Clear other fields
+                                }
+                            }}
                         />
                         <CommandList>
-                          <CommandEmpty>No parts found in this group. Type to create new.</CommandEmpty>
+                          <CommandEmpty>No parts found. Type to create a new item code.</CommandEmpty>
                           <CommandGroup>
                             {partsInGroup.map((part) => (
                               <CommandItem
@@ -1086,30 +1089,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                   <FormControl>
                     <Input type="number" step="0.01" placeholder="e.g. 550.00" {...field} value={field.value ?? ''}/>
                   </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="status"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Status</FormLabel>
-                   <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select status" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="Active">Active</SelectItem>
-                      <SelectItem value="Inactive">Inactive</SelectItem>
-                      <SelectItem value="Pending">Pending</SelectItem>
-                      <SelectItem value="Approved">Approved</SelectItem>
-                      <SelectItem value="Rejected">Rejected</SelectItem>
-                    </SelectContent>
-                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
