@@ -24,14 +24,13 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, Upload, ChevronsUpDown, Check } from 'lucide-react';
+import { CalendarIcon, Upload } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import type { SparePart, Category, Group, Location, Stock, Type, Uom, Currency, Department, Color } from '@/types';
 import { useEffect, useState } from 'react';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 
 
 const formSchema = z.object({
@@ -81,7 +80,6 @@ interface EditPartFormProps {
 export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormProps) {
   const { toast } = useToast();
   const [allCategories, setAllCategories] = useState<Category[]>([]);
-  const [relevantCategories, setRelevantCategories] = useState<Category[]>([]);
   const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [stocks, setStocks] = useState<Stock[]>([]);
@@ -175,10 +173,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   }, [total_quantity, issued_quantity, form]);
 
   useEffect(() => {
-    form.reset(getDefaultValues(part));
-  }, [part, form]);
-
-  useEffect(() => {
     const fetchFormData = async () => {
       try {
         const promises: any[] = [
@@ -196,7 +190,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         if (tableName === 'asset_parts') {
             promises.push(supabase.from('asset_parts').select('owner'));
         }
-
 
         const [
           { data: categoriesData, error: catError },
@@ -230,30 +223,13 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
             setExistingOwners(Array.from(new Set(data.map(d => d.owner).filter(Boolean) as string[])));
         }
 
-        // Filter categories based on the current table context
-        const { data: relevantPartsData, error: partsError } = await supabase
-            .from(tableName)
-            .select('group_id')
-            .not('group_id', 'is', null);
-
-        if (partsError) throw partsError;
-
-        let filteredCategories = categoriesData || [];
-        if (relevantPartsData && groupsData && categoriesData) {
-            const relevantGroupIds = new Set(relevantPartsData.map(p => p.group_id));
-            const relevantCategoryIds = new Set(
-                groupsData.filter(g => relevantGroupIds.has(g.id)).map(g => g.category_id)
-            );
-            filteredCategories = categoriesData.filter(c => relevantCategoryIds.has(c.id));
-            setRelevantCategories(filteredCategories);
-        } else {
-            setRelevantCategories(categoriesData || []);
-        }
-
+        // Reset form with part data AFTER all dropdown data is fetched
+        const defaultVals = getDefaultValues(part);
+        form.reset(defaultVals);
+        
         // Pre-populate groups if a category is already selected
-        const initialCategoryId = form.getValues('category_id');
-        if (initialCategoryId && groupsData) {
-          const groupsForCategory = groupsData.filter(g => g.category_id === initialCategoryId);
+        if (defaultVals.category_id && groupsData) {
+          const groupsForCategory = groupsData.filter(g => g.category_id === defaultVals.category_id);
           setFilteredGroups(groupsForCategory);
         }
         
@@ -262,7 +238,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       }
     };
     fetchFormData();
-  }, [toast, tableName, form]);
+  }, [part, tableName, toast]);
 
   const handleCategoryChange = (categoryId: string) => {
     if(categoryId === 'new') {
@@ -363,7 +339,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         return;
     }
     setAllCategories(prev => [...prev, newCategory]);
-    setRelevantCategories(prev => [...prev, newCategory]);
     toast({title: "Success", description: "New category created."});
     setIsNewCategory(false);
     setNewCategoryCode('');
@@ -588,7 +563,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {relevantCategories.map((cat) => (
+                      {allCategories.map((cat) => (
                         <SelectItem key={cat.id} value={cat.id}>
                           {cat.name} ({cat.code})
                         </SelectItem>
@@ -988,28 +963,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
             />
             <FormField
               control={form.control}
-              name="status"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Status</FormLabel>
-                   <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select status" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="Available">Available</SelectItem>
-                      <SelectItem value="Need to refill">Need to refill</SelectItem>
-                      <SelectItem value="Empty">Empty</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
               name="item_barcode"
               render={({ field }) => (
                 <FormItem>
@@ -1179,34 +1132,11 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                   control={form.control}
                   name="owner"
                   render={({ field }) => (
-                    <FormItem className="flex flex-col">
+                    <FormItem>
                       <FormLabel>Owner</FormLabel>
-                      <Popover open={isOwnerSelectorOpen} onOpenChange={setOwnerSelectorOpen}>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button variant="outline" role="combobox" className={cn("w-full justify-between", !field.value && "text-muted-foreground")}>
-                              {field.value || "Select or type owner..."}
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                          <Command>
-                            <CommandInput placeholder="Search owner..." onValueChange={field.onChange} />
-                            <CommandList>
-                              <CommandEmpty>No owners found. Type to add new.</CommandEmpty>
-                              <CommandGroup>
-                                {existingOwners.map((owner) => (
-                                  <CommandItem key={owner} value={owner} onSelect={() => { form.setValue("owner", owner); setOwnerSelectorOpen(false); }}>
-                                    <Check className={cn("mr-2 h-4 w-4", owner === field.value ? "opacity-100" : "opacity-0")} />
-                                    {owner}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
+                      <FormControl>
+                         <Input placeholder="e.g. Maintenance Team" {...field} value={field.value ?? ''}/>
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
