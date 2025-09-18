@@ -383,6 +383,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                 }
             }
              form.reset({
+                ...defaultFormValues, // Start with defaults
                 ...values,
                 location_id: '', // Clear location so user has to select a new one
             });
@@ -730,18 +731,19 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                     <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                       <Command>
                         <CommandInput 
-                            placeholder="Search item code..." 
+                            placeholder="Search or create new item code..." 
+                            value={field.value}
                             onValueChange={(search) => {
-                                const isExisting = partsInGroup.some(p => p.item_code === search);
-                                if (!isExisting) {
-                                    // If it's a new code, just update the field
-                                    form.setValue('item_code', search);
-                                    form.setValue('item_name', ''); // Clear other fields
-                                }
+                                form.setValue('item_code', search, { shouldValidate: true });
                             }}
                         />
                         <CommandList>
-                          <CommandEmpty>No parts found. Type to create a new item code.</CommandEmpty>
+                           <CommandItem onSelect={() => {
+                                setItemSelectorOpen(false);
+                                form.reset({...defaultFormValues, item_code: form.getValues('item_code'), group_id: form.getValues('group_id'), category_id: form.getValues('category_id') });
+                            }}>
+                                Create new item "{form.getValues('item_code')}"
+                            </CommandItem>
                           <CommandGroup>
                             {partsInGroup.map((part) => (
                               <CommandItem
@@ -754,6 +756,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                               </CommandItem>
                             ))}
                           </CommandGroup>
+                           <CommandEmpty>No parts found. Select "Create new" to add this code.</CommandEmpty>
                         </CommandList>
                       </Command>
                     </PopoverContent>
