@@ -97,7 +97,7 @@ export default function LoginPage() {
           <Card>
             <form onSubmit={handleSignIn}>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><LogIn/> Sign In</CardTitle>
+                <CardTitle className="flex items-center justify-center gap-2"><LogIn/> Sign In</CardTitle>
                 <CardDescription>
                   Enter your credentials to access your account.
                 </CardDescription>
@@ -137,7 +137,7 @@ export default function LoginPage() {
           <Card>
             <form onSubmit={handleSignUp}>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><LogIn/> Sign Up</CardTitle>
+                <CardTitle className="flex items-center justify-center gap-2"><LogIn/> Sign Up</CardTitle>
                 <CardDescription>
                   Create a new account to start managing your tasks.
                 </CardDescription>
