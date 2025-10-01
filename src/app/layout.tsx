@@ -30,8 +30,8 @@ export default function RootLayout({
       <body className="font-body antialiased">
         <SidebarProvider>
           {children}
-          <Toaster />
         </SidebarProvider>
+        <Toaster />
       </body>
     </html>
   );
