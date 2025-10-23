@@ -39,7 +39,7 @@ export function Header({ session }: HeaderProps) {
     <header className="flex h-14 items-center justify-between gap-4 border-b bg-background px-4 lg:px-6">
       <div className="flex items-center gap-2">
         <SidebarTrigger className="md:hidden" />
-        <h1 className="text-xl font-bold">Spare Parts Management</h1>
+        <h1 className="text-xl font-bold">ISA Management System</h1>
       </div>
 
       {session && (
@@ -82,3 +82,4 @@ export function Header({ session }: HeaderProps) {
     </header>
   );
 }
+
