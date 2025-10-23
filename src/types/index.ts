@@ -1,5 +1,3 @@
-
-
 export enum ApprovalStatus {
   Pending = 'Pending',
   Approved = 'Approved',
@@ -33,7 +31,7 @@ export enum OrderStatus {
   Cancelled = 'Cancelled'
 }
 
-export type PartType = 'spare_parts' | 'consumable_parts' | 'asset_parts';
+export type PartType = 'spare_parts' | 'inventory_parts' | 'asset_parts';
 
 
 export interface Category {

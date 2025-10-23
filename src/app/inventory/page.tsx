@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -54,7 +52,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
-function ConsumableSkeleton() {
+function InventorySkeleton() {
   return (
     <div className="p-4 sm:p-8">
       <Skeleton className="h-8 w-48 mb-4" />
@@ -120,7 +118,7 @@ export default function InventoryPage() {
   const fetchParts = async () => {
     try {
       const { data, error } = await supabase
-        .from('consumable_parts')
+        .from('inventory_parts')
         .select(`
           *,
           image_url,
@@ -258,7 +256,7 @@ export default function InventoryPage() {
 
     try {
       const { error } = await supabase
-        .from('consumable_parts')
+        .from('inventory_parts')
         .delete()
         .eq('id', selectedPart.id);
 
@@ -322,7 +320,7 @@ export default function InventoryPage() {
   if (loading || !session) {
     return (
       <AppLayout session={session}>
-        <ConsumableSkeleton />
+        <InventorySkeleton />
       </AppLayout>
     );
   }
@@ -347,7 +345,7 @@ export default function InventoryPage() {
                     Fill out the form below to add a new inventory part.
                   </DialogDescription>
                 </DialogHeader>
-                <CreatePartForm onPartCreated={handlePartCreated} tableName="consumable_parts" />
+                <CreatePartForm onPartCreated={handlePartCreated} tableName="inventory_parts" />
               </DialogContent>
             </Dialog>
             <Button variant="outline" onClick={() => setImportDialogOpen(true)}>
@@ -358,8 +356,8 @@ export default function InventoryPage() {
                 isOpen={isImportDialogOpen} 
                 onOpenChange={setImportDialogOpen} 
                 onImported={handlePartsImported}
-                tableName="consumable_parts"
-                templateFileName="consumable_parts_template.csv"
+                tableName="inventory_parts"
+                templateFileName="inventory_parts_template.csv"
             />
             <Button variant="outline" onClick={handleExport}>
               <Download className="mr-2" />
@@ -543,7 +541,7 @@ export default function InventoryPage() {
             <EditPartForm
               part={selectedPart}
               onPartUpdated={handlePartUpdated}
-              tableName="consumable_parts"
+              tableName="inventory_parts"
             />
           </DialogContent>
         </Dialog>

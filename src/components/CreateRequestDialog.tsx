@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -59,12 +57,12 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
       try {
         const [
           { data: sparePartsData, error: spError },
-          { data: consumablePartsData, error: cpError },
+          { data: inventoryPartsData, error: cpError },
           { data: assetPartsData, error: apError },
           { data: locationsData, error: locationsError },
         ] = await Promise.all([
            supabase.from('spare_parts').select('*, locations(*)').order('item_code', { ascending: true }),
-           supabase.from('consumable_parts').select('*, locations(*)').order('item_code', { ascending: true }),
+           supabase.from('inventory_parts').select('*, locations(*)').order('item_code', { ascending: true }),
            supabase.from('asset_parts').select('*, locations(*)').order('item_code', { ascending: true }),
            supabase.from('locations').select('*').order('name', { ascending: true })
         ]);
@@ -75,7 +73,7 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
 
         const combinedParts = [
           ...(sparePartsData || []).map(p => ({...p, part_type: 'spare_parts'})),
-          ...(consumablePartsData || []).map(p => ({...p, part_type: 'consumable_parts'})),
+          ...(inventoryPartsData || []).map(p => ({...p, part_type: 'inventory_parts'})),
           ...(assetPartsData || []).map(p => ({...p, part_type: 'asset_parts'})),
         ]
         setAllParts(combinedParts as any);
@@ -254,7 +252,7 @@ export function CreateRequestDialog({ onRequestCreated }: CreateRequestDialogPro
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="spare_parts">Spare Parts</SelectItem>
-                  <SelectItem value="consumable_parts">Consumables</SelectItem>
+                  <SelectItem value="inventory_parts">Inventories</SelectItem>
                   <SelectItem value="asset_parts">Assets</SelectItem>
                 </SelectContent>
               </Select>

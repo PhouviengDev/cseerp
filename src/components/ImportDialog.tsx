@@ -24,7 +24,7 @@ interface ImportDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   onImported: () => void;
-  tableName: 'spare_parts' | 'consumable_parts' | 'asset_parts';
+  tableName: 'spare_parts' | 'inventory_parts' | 'asset_parts';
   templateFileName: string;
 }
 
@@ -282,12 +282,4 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             {isImporting ? 'Importing...' : 'Import Parts'}
           </Button>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-    
-
-    
-
       

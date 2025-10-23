@@ -43,7 +43,7 @@ import { Skeleton } from './ui/skeleton';
 
 
 const formSchema = z.object({
-  part_type: z.enum(['spare_parts', 'consumable_parts', 'asset_parts'], { required_error: 'Part type is required.' }),
+  part_type: z.enum(['spare_parts', 'inventory_parts', 'asset_parts'], { required_error: 'Part type is required.' }),
   part_id: z.string().min(1, 'You must select a part to transfer.'),
   destination_location_id: z.string().min(1, 'You must select a destination.'),
   quantity: z.coerce.number().min(1, 'Quantity must be at least 1.'),
@@ -78,12 +78,12 @@ export function TransferForm() {
       try {
           const [
               { data: sparePartsData, error: spError },
-              { data: consumablePartsData, error: cpError },
+              { data: inventoryPartsData, error: cpError },
               { data: assetPartsData, error: apError },
               { data: locationsData, error: locError },
           ] = await Promise.all([
               supabase.from('spare_parts').select('*, locations(id, name)'),
-              supabase.from('consumable_parts').select('*, locations(id, name)'),
+              supabase.from('inventory_parts').select('*, locations(id, name)'),
               supabase.from('asset_parts').select('*, locations(id, name)'),
               supabase.from('locations').select('*').order('name'),
           ]);
@@ -92,7 +92,7 @@ export function TransferForm() {
 
           const combinedParts = [
               ...(sparePartsData || []).map(p => ({...p, part_type: 'spare_parts'})),
-              ...(consumablePartsData || []).map(p => ({...p, part_type: 'consumable_parts'})),
+              ...(inventoryPartsData || []).map(p => ({...p, part_type: 'inventory_parts'})),
               ...(assetPartsData || []).map(p => ({...p, part_type: 'asset_parts'})),
           ];
           
@@ -279,7 +279,7 @@ export function TransferForm() {
                     </FormControl>
                     <SelectContent>
                         <SelectItem value="spare_parts">Spare Part</SelectItem>
-                        <SelectItem value="consumable_parts">Consumable</SelectItem>
+                        <SelectItem value="inventory_parts">Inventory</SelectItem>
                         <SelectItem value="asset_parts">Asset</SelectItem>
                     </SelectContent>
                     </Select>
@@ -405,10 +405,4 @@ export function TransferForm() {
                 {form.formState.isSubmitting ? 'Transferring...' : 'Confirm Transfer'}
             </Button>
         </div>
-      </form>
-    </Form>
-  );
-}
-
-
-    
+      

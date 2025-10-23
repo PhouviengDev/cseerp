@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -40,11 +39,11 @@ export default function Home() {
   const [dashboardLoading, setDashboardLoading] = useState(true);
   
   const [sparePartsCount, setSparePartsCount] = useState(0);
-  const [consumablePartsCount, setConsumablePartsCount] = useState(0);
+  const [inventoryPartsCount, setInventoryPartsCount] = useState(0);
   const [assetPartsCount, setAssetPartsCount] = useState(0);
 
-  const [monthlyReceived, setMonthlyReceived] = useState({ spare_parts: 0, consumable_parts: 0, asset_parts: 0 });
-  const [monthlyIssued, setMonthlyIssued] = useState({ spare_parts: 0, consumable_parts: 0, asset_parts: 0 });
+  const [monthlyReceived, setMonthlyReceived] = useState({ spare_parts: 0, inventory_parts: 0, asset_parts: 0 });
+  const [monthlyIssued, setMonthlyIssued] = useState({ spare_parts: 0, inventory_parts: 0, asset_parts: 0 });
   const [monthlySummaryData, setMonthlySummaryData] = useState<MonthlySummaryData[]>([]);
   
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
@@ -97,7 +96,7 @@ export default function Home() {
 
         // Base queries
         let spQuery = supabase.from('spare_parts').select('*', { count: 'exact', head: true });
-        let cpQuery = supabase.from('consumable_parts').select('*', { count: 'exact', head: true });
+        let cpQuery = supabase.from('inventory_parts').select('*', { count: 'exact', head: true });
         let apQuery = supabase.from('asset_parts').select('*', { count: 'exact', head: true });
         let transQuery = supabase.from('transactions').select('transaction_type, received_quantity, issued_quantity, part_type, created_at').gte('created_at', startDate.toISOString()).lte('created_at', endDate.toISOString());
 
@@ -129,20 +128,20 @@ export default function Home() {
         }
 
         setSparePartsCount(spCount || 0);
-        setConsumablePartsCount(cpCount || 0);
+        setInventoryPartsCount(cpCount || 0);
         setAssetPartsCount(apCount || 0);
         setAllLocations(locationsData || []);
 
         if (monthlyTransactions) {
-            const receivedTotals = { spare_parts: 0, consumable_parts: 0, asset_parts: 0 };
-            const issuedTotals = { spare_parts: 0, consumable_parts: 0, asset_parts: 0 };
+            const receivedTotals = { spare_parts: 0, inventory_parts: 0, asset_parts: 0 };
+            const issuedTotals = { spare_parts: 0, inventory_parts: 0, asset_parts: 0 };
 
             for(const t of monthlyTransactions) {
                 if (t.part_type) {
                     if (t.transaction_type === TransactionType.Receive) {
-                        receivedTotals[t.part_type as PartType] += t.received_quantity || 0;
+                        (receivedTotals as any)[t.part_type as PartType] += t.received_quantity || 0;
                     } else if (t.transaction_type === TransactionType.Issue) {
-                        issuedTotals[t.part_type as PartType] += t.issued_quantity || 0;
+                        (issuedTotals as any)[t.part_type as PartType] += t.issued_quantity || 0;
                     }
                 }
             }
@@ -305,7 +304,7 @@ export default function Home() {
               {dashboardLoading ? (
                 <Skeleton className="h-8 w-24" />
               ) : (
-                <div className="text-2xl font-bold">{consumablePartsCount.toLocaleString()}</div>
+                <div className="text-2xl font-bold">{inventoryPartsCount.toLocaleString()}</div>
               )}
                <p className="text-xs text-muted-foreground">
                  Total items in catalog
@@ -313,11 +312,11 @@ export default function Home() {
                <div className="mt-4 flex space-x-4 text-sm">
                   <div className="flex items-center text-green-600">
                     <ArrowDown className="h-4 w-4 mr-1" />
-                    <span>{monthlyReceived.consumable_parts.toLocaleString()} Received</span>
+                    <span>{monthlyReceived.inventory_parts.toLocaleString()} Received</span>
                   </div>
                   <div className="flex items-center text-red-600">
                      <ArrowUp className="h-4 w-4 mr-1" />
-                    <span>{monthlyIssued.consumable_parts.toLocaleString()} Issued</span>
+                    <span>{monthlyIssued.inventory_parts.toLocaleString()} Issued</span>
                   </div>
                </div>
             </CardContent>

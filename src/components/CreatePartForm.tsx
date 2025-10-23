@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { z } from 'zod';
@@ -89,7 +87,7 @@ const defaultFormValues: Partial<CreatePartFormValues> = {
 
 interface CreatePartFormProps {
   onPartCreated: () => void;
-  tableName: 'spare_parts' | 'consumable_parts' | 'asset_parts';
+  tableName: 'spare_parts' | 'inventory_parts' | 'asset_parts';
 }
 
 export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps) {
@@ -204,7 +202,18 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           { data: departmentsData, error: deptError },
           { data: colorsData, error: colorError },
           assetFieldsResponse
-        ] = await Promise.all(promises);
+        ] = await Promise.all([
+          promises[0],
+          promises[1],
+          promises[2],
+          promises[3],
+          promises[4],
+          promises[5],
+          promises[6],
+          promises[7],
+          promises[8],
+          promises[9]
+        ]);
 
         if (catError || grpError || locError || stkError || typeError || uomError || currError || deptError || colorError) {
           throw catError || grpError || locError || stkError || typeError || uomError || currError || deptError || colorError;
