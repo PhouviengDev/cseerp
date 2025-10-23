@@ -282,4 +282,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             {isImporting ? 'Importing...' : 'Import Parts'}
           </Button>
         </DialogFooter>
-      
+      </DialogContent>
+    </Dialog>
+  );
+}
