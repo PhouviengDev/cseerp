@@ -63,7 +63,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
       <Sidebar>
         <SidebarRail />
         <SidebarHeader className="border-b">
-          <h2 className="text-lg font-semibold">S P M</h2>
+          <h2 className="text-lg font-semibold">ISA</h2>
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
