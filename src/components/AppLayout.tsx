@@ -96,12 +96,12 @@ export function AppLayout({ session, children }: AppLayoutProps) {
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
-                isActive={isActive('/consumable')}
-                tooltip={{ children: 'Consumable' }}
+                isActive={isActive('/inventory')}
+                tooltip={{ children: 'Inventory' }}
               >
-                <Link href="/consumable">
+                <Link href="/inventory">
                   <FlaskConical />
-                  <span>Consumable</span>
+                  <span>Inventory</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

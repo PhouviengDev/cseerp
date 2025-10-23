@@ -86,7 +86,7 @@ function ConsumableSkeleton() {
   );
 }
 
-export default function ConsumablePage() {
+export default function InventoryPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [parts, setParts] = useState<SparePart[]>([]);
@@ -210,7 +210,7 @@ export default function ConsumablePage() {
   
   const handleExport = () => {
     if (parts.length === 0) {
-      toast({ title: 'No data to export', description: 'There are no parts in the consumable list.' });
+      toast({ title: 'No data to export', description: 'There are no parts in the inventory list.' });
       return;
     }
     const orderedHeaders = [
@@ -236,11 +236,11 @@ export default function ConsumablePage() {
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
-    link.setAttribute('download', 'consumable_parts_export.csv');
+    link.setAttribute('download', 'inventory_parts_export.csv');
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast({ title: 'Export Successful', description: 'Consumable parts data has been exported.' });
+    toast({ title: 'Export Successful', description: 'Inventory parts data has been exported.' });
   };
 
   const openEditDialog = (part: SparePart) => {
@@ -331,7 +331,7 @@ export default function ConsumablePage() {
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
         <div className="flex justify-between items-center mb-4 gap-4">
-          <h1 className="text-2xl font-bold">Consumable Parts</h1>
+          <h1 className="text-2xl font-bold">Inventory Parts</h1>
           <div className="flex items-center gap-2">
             <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
               <DialogTrigger asChild>
@@ -342,9 +342,9 @@ export default function ConsumablePage() {
               </DialogTrigger>
               <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle>Create New Consumable Part</DialogTitle>
+                  <DialogTitle>Create New Inventory Part</DialogTitle>
                   <DialogDescription>
-                    Fill out the form below to add a new consumable part.
+                    Fill out the form below to add a new inventory part.
                   </DialogDescription>
                 </DialogHeader>
                 <CreatePartForm onPartCreated={handlePartCreated} tableName="consumable_parts" />
@@ -479,7 +479,7 @@ export default function ConsumablePage() {
               ) : (
                 <TableRow>
                   <TableCell colSpan={14} className="h-24 text-center">
-                    No consumable parts found.
+                    No inventory parts found.
                   </TableCell>
                 </TableRow>
               )}
@@ -535,7 +535,7 @@ export default function ConsumablePage() {
         <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Edit Consumable Part</DialogTitle>
+              <DialogTitle>Edit Inventory Part</DialogTitle>
               <DialogDescription>
                 Update the details for "{selectedPart.item_name}".
               </DialogDescription>
