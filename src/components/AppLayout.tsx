@@ -62,8 +62,8 @@ export function AppLayout({ session, children }: AppLayoutProps) {
     <div className="flex min-h-screen w-full">
       <Sidebar>
         <SidebarRail />
-        <SidebarHeader className="border-b">
-          <h2 className="text-lg font-semibold">ISA</h2>
+        <SidebarHeader className="border-b p-0">
+          <h2 className="flex h-14 items-center justify-center text-lg font-semibold">ISA</h2>
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
