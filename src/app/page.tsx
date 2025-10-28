@@ -133,10 +133,16 @@ export default function Home() {
         setAssetPartsCount(apCount || 0);
         setAllLocations(locationsData || []);
 
-        if (monthlyTransactions) {
-            const receivedTotals = { spare_parts: 0, inventory_parts: 0, asset_parts: 0 };
-            const issuedTotals = { spare_parts: 0, inventory_parts: 0, asset_parts: 0 };
+        const receivedTotals = { spare_parts: 0, inventory_parts: 0, asset_parts: 0 };
+        const issuedTotals = { spare_parts: 0, inventory_parts: 0, asset_parts: 0 };
+        const daysInInterval = eachDayOfInterval({ start: startDate, end: endDate });
+        const chartData: MonthlySummaryData[] = daysInInterval.map(day => ({
+            name: format(day, 'd'),
+            received: 0,
+            issued: 0
+        }));
 
+        if (monthlyTransactions && monthlyTransactions.length > 0) {
             for(const t of monthlyTransactions) {
                 if (t.part_type) {
                     if (t.transaction_type === TransactionType.Receive) {
@@ -145,19 +151,7 @@ export default function Home() {
                         (issuedTotals as any)[t.part_type as PartType] += t.issued_quantity || 0;
                     }
                 }
-            }
-            setMonthlyReceived(receivedTotals);
-            setMonthlyIssued(issuedTotals);
 
-            // Prepare data for the bar chart
-            const daysInInterval = eachDayOfInterval({ start: startDate, end: endDate });
-            const chartData: MonthlySummaryData[] = daysInInterval.map(day => ({
-                name: format(day, 'd'),
-                received: 0,
-                issued: 0
-            }));
-
-            monthlyTransactions.forEach(t => {
                 const dayOfMonth = new Date(t.created_at).getDate();
                 const dayIndex = daysInInterval.findIndex(d => new Date(d).getDate() === dayOfMonth);
 
@@ -168,9 +162,12 @@ export default function Home() {
                         chartData[dayIndex].issued += t.issued_quantity || 0;
                     }
                 }
-            });
-            setMonthlySummaryData(chartData);
+            }
         }
+        
+        setMonthlyReceived(receivedTotals);
+        setMonthlyIssued(issuedTotals);
+        setMonthlySummaryData(chartData);
 
       } catch (error) {
         console.error("Failed to fetch dashboard data:", error);
