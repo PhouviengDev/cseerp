@@ -97,39 +97,39 @@ export default function Home() {
 
         // Base queries
         let spQuery = supabase.from('spare_parts').select('*', { count: 'exact', head: true });
-        let cpQuery = supabase.from('inventory_parts').select('*', { count: 'exact', head: true });
+        let ipQuery = supabase.from('inventory_parts').select('*', { count: 'exact', head: true });
         let apQuery = supabase.from('asset_parts').select('*', { count: 'exact', head: true });
         let transQuery = supabase.from('transactions').select('transaction_type, received_quantity, issued_quantity, part_type, created_at').gte('created_at', startDate.toISOString()).lte('created_at', endDate.toISOString());
 
         // Apply location filter if not 'all'
         if (locationFilter !== 'all') {
             spQuery = spQuery.eq('location_id', locationFilter);
-            cpQuery = cpQuery.eq('location_id', locationFilter);
+            ipQuery = ipQuery.eq('location_id', locationFilter);
             apQuery = apQuery.eq('location_id', locationFilter);
             transQuery = transQuery.eq('location_id', locationFilter);
         }
 
         const [
           { count: spCount, error: spError },
-          { count: cpCount, error: cpError },
+          { count: ipCount, error: ipError },
           { count: apCount, error: apError },
           { data: monthlyTransactions, error: transError },
           { data: locationsData, error: locError }
         ] = await Promise.all([
           spQuery,
-          cpQuery,
+          ipQuery,
           apQuery,
           transQuery,
           supabase.from('locations').select('*').order('name', { ascending: true }) // Fetch locations
         ]);
 
-        if (spError || cpError || apError || transError || locError) {
-          console.error("Error fetching data:", { spError, cpError, apError, transError, locError });
+        if (spError || ipError || apError || transError || locError) {
+          console.error("Error fetching data:", { spError, ipError, apError, transError, locError });
           return;
         }
 
         setSparePartsCount(spCount || 0);
-        setInventoryPartsCount(cpCount || 0);
+        setInventoryPartsCount(ipCount || 0);
         setAssetPartsCount(apCount || 0);
         setAllLocations(locationsData || []);
 
