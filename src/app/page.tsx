@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -123,7 +124,7 @@ export default function Home() {
         ]);
 
         if (spError || cpError || apError || transError || locError) {
-          console.error("Error fetching data:", spError || cpError || apError || transError || locError);
+          console.error("Error fetching data:", { spError, cpError, apError, transError, locError });
           return;
         }
 
