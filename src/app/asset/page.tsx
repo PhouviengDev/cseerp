@@ -18,13 +18,14 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Upload, Download, Search } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Upload, Download, Search, Columns } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
+  DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -101,6 +102,19 @@ export default function AssetPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const router = useRouter();
   const { toast } = useToast();
+
+  const [columnVisibility, setColumnVisibility] = useState({
+    image: true,
+    item_code: true,
+    item_name: true,
+    type: true,
+    color: true,
+    department: true,
+    owner: true,
+    location: true,
+    remaining_qty: true,
+    status: true,
+  });
 
   // Pagination state
   const [page, setPage] = useState(1);
@@ -380,6 +394,76 @@ export default function AssetPage() {
               <Download className="mr-2" />
               Export
             </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline">
+                  <Columns className="mr-2" />
+                  Columns
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuCheckboxItem
+                  checked={columnVisibility.image}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, image: value }))}
+                >
+                  Image
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={columnVisibility.item_code}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, item_code: value }))}
+                >
+                  Item Code
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={columnVisibility.item_name}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, item_name: value }))}
+                >
+                  Item Name
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={columnVisibility.type}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, type: value }))}
+                >
+                  Type
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={columnVisibility.color}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, color: value }))}
+                >
+                  Color
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={columnVisibility.department}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, department: value }))}
+                >
+                  Department
+                </DropdownMenuCheckboxItem>
+                 <DropdownMenuCheckboxItem
+                  checked={columnVisibility.owner}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, owner: value }))}
+                >
+                  Owner
+                </DropdownMenuCheckboxItem>
+                 <DropdownMenuCheckboxItem
+                  checked={columnVisibility.location}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, location: value }))}
+                >
+                  Location
+                </DropdownMenuCheckboxItem>
+                 <DropdownMenuCheckboxItem
+                  checked={columnVisibility.remaining_qty}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, remaining_qty: value }))}
+                >
+                  Remaining Qty
+                </DropdownMenuCheckboxItem>
+                 <DropdownMenuCheckboxItem
+                  checked={columnVisibility.status}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, status: value }))}
+                >
+                  Status
+                </DropdownMenuCheckboxItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
         <div className="flex items-center gap-4 mb-4">
@@ -425,16 +509,16 @@ export default function AssetPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Image</TableHead>
-                <TableHead>Item Code</TableHead>
-                <TableHead>Item Name</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Color</TableHead>
-                <TableHead>Department</TableHead>
-                <TableHead>Owner</TableHead>
-                <TableHead>Location</TableHead>
-                <TableHead>Remaining Qty</TableHead>
-                <TableHead>Status</TableHead>
+                {columnVisibility.image && <TableHead>Image</TableHead>}
+                {columnVisibility.item_code && <TableHead>Item Code</TableHead>}
+                {columnVisibility.item_name && <TableHead>Item Name</TableHead>}
+                {columnVisibility.type && <TableHead>Type</TableHead>}
+                {columnVisibility.color && <TableHead>Color</TableHead>}
+                {columnVisibility.department && <TableHead>Department</TableHead>}
+                {columnVisibility.owner && <TableHead>Owner</TableHead>}
+                {columnVisibility.location && <TableHead>Location</TableHead>}
+                {columnVisibility.remaining_qty && <TableHead>Remaining Qty</TableHead>}
+                {columnVisibility.status && <TableHead>Status</TableHead>}
                 <TableHead>
                   <span className="sr-only">Actions</span>
                 </TableHead>
@@ -443,7 +527,7 @@ export default function AssetPage() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={11} className="h-24 text-center">
+                  <TableCell colSpan={Object.values(columnVisibility).filter(Boolean).length + 1} className="h-24 text-center">
                     Loading asset parts...
                   </TableCell>
                 </TableRow>
@@ -453,20 +537,20 @@ export default function AssetPage() {
                   const variant = getStatusVariant(status);
                   return (
                     <TableRow key={part.id}>
-                      <TableCell><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
-                      <TableCell>{part.item_code || 'N/A'}</TableCell>
-                      <TableCell className="font-medium">{part.item_name || 'N/A'}</TableCell>
-                      <TableCell>{part.types?.name || 'N/A'}</TableCell>
-                      <TableCell>{(part as any).colors?.name || 'N/A'}</TableCell>
-                      <TableCell>{part.departments?.name || 'N/A'}</TableCell>
-                      <TableCell>{part.owner || 'N/A'}</TableCell>
-                      <TableCell>{part.locations?.name || 'N/A'}</TableCell>
-                      <TableCell>{part.remaining_quantity || 0}</TableCell>
-                      <TableCell>
+                      {columnVisibility.image && <TableCell><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" /></TableCell>}
+                      {columnVisibility.item_code && <TableCell>{part.item_code || 'N/A'}</TableCell>}
+                      {columnVisibility.item_name && <TableCell className="font-medium">{part.item_name || 'N/A'}</TableCell>}
+                      {columnVisibility.type && <TableCell>{part.types?.name || 'N/A'}</TableCell>}
+                      {columnVisibility.color && <TableCell>{(part as any).colors?.name || 'N/A'}</TableCell>}
+                      {columnVisibility.department && <TableCell>{part.departments?.name || 'N/A'}</TableCell>}
+                      {columnVisibility.owner && <TableCell>{part.owner || 'N/A'}</TableCell>}
+                      {columnVisibility.location && <TableCell>{part.locations?.name || 'N/A'}</TableCell>}
+                      {columnVisibility.remaining_qty && <TableCell>{part.remaining_quantity || 0}</TableCell>}
+                      {columnVisibility.status && <TableCell>
                         <Badge variant={variant}>
                           {status}
                         </Badge>
-                      </TableCell>
+                      </TableCell>}
                       <TableCell>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -487,7 +571,7 @@ export default function AssetPage() {
                 })
               ) : (
                 <TableRow>
-                  <TableCell colSpan={11} className="h-24 text-center">
+                  <TableCell colSpan={Object.values(columnVisibility).filter(Boolean).length + 1} className="h-24 text-center">
                     No asset parts found.
                   </TableCell>
                 </TableRow>

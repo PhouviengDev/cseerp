@@ -16,13 +16,14 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Upload, Download, Search } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Upload, Download, Search, Columns } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
+  DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -99,6 +100,22 @@ export default function InventoryPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const router = useRouter();
   const { toast } = useToast();
+  
+  const [columnVisibility, setColumnVisibility] = useState({
+    image: true,
+    category_name: true,
+    group_name: true,
+    item_code: true,
+    item_name: true,
+    location_name: true,
+    stock_name: true,
+    opening_balance_quantity: false,
+    received_quantity: false,
+    total_quantity: false,
+    issued_quantity: false,
+    remaining_quantity: true,
+    status: true,
+  });
 
   // Pagination state
   const [page, setPage] = useState(1);
@@ -363,6 +380,94 @@ export default function InventoryPage() {
               <Download className="mr-2" />
               Export
             </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline">
+                  <Columns className="mr-2" />
+                  Columns
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuCheckboxItem
+                  checked={columnVisibility.image}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, image: value }))}
+                >
+                  Image
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={columnVisibility.category_name}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, category_name: value }))}
+                >
+                  Category Name
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={columnVisibility.group_name}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, group_name: value }))}
+                >
+                  Group Name
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={columnVisibility.item_code}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, item_code: value }))}
+                >
+                  Item Code
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={columnVisibility.item_name}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, item_name: value }))}
+                >
+                  Item Name
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={columnVisibility.location_name}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, location_name: value }))}
+                >
+                  Location Name
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={columnVisibility.stock_name}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, stock_name: value }))}
+                >
+                  Stock Name
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={columnVisibility.opening_balance_quantity}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, opening_balance_quantity: value }))}
+                >
+                  Opening Balance
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={columnVisibility.received_quantity}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, received_quantity: value }))}
+                >
+                  Received
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={columnVisibility.total_quantity}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, total_quantity: value }))}
+                >
+                  Total
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={columnVisibility.issued_quantity}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, issued_quantity: value }))}
+                >
+                  Issued
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={columnVisibility.remaining_quantity}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, remaining_quantity: value }))}
+                >
+                  Remaining
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  checked={columnVisibility.status}
+                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, status: value }))}
+                >
+                  Status
+                </DropdownMenuCheckboxItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
         <div className="flex items-center gap-4 mb-4">
@@ -408,19 +513,19 @@ export default function InventoryPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Image</TableHead>
-                <TableHead>Category Name</TableHead>
-                <TableHead>Group Name</TableHead>
-                <TableHead>Item Code</TableHead>
-                <TableHead>Item Name</TableHead>
-                <TableHead>Location Name</TableHead>
-                <TableHead>Stock Name</TableHead>
-                <TableHead>Opening Balance Quantity</TableHead>
-                <TableHead>Received Quantity</TableHead>
-                <TableHead>Total Quantity</TableHead>
-                <TableHead>Issued Quantity</TableHead>
-                <TableHead>Remaining Quantity</TableHead>
-                <TableHead>Status</TableHead>
+                {columnVisibility.image && <TableHead>Image</TableHead>}
+                {columnVisibility.category_name && <TableHead>Category Name</TableHead>}
+                {columnVisibility.group_name && <TableHead>Group Name</TableHead>}
+                {columnVisibility.item_code && <TableHead>Item Code</TableHead>}
+                {columnVisibility.item_name && <TableHead>Item Name</TableHead>}
+                {columnVisibility.location_name && <TableHead>Location Name</TableHead>}
+                {columnVisibility.stock_name && <TableHead>Stock Name</TableHead>}
+                {columnVisibility.opening_balance_quantity && <TableHead>Opening Balance Quantity</TableHead>}
+                {columnVisibility.received_quantity && <TableHead>Received Quantity</TableHead>}
+                {columnVisibility.total_quantity && <TableHead>Total Quantity</TableHead>}
+                {columnVisibility.issued_quantity && <TableHead>Issued Quantity</TableHead>}
+                {columnVisibility.remaining_quantity && <TableHead>Remaining Quantity</TableHead>}
+                {columnVisibility.status && <TableHead>Status</TableHead>}
                 <TableHead>
                   <span className="sr-only">Actions</span>
                 </TableHead>
@@ -429,7 +534,7 @@ export default function InventoryPage() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={14} className="h-24 text-center">
+                  <TableCell colSpan={Object.values(columnVisibility).filter(Boolean).length + 1} className="h-24 text-center">
                     Loading parts...
                   </TableCell>
                 </TableRow>
@@ -439,23 +544,23 @@ export default function InventoryPage() {
                   const variant = getStatusVariant(status);
                   return (
                     <TableRow key={part.id}>
-                      <TableCell><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
-                      <TableCell>{part.groups?.categories?.name || 'N/A'}</TableCell>
-                      <TableCell>{part.groups?.name || 'N/A'}</TableCell>
-                      <TableCell>{part.item_code || 'N/A'}</TableCell>
-                      <TableCell className="font-medium">{part.item_name || 'N/A'}</TableCell>
-                      <TableCell>{part.locations?.name || 'N/A'}</TableCell>
-                      <TableCell className="font-medium">{part.stocks?.name || 'N/A'}</TableCell>
-                      <TableCell>{part.opening_balance_quantity || 0}</TableCell>
-                      <TableCell>{part.received_quantity || 0}</TableCell>
-                      <TableCell>{part.total_quantity || 0}</TableCell>
-                      <TableCell>{part.issued_quantity || 0}</TableCell>
-                      <TableCell>{part.remaining_quantity || 0}</TableCell>
-                      <TableCell>
+                      {columnVisibility.image && <TableCell><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" /></TableCell>}
+                      {columnVisibility.category_name && <TableCell>{part.groups?.categories?.name || 'N/A'}</TableCell>}
+                      {columnVisibility.group_name && <TableCell>{part.groups?.name || 'N/A'}</TableCell>}
+                      {columnVisibility.item_code && <TableCell>{part.item_code || 'N/A'}</TableCell>}
+                      {columnVisibility.item_name && <TableCell className="font-medium">{part.item_name || 'N/A'}</TableCell>}
+                      {columnVisibility.location_name && <TableCell>{part.locations?.name || 'N/A'}</TableCell>}
+                      {columnVisibility.stock_name && <TableCell className="font-medium">{part.stocks?.name || 'N/A'}</TableCell>}
+                      {columnVisibility.opening_balance_quantity && <TableCell>{part.opening_balance_quantity || 0}</TableCell>}
+                      {columnVisibility.received_quantity && <TableCell>{part.received_quantity || 0}</TableCell>}
+                      {columnVisibility.total_quantity && <TableCell>{part.total_quantity || 0}</TableCell>}
+                      {columnVisibility.issued_quantity && <TableCell>{part.issued_quantity || 0}</TableCell>}
+                      {columnVisibility.remaining_quantity && <TableCell>{part.remaining_quantity || 0}</TableCell>}
+                      {columnVisibility.status && <TableCell>
                         <Badge variant={variant}>
                           {status}
                         </Badge>
-                      </TableCell>
+                      </TableCell>}
                       <TableCell>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -476,7 +581,7 @@ export default function InventoryPage() {
                 })
               ) : (
                 <TableRow>
-                  <TableCell colSpan={14} className="h-24 text-center">
+                  <TableCell colSpan={Object.values(columnVisibility).filter(Boolean).length + 1} className="h-24 text-center">
                     No inventory parts found.
                   </TableCell>
                 </TableRow>
