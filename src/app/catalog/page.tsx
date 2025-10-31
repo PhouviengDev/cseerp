@@ -112,11 +112,24 @@ export default function CatalogPage() {
     location_name: true,
     stock_name: true,
     opening_balance_quantity: false,
+    opening_balance_value: false,
     received_quantity: false,
     total_quantity: false,
+    unit_of_measure: false,
+    original_currency: false,
+    monthly_received_value: false,
+    cumulative_received_value: false,
+    exchange_rate: false,
+    equivalent_in_usd: false,
+    unit_price_usd: false,
     issued_quantity: false,
+    issued_value_usd: false,
     remaining_quantity: true,
+    remaining_value_usd: false,
     status: true,
+    item_barcode: false,
+    recorded_by: false,
+    record_date: false,
   });
 
   // Pagination state
@@ -148,7 +161,8 @@ export default function CatalogPage() {
             )
           ),
           locations (name),
-          stocks (name)
+          stocks (name),
+          uom (name)
         `)
         .order('created_at', { ascending: false });
 
@@ -390,84 +404,25 @@ export default function CatalogPage() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
-                <DropdownMenuCheckboxItem
-                  checked={columnVisibility.image}
-                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, image: value }))}
-                >
-                  Image
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem
-                  checked={columnVisibility.category_name}
-                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, category_name: value }))}
-                >
-                  Category Name
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem
-                  checked={columnVisibility.group_name}
-                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, group_name: value }))}
-                >
-                  Group Name
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem
-                  checked={columnVisibility.item_code}
-                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, item_code: value }))}
-                >
-                  Item Code
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem
-                  checked={columnVisibility.item_name}
-                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, item_name: value }))}
-                >
-                  Item Name
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem
-                  checked={columnVisibility.location_name}
-                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, location_name: value }))}
-                >
-                  Location Name
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem
-                  checked={columnVisibility.stock_name}
-                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, stock_name: value }))}
-                >
-                  Stock Name
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem
-                  checked={columnVisibility.opening_balance_quantity}
-                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, opening_balance_quantity: value }))}
-                >
-                  Opening Balance
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem
-                  checked={columnVisibility.received_quantity}
-                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, received_quantity: value }))}
-                >
-                  Received
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem
-                  checked={columnVisibility.total_quantity}
-                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, total_quantity: value }))}
-                >
-                  Total
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem
-                  checked={columnVisibility.issued_quantity}
-                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, issued_quantity: value }))}
-                >
-                  Issued
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem
-                  checked={columnVisibility.remaining_quantity}
-                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, remaining_quantity: value }))}
-                >
-                  Remaining
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem
-                  checked={columnVisibility.status}
-                  onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, status: value }))}
-                >
-                  Status
-                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.image} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, image: value }))}>Image</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.category_name} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, category_name: value }))}>Category Name</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.group_name} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, group_name: value }))}>Group Name</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.item_code} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, item_code: value }))}>Item Code</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.item_name} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, item_name: value }))}>Item Name</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.location_name} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, location_name: value }))}>Location Name</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.stock_name} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, stock_name: value }))}>Stock Name</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.opening_balance_quantity} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, opening_balance_quantity: value }))}>Opening Balance</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.received_quantity} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, received_quantity: value }))}>Received</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.total_quantity} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, total_quantity: value }))}>Total</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.unit_of_measure} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, unit_of_measure: value }))}>UoM</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.original_currency} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, original_currency: value }))}>Currency</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.unit_price_usd} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, unit_price_usd: value }))}>Unit Price (USD)</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.issued_quantity} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, issued_quantity: value }))}>Issued</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.remaining_quantity} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, remaining_quantity: value }))}>Remaining</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.item_barcode} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, item_barcode: value }))}>Barcode</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.recorded_by} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, recorded_by: value }))}>Recorded By</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.record_date} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, record_date: value }))}>Record Date</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.status} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, status: value }))}>Status</DropdownMenuCheckboxItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -522,11 +477,17 @@ export default function CatalogPage() {
                 {columnVisibility.item_name && <TableHead>Item Name</TableHead>}
                 {columnVisibility.location_name && <TableHead>Location Name</TableHead>}
                 {columnVisibility.stock_name && <TableHead>Stock Name</TableHead>}
-                {columnVisibility.opening_balance_quantity && <TableHead>Opening Balance Quantity</TableHead>}
-                {columnVisibility.received_quantity && <TableHead>Received Quantity</TableHead>}
-                {columnVisibility.total_quantity && <TableHead>Total Quantity</TableHead>}
-                {columnVisibility.issued_quantity && <TableHead>Issued Quantity</TableHead>}
-                {columnVisibility.remaining_quantity && <TableHead>Remaining Quantity</TableHead>}
+                {columnVisibility.opening_balance_quantity && <TableHead>Opening Balance</TableHead>}
+                {columnVisibility.received_quantity && <TableHead>Received</TableHead>}
+                {columnVisibility.total_quantity && <TableHead>Total</TableHead>}
+                {columnVisibility.issued_quantity && <TableHead>Issued</TableHead>}
+                {columnVisibility.remaining_quantity && <TableHead>Remaining</TableHead>}
+                {columnVisibility.unit_of_measure && <TableHead>UoM</TableHead>}
+                {columnVisibility.unit_price_usd && <TableHead>Unit Price (USD)</TableHead>}
+                {columnVisibility.original_currency && <TableHead>Currency</TableHead>}
+                {columnVisibility.item_barcode && <TableHead>Barcode</TableHead>}
+                {columnVisibility.recorded_by && <TableHead>Recorded By</TableHead>}
+                {columnVisibility.record_date && <TableHead>Record Date</TableHead>}
                 {columnVisibility.status && <TableHead>Status</TableHead>}
                 <TableHead>
                   <span className="sr-only">Actions</span>
@@ -558,6 +519,12 @@ export default function CatalogPage() {
                       {columnVisibility.total_quantity && <TableCell>{part.total_quantity || 0}</TableCell>}
                       {columnVisibility.issued_quantity && <TableCell>{part.issued_quantity || 0}</TableCell>}
                       {columnVisibility.remaining_quantity && <TableCell>{part.remaining_quantity || 0}</TableCell>}
+                      {columnVisibility.unit_of_measure && <TableCell>{part.uom?.name || 'N/A'}</TableCell>}
+                      {columnVisibility.unit_price_usd && <TableCell>${(part.unit_price_usd || 0).toFixed(2)}</TableCell>}
+                      {columnVisibility.original_currency && <TableCell>{part.original_currency || 'N/A'}</TableCell>}
+                      {columnVisibility.item_barcode && <TableCell>{part.item_barcode || 'N/A'}</TableCell>}
+                      {columnVisibility.recorded_by && <TableCell>{part.recorded_by || 'N/A'}</TableCell>}
+                      {columnVisibility.record_date && <TableCell>{part.record_date ? new Date(part.record_date).toLocaleDateString() : 'N/A'}</TableCell>}
                       {columnVisibility.status && <TableCell>
                         <Badge variant={variant}>
                           {status}
