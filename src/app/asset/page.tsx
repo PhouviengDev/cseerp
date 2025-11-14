@@ -165,7 +165,7 @@ export default function AssetPage() {
             )
           ),
           locations (name),
-          stocks (name),
+          stocks (name, code),
           types (name),
           departments (name),
           colors (name),
@@ -435,7 +435,7 @@ export default function AssetPage() {
                 <DropdownMenuCheckboxItem checked={columnVisibility.status} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, status: value }))}>Status</DropdownMenuCheckboxItem>
                 <DropdownMenuCheckboxItem checked={columnVisibility.category_name} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, category_name: value }))}>Category Name</DropdownMenuCheckboxItem>
                 <DropdownMenuCheckboxItem checked={columnVisibility.group_name} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, group_name: value }))}>Group Name</DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem checked={columnVisibility.stock_name} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, stock_name: value }))}>Stock Name</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.stock_name} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, stock_name: value }))}>Stock</DropdownMenuCheckboxItem>
                 <DropdownMenuCheckboxItem checked={columnVisibility.opening_balance_quantity} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, opening_balance_quantity: value }))}>Opening Balance</DropdownMenuCheckboxItem>
                 <DropdownMenuCheckboxItem checked={columnVisibility.received_quantity} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, received_quantity: value }))}>Received</DropdownMenuCheckboxItem>
                 <DropdownMenuCheckboxItem checked={columnVisibility.total_quantity} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, total_quantity: value }))}>Total</DropdownMenuCheckboxItem>
@@ -544,7 +544,7 @@ export default function AssetPage() {
                       {columnVisibility.department && <TableCell>{part.departments?.name || 'N/A'}</TableCell>}
                       {columnVisibility.owner && <TableCell>{part.owner || 'N/A'}</TableCell>}
                       {columnVisibility.location && <TableCell>{part.locations?.name || 'N/A'}</TableCell>}
-                      {columnVisibility.stock_name && <TableCell>{part.stocks?.name || 'N/A'}</TableCell>}
+                      {columnVisibility.stock_name && <TableCell>{part.stocks ? `${part.stocks.name} (${part.stocks.code})` : 'N/A'}</TableCell>}
                       {columnVisibility.opening_balance_quantity && <TableCell>{part.opening_balance_quantity || 0}</TableCell>}
                       {columnVisibility.received_quantity && <TableCell>{part.received_quantity || 0}</TableCell>}
                       {columnVisibility.total_quantity && <TableCell>{part.total_quantity || 0}</TableCell>}

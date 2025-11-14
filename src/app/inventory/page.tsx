@@ -160,7 +160,7 @@ export default function InventoryPage() {
             )
           ),
           locations (name),
-          stocks (name),
+          stocks (name, code),
           uom (name)
         `)
         .order('created_at', { ascending: false });
@@ -409,7 +409,7 @@ export default function InventoryPage() {
                 <DropdownMenuCheckboxItem checked={columnVisibility.item_code} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, item_code: value }))}>Item Code</DropdownMenuCheckboxItem>
                 <DropdownMenuCheckboxItem checked={columnVisibility.item_name} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, item_name: value }))}>Item Name</DropdownMenuCheckboxItem>
                 <DropdownMenuCheckboxItem checked={columnVisibility.location_name} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, location_name: value }))}>Location Name</DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem checked={columnVisibility.stock_name} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, stock_name: value }))}>Stock Name</DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={columnVisibility.stock_name} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, stock_name: value }))}>Stock</DropdownMenuCheckboxItem>
                 <DropdownMenuCheckboxItem checked={columnVisibility.opening_balance_quantity} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, opening_balance_quantity: value }))}>Opening Balance</DropdownMenuCheckboxItem>
                 <DropdownMenuCheckboxItem checked={columnVisibility.received_quantity} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, received_quantity: value }))}>Received</DropdownMenuCheckboxItem>
                 <DropdownMenuCheckboxItem checked={columnVisibility.total_quantity} onCheckedChange={(value) => setColumnVisibility(prev => ({ ...prev, total_quantity: value }))}>Total</DropdownMenuCheckboxItem>
@@ -475,7 +475,7 @@ export default function InventoryPage() {
                 {columnVisibility.item_code && <TableHead>Item Code</TableHead>}
                 {columnVisibility.item_name && <TableHead>Item Name</TableHead>}
                 {columnVisibility.location_name && <TableHead>Location Name</TableHead>}
-                {columnVisibility.stock_name && <TableHead>Stock Name</TableHead>}
+                {columnVisibility.stock_name && <TableHead>Stock</TableHead>}
                 {columnVisibility.opening_balance_quantity && <TableHead>Opening Balance</TableHead>}
                 {columnVisibility.received_quantity && <TableHead>Received</TableHead>}
                 {columnVisibility.total_quantity && <TableHead>Total</TableHead>}
@@ -512,7 +512,7 @@ export default function InventoryPage() {
                       {columnVisibility.item_code && <TableCell>{part.item_code || 'N/A'}</TableCell>}
                       {columnVisibility.item_name && <TableCell className="font-medium">{part.item_name || 'N/A'}</TableCell>}
                       {columnVisibility.location_name && <TableCell>{part.locations?.name || 'N/A'}</TableCell>}
-                      {columnVisibility.stock_name && <TableCell className="font-medium">{part.stocks?.name || 'N/A'}</TableCell>}
+                      {columnVisibility.stock_name && <TableCell>{part.stocks ? `${part.stocks.name} (${part.stocks.code})` : 'N/A'}</TableCell>}
                       {columnVisibility.opening_balance_quantity && <TableCell>{part.opening_balance_quantity || 0}</TableCell>}
                       {columnVisibility.received_quantity && <TableCell>{part.received_quantity || 0}</TableCell>}
                       {columnVisibility.total_quantity && <TableCell>{part.total_quantity || 0}</TableCell>}
