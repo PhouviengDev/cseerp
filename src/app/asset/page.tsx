@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Upload, Download, Search, Columns } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Upload, Download, Search, Columns, ArrowUpDown } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -139,6 +139,10 @@ export default function AssetPage() {
   // Pagination state
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+  
+  // Sorting state
+  const [sortColumn, setSortColumn] = useState<string | null>('created_at');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
   const getPartStatus = (remainingQuantity: number | null | undefined): string => {
     const qty = remainingQuantity || 0;
@@ -327,9 +331,18 @@ export default function AssetPage() {
       setSelectedPart(null);
     }
   };
+  
+  const handleSort = (column: string) => {
+    if (sortColumn === column) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortColumn(column);
+      setSortDirection('asc');
+    }
+  };
 
-  const filteredParts = useMemo(() => {
-    return parts.filter(part => {
+  const filteredAndSortedParts = useMemo(() => {
+    let filtered = parts.filter(part => {
       const query = searchQuery.toLowerCase();
       const searchMatch = (
         part.item_code?.toLowerCase().includes(query) ||
@@ -346,15 +359,62 @@ export default function AssetPage() {
 
       return searchMatch && locationMatch && statusMatch;
     });
-  }, [parts, searchQuery, locationFilter, statusFilter]);
+
+    if (sortColumn) {
+      filtered.sort((a, b) => {
+        let aValue: any;
+        let bValue: any;
+
+        const getNestedValue = (part: SparePart, column: string) => {
+          switch(column) {
+            case 'category_name': return part.groups?.categories?.name;
+            case 'group_name': return part.groups?.name;
+            case 'location_name': return part.locations?.name;
+            case 'stock_name': return part.stocks?.name;
+            case 'type_name': return part.types?.name;
+            case 'uom_name': return part.uom?.name;
+            case 'color_name': return (part as any).colors?.name;
+            case 'department_name': return part.departments?.name;
+            case 'status': return getPartStatus(part.remaining_quantity);
+            default: return (part as any)[column];
+          }
+        }
+
+        aValue = getNestedValue(a, sortColumn);
+        bValue = getNestedValue(b, sortColumn);
+
+        if (aValue === null || aValue === undefined) return sortDirection === 'asc' ? 1 : -1;
+        if (bValue === null || bValue === undefined) return sortDirection === 'asc' ? -1 : 1;
+
+        if (typeof aValue === 'number' && typeof bValue === 'number') {
+          return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
+        }
+
+        if (typeof aValue === 'string' && typeof bValue === 'string') {
+          return sortDirection === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
+        }
+        
+        // Date sorting
+        if (['record_date', 'created_at'].includes(sortColumn)) {
+            const dateA = new Date(aValue).getTime();
+            const dateB = new Date(bValue).getTime();
+            return sortDirection === 'asc' ? dateA - dateB : dateB - dateA;
+        }
+
+        return 0;
+      });
+    }
+
+    return filtered;
+  }, [parts, searchQuery, locationFilter, statusFilter, sortColumn, sortDirection]);
 
   // Pagination logic
   const paginatedParts = useMemo(() => {
     const startIndex = (page - 1) * rowsPerPage;
-    return filteredParts.slice(startIndex, startIndex + rowsPerPage);
-  }, [filteredParts, page, rowsPerPage]);
+    return filteredAndSortedParts.slice(startIndex, startIndex + rowsPerPage);
+  }, [filteredAndSortedParts, page, rowsPerPage]);
 
-  const totalPages = Math.ceil(filteredParts.length / rowsPerPage);
+  const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
 
   const getStatusVariant = (status?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
     switch (status) {
@@ -368,6 +428,19 @@ export default function AssetPage() {
         return 'outline';
     }
   };
+  
+  const SortableHeader = ({ column, label }: { column: string, label: string }) => (
+    <TableHead>
+        <Button
+            variant="ghost"
+            onClick={() => handleSort(column)}
+            className="px-2 py-1"
+        >
+            {label}
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+    </TableHead>
+);
 
   if (loading || !session) {
     return (
@@ -494,28 +567,28 @@ export default function AssetPage() {
             <TableHeader>
               <TableRow>
                 {columnVisibility.image && <TableHead>Image</TableHead>}
-                {columnVisibility.item_code && <TableHead>Item Code</TableHead>}
-                {columnVisibility.item_name && <TableHead>Item Name</TableHead>}
-                {columnVisibility.category_name && <TableHead>Category</TableHead>}
-                {columnVisibility.group_name && <TableHead>Group</TableHead>}
-                {columnVisibility.type && <TableHead>Type</TableHead>}
-                {columnVisibility.color && <TableHead>Color</TableHead>}
-                {columnVisibility.department && <TableHead>Department</TableHead>}
-                {columnVisibility.owner && <TableHead>Owner</TableHead>}
-                {columnVisibility.location && <TableHead>Location</TableHead>}
-                {columnVisibility.stock_name && <TableHead>Stock</TableHead>}
-                {columnVisibility.opening_balance_quantity && <TableHead>Opening Balance</TableHead>}
-                {columnVisibility.received_quantity && <TableHead>Received</TableHead>}
-                {columnVisibility.total_quantity && <TableHead>Total</TableHead>}
-                {columnVisibility.issued_quantity && <TableHead>Issued</TableHead>}
-                {columnVisibility.remaining_qty && <TableHead>Remaining Qty</TableHead>}
-                {columnVisibility.unit_of_measure && <TableHead>UoM</TableHead>}
-                {columnVisibility.unit_price_usd && <TableHead>Unit Price (USD)</TableHead>}
-                {columnVisibility.original_currency && <TableHead>Currency</TableHead>}
-                {columnVisibility.item_barcode && <TableHead>Barcode</TableHead>}
-                {columnVisibility.recorded_by && <TableHead>Recorded By</TableHead>}
-                {columnVisibility.record_date && <TableHead>Record Date</TableHead>}
-                {columnVisibility.status && <TableHead>Status</TableHead>}
+                {columnVisibility.item_code && <SortableHeader column="item_code" label="Item Code" />}
+                {columnVisibility.item_name && <SortableHeader column="item_name" label="Item Name" />}
+                {columnVisibility.category_name && <SortableHeader column="category_name" label="Category" />}
+                {columnVisibility.group_name && <SortableHeader column="group_name" label="Group" />}
+                {columnVisibility.type && <SortableHeader column="type_name" label="Type" />}
+                {columnVisibility.color && <SortableHeader column="color_name" label="Color" />}
+                {columnVisibility.department && <SortableHeader column="department_name" label="Department" />}
+                {columnVisibility.owner && <SortableHeader column="owner" label="Owner" />}
+                {columnVisibility.location && <SortableHeader column="location_name" label="Location" />}
+                {columnVisibility.stock_name && <SortableHeader column="stock_name" label="Stock" />}
+                {columnVisibility.opening_balance_quantity && <SortableHeader column="opening_balance_quantity" label="Opening Balance" />}
+                {columnVisibility.received_quantity && <SortableHeader column="received_quantity" label="Received" />}
+                {columnVisibility.total_quantity && <SortableHeader column="total_quantity" label="Total" />}
+                {columnVisibility.issued_quantity && <SortableHeader column="issued_quantity" label="Issued" />}
+                {columnVisibility.remaining_qty && <SortableHeader column="remaining_quantity" label="Remaining Qty" />}
+                {columnVisibility.unit_of_measure && <SortableHeader column="uom_name" label="UoM" />}
+                {columnVisibility.unit_price_usd && <SortableHeader column="unit_price_usd" label="Unit Price (USD)" />}
+                {columnVisibility.original_currency && <SortableHeader column="original_currency" label="Currency" />}
+                {columnVisibility.item_barcode && <SortableHeader column="item_barcode" label="Barcode" />}
+                {columnVisibility.recorded_by && <SortableHeader column="recorded_by" label="Recorded By" />}
+                {columnVisibility.record_date && <SortableHeader column="record_date" label="Record Date" />}
+                {columnVisibility.status && <SortableHeader column="status" label="Status" />}
                 <TableHead>
                   <span className="sr-only">Actions</span>
                 </TableHead>
