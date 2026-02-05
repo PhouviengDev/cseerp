@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
+import { CategoryManagement } from '@/components/CategoryManagement';
 
 export default function ManageCategoriesPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -45,10 +46,7 @@ export default function ManageCategoriesPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8">
-        <h1 className="text-2xl font-bold mb-4">Manage Categories</h1>
-        <p>This is where you will manage your Categories.</p>
-      </div>
+      <CategoryManagement />
     </AppLayout>
   );
 }

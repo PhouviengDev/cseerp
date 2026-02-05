@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
+import { LocationManagement } from '@/components/LocationManagement';
 
 export default function ManageLocationsPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -45,10 +46,7 @@ export default function ManageLocationsPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8">
-        <h1 className="text-2xl font-bold mb-4">Manage Locations</h1>
-        <p>This is where you will manage your Locations.</p>
-      </div>
+      <LocationManagement />
     </AppLayout>
   );
 }
