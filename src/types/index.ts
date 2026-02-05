@@ -153,6 +153,11 @@ export interface SparePart {
   color_id?: string;
   department_id?: string;
   owner?: string;
+  asset_po_number?: string;
+  purchase_value?: number;
+  purchase_date?: string;
+  receive_date?: string;
+  expire_date?: string;
 
   // Joined fields
   groups?: {
@@ -167,7 +172,7 @@ export interface SparePart {
     }
   } | null;
   locations?: { id: string, name: string; code: string; } | null;
-  stocks?: { name: string } | null;
+  stocks?: { id: string, name: string, code: string } | null;
   types?: { id: string, name: string, code: string } | null;
   uom?: { id: string, name: string, code: string } | null;
   departments?: { id: string, name: string, code: string } | null;

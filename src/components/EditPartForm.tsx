@@ -65,6 +65,11 @@ const formSchema = z.object({
   color_id: z.string().optional(),
   department_id: z.string().optional(),
   owner: z.string().optional().or(z.literal('')),
+  asset_po_number: z.string().optional().or(z.literal('')),
+  purchase_value: z.coerce.number().optional(),
+  purchase_date: z.date().optional(),
+  receive_date: z.date().optional(),
+  expire_date: z.date().optional(),
 });
 
 
@@ -134,7 +139,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       if (key in partToEdit) {
         const partKey = key as keyof SparePart;
         const value = partToEdit[partKey];
-        if (key === 'record_date' && typeof value === 'string') {
+        if ((key === 'record_date' || key === 'purchase_date' || key === 'receive_date' || key === 'expire_date') && typeof value === 'string') {
           (values as any)[key] = new Date(value);
         } else if(value !== null && value !== undefined) {
           (values as any)[key] = value;
@@ -422,7 +427,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
     
-    const {data: newType, error} = await supabase.from('types').insert({code: newTypeCode, name: newTypeName, user_id: user.id}).select().single();
+    const {data: newType, error} = await supabase.from('types').insert({code: newTypeCode, name: newTypeName, user_id: user.id, category: 'A-TYPE'}).select().single();
     if (error) {
         toast({title: "Error creating new type", description: error.message, variant: "destructive"});
         return;
@@ -543,6 +548,9 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       const finalValues: { [key: string]: any } = {
         ...submissionValues,
         record_date: values.record_date ? values.record_date.toISOString() : null,
+        purchase_date: values.purchase_date ? values.purchase_date.toISOString() : null,
+        receive_date: values.receive_date ? values.receive_date.toISOString() : null,
+        expire_date: values.expire_date ? values.expire_date.toISOString() : null,
       };
 
       // Convert empty strings to null for UUID fields
@@ -558,6 +566,11 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         delete finalValues.color_id;
         delete finalValues.department_id;
         delete finalValues.owner;
+        delete finalValues.asset_po_number;
+        delete finalValues.purchase_value;
+        delete finalValues.purchase_date;
+        delete finalValues.receive_date;
+        delete finalValues.expire_date;
       }
 
       const { error } = await supabase
@@ -1083,7 +1096,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                             </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {types.map((type) => (
+                          {types.filter(t => t.category === 'A-TYPE').map((type) => (
                               <SelectItem key={type.id} value={type.id}>
                                 {type.name} ({type.code})
                               </SelectItem>
@@ -1181,6 +1194,11 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                     </FormItem>
                   )}
                 />
+                <FormField control={form.control} name="asset_po_number" render={({ field }) => (<FormItem><FormLabel>Asset PO Number</FormLabel><FormControl><Input placeholder="e.g. PO12345" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem><FormLabel>Purchase Value</FormLabel><FormControl><Input type="number" step="0.01" placeholder="e.g. 1200.50" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="purchase_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Purchase Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? (format(new Date(field.value), 'PPP')) : (<span>Pick a date</span>)}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="receive_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Receive Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? (format(new Date(field.value), 'PPP')) : (<span>Pick a date</span>)}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="expire_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Expire Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? (format(new Date(field.value), 'PPP')) : (<span>Pick a date</span>)}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
               </>
             )}
           </div>

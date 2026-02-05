@@ -157,6 +157,11 @@ export default function AssetPage() {
     { id: 'location_name', label: 'Location', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining Qty', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
+    { id: 'asset_po_number', label: 'Asset PO Number', visible: true, sortable: true },
+    { id: 'purchase_value', label: 'Purchase Value', visible: true, sortable: true },
+    { id: 'purchase_date', label: 'Purchase Date', visible: true, sortable: true },
+    { id: 'receive_date', label: 'Receive Date', visible: true, sortable: true },
+    { id: 'expire_date', label: 'Expire Date', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: false, sortable: true },
     { id: 'group_name', label: 'Group', visible: false, sortable: true },
     { id: 'stock_name', label: 'Stock', visible: false, sortable: true },
@@ -327,7 +332,7 @@ export default function AssetPage() {
       "exchange_rate", "equivalent_in_usd", "unit_price_usd", "issued_quantity", "issued_value_usd",
       "remaining_quantity", "remaining_value_usd", "status", "item_barcode", "recorded_by", "record_date"
     ];
-    const assetHeaders = ["type", "color", "department", "owner"];
+    const assetHeaders = ["type", "color", "department", "owner", "asset_po_number", "purchase_value", "purchase_date", "receive_date", "expire_date"];
     const orderedHeaders = [...baseHeaders, ...assetHeaders];
 
     const csvData = parts.map(part => {
@@ -434,7 +439,7 @@ export default function AssetPage() {
             case 'category_name': return part.groups?.categories?.name;
             case 'group_name': return part.groups?.name;
             case 'location_name': return part.locations?.name;
-            case 'stock_name': return part.stocks?.name;
+            case 'stock_name': return part.stocks ? `${part.stocks.name} (${part.stocks.code})` : 'N/A';
             case 'type_name': return part.types?.name;
             case 'uom_name': return part.uom?.name;
             case 'color_name': return (part as any).colors?.name;
@@ -459,7 +464,7 @@ export default function AssetPage() {
         }
         
         // Date sorting
-        if (['record_date', 'created_at'].includes(sortColumn)) {
+        if (['record_date', 'created_at', 'purchase_date', 'receive_date', 'expire_date'].includes(sortColumn)) {
             const dateA = new Date(aValue).getTime();
             const dateB = new Date(bValue).getTime();
             return sortDirection === 'asc' ? dateA - dateB : dateB - dateA;
@@ -526,6 +531,11 @@ export default function AssetPage() {
       case 'item_barcode': return part.item_barcode || 'N/A';
       case 'recorded_by': return part.recorded_by || 'N/A';
       case 'record_date': return part.record_date ? new Date(part.record_date).toLocaleDateString() : 'N/A';
+      case 'asset_po_number': return part.asset_po_number || 'N/A';
+      case 'purchase_value': return part.purchase_value ? `$${part.purchase_value.toFixed(2)}` : 'N/A';
+      case 'purchase_date': return part.purchase_date ? new Date(part.purchase_date).toLocaleDateString() : 'N/A';
+      case 'receive_date': return part.receive_date ? new Date(part.receive_date).toLocaleDateString() : 'N/A';
+      case 'expire_date': return part.expire_date ? new Date(part.expire_date).toLocaleDateString() : 'N/A';
       case 'status':
         const status = getPartStatus(part.remaining_quantity);
         const variant = getStatusVariant(status);
