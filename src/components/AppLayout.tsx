@@ -1,4 +1,3 @@
-
 'use client';
 
 import { AuthSession } from '@supabase/supabase-js';
@@ -58,6 +57,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
     isSubMenuActive('/requests') || isSubMenuActive('/order') || isSubMenuActive('/suppliers')
   );
   const [isDataManageOpen, setDataManageOpen] = useState(isSubMenuActive('/data-manage'));
+  const [isTypesOpen, setTypesOpen] = useState(isSubMenuActive('/data-manage/types'));
 
 
   return (
@@ -237,13 +237,35 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                     </CollapsibleTrigger>
                     <CollapsibleContent>
                         <SidebarMenuSub>
-                        <SidebarMenuSubItem>
-                            <SidebarMenuSubButton asChild isActive={isActive('/data-manage/types')}>
-                            <Link href="/data-manage/types">
-                                Types
-                            </Link>
-                            </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
+                        <Collapsible open={isTypesOpen} onOpenChange={setTypesOpen} asChild>
+                            <SidebarMenuItem className="ml-0 pl-0">
+                              <CollapsibleTrigger asChild>
+                                  <SidebarMenuSubButton isActive={isSubMenuActive('/data-manage/types')} className='justify-between w-full'>
+                                    <span>Types</span>
+                                    <ChevronDown className={cn('h-4 w-4 transition-transform', isTypesOpen && 'rotate-180')} />
+                                  </SidebarMenuSubButton>
+                              </CollapsibleTrigger>
+                              <CollapsibleContent>
+                                  <SidebarMenuSub>
+                                      <SidebarMenuSubItem>
+                                          <SidebarMenuSubButton asChild isActive={isActive('/data-manage/types/s-types')}>
+                                            <Link href="/data-manage/types/s-types">S-Types</Link>
+                                          </SidebarMenuSubButton>
+                                      </SidebarMenuSubItem>
+                                       <SidebarMenuSubItem>
+                                          <SidebarMenuSubButton asChild isActive={isActive('/data-manage/types/i-types')}>
+                                            <Link href="/data-manage/types/i-types">I-Types</Link>
+                                          </SidebarMenuSubButton>
+                                      </SidebarMenuSubItem>
+                                       <SidebarMenuSubItem>
+                                          <SidebarMenuSubButton asChild isActive={isActive('/data-manage/types/a-types')}>
+                                            <Link href="/data-manage/types/a-types">A-Types</Link>
+                                          </SidebarMenuSubButton>
+                                      </SidebarMenuSubItem>
+                                  </SidebarMenuSub>
+                              </CollapsibleContent>
+                            </SidebarMenuItem>
+                          </Collapsible>
                         <SidebarMenuSubItem>
                             <SidebarMenuSubButton asChild isActive={isActive('/data-manage/categories')}>
                             <Link href="/data-manage/categories">

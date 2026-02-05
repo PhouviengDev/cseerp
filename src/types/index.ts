@@ -74,6 +74,7 @@ export interface Type {
   name: string;
   user_id: string;
   created_at: string;
+  category?: 'S-TYPE' | 'I-TYPE' | 'A-TYPE';
 }
 
 export interface Uom {
