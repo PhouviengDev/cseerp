@@ -32,6 +32,7 @@ import {
   Users,
   FlaskConical,
   Archive,
+  Database,
 } from 'lucide-react';
 import { Header } from './Header';
 import { usePathname } from 'next/navigation';
@@ -56,6 +57,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
   const [isPurchasingOpen, setPurchasingOpen] = useState(
     isSubMenuActive('/requests') || isSubMenuActive('/order') || isSubMenuActive('/suppliers')
   );
+  const [isDataManageOpen, setDataManageOpen] = useState(isSubMenuActive('/data-manage'));
 
 
   return (
@@ -217,6 +219,63 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
+
+            <Collapsible open={isDataManageOpen} onOpenChange={setDataManageOpen} asChild>
+                <SidebarMenuItem>
+                    <CollapsibleTrigger asChild>
+                        <SidebarMenuButton
+                        tooltip={{ children: 'Data Management' }}
+                        isActive={isSubMenuActive('/data-manage')}
+                        className='justify-between'
+                        >
+                        <div className='flex items-center gap-2'>
+                            <Database />
+                            <span>Data Manage</span>
+                        </div>
+                        <ChevronDown className={cn('h-4 w-4 transition-transform', isDataManageOpen && 'rotate-180')} />
+                        </SidebarMenuButton>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                        <SidebarMenuSub>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/data-manage/types')}>
+                            <Link href="/data-manage/types">
+                                Types
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/data-manage/categories')}>
+                            <Link href="/data-manage/categories">
+                                Categories
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/data-manage/groups')}>
+                            <Link href="/data-manage/groups">
+                                Groups
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/data-manage/locations')}>
+                            <Link href="/data-manage/locations">
+                                Locations
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/data-manage/departments')}>
+                            <Link href="/data-manage/departments">
+                                Departments
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        </SidebarMenuSub>
+                    </CollapsibleContent>
+                </SidebarMenuItem>
+             </Collapsible>
             
             <SidebarSeparator />
 
