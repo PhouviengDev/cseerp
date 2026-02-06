@@ -11,12 +11,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Copy, Printer, User, MapPin } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Copy, Printer, User, MapPin, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { CheckinForm } from '@/components/CheckinForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { format, formatDistanceToNowStrict, isPast } from 'date-fns';
+import { Badge } from '@/components/ui/badge';
 
 
 // Define a more detailed type for the asset
@@ -173,6 +174,9 @@ export default function AssetDetailPage() {
   
   const eolDate = asset.end_of_life_date ? new Date(asset.end_of_life_date) : null;
   const isEolPast = eolDate ? isPast(eolDate) : false;
+  
+  const warrantyExpiryDate = asset.warranty_expiry ? new Date(asset.warranty_expiry) : null;
+  const isWarrantyExpired = warrantyExpiryDate ? isPast(warrantyExpiryDate) : false;
 
   return (
     <AppLayout session={session}>
@@ -318,6 +322,29 @@ export default function AssetDetailPage() {
                             <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Depreciation</span><div className="flex items-center gap-2"><span className="font-medium">{asset.depreciation ? `${asset.depreciation}%` : 'N/A'}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
                             <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Location</span><div className="flex items-center gap-2"><span className="font-medium">{asset.locations?.name}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
                             <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Department</span><div className="flex items-center gap-2"><span className="font-medium">{asset.departments?.name}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
+                        </div>
+                    </div>
+                    <div className="mt-8 pt-6 border-t">
+                        <h4 className="font-semibold mb-4 text-lg">Dell Warranty Information</h4>
+                        <div className="space-y-4">
+                            <p className="text-sm text-muted-foreground">
+                                Onsite Service After Remote Diagnosis (Consumer Customer)/ Next Business Day Onsite After Remote Diagnosis (for business Customer)
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2">
+                                {asset.purchase_date && (
+                                     <Badge variant="secondary">Start Date: {format(new Date(asset.purchase_date), 'yyyy-MM-dd')}</Badge>
+                                )}
+                                {warrantyExpiryDate && (
+                                    <Badge variant={isWarrantyExpired ? 'destructive' : 'success'}>
+                                        {isWarrantyExpired ? `Expired` : `Expires`} {formatDistanceToNowStrict(warrantyExpiryDate, { addSuffix: true })}
+                                        {' '}({format(warrantyExpiryDate, 'yyyy-MM-dd')})
+                                    </Badge>
+                                )}
+                            </div>
+                            <Button variant="outline">
+                                <RefreshCw className="mr-2 h-4 w-4" />
+                                Refresh Warranty Information
+                            </Button>
                         </div>
                     </div>
                   </CardContent>
