@@ -26,7 +26,7 @@ import {
   DialogDescription,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { CreatePartForm } from '@/components/CreatePartForm';
+import { CreateProductForm } from '@/components/CreateProductForm';
 import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -343,10 +343,10 @@ export default function ProductsPage() {
                 <DialogHeader>
                   <DialogTitle>Create New Product</DialogTitle>
                   <DialogDescription>
-                    Fill out the form below to add a new product definition. This will create a new asset part.
+                    Fill out the form below to add a new product definition.
                   </DialogDescription>
                 </DialogHeader>
-                <CreatePartForm onPartCreated={handleProductCreated} tableName="asset_parts" />
+                <CreateProductForm onProductCreated={handleProductCreated} />
               </DialogContent>
             </Dialog>
           </div>
