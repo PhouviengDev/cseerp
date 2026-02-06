@@ -16,7 +16,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Download, Search, Edit } from 'lucide-react';
+import { PlusCircle, Download, Search, Edit, MoreHorizontal } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -27,7 +27,25 @@ import {
   DialogDescription,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { CreateProductForm } from '@/components/CreateProductForm';
+import { EditProductForm } from '@/components/EditProductForm';
 import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -69,6 +87,9 @@ export default function ProductsPage() {
   const [loading, setLoading] = useState(true);
   const [allAssetParts, setAllAssetParts] = useState<SparePart[]>([]);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
+  const [isEditDialogOpen, setEditDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [manufacturerFilter, setManufacturerFilter] = useState('all');
   const [allManufacturers, setAllManufacturers] = useState<string[]>([]);
@@ -115,8 +136,11 @@ export default function ProductsPage() {
           groups (
             name,
             categories (
-              name
-            )
+              id,
+              name,
+              code
+            ),
+            category_id
           ),
           types (name)
         `);
@@ -172,6 +196,49 @@ export default function ProductsPage() {
     setCreateDialogOpen(false);
   }
   
+  const handleProductUpdated = () => {
+    fetchAssetParts();
+    setEditDialogOpen(false);
+  }
+
+  const openEditDialog = (product: SparePart) => {
+    setSelectedProduct(product);
+    setEditDialogOpen(true);
+  };
+  
+  const openDeleteDialog = (product: SparePart) => {
+    setSelectedProduct(product);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!selectedProduct || !selectedProduct.item_code) return;
+
+    try {
+      const { error } = await supabase
+        .from('asset_parts')
+        .delete()
+        .eq('item_code', selectedProduct.item_code);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Success!',
+        description: `Product "${selectedProduct.item_name}" and all its assets have been deleted.`,
+      });
+      fetchAssetParts();
+    } catch (error) {
+      toast({
+        title: 'Error deleting product',
+        description: (error as Error).message,
+        variant: 'destructive',
+      });
+    } finally {
+      setDeleteDialogOpen(false);
+      setSelectedProduct(null);
+    }
+  };
+
   const filteredProducts = useMemo(() => {
     // 1. Group parts by item_code and calculate total amount
     const productsSummary = new Map<string, { product: SparePart, totalAmount: number }>();
@@ -408,12 +475,15 @@ export default function ProductsPage() {
                       )}
                   </TableHead>
                 ))}
+                 <TableHead>
+                    <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={columns.length} className="h-24 text-center">
+                  <TableCell colSpan={columns.length + 1} className="h-24 text-center">
                     Loading products...
                   </TableCell>
                 </TableRow>
@@ -425,11 +495,26 @@ export default function ProductsPage() {
                         {renderCellContent(product, column.id)}
                       </TableCell>
                     ))}
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button aria-haspopup="true" size="icon" variant="ghost">
+                            <MoreHorizontal className="h-4 w-4" />
+                            <span className="sr-only">Toggle menu</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuItem onClick={() => openEditDialog(product)}>Edit</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => openDeleteDialog(product)} className="text-destructive">Delete</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={columns.length} className="h-24 text-center">
+                  <TableCell colSpan={columns.length + 1} className="h-24 text-center">
                     No products found.
                   </TableCell>
                 </TableRow>
@@ -481,6 +566,40 @@ export default function ProductsPage() {
           </div>
         </div>
       </div>
+
+       {/* Edit Dialog */}
+      {selectedProduct && (
+        <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Edit Product: {selectedProduct.item_name}</DialogTitle>
+              <DialogDescription>
+                Update the definition for this product. Changes will apply to all assets with this item code.
+              </DialogDescription>
+            </DialogHeader>
+            <EditProductForm product={selectedProduct} onProductUpdated={handleProductUpdated} />
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the product
+              "{selectedProduct?.item_name}" and all {selectedProduct?.totalAmount} associated asset(s) from the database.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm}>
+              Continue
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppLayout>
   );
 }
