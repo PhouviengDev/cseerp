@@ -49,6 +49,7 @@ import { EditProductForm } from '@/components/EditProductForm';
 import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Link from 'next/link';
 
 function ProductsSkeleton() {
   return (
@@ -334,8 +335,8 @@ export default function ProductsPage() {
   const renderCellContent = (part: SparePart, columnId: string, forExport = false): any => {
     const na = forExport ? '' : 'N/A';
     switch (columnId) {
-      case 'image': return forExport ? part.image_url || '' : <img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" />;
-      case 'item_name': return forExport ? part.item_name || '' : <span className="font-medium">{part.item_name || na}</span>;
+      case 'image': return forExport ? part.image_url || '' : <Link href={`/asset/products/${part.item_code}`}><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" /></Link>;
+      case 'item_name': return forExport ? part.item_name || '' : <Link href={`/asset/products/${part.item_code}`} className="font-medium hover:underline">{part.item_name || na}</Link>;
       case 'type_name': return part.types?.name || na;
       case 'category_name': return part.groups?.categories?.name || na;
       case 'group_name': return part.groups?.name || na;
