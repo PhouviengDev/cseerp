@@ -1,3 +1,4 @@
+
 'use client';
 
 import { AuthSession } from '@supabase/supabase-js';
@@ -315,6 +316,13 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                             <SidebarMenuSubButton asChild isActive={isActive('/data-manage/departments')}>
                             <Link href="/data-manage/departments">
                                 Departments
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/data-manage/employees')}>
+                            <Link href="/data-manage/employees">
+                                Employees
                             </Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuSubItem>

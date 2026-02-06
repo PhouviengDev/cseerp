@@ -35,7 +35,7 @@ import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { Alert, AlertDescription } from './ui/alert';
 import { Switch } from './ui/switch';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
-import { CreateEmployeeForm } from './CreateEmployeeForm';
+import { EmployeeForm } from './EmployeeForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 
 const formSchema = z.object({
@@ -447,11 +447,13 @@ export function CheckoutForm({ part, onCheckout }: CheckoutFormProps) {
       </form>
     </Form>
     <Dialog open={isNewEmployeeDialogOpen} onOpenChange={setNewEmployeeDialogOpen}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl max-h-[90vh]">
         <DialogHeader>
           <DialogTitle>Create New Employee</DialogTitle>
         </DialogHeader>
-        <CreateEmployeeForm onEmployeeCreated={handleEmployeeCreated} />
+        <div className="overflow-y-auto pr-6 -mr-6">
+          <EmployeeForm onFormSubmitted={handleEmployeeCreated} />
+        </div>
       </DialogContent>
     </Dialog>
     </>
