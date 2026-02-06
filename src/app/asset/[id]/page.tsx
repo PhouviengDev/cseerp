@@ -92,6 +92,8 @@ export default function AssetDetailPage() {
   const params = useParams();
   const { toast } = useToast();
   const [isCheckinOpen, setCheckinOpen] = useState(false);
+  const [changelogPage, setChangelogPage] = useState(1);
+  const [changelogRowsPerPage, setChangelogRowsPerPage] = useState(10);
 
 
   const assetId = params.id as string;
@@ -164,6 +166,12 @@ export default function AssetDetailPage() {
     fetchAssetData(); // Re-fetch asset data to show updated status
     setCheckinOpen(false);
   };
+
+  const paginatedHistory = history.slice(
+    (changelogPage - 1) * changelogRowsPerPage,
+    changelogPage * changelogRowsPerPage
+  );
+  const totalChangelogPages = Math.ceil(history.length / changelogRowsPerPage);
 
   if (loading || !session) {
     return <AppLayout session={session}><AssetDetailSkeleton /></AppLayout>;
@@ -448,55 +456,69 @@ export default function AssetDetailPage() {
                     <CardTitle>Change Log</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <Table>
+                  <Table>
                       <TableHeader>
-                        <TableRow>
+                          <TableRow>
                           <TableHead>Date</TableHead>
                           <TableHead>User</TableHead>
                           <TableHead>Action</TableHead>
                           <TableHead>Details</TableHead>
-                        </TableRow>
+                          </TableRow>
                       </TableHeader>
                       <TableBody>
-                        <TableRow>
-                          <TableCell>February 5, 2026 11:34:09 PM</TableCell>
-                          <TableCell>Demo User</TableCell>
-                          <TableCell>Update</TableCell>
-                          <TableCell>Changed Location from Palo Alto Office to Sydney Office</TableCell>
-                        </TableRow>
-                        <TableRow>
-                          <TableCell>February 5, 2026 11:34:09 PM</TableCell>
-                          <TableCell>Demo User</TableCell>
-                          <TableCell>Update</TableCell>
-                          <TableCell>Changed Department to Finance Department</TableCell>
-                        </TableRow>
-                        <TableRow>
-                          <TableCell>January 3, 2026 07:00:00 PM</TableCell>
-                          <TableCell>Demo User</TableCell>
-                          <TableCell>Update</TableCell>
-                          <TableCell>Changed Location from Stockholm Office to Palo Alto Office</TableCell>
-                        </TableRow>
+                          {paginatedHistory.length > 0 ? (
+                              paginatedHistory.map((entry) => (
+                                  <TableRow key={entry.id}>
+                                      <TableCell>{format(new Date(entry.created_at), 'PPP p')}</TableCell>
+                                      <TableCell>{entry.transaction_type === TransactionType.Issue ? entry.issued_by : entry.received_by}</TableCell>
+                                      <TableCell>
+                                          <Badge variant={entry.transaction_type === TransactionType.Issue ? 'destructive' : 'success'}>
+                                              {entry.transaction_type === TransactionType.Issue ? 'Checkout' : 'Check-in'}
+                                          </Badge>
+                                      </TableCell>
+                                      <TableCell>
+                                          {entry.transaction_type === TransactionType.Issue 
+                                              ? `Checked out to ${entry.requested_by}` 
+                                              : `Checked in from ${entry.requested_by}`}.
+                                          {entry.remarks && ` Notes: ${entry.remarks}`}
+                                      </TableCell>
+                                  </TableRow>
+                              ))
+                          ) : (
+                              <TableRow>
+                                  <TableCell colSpan={4} className="h-24 text-center">
+                                      No change history for this asset.
+                                  </TableCell>
+                              </TableRow>
+                          )}
                       </TableBody>
                     </Table>
                     <div className="flex items-center justify-between mt-4 text-sm text-muted-foreground">
-                      <div>
-                        Show{' '}
-                        <Input
-                          type="number"
-                          defaultValue="20"
-                          className="inline-block w-16 h-8 mx-1"
-                        />{' '}
-                        items per page
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Button variant="outline" size="sm" disabled>
-                          &lt; Prev
-                        </Button>
-                        <Button variant="outline" size="sm" className="bg-primary text-primary-foreground">1</Button>
-                        <Button variant="outline" size="sm" disabled>
-                          Next &gt;
-                        </Button>
-                      </div>
+                        <div>
+                            Show{' '}
+                            <Input
+                                type="number"
+                                value={changelogRowsPerPage}
+                                onChange={(e) => {
+                                    const value = parseInt(e.target.value, 10);
+                                    if (value > 0) {
+                                        setChangelogRowsPerPage(value);
+                                        setChangelogPage(1);
+                                    }
+                                }}
+                                className="inline-block w-16 h-8 mx-1"
+                            />{' '}
+                            items per page
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" size="sm" disabled={changelogPage <= 1} onClick={() => setChangelogPage(p => p - 1)}>
+                                &lt; Prev
+                            </Button>
+                            <span>Page {changelogPage} of {totalChangelogPages || 1}</span>
+                            <Button variant="outline" size="sm" disabled={changelogPage >= totalChangelogPages} onClick={() => setChangelogPage(p => p + 1)}>
+                                Next &gt;
+                            </Button>
+                        </div>
                     </div>
                   </CardContent>
                 </Card>
