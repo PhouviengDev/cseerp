@@ -269,14 +269,14 @@ export function EmployeeManagement() {
       
       {/* Create/Edit Dialog */}
       <Dialog open={isFormOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh]">
+        <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
           <DialogHeader>
             <DialogTitle>{selectedEmployee ? 'Edit Employee' : 'Create New Employee'}</DialogTitle>
             <DialogDescription>
               {selectedEmployee ? `Update the details for "${selectedEmployee.name}".` : 'Fill out the form below to add a new employee.'}
             </DialogDescription>
           </DialogHeader>
-          <div className="overflow-y-auto pr-6 -mr-6">
+          <div className="flex-grow overflow-y-auto pr-6 -mr-6">
             <EmployeeForm
                 employee={selectedEmployee}
                 onFormSubmitted={handleFormSubmitted}
