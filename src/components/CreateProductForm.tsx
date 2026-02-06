@@ -29,7 +29,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { useEffect, useState, useRef } from 'react';
-import type { Category, Group, Type } from '@/types';
+import type { Category, Group, Type, Supplier } from '@/types';
 import { Textarea } from './ui/textarea';
 
 const formSchema = z.object({
@@ -72,6 +72,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
   const [allCategories, setAllCategories] = useState<Category[]>([]);
   const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [types, setTypes] = useState<Type[]>([]);
+  const [allSuppliers, setAllSuppliers] = useState<Supplier[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   
   const [isNewCategory, setIsNewCategory] = useState(false);
@@ -102,19 +103,22 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
           { data: categoriesData, error: catError },
           { data: groupsData, error: grpError },
           { data: typesData, error: typeError },
+          { data: suppliersData, error: supError },
         ] = await Promise.all([
           supabase.from('categories').select('*'),
           supabase.from('groups').select('*'),
           supabase.from('types').select('*').eq('category', 'A-TYPE'),
+          supabase.from('suppliers').select('*').order('supplier_company_name'),
         ]);
 
-        if (catError || grpError || typeError ) {
-          throw catError || grpError || typeError;
+        if (catError || grpError || typeError || supError) {
+          throw catError || grpError || typeError || supError;
         }
         
         setAllCategories(categoriesData || []);
         setAllGroups(groupsData || []);
         setTypes(typesData || []);
+        setAllSuppliers(suppliersData || []);
         
       } catch (error) {
         toast({ title: 'Error fetching form data', description: (error as Error).message, variant: 'destructive' });
@@ -320,7 +324,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
           
           <div className="space-y-4">
              <FormField
@@ -398,25 +402,113 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
             {isNewType && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Type</h3><Input placeholder='Type Code' value={newTypeCode} onChange={e => setNewTypeCode(e.target.value)} /><Input placeholder='Type Name' value={newTypeName} onChange={e => setNewTypeName(e.target.value)} /><Button type='button' onClick={handleAddNewType}>Add Type</Button></div>)}
             <FormField control={form.control} name="manufacturer" render={({ field }) => (<FormItem><FormLabel>Manufacturer</FormLabel><FormControl><Input placeholder="e.g. Dell, Toyota" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="model_number" render={({ field }) => (<FormItem><FormLabel>Model Number</FormLabel><FormControl><Input placeholder="e.g. XPS 15, Corolla" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="supplier" render={({ field }) => (<FormItem><FormLabel>Supplier</FormLabel><FormControl><Input placeholder="e.g. Official Dealer" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-          </div>
-
-          <div className="space-y-4">
             <FormField control={form.control} name="depreciation" render={({ field }) => (<FormItem><FormLabel>Depreciation (%)</FormLabel><FormControl><Input type="number" placeholder="e.g. 10" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem><FormLabel>Purchase Cost</FormLabel><FormControl><Input type="number" step="0.01" placeholder="e.g. 1200.50" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="end_of_life_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>End of Life</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="minimum_quantity" render={({ field }) => (<FormItem><FormLabel>Minimum Quantity</FormLabel><FormControl><Input type="number" placeholder="e.g. 1" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="cpu" render={({ field }) => (<FormItem><FormLabel>CPU</FormLabel><FormControl><Input placeholder="e.g. Intel Core i7" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="gpu" render={({ field }) => (<FormItem><FormLabel>GPU</FormLabel><FormControl><Input placeholder="e.g. NVIDIA RTX 3050" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="operating_system" render={({ field }) => (<FormItem><FormLabel>Operating System</FormLabel><FormControl><Input placeholder="e.g. Windows 11" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="ram" render={({ field }) => (<FormItem><FormLabel>RAM</FormLabel><FormControl><Input placeholder="e.g. 16GB" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="screen_size" render={({ field }) => (<FormItem><FormLabel>Screen Size</FormLabel><FormControl><Input placeholder="e.g. 15.6 inches" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="storage_size" render={({ field }) => (<FormItem><FormLabel>Storage</FormLabel><FormControl><Input placeholder="e.g. 512GB SSD" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
           </div>
+
+          <div className="space-y-4">
+             <FormField
+                control={form.control}
+                name="end_of_life_date"
+                render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                    <FormLabel>End of Life Date</FormLabel>
+                    <FormMessage />
+                    <Popover>
+                        <PopoverTrigger asChild>
+                        <FormControl>
+                            <Button
+                            variant={'outline'}
+                            className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}
+                            >
+                            {field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            </Button>
+                        </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                        </PopoverContent>
+                    </Popover>
+                    </FormItem>
+                )}
+            />
+            <FormField
+              control={form.control}
+              name="purchase_value"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Default Purchase Cost</FormLabel>
+                  <div className="relative">
+                    <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">USD</span>
+                    <FormControl>
+                      <Input type="number" step="0.01" placeholder="Default Purchase Cost" {...field} value={field.value ?? ''} className="pl-12" />
+                    </FormControl>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+                control={form.control}
+                name="supplier"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Default Supplier</FormLabel>
+                    <div className="flex items-center gap-2">
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                            <SelectTrigger>
+                            <SelectValue placeholder="Search for Supplier" />
+                            </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                            {allSuppliers.map((s) => (
+                            <SelectItem key={s.id} value={s.supplier_company_name!}>
+                                {s.supplier_company_name}
+                            </SelectItem>
+                            ))}
+                        </SelectContent>
+                        </Select>
+                        <Button type="button" variant="outline">+ New</Button>
+                    </div>
+                    <FormMessage />
+                    </FormItem>
+                )}
+            />
+            <FormField control={form.control} name="minimum_quantity" render={({ field }) => (<FormItem><FormLabel>Minimum Quantity</FormLabel><FormControl><Input type="number" placeholder="Minimum Quantity" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField
+                control={form.control}
+                name="operating_system"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Operating System</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select an OS" />
+                        </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                            <SelectItem value="iOS">iOS</SelectItem>
+                            <SelectItem value="Android">Android</SelectItem>
+                            <SelectItem value="Windows">Windows</SelectItem>
+                            <SelectItem value="macOS">macOS</SelectItem>
+                            <SelectItem value="Linux">Linux</SelectItem>
+                            <SelectItem value="Other">Other</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    <FormMessage />
+                    </FormItem>
+                )}
+            />
+            <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+          </div>
         </div>
-
-        <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Any additional notes..." {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-
 
         <Button type="submit" disabled={form.formState.isSubmitting}>
           {form.formState.isSubmitting ? 'Submitting...' : 'Create Product'}
