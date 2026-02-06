@@ -106,7 +106,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
           { data: suppliersData, error: supError },
         ] = await Promise.all([
           supabase.from('categories').select('*'),
-          supabase.from('groups').select('*'),
+          supabase.from('groups').select('*, categories(id, name, code)'),
           supabase.from('types').select('*').eq('category', 'A-TYPE'),
           supabase.from('suppliers').select('*').order('supplier_company_name'),
         ]);
@@ -116,7 +116,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
         }
         
         setAllCategories(categoriesData || []);
-        setAllGroups(groupsData || []);
+        setAllGroups(groupsData as any || []);
         setTypes(typesData || []);
         setAllSuppliers(suppliersData || []);
         
@@ -423,7 +423,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
                         <FormControl>
                             <Button
                             variant={'outline'}
-                            className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}
+                            className={cn('w-full justify-start text-left font-normal', !field.value && 'text-muted-foreground')}
                             >
                             {field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}
                             <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
