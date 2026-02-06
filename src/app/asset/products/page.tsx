@@ -1,29 +1,155 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
+import type { SparePart } from '@/types';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import { PlusCircle, Download, Search, Edit } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { CreatePartForm } from '@/components/CreatePartForm';
+import Papa from 'papaparse';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+function ProductsSkeleton() {
+  return (
+    <div className="p-4 sm:p-8">
+      <Skeleton className="h-8 w-48 mb-4" />
+      <div className="rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {[...Array(10)].map((_, i) => (
+                <TableHead key={i}>
+                  <Skeleton className="h-5 w-24" />
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {[...Array(5)].map((_, i) => (
+              <TableRow key={i}>
+                {[...Array(10)].map((_, j) => (
+                  <TableCell key={j}>
+                    <Skeleton className="h-5 w-full" />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}
 
 export default function ProductsPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
+  const [allAssetParts, setAllAssetParts] = useState<SparePart[]>([]);
+  const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [manufacturerFilter, setManufacturerFilter] = useState('all');
+  const [allManufacturers, setAllManufacturers] = useState<string[]>([]);
   const router = useRouter();
+  const { toast } = useToast();
 
+  const [columns] = useState([
+    { id: 'image', label: 'Image', visible: true, sortable: false },
+    { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
+    { id: 'type_name', label: 'Type', visible: true, sortable: true },
+    { id: 'category_name', label: 'Category', visible: true, sortable: true },
+    { id: 'group_name', label: 'Group', visible: true, sortable: true },
+    { id: 'manufacturer', label: 'Manufacturer', visible: true, sortable: true },
+    { id: 'depreciation', label: 'Depreciation', visible: true, sortable: true },
+    { id: 'model_number', label: 'Model Number', visible: true, sortable: true },
+    { id: 'end_of_life_date', label: 'End of Life Date', visible: true, sortable: true },
+    { id: 'purchase_value', label: 'Purchase Cost', visible: true, sortable: true },
+    { id: 'supplier', label: 'Supplier', visible: true, sortable: true },
+    { id: 'minimum_quantity', label: 'Min. Quantity', visible: true, sortable: true },
+    { id: 'cpu', label: 'CPU', visible: true, sortable: true },
+    { id: 'gpu', label: 'GPU', visible: true, sortable: true },
+    { id: 'operating_system', label: 'OS', visible: true, sortable: true },
+    { id: 'ram', label: 'RAM', visible: true, sortable: true },
+    { id: 'screen_size', label: 'Screen Size', visible: true, sortable: true },
+    { id: 'storage_size', label: 'Storage', visible: true, sortable: true },
+    { id: 'notes', label: 'Notes', visible: true, sortable: true },
+  ]);
+
+  // Pagination state
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  
+  // Sorting state
+  const [sortColumn, setSortColumn] = useState<string | null>('item_name');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+
+  const fetchAssetParts = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('asset_parts')
+        .select(`
+          *,
+          groups (
+            name,
+            categories (
+              name
+            )
+          ),
+          types (name)
+        `);
+
+      if (error) throw error;
+      if (data) {
+        setAllAssetParts(data);
+        const manufacturers = Array.from(new Set(data.map(p => p.manufacturer).filter(Boolean) as string[]));
+        setAllManufacturers(manufacturers);
+      }
+    } catch (error) {
+      toast({
+        title: 'Error fetching asset parts',
+        description: (error as Error).message,
+        variant: 'destructive',
+      });
+    }
+  };
+  
   useEffect(() => {
-    const getSession = async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
+    const getSessionAndData = async () => {
+      setLoading(true);
+      const { data: { session } } = await supabase.auth.getSession();
       setSession(session);
+      
       if (!session) {
         router.push('/login');
+        return;
       }
+
+      await fetchAssetParts();
       setLoading(false);
     };
 
-    getSession();
+    getSessionAndData();
 
     const { data: authListener } = supabase.auth.onAuthStateChange(
       (_event, session) => {
@@ -37,17 +163,307 @@ export default function ProductsPage() {
     return () => {
       authListener?.subscription.unsubscribe();
     };
-  }, [router]);
+  }, [router, toast]);
+  
+  const handleProductCreated = () => {
+    fetchAssetParts();
+    setCreateDialogOpen(false);
+  }
+  
+  const filteredProducts = useMemo(() => {
+    // 1. Create unique products from all asset parts (one per item_code)
+    const productsMap = new Map<string, SparePart>();
+    allAssetParts.forEach(part => {
+        if (part.item_code && !productsMap.has(part.item_code)) {
+            productsMap.set(part.item_code, part);
+        }
+    });
+    const uniqueProducts = Array.from(productsMap.values());
+    
+    // 2. Filter these unique products
+    return uniqueProducts.filter(product => {
+      const query = searchQuery.toLowerCase();
+      const searchMatch = (
+        product.item_code?.toLowerCase().includes(query) ||
+        product.item_name?.toLowerCase().includes(query) ||
+        product.manufacturer?.toLowerCase().includes(query) ||
+        product.model_number?.toLowerCase().includes(query)
+      );
+
+      const manufacturerMatch = manufacturerFilter === 'all' || product.manufacturer === manufacturerFilter;
+      
+      return searchMatch && manufacturerMatch;
+    });
+  }, [allAssetParts, searchQuery, manufacturerFilter]);
+
+
+  const sortedProducts = useMemo(() => {
+    const sorted = [...filteredProducts]; // Create a new array to avoid mutating the original
+    if (sortColumn) {
+      sorted.sort((a, b) => {
+        let aValue: any;
+        let bValue: any;
+
+        const getNestedValue = (part: SparePart, column: string) => {
+          switch(column) {
+            case 'category_name': return part.groups?.categories?.name;
+            case 'group_name': return part.groups?.name;
+            case 'type_name': return part.types?.name;
+            default: return (part as any)[column];
+          }
+        }
+
+        aValue = getNestedValue(a, sortColumn);
+        bValue = getNestedValue(b, sortColumn);
+
+        if (aValue === null || aValue === undefined) return sortDirection === 'asc' ? 1 : -1;
+        if (bValue === null || bValue === undefined) return sortDirection === 'asc' ? -1 : 1;
+
+        if (typeof aValue === 'number' && typeof bValue === 'number') {
+          return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
+        }
+
+        if (typeof aValue === 'string' && typeof bValue === 'string') {
+          return sortDirection === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
+        }
+        
+        if (['end_of_life_date', 'purchase_date'].includes(sortColumn)) {
+            const dateA = aValue ? new Date(aValue).getTime() : 0;
+            const dateB = bValue ? new Date(bValue).getTime() : 0;
+            return sortDirection === 'asc' ? dateA - dateB : dateB - dateA;
+        }
+
+        return 0;
+      });
+    }
+    return sorted;
+  }, [filteredProducts, sortColumn, sortDirection]);
+
+
+  const handleSort = (columnId: string) => {
+    if (sortColumn === columnId) {
+      setSortDirection(prev => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortColumn(columnId);
+      setSortDirection('asc');
+    }
+  };
+
+  const renderCellContent = (part: SparePart, columnId: string, forExport = false): any => {
+    const na = forExport ? '' : 'N/A';
+    switch (columnId) {
+      case 'image': return forExport ? part.image_url || '' : <img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" />;
+      case 'item_name': return forExport ? part.item_name || '' : <span className="font-medium">{part.item_name || na}</span>;
+      case 'type_name': return part.types?.name || na;
+      case 'category_name': return part.groups?.categories?.name || na;
+      case 'group_name': return part.groups?.name || na;
+      case 'manufacturer': return part.manufacturer || na;
+      case 'depreciation': return part.depreciation ? `${part.depreciation}%` : na;
+      case 'model_number': return part.model_number || na;
+      case 'end_of_life_date': return part.end_of_life_date ? new Date(part.end_of_life_date).toLocaleDateString() : na;
+      case 'purchase_value': return part.purchase_value ? `$${part.purchase_value.toFixed(2)}` : na;
+      case 'supplier': return part.supplier || na;
+      case 'minimum_quantity': return part.minimum_quantity ?? na;
+      case 'cpu': return part.cpu || na;
+      case 'gpu': return part.gpu || na;
+      case 'operating_system': return part.operating_system || na;
+      case 'ram': return part.ram || na;
+      case 'screen_size': return part.screen_size || na;
+      case 'storage_size': return part.storage_size || na;
+      case 'notes': return part.notes || na;
+      default: return null;
+    }
+  };
+
+  const handleExport = () => {
+    if (sortedProducts.length === 0) {
+      toast({ title: 'No data to export', description: 'There are no products in the list.' });
+      return;
+    }
+    
+    const exportData = sortedProducts.map(product => {
+      const row: any = {};
+      columns.forEach(col => {
+        row[col.label] = renderCellContent(product, col.id, true);
+      });
+      return row;
+    });
+
+    const csv = Papa.unparse(exportData);
+    const bom = '\uFEFF';
+    const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'products_export.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Export Successful', description: 'Products data has been exported.' });
+  };
+  
+  // Pagination logic
+  const paginatedProducts = useMemo(() => {
+    const startIndex = (page - 1) * rowsPerPage;
+    return sortedProducts.slice(startIndex, startIndex + rowsPerPage);
+  }, [sortedProducts, page, rowsPerPage]);
+
+  const totalPages = Math.ceil(sortedProducts.length / rowsPerPage);
 
   if (loading || !session) {
-    return <AppLayout session={session}><div className="p-8">Loading...</div></AppLayout>;
+    return (
+      <AppLayout session={session}>
+        <ProductsSkeleton />
+      </AppLayout>
+    );
   }
 
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
-        <h1 className="text-2xl font-bold mb-4">Products</h1>
-        <p>This is the page for managing products.</p>
+        <div className="flex justify-between items-center mb-4 gap-4">
+          <h1 className="text-2xl font-bold">Products ({sortedProducts.length})</h1>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" disabled>
+              <Edit className="mr-2 h-4 w-4" />
+              Bulk Edit
+            </Button>
+            <Button variant="outline" onClick={handleExport}>
+              <Download className="mr-2 h-4 w-4" />
+              Export
+            </Button>
+            <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <PlusCircle className="mr-2" />
+                  New
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Create New Product</DialogTitle>
+                  <DialogDescription>
+                    Fill out the form below to add a new product definition. This will create a new asset part.
+                  </DialogDescription>
+                </DialogHeader>
+                <CreatePartForm onPartCreated={handleProductCreated} tableName="asset_parts" />
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
+        <div className="flex items-center gap-4 mb-4">
+            <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                    placeholder="Search by name, manufacturer, model..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10 w-full max-w-sm"
+                />
+            </div>
+            <div className="w-full max-w-xs">
+              <Select value={manufacturerFilter} onValueChange={setManufacturerFilter}>
+                  <SelectTrigger>
+                      <SelectValue placeholder="Filter by Manufacturer" />
+                  </SelectTrigger>
+                  <SelectContent>
+                      <SelectItem value="all">All Manufacturers</SelectItem>
+                      {allManufacturers.map(man => (
+                          <SelectItem key={man} value={man}>
+                              {man}
+                          </SelectItem>
+                      ))}
+                  </SelectContent>
+              </Select>
+            </div>
+        </div>
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                {columns.map((column) => (
+                  <TableHead key={column.id}>
+                     {column.sortable ? (
+                        <Button variant="ghost" onClick={() => handleSort(column.id)} className="px-2 py-1">
+                          {column.label}
+                        </Button>
+                      ) : (
+                        <span className="px-2 py-1">{column.label}</span>
+                      )}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={columns.length} className="h-24 text-center">
+                    Loading products...
+                  </TableCell>
+                </TableRow>
+              ) : paginatedProducts.length > 0 ? (
+                paginatedProducts.map((product) => (
+                  <TableRow key={product.id}>
+                    {columns.map(column => (
+                      <TableCell key={column.id}>
+                        {renderCellContent(product, column.id)}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={columns.length} className="h-24 text-center">
+                    No products found.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+        <div className="flex items-center justify-between mt-4">
+          <div className="text-sm text-muted-foreground">
+            Page {page} of {totalPages}
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+                <p className="text-sm text-muted-foreground">Rows per page:</p>
+                <Select
+                    value={String(rowsPerPage)}
+                    onValueChange={(value) => {
+                        setRowsPerPage(Number(value));
+                        setPage(1);
+                    }}
+                >
+                    <SelectTrigger className="w-20">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="10">10</SelectItem>
+                        <SelectItem value="25">25</SelectItem>
+                        <SelectItem value="50">50</SelectItem>
+                        <SelectItem value="100">100</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+            <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setPage(p => Math.max(1, p - 1))}
+                  disabled={page === 1}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                  disabled={page === totalPages}
+                >
+                  Next
+                </Button>
+            </div>
+          </div>
+        </div>
       </div>
     </AppLayout>
   );
