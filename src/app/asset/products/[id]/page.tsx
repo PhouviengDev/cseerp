@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Copy, User, MapPin, MoreHorizontal, Search, Columns, Filter, Upload, Download, FilePlus, PlusCircle } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Copy, User, MapPin, MoreHorizontal, Search, Columns, Filter, Download, PlusCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format, formatDistanceToNowStrict, isPast } from 'date-fns';
@@ -288,7 +288,7 @@ export default function ProductDetailPage() {
                                 <TableRow>
                                     <TableHead className="px-2"><Checkbox /></TableHead>
                                     <TableHead>Image</TableHead>
-                                    <TableHead>ID</TableHead>
+                                    <TableHead>Item Code</TableHead>
                                     <TableHead>Product</TableHead>
                                     <TableHead>Status</TableHead>
                                     <TableHead>Checkout/In</TableHead>
@@ -316,7 +316,7 @@ export default function ProductDetailPage() {
                                         <TableRow key={asset.id}>
                                             <TableCell className="px-2"><Checkbox /></TableCell>
                                             <TableCell><img src={asset.image_url || 'https://placehold.co/60'} alt={asset.item_name || 'Asset Image'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
-                                            <TableCell><Link href={`/asset/${asset.id}`} className="font-medium hover:underline text-primary">{asset.id.substring(0,6)}</Link></TableCell>
+                                            <TableCell><Link href={`/asset/${asset.id}`} className="font-medium hover:underline text-primary">{asset.item_code}</Link></TableCell>
                                             <TableCell>{asset.item_name}</TableCell>
                                             <TableCell>
                                                 <Badge variant={asset.owner ? 'default' : 'success'}>
@@ -414,3 +414,5 @@ export default function ProductDetailPage() {
     </AppLayout>
   );
 }
+
+    
