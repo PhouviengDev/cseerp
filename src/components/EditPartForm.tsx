@@ -159,12 +159,17 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       if (key in partToEdit) {
         const partKey = key as keyof SparePart;
         const value = partToEdit[partKey];
-        if ((key === 'record_date' || key === 'purchase_date' || key === 'receive_date' || key === 'expire_date' || key === 'end_of_life_date' || key === 'warranty_expiry') && typeof value === 'string') {
-          (values as any)[key] = new Date(value);
-        } else if(value !== null && value !== undefined) {
+        const isDateField = ['record_date', 'purchase_date', 'receive_date', 'expire_date', 'end_of_life_date', 'warranty_expiry'].includes(key);
+        
+        if (isDateField) {
+            // If value is a valid date string, convert to Date object.
+            // Otherwise, set to undefined so the placeholder shows.
+            (values as any)[key] = value ? new Date(value as string) : undefined;
+        } else if (value !== null && value !== undefined) {
           (values as any)[key] = value;
         } else {
-          (values as any)[key] = ''; // Ensure even null values are set to empty string
+          // For non-date fields, empty string is fine.
+          (values as any)[key] = '';
         }
       }
     }
