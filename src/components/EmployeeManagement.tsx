@@ -52,7 +52,7 @@ function EmployeesSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(6)].map((_, i) => (
+              {[...Array(9)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -62,7 +62,7 @@ function EmployeesSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(6)].map((_, j) => (
+                {[...Array(9)].map((_, j) => (
                   <TableCell key={j}>
                     <Skeleton className="h-5 w-full" />
                   </TableCell>
@@ -219,6 +219,9 @@ export function EmployeeManagement() {
                 <TableHead>Title</TableHead>
                 <TableHead>Department</TableHead>
                 <TableHead>Location</TableHead>
+                <TableHead>Manager</TableHead>
+                <TableHead>Notes</TableHead>
+                <TableHead>Badge Number</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>
                   <span className="sr-only">Actions</span>
@@ -234,6 +237,9 @@ export function EmployeeManagement() {
                     <TableCell>{employee.title || 'N/A'}</TableCell>
                     <TableCell>{employee.departments?.name || 'N/A'}</TableCell>
                     <TableCell>{employee.locations?.name || 'N/A'}</TableCell>
+                    <TableCell>{employee.manager?.name || 'N/A'}</TableCell>
+                    <TableCell>{employee.notes || 'N/A'}</TableCell>
+                    <TableCell>{employee.badge_number || 'N/A'}</TableCell>
                     <TableCell>
                         <Badge variant={employee.archived ? 'destructive' : 'success'}>
                             {employee.archived ? 'Archived' : 'Active'}
@@ -258,7 +264,7 @@ export function EmployeeManagement() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={7} className="h-24 text-center">
+                  <TableCell colSpan={10} className="h-24 text-center">
                     No employees found.
                   </TableCell>
                 </TableRow>
