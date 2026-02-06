@@ -294,10 +294,10 @@ export default function AssetDetailPage() {
                 <TabsTrigger value="about">About</TabsTrigger>
                 <TabsTrigger value="checkout">Checkout Log</TabsTrigger>
                 <TabsTrigger value="changelog">Change Log</TabsTrigger>
-                <TabsTrigger value="components">Components (1)</TabsTrigger>
-                <TabsTrigger value="licenses">Licenses (1)</TabsTrigger>
-                <TabsTrigger value="audits">Audits (2)</TabsTrigger>
-                <TabsTrigger value="maintenances">Maintenances (1)</TabsTrigger>
+                <TabsTrigger value="components">Components (0)</TabsTrigger>
+                <TabsTrigger value="licenses">Licenses (0)</TabsTrigger>
+                <TabsTrigger value="audits">Audits (0)</TabsTrigger>
+                <TabsTrigger value="maintenances">Maintenances (0)</TabsTrigger>
                 <TabsTrigger value="attachments">Attachments (0)</TabsTrigger>
               </TabsList>
               <TabsContent value="about" className="mt-4">
@@ -524,45 +524,14 @@ export default function AssetDetailPage() {
                 </Card>
               </TabsContent>
               <TabsContent value="components" className="mt-4">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Components</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>COMPONENT</TableHead>
-                          <TableHead>CHECKOUT DATE</TableHead>
-                          <TableHead>USER</TableHead>
-                          <TableHead>NOTES</TableHead>
-                          <TableHead>CHECKIN</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        <TableRow>
-                          <TableCell className="font-medium">
-                            <a href="#" className="text-primary hover:underline">
-                              2TB SSD
-                            </a>
-                          </TableCell>
-                          <TableCell>January 3, 2026</TableCell>
-                          <TableCell>Demo User</TableCell>
-                          <TableCell>-</TableCell>
-                          <TableCell>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="h-7 w-7 p-0"
-                            >
-                              &lt;
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      </TableBody>
-                    </Table>
-                  </CardContent>
-                </Card>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Components</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-muted-foreground">No components associated with this asset.</p>
+                    </CardContent>
+                 </Card>
               </TabsContent>
               <TabsContent value="licenses" className="mt-4">
                  <Card>
@@ -621,4 +590,3 @@ export default function AssetDetailPage() {
     </AppLayout>
   );
 }
-
