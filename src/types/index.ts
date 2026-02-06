@@ -122,9 +122,14 @@ export interface Employee {
   created_at: string;
   user_id?: string;
   name: string;
-  email?: string;
-  phone?: string;
+  email: string;
   department_id?: string;
+  title?: string;
+  location_id?: string;
+  manager_id?: string;
+  badge_number?: string;
+  notes?: string;
+  archived?: boolean;
 }
 
 export interface SparePart {
