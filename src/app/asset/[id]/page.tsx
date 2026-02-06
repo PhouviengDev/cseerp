@@ -19,6 +19,8 @@ import { CheckinForm } from '@/components/CheckinForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { format, formatDistanceToNowStrict, isPast, differenceInMonths } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Input } from '@/components/ui/input';
 
 
 // Define a more detailed type for the asset
@@ -440,7 +442,65 @@ export default function AssetDetailPage() {
                   </CardContent>
                 </Card>
               </TabsContent>
-              {/* Other Tabs Content... */}
+              <TabsContent value="changelog" className="mt-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Change Log</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Date</TableHead>
+                          <TableHead>User</TableHead>
+                          <TableHead>Action</TableHead>
+                          <TableHead>Details</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        <TableRow>
+                          <TableCell>February 5, 2026 11:34:09 PM</TableCell>
+                          <TableCell>Demo User</TableCell>
+                          <TableCell>Update</TableCell>
+                          <TableCell>Changed Location from Palo Alto Office to Sydney Office</TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell>February 5, 2026 11:34:09 PM</TableCell>
+                          <TableCell>Demo User</TableCell>
+                          <TableCell>Update</TableCell>
+                          <TableCell>Changed Department to Finance Department</TableCell>
+                        </TableRow>
+                        <TableRow>
+                          <TableCell>January 3, 2026 07:00:00 PM</TableCell>
+                          <TableCell>Demo User</TableCell>
+                          <TableCell>Update</TableCell>
+                          <TableCell>Changed Location from Stockholm Office to Palo Alto Office</TableCell>
+                        </TableRow>
+                      </TableBody>
+                    </Table>
+                    <div className="flex items-center justify-between mt-4 text-sm text-muted-foreground">
+                      <div>
+                        Show{' '}
+                        <Input
+                          type="number"
+                          defaultValue="20"
+                          className="inline-block w-16 h-8 mx-1"
+                        />{' '}
+                        items per page
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button variant="outline" size="sm" disabled>
+                          &lt; Prev
+                        </Button>
+                        <Button variant="outline" size="sm" className="bg-primary text-primary-foreground">1</Button>
+                        <Button variant="outline" size="sm" disabled>
+                          Next &gt;
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
             </Tabs>
           </div>
         </div>
