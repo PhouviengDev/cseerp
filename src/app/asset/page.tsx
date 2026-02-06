@@ -611,6 +611,7 @@ export default function AssetPage() {
           switch (assetStatus) {
             case 'Lost or Stolen':
             case 'Being Repaired':
+            case 'Broken':
               return (
                  <div className="inline-flex items-center gap-1.5 rounded-md bg-destructive/10 px-2 py-1 text-sm font-medium text-destructive">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-destructive" />
@@ -740,6 +741,7 @@ export default function AssetPage() {
                       <SelectItem value="Ready to Deploy">Ready to Deploy</SelectItem>
                       <SelectItem value="Lost or Stolen">Lost or Stolen</SelectItem>
                       <SelectItem value="Being Repaired">Being Repaired</SelectItem>
+                      <SelectItem value="Broken">Broken</SelectItem>
                   </SelectContent>
               </Select>
             </div>

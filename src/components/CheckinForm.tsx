@@ -161,6 +161,7 @@ export function CheckinForm({ part, onCheckin }: CheckinFormProps) {
                         <SelectItem value="Ready to Deploy">Ready to Deploy</SelectItem>
                         <SelectItem value="Being Repaired">Being Repaired</SelectItem>
                         <SelectItem value="Lost or Stolen">Lost or Stolen</SelectItem>
+                        <SelectItem value="Broken">Broken</SelectItem>
                     </SelectContent>
                 </Select>
                 <FormMessage />
