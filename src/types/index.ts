@@ -175,6 +175,7 @@ export interface SparePart {
   purchase_date?: string;
   receive_date?: string;
   expire_date?: string;
+  expected_return_date?: string;
   manufacturer?: string;
   depreciation?: number;
   model_number?: string;

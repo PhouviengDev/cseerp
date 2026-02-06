@@ -144,7 +144,8 @@ export function CheckoutForm({ part, onCheckout }: CheckoutFormProps) {
         .from('asset_parts')
         .update({
           owner: ownerName,
-          status: null // Status is now derived from owner
+          status: null, // Status is now derived from owner
+          expected_return_date: values.expected_return_date ? values.expected_return_date.toISOString() : null,
         })
         .eq('id', part.id);
 
@@ -255,28 +256,30 @@ export function CheckoutForm({ part, onCheckout }: CheckoutFormProps) {
                             <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                                 <Command>
                                 <CommandInput placeholder="Search employee..." />
-                                <CommandEmpty>No employee found.</CommandEmpty>
-                                <CommandGroup>
-                                    {employees.map((employee) => (
-                                    <CommandItem
-                                        value={employee.label}
-                                        key={employee.value}
-                                        onSelect={() => {
-                                        form.setValue("employee", employee.value)
-                                        }}
-                                    >
-                                        <Check
-                                        className={cn(
-                                            "mr-2 h-4 w-4",
-                                            employee.value === field.value
-                                            ? "opacity-100"
-                                            : "opacity-0"
-                                        )}
-                                        />
-                                        {employee.label}
-                                    </CommandItem>
-                                    ))}
-                                </CommandGroup>
+                                <CommandList>
+                                  <CommandEmpty>No employee found.</CommandEmpty>
+                                  <CommandGroup>
+                                      {employees.map((employee) => (
+                                      <CommandItem
+                                          value={employee.label}
+                                          key={employee.value}
+                                          onSelect={() => {
+                                          form.setValue("employee", employee.value)
+                                          }}
+                                      >
+                                          <Check
+                                          className={cn(
+                                              "mr-2 h-4 w-4",
+                                              employee.value === field.value
+                                              ? "opacity-100"
+                                              : "opacity-0"
+                                          )}
+                                          />
+                                          {employee.label}
+                                      </CommandItem>
+                                      ))}
+                                  </CommandGroup>
+                                </CommandList>
                                 </Command>
                             </PopoverContent>
                         </Popover>

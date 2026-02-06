@@ -12,15 +12,19 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Copy, Printer, User, MapPin, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Copy, Printer, User, MapPin, RefreshCw, Calendar as CalendarIcon, Save } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { CheckinForm } from '@/components/CheckinForm';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { format, formatDistanceToNowStrict, isPast, differenceInMonths } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
+import { Label } from '@/components/ui/label';
 
 
 // Define a more detailed type for the asset
@@ -94,6 +98,8 @@ export default function AssetDetailPage() {
   const [isCheckinOpen, setCheckinOpen] = useState(false);
   const [changelogPage, setChangelogPage] = useState(1);
   const [changelogRowsPerPage, setChangelogRowsPerPage] = useState(10);
+  const [isReturnDateDialogOpen, setReturnDateDialogOpen] = useState(false);
+  const [newReturnDate, setNewReturnDate] = useState<Date | undefined>(undefined);
 
 
   const assetId = params.id as string;
@@ -165,6 +171,27 @@ export default function AssetDetailPage() {
   const handleCheckin = () => {
     fetchAssetData(); // Re-fetch asset data to show updated status
     setCheckinOpen(false);
+  };
+  
+  const handleUpdateReturnDate = async () => {
+    if (!asset) return;
+    try {
+      const { error } = await supabase
+        .from('asset_parts')
+        .update({ expected_return_date: newReturnDate ? newReturnDate.toISOString() : null })
+        .eq('id', asset.id);
+
+      if (error) throw error;
+      toast({ title: 'Success', description: 'Expected return date updated.' });
+      setReturnDateDialogOpen(false);
+      fetchAssetData(); // refetch data
+    } catch (error) {
+      toast({
+        title: 'Error updating return date',
+        description: (error as Error).message,
+        variant: 'destructive',
+      });
+    }
   };
 
   const paginatedHistory = history.slice(
@@ -273,7 +300,15 @@ export default function AssetDetailPage() {
                          </div>
                           <div className="text-sm space-y-1">
                             <p className="text-muted-foreground">Due Back:</p>
-                            <p className="font-semibold">Indefinite <button><Edit className="h-3 w-3 text-muted-foreground"/></button></p>
+                            <p className="font-semibold flex items-center gap-1">
+                                {asset.expected_return_date ? format(new Date(asset.expected_return_date), 'PPP') : 'Indefinite'}
+                                <button onClick={() => {
+                                    setNewReturnDate(asset.expected_return_date ? new Date(asset.expected_return_date) : undefined);
+                                    setReturnDateDialogOpen(true);
+                                }}>
+                                    <Edit className="h-3 w-3 text-muted-foreground"/>
+                                </button>
+                            </p>
                          </div>
                          <Button className="w-full" onClick={() => setCheckinOpen(true)}>
                             &lt; Checkin
@@ -586,7 +621,43 @@ export default function AssetDetailPage() {
             </DialogHeader>
             <CheckinForm part={asset} onCheckin={handleCheckin} />
           </DialogContent>
-        </Dialog>
+      </Dialog>
+      {/* Return Date Dialog */}
+       <Dialog open={isReturnDateDialogOpen} onOpenChange={setReturnDateDialogOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Change Expected Return Date</DialogTitle>
+            </DialogHeader>
+            <div className="py-4 space-y-2">
+                <Label htmlFor="return-date">Change to</Label>
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <Button
+                            id="return-date"
+                            variant={"outline"}
+                            className={cn("w-full justify-start text-left font-normal", !newReturnDate && "text-muted-foreground")}
+                        >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {newReturnDate ? format(newReturnDate, "PPP") : <span>mm/dd/yyyy</span>}
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                        <Calendar
+                            mode="single"
+                            selected={newReturnDate}
+                            onSelect={setNewReturnDate}
+                            initialFocus
+                        />
+                    </PopoverContent>
+                </Popover>
+            </div>
+            <DialogFooter>
+                <Button variant="link" size="sm" className="p-0 h-auto mr-auto" onClick={() => setNewReturnDate(undefined)}>Clear date</Button>
+                <Button variant="outline" onClick={() => setReturnDateDialogOpen(false)}>Cancel</Button>
+                <Button onClick={handleUpdateReturnDate}><Save className="mr-2 h-4 w-4" /> Save</Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
     </AppLayout>
   );
 }
