@@ -30,11 +30,13 @@ import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
 import React, { useEffect, useState } from 'react';
-import type { SparePart, Location, Department } from '@/types';
+import type { SparePart, Location, Department, Employee } from '@/types';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { Alert, AlertDescription } from './ui/alert';
 import { Switch } from './ui/switch';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
+import { CreateEmployeeForm } from './CreateEmployeeForm';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 
 const formSchema = z.object({
   checkout_to: z.enum(['employee', 'location']).default('employee'),
@@ -59,9 +61,10 @@ interface CheckoutFormProps {
 
 export function CheckoutForm({ part, onCheckout }: CheckoutFormProps) {
   const { toast } = useToast();
-  const [employees, setEmployees] = useState<{label: string, value: string}[]>([]); // Mocking for now
+  const [employees, setEmployees] = useState<{label: string, value: string}[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [isNewEmployeeDialogOpen, setNewEmployeeDialogOpen] = useState(false);
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(formSchema),
@@ -76,12 +79,12 @@ export function CheckoutForm({ part, onCheckout }: CheckoutFormProps) {
 
   useEffect(() => {
     async function fetchData() {
-        // In a real app, you'd fetch employees here.
-        // For now, using a mock list.
-        setEmployees([
-            { value: 'john.doe@example.com', label: 'John Doe' },
-            { value: 'jane.smith@example.com', label: 'Jane Smith' },
-        ]);
+        const { data: employeesData, error: empError } = await supabase.from('employees').select('name');
+        if (empError) {
+          console.warn('Could not fetch employees, maybe the table does not exist yet. This is expected if you have not run the SQL script.');
+        } else {
+          setEmployees(employeesData?.map(e => ({ label: e.name, value: e.name })) || []);
+        }
         
         const { data: locationsData, error: locError } = await supabase.from('locations').select('*');
         if (locError) toast({ title: 'Error fetching locations', description: locError.message, variant: 'destructive'});
@@ -103,7 +106,14 @@ export function CheckoutForm({ part, onCheckout }: CheckoutFormProps) {
     onCheckout();
   }
 
+  const handleEmployeeCreated = (newEmployee: Employee) => {
+    setEmployees(currentEmployees => [...currentEmployees, { label: newEmployee.name, value: newEmployee.name }]);
+    form.setValue('employee', newEmployee.name);
+    setNewEmployeeDialogOpen(false);
+  }
+
   return (
+    <>
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <FormField
@@ -193,7 +203,7 @@ export function CheckoutForm({ part, onCheckout }: CheckoutFormProps) {
                                 </Command>
                             </PopoverContent>
                         </Popover>
-                        <Button type="button" variant="outline">+ New</Button>
+                        <Button type="button" variant="outline" onClick={() => setNewEmployeeDialogOpen(true)}>+ New</Button>
                     </div>
                     <FormMessage />
                 </FormItem>
@@ -352,5 +362,14 @@ export function CheckoutForm({ part, onCheckout }: CheckoutFormProps) {
         </div>
       </form>
     </Form>
+    <Dialog open={isNewEmployeeDialogOpen} onOpenChange={setNewEmployeeDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create New Employee</DialogTitle>
+          </DialogHeader>
+          <CreateEmployeeForm onEmployeeCreated={handleEmployeeCreated} />
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

@@ -1,4 +1,5 @@
 
+
 export enum ApprovalStatus {
   Pending = 'Pending',
   Approved = 'Approved',
@@ -114,6 +115,16 @@ export interface Supplier {
   office_address?: string;
   department?: string;
   remarks?: string;
+}
+
+export interface Employee {
+  id: string;
+  created_at: string;
+  user_id?: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  department_id?: string;
 }
 
 export interface SparePart {
