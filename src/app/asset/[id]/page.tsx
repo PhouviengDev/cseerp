@@ -201,7 +201,43 @@ export default function AssetDetailPage() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2">
+          <div className="lg:order-2">
+             <Card>
+                <CardHeader>
+                    <CardTitle>Current Status</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    {isDeployed ? (
+                        <>
+                         <div className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-1 text-sm font-medium text-primary">
+                            <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
+                            <span>Deployed</span>
+                         </div>
+                         <div className="text-sm space-y-1">
+                            <p className="text-muted-foreground">To:</p>
+                            <p className="font-semibold flex items-center gap-2">
+                               {isLocationOwner ? <MapPin className="h-4 w-4" /> : <User className="h-4 w-4" />}
+                               {asset.owner}
+                            </p>
+                         </div>
+                          <div className="text-sm space-y-1">
+                            <p className="text-muted-foreground">Due Back:</p>
+                            <p className="font-semibold">Indefinite <button><Edit className="h-3 w-3 text-muted-foreground"/></button></p>
+                         </div>
+                         <Button className="w-full" onClick={() => setCheckinOpen(true)}>
+                            &lt; Checkin
+                         </Button>
+                        </>
+                    ) : (
+                        <div className="inline-flex items-center gap-1.5 rounded-md bg-chart-2/10 px-2 py-1 text-sm font-medium text-chart-2">
+                          <span className="h-2 w-2 shrink-0 rounded-full bg-chart-2" />
+                          <span>{asset.status || 'Ready to Deploy'}</span>
+                        </div>
+                    )}
+                </CardContent>
+             </Card>
+          </div>
+          <div className="lg:col-span-2 lg:order-1">
             <Tabs defaultValue="about">
               <TabsList>
                 <TabsTrigger value="about">About</TabsTrigger>
@@ -289,43 +325,6 @@ export default function AssetDetailPage() {
               </TabsContent>
               {/* Other Tabs Content... */}
             </Tabs>
-          </div>
-
-          <div>
-             <Card>
-                <CardHeader>
-                    <CardTitle>Current Status</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    {isDeployed ? (
-                        <>
-                         <div className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-1 text-sm font-medium text-primary">
-                            <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
-                            <span>Deployed</span>
-                         </div>
-                         <div className="text-sm space-y-1">
-                            <p className="text-muted-foreground">To:</p>
-                            <p className="font-semibold flex items-center gap-2">
-                               {isLocationOwner ? <MapPin className="h-4 w-4" /> : <User className="h-4 w-4" />}
-                               {asset.owner}
-                            </p>
-                         </div>
-                          <div className="text-sm space-y-1">
-                            <p className="text-muted-foreground">Due Back:</p>
-                            <p className="font-semibold">Indefinite <button><Edit className="h-3 w-3 text-muted-foreground"/></button></p>
-                         </div>
-                         <Button className="w-full" onClick={() => setCheckinOpen(true)}>
-                            &lt; Checkin
-                         </Button>
-                        </>
-                    ) : (
-                        <div className="inline-flex items-center gap-1.5 rounded-md bg-chart-2/10 px-2 py-1 text-sm font-medium text-chart-2">
-                          <span className="h-2 w-2 shrink-0 rounded-full bg-chart-2" />
-                          <span>{asset.status || 'Ready to Deploy'}</span>
-                        </div>
-                    )}
-                </CardContent>
-             </Card>
           </div>
         </div>
       </div>
