@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Clone, Printer, User, MapPin } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Copy, Printer, User, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { CheckinForm } from '@/components/CheckinForm';
@@ -170,7 +170,7 @@ export default function AssetDetailPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline"><Clone className="mr-2 h-4 w-4" /> Clone</Button>
+            <Button variant="outline"><Copy className="mr-2 h-4 w-4" /> Clone</Button>
             <Button variant="outline"><Edit className="mr-2 h-4 w-4" /> Edit</Button>
             <Button variant="destructive"><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
           </div>
