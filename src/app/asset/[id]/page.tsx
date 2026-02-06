@@ -16,7 +16,7 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { CheckinForm } from '@/components/CheckinForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { format, formatDistanceToNowStrict, isPast } from 'date-fns';
+import { format, formatDistanceToNowStrict, isPast, differenceInMonths } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 
 
@@ -177,6 +177,28 @@ export default function AssetDetailPage() {
   
   const warrantyExpiryDate = asset.warranty_expiry ? new Date(asset.warranty_expiry) : null;
   const isWarrantyExpired = warrantyExpiryDate ? isPast(warrantyExpiryDate) : false;
+
+  // Depreciation Calculation
+  const purchaseDateForDep = asset.purchase_date ? new Date(asset.purchase_date) : null;
+  const purchaseCost = asset.purchase_value || 0;
+  // Assuming a 36-month duration and a $200 minimum value for this example
+  const depreciationDuration = 36;
+  const minimumValue = 200;
+
+  let monthsPassed = 0;
+  if (purchaseDateForDep) {
+    // Ensure we don't have negative months passed
+    monthsPassed = Math.max(0, differenceInMonths(new Date(), purchaseDateForDep));
+  }
+  
+  const depreciableValue = Math.max(0, purchaseCost - minimumValue);
+  const monthlyDepreciation = depreciationDuration > 0 ? depreciableValue / depreciationDuration : 0;
+
+  // Total depreciation shouldn't exceed the total depreciable value
+  const totalDepreciated = Math.min(depreciableValue, monthlyDepreciation * monthsPassed);
+  
+  const currentValue = purchaseCost - totalDepreciated;
+  const monthsLeft = Math.max(0, depreciationDuration - monthsPassed);
 
   return (
     <AppLayout session={session}>
@@ -345,6 +367,23 @@ export default function AssetDetailPage() {
                                 <RefreshCw className="mr-2 h-4 w-4" />
                                 Refresh Warranty Information
                             </Button>
+                        </div>
+                    </div>
+                    <div className="mt-8 pt-6 border-t">
+                        <h4 className="font-semibold mb-4 text-lg">Depreciation</h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
+                            <div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Depreciation</span><span className="font-medium">{asset.item_name} Depreciation</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Duration</span><span className="font-medium">{depreciationDuration} months</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Minimum Value</span><span className="font-medium">USD {minimumValue.toFixed(2)}</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">USD {purchaseCost.toFixed(2)}</span></div>
+                            </div>
+                            <div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Current Value</span><span className="font-medium">USD {currentValue.toFixed(2)}</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Depreciated</span><span className="font-medium">USD {totalDepreciated.toFixed(2)}</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Monthly Depreciation</span><span className="font-medium">USD {monthlyDepreciation.toFixed(2)}</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Months Left</span><span className="font-medium">{monthsLeft}</span></div>
+                            </div>
                         </div>
                     </div>
                   </CardContent>
