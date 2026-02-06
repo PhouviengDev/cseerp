@@ -58,6 +58,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
   );
   const [isDataManageOpen, setDataManageOpen] = useState(isSubMenuActive('/data-manage'));
   const [isTypesOpen, setTypesOpen] = useState(isSubMenuActive('/data-manage/types'));
+  const [isAssetOpen, setAssetOpen] = useState(isSubMenuActive('/asset'));
 
 
   return (
@@ -108,18 +109,41 @@ export function AppLayout({ session, children }: AppLayoutProps) {
               </SidebarMenuButton>
             </SidebarMenuItem>
 
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                asChild
-                isActive={isActive('/asset')}
-                tooltip={{ children: 'Asset' }}
-              >
-                <Link href="/asset">
-                  <Archive />
-                  <span>Asset</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            <Collapsible open={isAssetOpen} onOpenChange={setAssetOpen} asChild>
+                <SidebarMenuItem>
+                    <CollapsibleTrigger asChild>
+                        <SidebarMenuButton
+                        tooltip={{ children: 'Asset' }}
+                        isActive={isSubMenuActive('/asset')}
+                        className='justify-between'
+                        >
+                        <div className='flex items-center gap-2'>
+                            <Archive />
+                            <span>Asset</span>
+                        </div>
+                        <ChevronDown className={cn('h-4 w-4 transition-transform', isAssetOpen && 'rotate-180')} />
+                        </SidebarMenuButton>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                        <SidebarMenuSub>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/asset')}>
+                            <Link href="/asset">
+                                All Assets
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/asset/products')}>
+                            <Link href="/asset/products">
+                                Products
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        </SidebarMenuSub>
+                    </CollapsibleContent>
+                </SidebarMenuItem>
+             </Collapsible>
 
             <Collapsible open={isTransactionsOpen} onOpenChange={setTransactionsOpen} asChild>
                 <SidebarMenuItem>
