@@ -588,7 +588,8 @@ export default function AssetPage() {
         if (part.owner) {
           return <Button variant="secondary" size="sm" onClick={() => openCheckinDialog(part)}>Check in</Button>;
         }
-        return <Button variant="outline" size="sm" onClick={() => openCheckoutDialog(part)}>Check out</Button>;
+        const isNotDeployable = ['Being Repaired', 'Broken', 'Lost or Stolen'].includes(part.status || '');
+        return <Button variant="outline" size="sm" onClick={() => openCheckoutDialog(part)} disabled={isNotDeployable}>Check out</Button>;
       }
       case 'status': {
         const AssetStatus = ({ part }: { part: SparePart }) => {
