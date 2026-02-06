@@ -363,15 +363,13 @@ export function CheckoutForm({ part, onCheckout }: CheckoutFormProps) {
       </form>
     </Form>
     <Dialog open={isNewEmployeeDialogOpen} onOpenChange={setNewEmployeeDialogOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle>Create New Employee</DialogTitle>
-          </DialogHeader>
-           <div className="flex-grow overflow-hidden">
-             <CreateEmployeeForm onEmployeeCreated={handleEmployeeCreated} />
-           </div>
-        </DialogContent>
-      </Dialog>
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Create New Employee</DialogTitle>
+        </DialogHeader>
+        <CreateEmployeeForm onEmployeeCreated={handleEmployeeCreated} />
+      </DialogContent>
+    </Dialog>
     </>
   );
 }
