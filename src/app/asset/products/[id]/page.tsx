@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Copy, User, MapPin, MoreHorizontal, Search, Columns, Filter, Upload, Download, FilePlus } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Copy, User, MapPin, MoreHorizontal, Search, Columns, Filter, Upload, Download, FilePlus, PlusCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format, formatDistanceToNowStrict, isPast } from 'date-fns';
@@ -414,4 +414,3 @@ export default function ProductDetailPage() {
     </AppLayout>
   );
 }
-
