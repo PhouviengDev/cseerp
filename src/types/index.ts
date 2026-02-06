@@ -1,3 +1,4 @@
+
 export enum ApprovalStatus {
   Pending = 'Pending',
   Approved = 'Approved',
@@ -158,6 +159,19 @@ export interface SparePart {
   purchase_date?: string;
   receive_date?: string;
   expire_date?: string;
+  manufacturer?: string;
+  depreciation?: number;
+  model_number?: string;
+  end_of_life_date?: string;
+  supplier?: string;
+  minimum_quantity?: number;
+  cpu?: string;
+  gpu?: string;
+  operating_system?: string;
+  ram?: string;
+  screen_size?: string;
+  storage_size?: string;
+  notes?: string;
 
   // Joined fields
   groups?: {
@@ -305,7 +319,7 @@ export interface PurchaseOrderItem {
   unit_price?: number;
   total_price?: number;
   currency?: string;
-notes?: string;
+  notes?: string;
   created_at: string;
   item_name?: string;
   image_url?: string;

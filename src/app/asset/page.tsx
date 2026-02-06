@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -182,6 +181,19 @@ export default function AssetPage() {
     { id: 'item_barcode', label: 'Barcode', visible: false, sortable: true },
     { id: 'recorded_by', label: 'Recorded By', visible: false, sortable: true },
     { id: 'record_date', label: 'Record Date', visible: false, sortable: true },
+    { id: 'manufacturer', label: 'Manufacturer', visible: false, sortable: true },
+    { id: 'depreciation', label: 'Depreciation', visible: false, sortable: true },
+    { id: 'model_number', label: 'Model Number', visible: false, sortable: true },
+    { id: 'end_of_life_date', label: 'End of Life Date', visible: false, sortable: true },
+    { id: 'supplier', label: 'Supplier', visible: false, sortable: true },
+    { id: 'minimum_quantity', label: 'Min. Quantity', visible: false, sortable: true },
+    { id: 'cpu', label: 'CPU', visible: false, sortable: true },
+    { id: 'gpu', label: 'GPU', visible: false, sortable: true },
+    { id: 'operating_system', label: 'OS', visible: false, sortable: true },
+    { id: 'ram', label: 'RAM', visible: false, sortable: true },
+    { id: 'screen_size', label: 'Screen Size', visible: false, sortable: true },
+    { id: 'storage_size', label: 'Storage', visible: false, sortable: true },
+    { id: 'notes', label: 'Notes', visible: false, sortable: true },
   ]);
 
   const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
@@ -464,7 +476,7 @@ export default function AssetPage() {
         }
         
         // Date sorting
-        if (['record_date', 'created_at', 'purchase_date', 'receive_date', 'expire_date'].includes(sortColumn)) {
+        if (['record_date', 'created_at', 'purchase_date', 'receive_date', 'expire_date', 'end_of_life_date'].includes(sortColumn)) {
             const dateA = new Date(aValue).getTime();
             const dateB = new Date(bValue).getTime();
             return sortDirection === 'asc' ? dateA - dateB : dateB - dateA;
@@ -536,6 +548,19 @@ export default function AssetPage() {
       case 'purchase_date': return part.purchase_date ? new Date(part.purchase_date).toLocaleDateString() : 'N/A';
       case 'receive_date': return part.receive_date ? new Date(part.receive_date).toLocaleDateString() : 'N/A';
       case 'expire_date': return part.expire_date ? new Date(part.expire_date).toLocaleDateString() : 'N/A';
+      case 'manufacturer': return part.manufacturer || 'N/A';
+      case 'depreciation': return part.depreciation ? `${part.depreciation}%` : 'N/A';
+      case 'model_number': return part.model_number || 'N/A';
+      case 'end_of_life_date': return part.end_of_life_date ? new Date(part.end_of_life_date).toLocaleDateString() : 'N/A';
+      case 'supplier': return part.supplier || 'N/A';
+      case 'minimum_quantity': return part.minimum_quantity || 0;
+      case 'cpu': return part.cpu || 'N/A';
+      case 'gpu': return part.gpu || 'N/A';
+      case 'operating_system': return part.operating_system || 'N/A';
+      case 'ram': return part.ram || 'N/A';
+      case 'screen_size': return part.screen_size || 'N/A';
+      case 'storage_size': return part.storage_size || 'N/A';
+      case 'notes': return part.notes || 'N/A';
       case 'status':
         const status = getPartStatus(part.remaining_quantity);
         const variant = getStatusVariant(status);
