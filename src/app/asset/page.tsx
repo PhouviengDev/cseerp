@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Upload, Download, Search, Columns, ArrowUpDown } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Upload, Download, Search, Columns, ArrowUpDown, GripVertical } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -116,15 +116,20 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
   };
 
   return (
-    <TableHead ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      {sortable ? (
-        <Button variant="ghost" onClick={() => onSort(id)} className="px-2 py-1">
-          {label}
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ) : (
-        label
-      )}
+    <TableHead ref={setNodeRef} style={style} {...attributes}>
+        <div className="flex items-center gap-1">
+            <span {...listeners} className="cursor-grab p-1">
+                <GripVertical className="h-4 w-4 text-muted-foreground" />
+            </span>
+            {sortable ? (
+                <Button variant="ghost" onClick={() => onSort(id)} className="px-2 py-1 -ml-1">
+                {label}
+                <ArrowUpDown className="ml-2 h-4 w-4" />
+                </Button>
+            ) : (
+                <span className="font-medium px-2">{label}</span>
+            )}
+        </div>
     </TableHead>
   );
 };
