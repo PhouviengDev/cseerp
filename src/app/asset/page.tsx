@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Upload, Download, Search, Columns, ArrowUpDown, GripVertical } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Upload, Download, Search, Columns, ArrowUpDown, GripVertical, User, MapPin } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -181,7 +181,6 @@ export default function AssetPage() {
     { id: 'ram', label: 'RAM', visible: true, sortable: true },
     { id: 'screen_size', label: 'Screen Size', visible: true, sortable: true },
     { id: 'storage_size', label: 'Storage', visible: true, sortable: true },
-    // Other columns hidden by default
     { id: 'color_name', label: 'Color', visible: false, sortable: true },
     { id: 'owner', label: 'Owner', visible: false, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining Qty', visible: false, sortable: true },
@@ -239,15 +238,10 @@ export default function AssetPage() {
   const [sortColumn, setSortColumn] = useState<string | null>('created_at');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
-  const getPartStatus = (remainingQuantity: number | null | undefined): string => {
-    const qty = remainingQuantity || 0;
-    if (qty < 1) {
-      return 'Empty';
-    }
-    if (qty < 10) {
-      return 'Need to refill';
-    }
-    return 'Available';
+  const getPartStatus = (part: SparePart): string => {
+    if (part.owner) return 'Deployed';
+    if (part.status) return part.status;
+    return 'Ready to Deploy';
   };
 
   const fetchParts = async () => {
@@ -460,7 +454,7 @@ export default function AssetPage() {
 
       const locationMatch = locationFilter === 'all' || part.location_id === locationFilter;
       
-      const partStatus = getPartStatus(part.remaining_quantity);
+      const partStatus = getPartStatus(part);
       const statusMatch = statusFilter === 'all' || partStatus === statusFilter;
 
       return searchMatch && locationMatch && statusMatch;
@@ -481,7 +475,7 @@ export default function AssetPage() {
             case 'uom_name': return part.uom?.name;
             case 'color_name': return (part as any).colors?.name;
             case 'department_name': return part.departments?.name;
-            case 'status': return getPartStatus(part.remaining_quantity);
+            case 'status': return getPartStatus(part);
             default: return (part as any)[column];
           }
         }
@@ -521,19 +515,6 @@ export default function AssetPage() {
   }, [filteredAndSortedParts, page, rowsPerPage]);
 
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
-
-  const getStatusVariant = (status?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
-    switch (status) {
-      case 'Available':
-        return 'success';
-      case 'Need to refill':
-        return 'warning';
-      case 'Empty':
-        return 'destructive';
-      default:
-        return 'outline';
-    }
-  };
   
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
@@ -591,10 +572,46 @@ export default function AssetPage() {
       case 'warranty_expiry': return part.warranty_expiry ? new Date(part.warranty_expiry).toLocaleDateString() : 'N/A';
       case 'order_number': return part.order_number || 'N/A';
       case 'checkout_in': return <Button variant="outline" size="sm" onClick={() => openCheckoutDialog(part)}>Check out</Button>;
-      case 'status':
-        const status = getPartStatus(part.remaining_quantity);
-        const variant = getStatusVariant(status);
-        return <Badge variant={variant}>{status}</Badge>;
+      case 'status': {
+        const AssetStatus = ({ part }: { part: SparePart }) => {
+          const { owner, status } = part;
+
+          if (owner) {
+            const isLocation = allLocations.some(loc => loc.name === owner);
+            return (
+              <div className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-1 text-sm font-medium text-primary">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
+                <span>Deployed to</span>
+                {isLocation ? <MapPin className="ml-1 h-3.5 w-3.5" /> : <User className="ml-1 h-3.5 w-3.5" />}
+                <span>{owner}</span>
+              </div>
+            );
+          }
+          
+          const assetStatus = status || 'Ready to Deploy';
+
+          switch (assetStatus) {
+            case 'Lost or Stolen':
+            case 'Being Repaired':
+              return (
+                 <div className="inline-flex items-center gap-1.5 rounded-md bg-destructive/10 px-2 py-1 text-sm font-medium text-destructive">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-destructive" />
+                  <span>{assetStatus}</span>
+                </div>
+              );
+            case 'Ready to Deploy':
+            default:
+              return (
+                <div className="inline-flex items-center gap-1.5 rounded-md bg-chart-2/10 px-2 py-1 text-sm font-medium text-chart-2">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-chart-2" />
+                  <span>{assetStatus}</span>
+                </div>
+              );
+          }
+        };
+
+        return <AssetStatus part={part} />;
+      }
       default: return null;
     }
   };
@@ -701,9 +718,10 @@ export default function AssetPage() {
                   </SelectTrigger>
                   <SelectContent>
                       <SelectItem value="all">All Statuses</SelectItem>
-                      <SelectItem value="Available">Available</SelectItem>
-                      <SelectItem value="Need to refill">Need to refill</SelectItem>
-                      <SelectItem value="Empty">Empty</SelectItem>
+                      <SelectItem value="Deployed">Deployed</SelectItem>
+                      <SelectItem value="Ready to Deploy">Ready to Deploy</SelectItem>
+                      <SelectItem value="Lost or Stolen">Lost or Stolen</SelectItem>
+                      <SelectItem value="Being Repaired">Being Repaired</SelectItem>
                   </SelectContent>
               </Select>
             </div>
