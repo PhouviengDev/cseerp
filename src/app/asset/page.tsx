@@ -69,6 +69,7 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 
 function AssetSkeleton() {
@@ -623,7 +624,8 @@ export default function AssetPage() {
                   Columns
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent>
+              <DropdownMenuContent className="h-96">
+                <ScrollArea className="h-full">
                 {columns.map(col => (
                   <DropdownMenuCheckboxItem 
                     key={col.id}
@@ -633,6 +635,7 @@ export default function AssetPage() {
                     {col.label}
                   </DropdownMenuCheckboxItem>
                 ))}
+                </ScrollArea>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -818,3 +821,5 @@ export default function AssetPage() {
     </AppLayout>
   );
 }
+
+    

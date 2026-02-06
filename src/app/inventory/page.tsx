@@ -70,6 +70,7 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 
 function InventorySkeleton() {
@@ -558,16 +559,18 @@ export default function InventoryPage() {
                   Columns
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                {columns.map(col => (
-                  <DropdownMenuCheckboxItem
-                    key={col.id}
-                    checked={col.visible}
-                    onCheckedChange={(value) => handleColumnVisibilityChange(col.id, value)}
-                  >
-                    {col.label}
-                  </DropdownMenuCheckboxItem>
-                ))}
+              <DropdownMenuContent className="h-96">
+                <ScrollArea className="h-full">
+                  {columns.map(col => (
+                    <DropdownMenuCheckboxItem
+                      key={col.id}
+                      checked={col.visible}
+                      onCheckedChange={(value) => handleColumnVisibilityChange(col.id, value)}
+                    >
+                      {col.label}
+                    </DropdownMenuCheckboxItem>
+                  ))}
+                </ScrollArea>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -753,3 +756,5 @@ export default function InventoryPage() {
     </AppLayout>
   );
 }
+
+    
