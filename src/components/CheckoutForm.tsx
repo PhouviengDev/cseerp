@@ -1,0 +1,356 @@
+
+'use client';
+
+import { z } from 'zod';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { Button } from '@/components/ui/button';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { supabase } from '@/lib/supabase';
+import { useToast } from '@/hooks/use-toast';
+import { CalendarIcon, User, MapPin, ChevronsUpDown, Check } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
+import { Calendar } from './ui/calendar';
+import { Textarea } from './ui/textarea';
+import React, { useEffect, useState } from 'react';
+import type { SparePart, Location, Department } from '@/types';
+import { RadioGroup, RadioGroupItem } from './ui/radio-group';
+import { Alert, AlertDescription } from './ui/alert';
+import { Switch } from './ui/switch';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
+
+const formSchema = z.object({
+  checkout_to: z.enum(['employee', 'location']).default('employee'),
+  employee: z.string().optional(),
+  checkout_date: z.date({ required_error: 'Checkout date is required.' }),
+  expected_return_date: z.date().optional(),
+  condition: z.string().optional(),
+  photos: z.any().optional(), // For file upload
+  notes: z.string().optional(),
+  confirmation_email_notes: z.string().optional(),
+  skip_confirmation_email: z.boolean().default(false),
+  asset_location_id: z.string().optional(),
+  asset_department_id: z.string().optional(),
+});
+
+type CheckoutFormValues = z.infer<typeof formSchema>;
+
+interface CheckoutFormProps {
+  part: SparePart;
+  onCheckout: () => void;
+}
+
+export function CheckoutForm({ part, onCheckout }: CheckoutFormProps) {
+  const { toast } = useToast();
+  const [employees, setEmployees] = useState<{label: string, value: string}[]>([]); // Mocking for now
+  const [locations, setLocations] = useState<Location[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
+
+  const form = useForm<CheckoutFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      checkout_to: 'employee',
+      checkout_date: new Date(),
+      skip_confirmation_email: false,
+      asset_location_id: part.location_id || '',
+      asset_department_id: part.department_id || '',
+    },
+  });
+
+  useEffect(() => {
+    async function fetchData() {
+        // In a real app, you'd fetch employees here.
+        // For now, using a mock list.
+        setEmployees([
+            { value: 'john.doe@example.com', label: 'John Doe' },
+            { value: 'jane.smith@example.com', label: 'Jane Smith' },
+        ]);
+        
+        const { data: locationsData, error: locError } = await supabase.from('locations').select('*');
+        if (locError) toast({ title: 'Error fetching locations', description: locError.message, variant: 'destructive'});
+        else setLocations(locationsData || []);
+        
+        const { data: departmentsData, error: deptError } = await supabase.from('departments').select('*');
+        if (deptError) toast({ title: 'Error fetching departments', description: deptError.message, variant: 'destructive'});
+        else setDepartments(departmentsData || []);
+    }
+    fetchData();
+  }, [toast]);
+  
+  async function onSubmit(values: CheckoutFormValues) {
+    console.log(values);
+    toast({
+        title: "Checkout Submitted (Simulated)",
+        description: "This is a placeholder. No actual data was changed.",
+    });
+    onCheckout();
+  }
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <FormField
+          control={form.control}
+          name="checkout_to"
+          render={({ field }) => (
+            <FormItem className="space-y-3">
+              <FormLabel>Checkout to *</FormLabel>
+              <FormControl>
+                <RadioGroup
+                  onValueChange={field.onChange}
+                  defaultValue={field.value}
+                  className="flex items-center space-x-4"
+                >
+                  <FormItem className="flex items-center space-x-2 space-y-0">
+                    <FormControl>
+                      <RadioGroupItem value="employee" />
+                    </FormControl>
+                    <FormLabel className="font-normal flex items-center gap-2"><User className="h-4 w-4" /> Employee</FormLabel>
+                  </FormItem>
+                  <FormItem className="flex items-center space-x-2 space-y-0">
+                    <FormControl>
+                      <RadioGroupItem value="location" />
+                    </FormControl>
+                    <FormLabel className="font-normal flex items-center gap-2"><MapPin className="h-4 w-4" /> Location</FormLabel>
+                  </FormItem>
+                </RadioGroup>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        
+        <div className="grid grid-cols-1">
+            <FormField
+            control={form.control}
+            name="employee"
+            render={({ field }) => (
+                <FormItem className="flex flex-col">
+                    <FormLabel>Employee *</FormLabel>
+                    <div className="flex gap-2">
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <FormControl>
+                                <Button
+                                    variant="outline"
+                                    role="combobox"
+                                    className={cn(
+                                    "w-full justify-between",
+                                    !field.value && "text-muted-foreground"
+                                    )}
+                                >
+                                    {field.value
+                                    ? employees.find(
+                                        (employee) => employee.value === field.value
+                                        )?.label
+                                    : "Search for Employee"}
+                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                </Button>
+                                </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                <Command>
+                                <CommandInput placeholder="Search employee..." />
+                                <CommandEmpty>No employee found.</CommandEmpty>
+                                <CommandGroup>
+                                    {employees.map((employee) => (
+                                    <CommandItem
+                                        value={employee.label}
+                                        key={employee.value}
+                                        onSelect={() => {
+                                        form.setValue("employee", employee.value)
+                                        }}
+                                    >
+                                        <Check
+                                        className={cn(
+                                            "mr-2 h-4 w-4",
+                                            employee.value === field.value
+                                            ? "opacity-100"
+                                            : "opacity-0"
+                                        )}
+                                        />
+                                        {employee.label}
+                                    </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                                </Command>
+                            </PopoverContent>
+                        </Popover>
+                        <Button type="button" variant="outline">+ New</Button>
+                    </div>
+                    <FormMessage />
+                </FormItem>
+            )}
+            />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <FormField
+            control={form.control}
+            name="checkout_date"
+            render={({ field }) => (
+              <FormItem className="flex flex-col">
+                <FormLabel>Checkout Date *</FormLabel>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <FormControl>
+                      <Button
+                        variant={"outline"}
+                        className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
+                      >
+                        {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                      </Button>
+                    </FormControl>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                  </PopoverContent>
+                </Popover>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="expected_return_date"
+            render={({ field }) => (
+              <FormItem className="flex flex-col">
+                <FormLabel>Expected Return Date</FormLabel>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <FormControl>
+                      <Button
+                        variant={"outline"}
+                        className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
+                      >
+                        {field.value ? format(field.value, "PPP") : <span>mm/dd/yyyy</span>}
+                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                      </Button>
+                    </FormControl>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                  </PopoverContent>
+                </Popover>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+
+        <FormField
+          control={form.control}
+          name="condition"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Condition</FormLabel>
+              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <FormControl>
+                  <SelectTrigger><SelectValue placeholder="Select Condition" /></SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="new">New</SelectItem>
+                  <SelectItem value="good">Good</SelectItem>
+                  <SelectItem value="fair">Fair</SelectItem>
+                  <SelectItem value="damaged">Damaged</SelectItem>
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        
+        <FormItem>
+          <FormLabel>Photos</FormLabel>
+          <FormControl>
+            <Input type="file" />
+          </FormControl>
+        </FormItem>
+
+        <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} /></FormControl></FormItem>)} />
+        
+        <Alert variant="default" className="bg-amber-100 border-amber-200 text-amber-800">
+            <AlertDescription>
+            The employee/location will be emailed a confirmation of the checkout, <Button variant="link" className="p-0 h-auto text-amber-800">please click here to preview</Button>.
+            </AlertDescription>
+        </Alert>
+
+        <FormField control={form.control} name="confirmation_email_notes" render={({ field }) => (<FormItem><FormLabel>Confirmation Email Notes</FormLabel><FormControl><Textarea placeholder="Confirmation Email Notes" {...field} /></FormControl></FormItem>)} />
+        
+        <FormField
+          control={form.control}
+          name="skip_confirmation_email"
+          render={({ field }) => (
+            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+              <div className="space-y-0.5">
+                <FormLabel>Skip Checkout Confirmation Email</FormLabel>
+              </div>
+              <FormControl>
+                <Switch checked={field.value} onCheckedChange={field.onChange} />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <FormField
+            control={form.control}
+            name="asset_location_id"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Asset Location</FormLabel>
+                <div className="flex gap-2">
+                    <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl><SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger></FormControl>
+                        <SelectContent>{locations.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <Button type="button" variant="outline">+ New</Button>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+           <FormField
+            control={form.control}
+            name="asset_department_id"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Asset Department</FormLabel>
+                <div className="flex gap-2">
+                    <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl><SelectTrigger><SelectValue placeholder="Search for Department" /></SelectTrigger></FormControl>
+                        <SelectContent>{departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <Button type="button" variant="outline">+ New</Button>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+        
+        <div className="flex justify-end">
+            <Button type="submit" size="lg">Save</Button>
+        </div>
+      </form>
+    </Form>
+  );
+}
