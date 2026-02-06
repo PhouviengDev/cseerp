@@ -41,16 +41,33 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 const formSchema = z.object({
   checkout_to: z.enum(['employee', 'location']).default('employee'),
   employee: z.string().optional(),
+  destination_location_id: z.string().optional(),
   checkout_date: z.date({ required_error: 'Checkout date is required.' }),
   expected_return_date: z.date().optional(),
   condition: z.string().optional(),
-  photos: z.any().optional(), // For file upload
+  photos: z.any().optional(),
   notes: z.string().optional(),
   confirmation_email_notes: z.string().optional(),
   skip_confirmation_email: z.boolean().default(false),
   asset_location_id: z.string().optional(),
   asset_department_id: z.string().optional(),
+}).superRefine((data, ctx) => {
+    if (data.checkout_to === 'employee' && !data.employee) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['employee'],
+            message: 'An employee must be selected.',
+        });
+    }
+    if (data.checkout_to === 'location' && !data.destination_location_id) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['destination_location_id'],
+            message: 'A destination location must be selected.',
+        });
+    }
 });
+
 
 type CheckoutFormValues = z.infer<typeof formSchema>;
 
@@ -76,6 +93,8 @@ export function CheckoutForm({ part, onCheckout }: CheckoutFormProps) {
       asset_department_id: part.department_id || '',
     },
   });
+  
+  const checkoutTo = form.watch('checkout_to');
 
   useEffect(() => {
     async function fetchData() {
@@ -98,12 +117,48 @@ export function CheckoutForm({ part, onCheckout }: CheckoutFormProps) {
   }, [toast]);
   
   async function onSubmit(values: CheckoutFormValues) {
-    console.log(values);
-    toast({
-        title: "Checkout Submitted (Simulated)",
-        description: "This is a placeholder. No actual data was changed.",
-    });
-    onCheckout();
+    let ownerName: string | undefined;
+
+    if (values.checkout_to === 'employee') {
+      ownerName = values.employee;
+    } else {
+      const location = locations.find(l => l.id === values.destination_location_id);
+      ownerName = location?.name;
+    }
+
+    if (!ownerName) {
+      toast({
+        title: "Checkout Error",
+        description: "A valid employee or location must be selected.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('asset_parts')
+        .update({
+          owner: ownerName,
+          status: null // Status is now derived from owner
+        })
+        .eq('id', part.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Checkout Successful",
+        description: `${part.item_name} has been deployed to ${ownerName}.`,
+      });
+      onCheckout();
+
+    } catch (error) {
+      toast({
+        title: "Database Error",
+        description: (error as Error).message,
+        variant: "destructive",
+      });
+    }
   }
 
   const handleEmployeeCreated = (newEmployee: Employee) => {
@@ -147,8 +202,8 @@ export function CheckoutForm({ part, onCheckout }: CheckoutFormProps) {
           )}
         />
         
-        <div className="grid grid-cols-1">
-            <FormField
+        {checkoutTo === 'employee' && (
+          <FormField
             control={form.control}
             name="employee"
             render={({ field }) => (
@@ -209,7 +264,36 @@ export function CheckoutForm({ part, onCheckout }: CheckoutFormProps) {
                 </FormItem>
             )}
             />
-        </div>
+        )}
+        {checkoutTo === 'location' && (
+            <FormField
+                control={form.control}
+                name="destination_location_id"
+                render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Destination Location *</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                        <SelectTrigger>
+                        <SelectValue placeholder="Select destination" />
+                        </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                        {locations
+                        .filter((loc) => loc.id !== part.location_id)
+                        .map((loc) => (
+                            <SelectItem key={loc.id} value={loc.id}>
+                            {loc.name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                    </Select>
+                    <FormMessage />
+                </FormItem>
+                )}
+            />
+        )}
+
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <FormField
