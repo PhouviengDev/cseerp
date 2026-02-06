@@ -50,6 +50,7 @@ import { CreatePartForm } from '@/components/CreatePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
 import { CheckoutForm } from '@/components/CheckoutForm';
+import { CheckinForm } from '@/components/CheckinForm';
 import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -146,6 +147,7 @@ export default function AssetPage() {
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isCheckoutDialogOpen, setCheckoutDialogOpen] = useState(false);
+  const [isCheckinDialogOpen, setCheckinDialogOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [locationFilter, setLocationFilter] = useState('all');
@@ -340,6 +342,12 @@ export default function AssetPage() {
     setSelectedPart(null);
   }
   
+  const handleCheckin = () => {
+    fetchParts();
+    setCheckinDialogOpen(false);
+    setSelectedPart(null);
+  };
+  
   const handlePartsImported = () => {
     fetchParts();
     setImportDialogOpen(false);
@@ -402,6 +410,11 @@ export default function AssetPage() {
   const openCheckoutDialog = (part: SparePart) => {
     setSelectedPart(part);
     setCheckoutDialogOpen(true);
+  };
+
+  const openCheckinDialog = (part: SparePart) => {
+    setSelectedPart(part);
+    setCheckinDialogOpen(true);
   };
 
   const handleDeleteConfirm = async () => {
@@ -571,7 +584,12 @@ export default function AssetPage() {
       case 'serial_number': return part.serial_number || 'N/A';
       case 'warranty_expiry': return part.warranty_expiry ? new Date(part.warranty_expiry).toLocaleDateString() : 'N/A';
       case 'order_number': return part.order_number || 'N/A';
-      case 'checkout_in': return <Button variant="outline" size="sm" onClick={() => openCheckoutDialog(part)}>Check out</Button>;
+      case 'checkout_in': {
+        if (part.owner) {
+          return <Button variant="secondary" size="sm" onClick={() => openCheckinDialog(part)}>Check in</Button>;
+        }
+        return <Button variant="outline" size="sm" onClick={() => openCheckoutDialog(part)}>Check out</Button>;
+      }
       case 'status': {
         const AssetStatus = ({ part }: { part: SparePart }) => {
           const { owner, status } = part;
@@ -858,6 +876,19 @@ export default function AssetPage() {
               </DialogDescription>
             </DialogHeader>
             <CheckoutForm part={selectedPart} onCheckout={handleCheckout} />
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Check-in Dialog */}
+      {selectedPart && (
+        <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
+          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Check-in Asset: {selectedPart.item_name}</DialogTitle>
+              <DialogDescription>Review the current checkout details and check the asset back into inventory.</DialogDescription>
+            </DialogHeader>
+            <CheckinForm part={selectedPart} onCheckin={handleCheckin} />
           </DialogContent>
         </Dialog>
       )}
