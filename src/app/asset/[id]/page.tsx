@@ -16,6 +16,8 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { CheckinForm } from '@/components/CheckinForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { format, formatDistanceToNowStrict, isPast } from 'date-fns';
+
 
 // Define a more detailed type for the asset
 type Asset = SparePart & {
@@ -46,15 +48,34 @@ function AssetDetailSkeleton() {
   );
 }
 
-const QrCodePlaceholder = () => (
-    <div className="w-24 h-24 p-1 border bg-white">
-        <div className="w-full h-full grid grid-cols-5 grid-rows-5 gap-[2px]">
-            {Array.from({ length: 25 }).map((_, i) => (
-                <div key={i} className={`w-full h-full ${Math.random() > 0.5 ? 'bg-black' : 'bg-white'}`}></div>
-            ))}
+const QrCodePlaceholder = () => {
+    const [pattern, setPattern] = useState<boolean[]>([]);
+    useEffect(() => {
+        setPattern(Array.from({ length: 25 }).map(() => Math.random() > 0.5));
+    }, []);
+
+    if (pattern.length === 0) {
+        return (
+            <div className="w-24 h-24 p-1 border bg-white">
+                <div className="w-full h-full grid grid-cols-5 grid-rows-5 gap-[2px]">
+                    {Array.from({ length: 25 }).map((_, i) => (
+                        <Skeleton key={i} className="w-full h-full" />
+                    ))}
+                </div>
+            </div>
+        );
+    }
+    
+    return (
+        <div className="w-24 h-24 p-1 border bg-white">
+            <div className="w-full h-full grid grid-cols-5 grid-rows-5 gap-[2px]">
+                {pattern.map((isBlack, i) => (
+                    <div key={i} className={`w-full h-full ${isBlack ? 'bg-black' : 'bg-white'}`}></div>
+                ))}
+            </div>
         </div>
-    </div>
-);
+    )
+};
 
 
 export default function AssetDetailPage() {
@@ -149,6 +170,9 @@ export default function AssetDetailPage() {
 
   const isDeployed = !!asset.owner;
   const isLocationOwner = locations.some(loc => loc.name === asset.owner);
+  
+  const eolDate = asset.end_of_life_date ? new Date(asset.end_of_life_date) : null;
+  const isEolPast = eolDate ? isPast(eolDate) : false;
 
   return (
     <AppLayout session={session}>
@@ -195,30 +219,69 @@ export default function AssetDetailPage() {
                     <CardTitle>About Asset</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="grid md:grid-cols-2 gap-8">
-                       <div className="flex gap-4 items-center p-4 border rounded-lg bg-muted/50">
-                           <QrCodePlaceholder />
+                    <div className="grid md:grid-cols-2 gap-8 mb-8">
+                        <div className="flex gap-4 items-center p-4 border rounded-lg bg-muted/50">
+                            <QrCodePlaceholder />
                             <div className="text-sm font-mono">
                                 <p>{asset.serial_number || 'N/A'}</p>
                                 <p>{asset.id.substring(0,8)}</p>
                                 <p className="text-muted-foreground">Property of Demo Company</p>
                             </div>
-                       </div>
-                       <div className="space-y-4">
+                        </div>
+                        <div className="space-y-4">
+                             <p className="text-sm text-muted-foreground">You can customize the text and size in the Settings.</p>
                            <Button variant="outline" className="w-full"><Printer className="mr-2 h-4 w-4" /> Print</Button>
                            <p className="text-xs text-muted-foreground">
                             Tip: To print labels in bulk, go to the main Assets table, select the checkboxes of the assets you want to print labels for and click on the Print button that appears.
                            </p>
                        </div>
                     </div>
-                    <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 text-sm">
+                    
+                    <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
+                        {/* Left Column */}
                         <div>
-                            <h4 className="font-semibold mb-2">Details</h4>
-                             <div className="flex justify-between py-1 border-b"><span>Serial Number</span><span className="font-medium">{asset.serial_number || 'N/A'}</span></div>
+                            <h4 className="font-semibold mb-2 text-lg">Details</h4>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Serial Number</span><span className="font-medium">{asset.serial_number || 'N/A'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Warranty</span><span className="font-medium">See Dell Warranty Section below</span></div>
+                            <div className="flex justify-between items-start py-1.5 border-b">
+                                <span className="text-muted-foreground">End of Life</span>
+                                {eolDate ? (
+                                    <div className="text-right">
+                                        {isEolPast ? (
+                                            <span className="font-medium text-destructive">Expired on {format(eolDate, 'PPP')}</span>
+                                        ) : (
+                                            <>
+                                                <span className="font-medium">{formatDistanceToNowStrict(eolDate, { addSuffix: true })}</span>
+                                                <p className="text-xs text-muted-foreground">({format(eolDate, 'PPP')})</p>
+                                            </>
+                                        )}
+                                    </div>
+                                ) : <span className="font-medium">N/A</span>}
+                            </div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Order Number</span><span className="font-medium">{asset.order_number || 'N/A'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Date</span><span className="font-medium">{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : 'N/A'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{asset.purchase_value ? `USD ${asset.purchase_value.toFixed(2)}` : 'N/A'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">SSD Encryption Status</span><span className="font-medium">Encrypted with BitLocker</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">CPU (Product)</span><span className="font-medium">{asset.cpu || 'N/A'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">GPU (Product)</span><span className="font-medium">{asset.gpu || 'N/A'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Operating System (Product)</span><span className="font-medium">{asset.operating_system || 'N/A'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">RAM (Product)</span><span className="font-medium">{asset.ram || 'N/A'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Screen Size (Product)</span><span className="font-medium">{asset.screen_size || 'N/A'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Storage Size (Product)</span><span className="font-medium">{asset.storage_size || 'N/A'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Notes</span><span className="font-medium">{asset.notes || 'N/A'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Created</span><span className="font-medium">{format(new Date(asset.created_at), 'PPP')}</span></div>
                         </div>
-                         <div>
-                            <h4 className="font-semibold mb-2">Product</h4>
-                             <div className="flex justify-between py-1 border-b"><span>{asset.item_name}</span><Button variant="link" size="sm" className="p-0 h-auto">Edit</Button></div>
+
+                        {/* Right Column */}
+                        <div>
+                             <h4 className="font-semibold mb-2 text-lg text-transparent select-none">.</h4>
+                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Product</span><div className="flex items-center gap-2"><span className="font-medium">{asset.item_name}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
+                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Category</span><div className="flex items-center gap-2"><span className="font-medium">{asset.groups?.categories?.name}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
+                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Manufacturer</span><div className="flex items-center gap-2"><span className="font-medium">{asset.manufacturer}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
+                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Supplier</span><div className="flex items-center gap-2"><span className="font-medium">{asset.supplier}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
+                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Depreciation</span><div className="flex items-center gap-2"><span className="font-medium">{asset.depreciation ? `${asset.depreciation}%` : 'N/A'}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
+                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Location</span><div className="flex items-center gap-2"><span className="font-medium">{asset.locations?.name}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
+                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Department</span><div className="flex items-center gap-2"><span className="font-medium">{asset.departments?.name}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
                         </div>
                     </div>
                   </CardContent>
