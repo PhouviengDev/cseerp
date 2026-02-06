@@ -31,6 +31,7 @@ import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
 import React, { useEffect, useState } from 'react';
 import type { SparePart, Location, Department, Employee } from '@/types';
+import { TransactionType } from '@/types';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { Alert, AlertDescription } from './ui/alert';
 import { Switch } from './ui/switch';
@@ -136,7 +137,10 @@ export function CheckoutForm({ part, onCheckout }: CheckoutFormProps) {
     }
 
     try {
-      const { error } = await supabase
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("User is not authenticated.");
+      
+      const { error: updateError } = await supabase
         .from('asset_parts')
         .update({
           owner: ownerName,
@@ -144,7 +148,25 @@ export function CheckoutForm({ part, onCheckout }: CheckoutFormProps) {
         })
         .eq('id', part.id);
 
-      if (error) throw error;
+      if (updateError) throw updateError;
+      
+      const { error: transactionError } = await supabase.from('transactions').insert({
+        transaction_type: TransactionType.Issue,
+        part_type: 'asset_parts',
+        item_code: part.item_code,
+        item_name: part.item_name,
+        image_url: part.image_url,
+        issued_quantity: 1,
+        issued_by: user.email,
+        requested_by: ownerName, // This is the employee/location
+        issue_date: new Date().toISOString(),
+        remarks: values.notes,
+        location_id: part.location_id,
+        location_name: part.locations?.name
+      });
+      
+      if (transactionError) throw transactionError;
+
 
       toast({
         title: "Checkout Successful",

@@ -6,7 +6,8 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, Department } from '@/types';
+import type { SparePart, Location, Department, Transaction } from '@/types';
+import { TransactionType } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -84,6 +85,7 @@ export default function AssetDetailPage() {
   const [loading, setLoading] = useState(true);
   const [asset, setAsset] = useState<Asset | null>(null);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [history, setHistory] = useState<Transaction[]>([]);
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
@@ -110,6 +112,19 @@ export default function AssetDetailPage() {
 
           const { data: locationsData, error: locationsError } = locationsRes;
           if (locationsError) throw locationsError;
+          
+          if (assetData) {
+            const { data: historyData, error: historyError } = await supabase
+                .from('transactions')
+                .select('*')
+                .eq('item_code', assetData.item_code!)
+                .eq('part_type', 'asset_parts')
+                .order('created_at', { ascending: false });
+
+            if (historyError) throw historyError;
+            setHistory(historyData || []);
+          }
+
 
           setAsset(assetData as Asset);
           setLocations(locationsData || []);
@@ -386,6 +401,42 @@ export default function AssetDetailPage() {
                             </div>
                         </div>
                     </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              <TabsContent value="checkout" className="mt-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Checkout Log</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {history.length > 0 ? (
+                      <div className="relative pl-6 after:absolute after:inset-y-0 after:left-3 after:w-px after:bg-muted-foreground/20">
+                        {history.map((entry) => (
+                          <div key={entry.id} className="relative mb-8 grid grid-cols-[auto_1fr] items-start gap-x-4">
+                             <div className="relative z-10 flex size-3 items-center justify-center">
+                               <div className="size-2 rounded-full bg-muted-foreground" />
+                             </div>
+                             <div className="space-y-1.5">
+                                <p className="font-semibold">
+                                  {entry.transaction_type === TransactionType.Issue ? 'Checked out to' : 'Checked in from'}{' '}
+                                  <span className="text-primary">{entry.requested_by || 'N/A'}</span>
+                                </p>
+                                <time className="text-sm text-muted-foreground">
+                                  {format(new Date(entry.created_at), 'PPP p')} by {entry.issued_by || entry.received_by || 'N/A'}
+                                </time>
+                                <div className="text-sm text-muted-foreground">
+                                  {entry.remarks ? <p>Notes: {entry.remarks}</p> : <p>Notes: -</p>}
+                                </div>
+                             </div>
+                           </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center text-muted-foreground py-8">
+                        No checkout history for this asset.
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               </TabsContent>

@@ -31,6 +31,7 @@ import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
 import React, { useEffect, useState } from 'react';
 import type { SparePart, Location, Department } from '@/types';
+import { TransactionType } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 
 const formSchema = z.object({
@@ -80,6 +81,9 @@ export function CheckinForm({ part, onCheckin }: CheckinFormProps) {
 
   async function onSubmit(values: CheckinFormValues) {
     try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("User is not authenticated.");
+      
       const { error } = await supabase
         .from('asset_parts')
         .update({
@@ -92,6 +96,24 @@ export function CheckinForm({ part, onCheckin }: CheckinFormProps) {
         .eq('id', part.id);
 
       if (error) throw error;
+      
+      const { error: transactionError } = await supabase.from('transactions').insert({
+        transaction_type: TransactionType.Receive,
+        part_type: 'asset_parts',
+        item_code: part.item_code,
+        item_name: part.item_name,
+        image_url: part.image_url,
+        received_quantity: 1,
+        received_by: user.email,
+        requested_by: part.owner, // Person who had it
+        receiving_datetime: new Date().toISOString(),
+        remarks: values.notes,
+        location_id: values.asset_location_id,
+        location_name: locations.find(l => l.id === values.asset_location_id)?.name
+      });
+
+      if (transactionError) throw transactionError;
+
 
       toast({
         title: "Check-in Successful",
