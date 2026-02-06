@@ -93,9 +93,17 @@ export function CreateEmployeeForm({ onEmployeeCreated }: CreateEmployeeFormProp
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('You must be logged in.');
 
+      const submissionValues = {
+        ...values,
+        user_id: user.id,
+        location_id: values.location_id || null,
+        department_id: values.department_id || null,
+        manager_id: values.manager_id || null,
+      };
+
       const { data: newEmployee, error } = await supabase
         .from('employees')
-        .insert({ ...values, user_id: user.id })
+        .insert(submissionValues)
         .select()
         .single();
       
@@ -113,113 +121,117 @@ export function CreateEmployeeForm({ onEmployeeCreated }: CreateEmployeeFormProp
   }
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <Alert>
-          <Lightbulb className="h-4 w-4" />
-          <AlertDescription>
-            If you want this person to be able to login and manage your company account, you need to invite them as Account Users under Settings by clicking here.
-          </AlertDescription>
-        </Alert>
+    <ScrollArea className="h-full">
+      <div className="pr-6">
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <Alert>
+              <Lightbulb className="h-4 w-4" />
+              <AlertDescription>
+                If you want this person to be able to login and manage your company account, you need to invite them as Account Users under Settings by clicking here.
+              </AlertDescription>
+            </Alert>
 
-        <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Employee Name *</FormLabel><FormControl><Input placeholder="Employee Name" {...field} /></FormControl><FormMessage /></FormItem>)} />
-        <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel>Email Address *</FormLabel><FormControl><Input type="email" placeholder="Email Address" {...field} /></FormControl><FormMessage /></FormItem>)} />
-        <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Title</FormLabel><FormControl><Input placeholder="Title" {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Employee Name *</FormLabel><FormControl><Input placeholder="Employee Name" {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel>Email Address *</FormLabel><FormControl><Input type="email" placeholder="Email Address" {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Title</FormLabel><FormControl><Input placeholder="Title" {...field} /></FormControl><FormMessage /></FormItem>)} />
 
-        <FormField
-          control={form.control}
-          name="location_id"
-          render={({ field }) => (
-            <FormItem className="flex flex-col">
-              <FormLabel>Location</FormLabel>
-              <Popover>
-                <PopoverTrigger asChild>
+            <FormField
+              control={form.control}
+              name="location_id"
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Location</FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>
+                          {field.value ? locations.find(loc => loc.id === field.value)?.name : 'Search for Location'}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search location..." /><CommandList><CommandEmpty>No location found.</CommandEmpty><CommandGroup>
+                        {locations.map(loc => (<CommandItem value={loc.name} key={loc.id} onSelect={() => form.setValue('location_id', loc.id)}><Check className={cn('mr-2 h-4 w-4', loc.id === field.value ? 'opacity-100' : 'opacity-0')}/>{loc.name}</CommandItem>))}
+                    </CommandGroup></CommandList></Command></PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="department_id"
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Department</FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>
+                          {field.value ? departments.find(dept => dept.id === field.value)?.name : 'Search for Department'}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search department..." /><CommandList><CommandEmpty>No department found.</CommandEmpty><CommandGroup>
+                        {departments.map(dept => (<CommandItem value={dept.name} key={dept.id} onSelect={() => form.setValue('department_id', dept.id)}><Check className={cn('mr-2 h-4 w-4', dept.id === field.value ? 'opacity-100' : 'opacity-0')}/>{dept.name}</CommandItem>))}
+                    </CommandGroup></CommandList></Command></PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="manager_id"
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Manager</FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>
+                          {field.value ? employees.find(emp => emp.id === field.value)?.name : 'Search for Employee'}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search employee..." /><CommandList><CommandEmpty>No employee found.</CommandEmpty><CommandGroup>
+                        {employees.map(emp => (<CommandItem value={emp.name} key={emp.id} onSelect={() => form.setValue('manager_id', emp.id)}><Check className={cn('mr-2 h-4 w-4', emp.id === field.value ? 'opacity-100' : 'opacity-0')}/>{emp.name}</CommandItem>))}
+                    </CommandGroup></CommandList></Command></PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField control={form.control} name="badge_number" render={({ field }) => (<FormItem><FormLabel>Badge Number</FormLabel><FormControl><Input placeholder="Badge Number" {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} /></FormControl><FormMessage /></FormItem>)} />
+            
+            <FormField
+              control={form.control}
+              name="archived"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                  <div className="space-y-0.5">
+                    <FormLabel>Archive Employee</FormLabel>
+                  </div>
                   <FormControl>
-                    <Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>
-                      {field.value ? locations.find(loc => loc.id === field.value)?.name : 'Search for Location'}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
+                    <Switch checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
-                </PopoverTrigger>
-                <PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search location..." /><CommandList><CommandEmpty>No location found.</CommandEmpty><CommandGroup>
-                    {locations.map(loc => (<CommandItem value={loc.name} key={loc.id} onSelect={() => form.setValue('location_id', loc.id)}><Check className={cn('mr-2 h-4 w-4', loc.id === field.value ? 'opacity-100' : 'opacity-0')}/>{loc.name}</CommandItem>))}
-                </CommandGroup></CommandList></Command></PopoverContent>
-              </Popover>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="department_id"
-          render={({ field }) => (
-            <FormItem className="flex flex-col">
-              <FormLabel>Department</FormLabel>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <FormControl>
-                    <Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>
-                      {field.value ? departments.find(dept => dept.id === field.value)?.name : 'Search for Department'}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </FormControl>
-                </PopoverTrigger>
-                <PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search department..." /><CommandList><CommandEmpty>No department found.</CommandEmpty><CommandGroup>
-                    {departments.map(dept => (<CommandItem value={dept.name} key={dept.id} onSelect={() => form.setValue('department_id', dept.id)}><Check className={cn('mr-2 h-4 w-4', dept.id === field.value ? 'opacity-100' : 'opacity-0')}/>{dept.name}</CommandItem>))}
-                </CommandGroup></CommandList></Command></PopoverContent>
-              </Popover>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="manager_id"
-          render={({ field }) => (
-            <FormItem className="flex flex-col">
-              <FormLabel>Manager</FormLabel>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <FormControl>
-                    <Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>
-                      {field.value ? employees.find(emp => emp.id === field.value)?.name : 'Search for Employee'}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </FormControl>
-                </PopoverTrigger>
-                <PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search employee..." /><CommandList><CommandEmpty>No employee found.</CommandEmpty><CommandGroup>
-                    {employees.map(emp => (<CommandItem value={emp.name} key={emp.id} onSelect={() => form.setValue('manager_id', emp.id)}><Check className={cn('mr-2 h-4 w-4', emp.id === field.value ? 'opacity-100' : 'opacity-0')}/>{emp.name}</CommandItem>))}
-                </CommandGroup></CommandList></Command></PopoverContent>
-              </Popover>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        
-        <FormField control={form.control} name="badge_number" render={({ field }) => (<FormItem><FormLabel>Badge Number</FormLabel><FormControl><Input placeholder="Badge Number" {...field} /></FormControl><FormMessage /></FormItem>)} />
-        <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} /></FormControl><FormMessage /></FormItem>)} />
-        
-        <FormField
-          control={form.control}
-          name="archived"
-          render={({ field }) => (
-            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-              <div className="space-y-0.5">
-                <FormLabel>Archive Employee</FormLabel>
-              </div>
-              <FormControl>
-                <Switch checked={field.value} onCheckedChange={field.onChange} />
-              </FormControl>
-            </FormItem>
-          )}
-        />
+                </FormItem>
+              )}
+            />
 
-        <div className="flex justify-end pt-4">
-          <Button type="submit" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? 'Saving...' : 'Save'}
-          </Button>
-        </div>
-      </form>
-    </Form>
+            <div className="flex justify-end pt-4">
+              <Button type="submit" disabled={form.formState.isSubmitting}>
+                {form.formState.isSubmitting ? 'Saving...' : 'Save'}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </div>
+    </ScrollArea>
   );
 }
