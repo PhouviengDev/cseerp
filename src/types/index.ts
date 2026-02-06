@@ -172,6 +172,10 @@ export interface SparePart {
   screen_size?: string;
   storage_size?: string;
   notes?: string;
+  asset_name?: string;
+  serial_number?: string;
+  warranty_expiry?: string;
+  order_number?: string;
 
   // Joined fields
   groups?: {

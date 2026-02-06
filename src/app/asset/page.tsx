@@ -148,6 +148,9 @@ export default function AssetPage() {
 
   const [columns, setColumns] = useState([
     { id: 'image', label: 'Image', visible: true, sortable: false },
+    { id: 'checkout_in', label: 'Checkout/In', visible: true, sortable: false },
+    { id: 'asset_name', label: 'Asset Name', visible: true, sortable: true },
+    { id: 'serial_number', label: 'Serial', visible: true, sortable: true },
     { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'type_name', label: 'Type', visible: true, sortable: true },
@@ -195,6 +198,8 @@ export default function AssetPage() {
     { id: 'screen_size', label: 'Screen Size', visible: false, sortable: true },
     { id: 'storage_size', label: 'Storage', visible: false, sortable: true },
     { id: 'notes', label: 'Notes', visible: false, sortable: true },
+    { id: 'warranty_expiry', label: 'Warranty', visible: false, sortable: true },
+    { id: 'order_number', label: 'Order Number', visible: false, sortable: true },
   ]);
 
   const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
@@ -477,7 +482,7 @@ export default function AssetPage() {
         }
         
         // Date sorting
-        if (['record_date', 'created_at', 'purchase_date', 'receive_date', 'expire_date', 'end_of_life_date'].includes(sortColumn)) {
+        if (['record_date', 'created_at', 'purchase_date', 'receive_date', 'expire_date', 'end_of_life_date', 'warranty_expiry'].includes(sortColumn)) {
             const dateA = new Date(aValue).getTime();
             const dateB = new Date(bValue).getTime();
             return sortDirection === 'asc' ? dateA - dateB : dateB - dateA;
@@ -562,6 +567,11 @@ export default function AssetPage() {
       case 'screen_size': return part.screen_size || 'N/A';
       case 'storage_size': return part.storage_size || 'N/A';
       case 'notes': return part.notes || 'N/A';
+      case 'asset_name': return part.asset_name || 'N/A';
+      case 'serial_number': return part.serial_number || 'N/A';
+      case 'warranty_expiry': return part.warranty_expiry ? new Date(part.warranty_expiry).toLocaleDateString() : 'N/A';
+      case 'order_number': return part.order_number || 'N/A';
+      case 'checkout_in': return <Button variant="outline" size="sm">Check out</Button>;
       case 'status':
         const status = getPartStatus(part.remaining_quantity);
         const variant = getStatusVariant(status);

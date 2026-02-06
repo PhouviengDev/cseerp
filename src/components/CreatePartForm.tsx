@@ -83,6 +83,10 @@ const formSchema = z.object({
   screen_size: z.string().optional().or(z.literal('')),
   storage_size: z.string().optional().or(z.literal('')),
   notes: z.string().optional().or(z.literal('')),
+  asset_name: z.string().optional().or(z.literal('')),
+  serial_number: z.string().optional().or(z.literal('')),
+  warranty_expiry: z.date().optional(),
+  order_number: z.string().optional().or(z.literal('')),
 });
 
 
@@ -656,6 +660,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         receive_date: values.receive_date ? values.receive_date.toISOString() : null,
         expire_date: values.expire_date ? values.expire_date.toISOString() : null,
         end_of_life_date: values.end_of_life_date ? values.end_of_life_date.toISOString() : null,
+        warranty_expiry: values.warranty_expiry ? values.warranty_expiry.toISOString() : null,
       };
 
       if (tableName !== 'asset_parts') {
@@ -665,7 +670,8 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           'purchase_value', 'purchase_date', 'receive_date', 'expire_date', 
           'manufacturer', 'depreciation', 'model_number', 'end_of_life_date', 
           'supplier', 'minimum_quantity', 'cpu', 'gpu', 'operating_system', 
-          'ram', 'screen_size', 'storage_size', 'notes'
+          'ram', 'screen_size', 'storage_size', 'notes',
+          'asset_name', 'serial_number', 'warranty_expiry', 'order_number'
         ];
         assetFields.forEach(field => delete finalValues[field]);
       }
@@ -1270,6 +1276,10 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                 <FormField control={form.control} name="screen_size" render={({ field }) => (<FormItem><FormLabel>Screen Size</FormLabel><FormControl><Input placeholder="e.g. 15.6 inches" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                 <FormField control={form.control} name="storage_size" render={({ field }) => (<FormItem><FormLabel>Storage</FormLabel><FormControl><Input placeholder="e.g. 512GB SSD" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                 <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Any additional notes..." {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="asset_name" render={({ field }) => (<FormItem><FormLabel>Asset Name</FormLabel><FormControl><Input placeholder="e.g. CEO's Laptop" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input placeholder="Serial Number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="warranty_expiry" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Warranty Expiry</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="order_number" render={({ field }) => (<FormItem><FormLabel>Order Number</FormLabel><FormControl><Input placeholder="Order Number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
               </>
             )}
           </div>
