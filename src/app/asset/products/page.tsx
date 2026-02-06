@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -93,6 +94,7 @@ export default function ProductsPage() {
     { id: 'ram', label: 'RAM', visible: true, sortable: true },
     { id: 'screen_size', label: 'Screen Size', visible: true, sortable: true },
     { id: 'storage_size', label: 'Storage', visible: true, sortable: true },
+    { id: 'amount', label: 'Amount', visible: true, sortable: true },
     { id: 'notes', label: 'Notes', visible: true, sortable: true },
   ]);
 
@@ -171,14 +173,26 @@ export default function ProductsPage() {
   }
   
   const filteredProducts = useMemo(() => {
-    // 1. Create unique products from all asset parts (one per item_code)
-    const productsMap = new Map<string, SparePart>();
+    // 1. Group parts by item_code and calculate total amount
+    const productsSummary = new Map<string, { product: SparePart, totalAmount: number }>();
     allAssetParts.forEach(part => {
-        if (part.item_code && !productsMap.has(part.item_code)) {
-            productsMap.set(part.item_code, part);
+        if (!part.item_code) return;
+
+        if (productsSummary.has(part.item_code)) {
+            const entry = productsSummary.get(part.item_code)!;
+            entry.totalAmount += part.remaining_quantity || 0;
+        } else {
+            productsSummary.set(part.item_code, {
+                product: part, // Use first part as representative
+                totalAmount: part.remaining_quantity || 0,
+            });
         }
     });
-    const uniqueProducts = Array.from(productsMap.values());
+
+    const uniqueProducts = Array.from(productsSummary.values()).map(summary => ({
+      ...summary.product,
+      totalAmount: summary.totalAmount,
+    }));
     
     // 2. Filter these unique products
     return uniqueProducts.filter(product => {
@@ -209,6 +223,7 @@ export default function ProductsPage() {
             case 'category_name': return part.groups?.categories?.name;
             case 'group_name': return part.groups?.name;
             case 'type_name': return part.types?.name;
+            case 'amount': return (part as any).totalAmount;
             default: return (part as any)[column];
           }
         }
@@ -270,6 +285,7 @@ export default function ProductsPage() {
       case 'ram': return part.ram || na;
       case 'screen_size': return part.screen_size || na;
       case 'storage_size': return part.storage_size || na;
+      case 'amount': return (part as any).totalAmount ?? na;
       case 'notes': return part.notes || na;
       default: return null;
     }
