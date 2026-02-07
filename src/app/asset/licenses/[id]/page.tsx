@@ -15,7 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, Edit, Trash2, Download, User, HardDrive, Upload, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
-import { format, formatDistanceToNowStrict, isPast } from 'date-fns';
+import { format, formatDistanceToNowStrict, isPast, differenceInMonths } from 'date-fns';
 import { Progress } from '@/components/ui/progress';
 import { AssignLicenseDialog } from '@/components/AssignLicenseDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -191,6 +191,24 @@ export default function LicenseDetailPage() {
   const expirationDate = license.expiration_date ? new Date(license.expiration_date) : null;
   const isExpired = expirationDate ? isPast(expirationDate) : false;
 
+  // Depreciation Calculation
+  const depreciationDuration = 18; 
+  const minimumValue = 0;
+  const purchaseDateForDep = license.purchase_date ? new Date(license.purchase_date) : null;
+  const purchaseCost = license.purchase_cost || 0;
+
+  let monthsPassed = 0;
+  if (purchaseDateForDep) {
+    monthsPassed = Math.max(0, differenceInMonths(new Date(), purchaseDateForDep));
+  }
+  
+  const depreciableValue = Math.max(0, purchaseCost - minimumValue);
+  const monthlyDepreciation = depreciationDuration > 0 ? depreciableValue / depreciationDuration : 0;
+
+  const totalDepreciated = Math.min(depreciableValue, monthlyDepreciation * monthsPassed);
+  const currentValue = purchaseCost - totalDepreciated;
+  const monthsLeft = Math.max(0, depreciationDuration - monthsPassed);
+
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-6 space-y-4">
@@ -292,6 +310,23 @@ export default function LicenseDetailPage() {
                             <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Location</span><div className="flex items-center gap-2"><span className="font-medium">{license.locations?.name || 'N/A'}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
                             <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Depreciation</span><div className="flex items-center gap-2"><span className="font-medium">{license.depreciation ? `${license.depreciation}%` : 'N/A'}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
                             <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Department</span><div className="flex items-center gap-2"><span className="font-medium">{license.departments?.name || 'N/A'}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
+                        </div>
+                    </div>
+                     <div className="mt-8 pt-6 border-t">
+                        <h4 className="font-semibold mb-4 text-lg">Depreciation</h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
+                            <div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Depreciation</span><span className="font-medium">{license.name} Depreciation</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Duration</span><span className="font-medium">{depreciationDuration} months</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Minimum Value</span><span className="font-medium">USD {minimumValue.toFixed(2)}</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">USD {purchaseCost.toFixed(2)}</span></div>
+                            </div>
+                            <div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Current Value</span><span className="font-medium">USD {currentValue.toFixed(2)}</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Depreciated</span><span className="font-medium">USD {totalDepreciated.toFixed(2)}</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Monthly Depreciation</span><span className="font-medium">USD {monthlyDepreciation.toFixed(2)}</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Months Left</span><span className="font-medium">{monthsLeft}</span></div>
+                            </div>
                         </div>
                     </div>
                   </CardContent>
