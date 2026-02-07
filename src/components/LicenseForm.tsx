@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -22,12 +23,12 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, Upload, Loader2, Save } from 'lucide-react';
+import { CalendarIcon, Save } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import type { Category, Supplier, License } from '@/types';
 import { Textarea } from './ui/textarea';
 
@@ -71,14 +72,14 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
       license_key: license?.license_key || '',
       serial_number: license?.serial_number || '',
       purchase_date: license?.purchase_date ? new Date(license.purchase_date) : undefined,
-      purchase_cost: license?.purchase_cost || undefined,
+      purchase_cost: license?.purchase_cost ?? '',
       order_number: license?.order_number || '',
       supplier: license?.supplier || '',
       expiration_date: license?.expiration_date ? new Date(license.expiration_date) : undefined,
       total_seats: license?.total_seats || 1,
       notes: license?.notes || '',
       image_url: license?.image_url || '',
-      reorder_threshold: license?.reorder_threshold || undefined,
+      reorder_threshold: license?.reorder_threshold ?? '',
     },
   });
 
@@ -143,10 +144,10 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
           <FormField control={form.control} name="license_key" render={({ field }) => (<FormItem><FormLabel>License Key</FormLabel><FormControl><Input placeholder="XXXX-XXXX-XXXX-XXXX" {...field} /></FormControl><FormMessage /></FormItem>)} />
           <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input placeholder="Serial Number" {...field} /></FormControl><FormMessage /></FormItem>)} />
           <FormField control={form.control} name="total_seats" render={({ field }) => (<FormItem><FormLabel>Total Seats *</FormLabel><FormControl><Input type="number" min="1" {...field} /></FormControl><FormMessage /></FormItem>)} />
-          <FormField control={form.control} name="reorder_threshold" render={({ field }) => (<FormItem><FormLabel>Low Seat Threshold</FormLabel><FormControl><Input type="number" min="0" placeholder="Notify when available seats fall to..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="reorder_threshold" render={({ field }) => (<FormItem><FormLabel>Low Seat Threshold</FormLabel><FormControl><Input type="number" min="0" placeholder="Notify when available seats fall to..." {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
           <FormField control={form.control} name="supplier" render={({ field }) => (<FormItem><FormLabel>Supplier</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a supplier" /></SelectTrigger></FormControl><SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.supplier_company_name!}>{s.supplier_company_name}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>)} />
           <FormField control={form.control} name="order_number" render={({ field }) => (<FormItem><FormLabel>Order Number</FormLabel><FormControl><Input placeholder="Order Number" {...field} /></FormControl><FormMessage /></FormItem>)} />
-          <FormField control={form.control} name="purchase_cost" render={({ field }) => (<FormItem><FormLabel>Purchase Cost</FormLabel><FormControl><Input type="number" step="0.01" placeholder="0.00" {...field} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="purchase_cost" render={({ field }) => (<FormItem><FormLabel>Purchase Cost</FormLabel><FormControl><Input type="number" step="0.01" placeholder="0.00" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
           <FormField control={form.control} name="purchase_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Purchase Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !field.value && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}</Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
           <FormField control={form.control} name="expiration_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Expiration Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !field.value && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}</Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
           <FormField control={form.control} name="notes" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Any relevant notes about this license..." {...field} /></FormControl><FormMessage /></FormItem>)} />
