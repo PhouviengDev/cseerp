@@ -1,23 +1,25 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { License, LicenseAssignment, Category, Department, Location } from '@/types';
+import type { License, LicenseAssignment, Category, Department, Location, Employee, SparePart } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2 } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Download, User, HardDrive } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format, formatDistanceToNowStrict, isPast } from 'date-fns';
 import { Progress } from '@/components/ui/progress';
 import { AssignLicenseDialog } from '@/components/AssignLicenseDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Input } from '@/components/ui/input';
 
 
 type LicenseWithRelations = License & {
@@ -54,7 +56,11 @@ export default function LicenseDetailPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [license, setLicense] = useState<LicenseWithRelations | null>(null);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [assets, setAssets] = useState<SparePart[]>([]);
   const [isAssignDialogOpen, setAssignDialogOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
@@ -65,15 +71,28 @@ export default function LicenseDetailPage() {
     if (!licenseId) return;
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('licenses')
-        .select('*, categories(*), departments(*), locations(*), license_assignments(*)')
-        .eq('id', licenseId)
-        .single();
+      const [
+        { data, error },
+        { data: empData, error: empErr },
+        { data: assetData, error: assetErr }
+      ] = await Promise.all([
+        supabase
+          .from('licenses')
+          .select('*, categories(*), departments(*), locations(*), license_assignments(*)')
+          .eq('id', licenseId)
+          .single(),
+        supabase.from('employees').select('*'),
+        supabase.from('asset_parts').select('id, asset_name, serial_number')
+      ]);
 
       if (error) throw error;
+      if (empErr) throw empErr;
+      if (assetErr) throw assetErr;
 
       setLicense(data as LicenseWithRelations);
+      setEmployees(empData || []);
+      setAssets(assetData || []);
+
     } catch (error) {
       toast({
         title: 'Error fetching license details',
@@ -104,10 +123,35 @@ export default function LicenseDetailPage() {
   }, [session, licenseId]);
 
   const handleAssignmentChanged = () => {
-    fetchLicenseData(); // Re-fetch data to show updated seat count
+    fetchLicenseData();
     setAssignDialogOpen(false);
   };
   
+  const assignedSeats = license?.license_assignments?.length || 0;
+  const totalSeats = license?.total_seats || 0;
+  const availableSeats = totalSeats - assignedSeats;
+  
+  const paginatedAssignments = useMemo(() => {
+    if (!license?.license_assignments) return [];
+    const startIndex = (page - 1) * rowsPerPage;
+    return license.license_assignments.slice(startIndex, startIndex + rowsPerPage);
+  }, [license?.license_assignments, page, rowsPerPage]);
+
+  const totalPages = Math.ceil(assignedSeats / rowsPerPage);
+
+  const userEmailMap = useMemo(() => {
+    if (!employees.length) return new Map();
+    const map = new Map<string, string>();
+    employees.forEach(e => {
+        if(e.user_id) map.set(e.user_id, e.name);
+    });
+    // Fallback for current user
+    if(session?.user && !map.has(session.user.id)) {
+        map.set(session.user.id, session.user.email!);
+    }
+    return map;
+  }, [employees, session]);
+
   if (loading || !session) {
     return <AppLayout session={session}><LicenseDetailSkeleton /></AppLayout>;
   }
@@ -129,10 +173,6 @@ export default function LicenseDetailPage() {
     );
   }
   
-  const assignedSeats = license.license_assignments?.length || 0;
-  const totalSeats = license.total_seats;
-  const availableSeats = totalSeats - assignedSeats;
-
   const expirationDate = license.expiration_date ? new Date(license.expiration_date) : null;
   const isExpired = expirationDate ? isPast(expirationDate) : false;
 
@@ -243,7 +283,99 @@ export default function LicenseDetailPage() {
                 </Card>
               </TabsContent>
                <TabsContent value="seats" className="mt-4">
-                 <Card><CardHeader><CardTitle>Seats</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No seats assigned yet.</p></CardContent></Card>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Seats</CardTitle>
+                        <CardDescription>{assignedSeats} out of {totalSeats} seats currently in use.</CardDescription>
+                        <div className="flex gap-2 pt-2">
+                            <Button onClick={() => setAssignDialogOpen(true)} disabled={availableSeats <= 0} className="bg-green-600 hover:bg-green-700 text-white">
+                                &gt; Checkout
+                            </Button>
+                            <Button variant="secondary" disabled>&lt; Bulk Checkin All</Button>
+                            <Button variant="outline" disabled><Download className="mr-2 h-4 w-4" /> Export</Button>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>CHECKOUT DATE</TableHead>
+                                    <TableHead>EXPECTED RETURN DATE</TableHead>
+                                    <TableHead>USER</TableHead>
+                                    <TableHead>CHECKED OUT TO</TableHead>
+                                    <TableHead>NOTES</TableHead>
+                                    <TableHead>CHECKIN</TableHead>
+                                    <TableHead>CONFIRMATION EMAIL SENT</TableHead>
+                                    <TableHead>CONFIRMATION EMAIL NOTE</TableHead>
+                                    <TableHead>DIGITAL SIGNATURE</TableHead>
+                                    <TableHead>DIGITAL SIGNATURE COMPLETED</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {paginatedAssignments.length > 0 ? (
+                                    paginatedAssignments.map((assignment) => {
+                                        const checkedOutTo = assignment.employee_name 
+                                            ? { name: assignment.employee_name, type: 'Person' }
+                                            : { name: assets.find(a => a.id === assignment.asset_id)?.asset_name || `Asset ${assignment.asset_id?.substring(0,8)}`, type: 'Asset' };
+
+                                        return (
+                                            <TableRow key={assignment.id}>
+                                                <TableCell>{format(new Date(assignment.created_at), 'PPP')}</TableCell>
+                                                <TableCell>N/A</TableCell> {/* No expected return date in schema */}
+                                                <TableCell>{assignment.user_id ? userEmailMap.get(assignment.user_id) || 'N/A' : 'N/A'}</TableCell>
+                                                <TableCell>
+                                                    <div className="flex items-center gap-2">
+                                                        {checkedOutTo.type === 'Person' ? <User className="h-4 w-4"/> : <HardDrive className="h-4 w-4"/>}
+                                                        {checkedOutTo.name}
+                                                    </div>
+                                                </TableCell>
+                                                <TableCell>{assignment.notes || '-'}</TableCell>
+                                                <TableCell>
+                                                    <Button size="sm" variant="outline" onClick={() => setAssignDialogOpen(true)}>&lt;</Button>
+                                                </TableCell>
+                                                <TableCell>Yes</TableCell>
+                                                <TableCell>-</TableCell>
+                                                <TableCell>Enabled</TableCell>
+                                                <TableCell>No</TableCell>
+                                            </TableRow>
+                                        )
+                                    })
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={10} className="h-24 text-center">No seats currently checked out.</TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                        <div className="flex items-center justify-between mt-4 text-sm text-muted-foreground">
+                            <div>
+                                Show{' '}
+                                <Input
+                                    type="number"
+                                    value={rowsPerPage}
+                                    onChange={(e) => {
+                                        const value = parseInt(e.target.value, 10);
+                                        if (value > 0) {
+                                            setRowsPerPage(value);
+                                            setPage(1);
+                                        }
+                                    }}
+                                    className="inline-block w-16 h-8 mx-1"
+                                />{' '}
+                                items per page
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
+                                    &lt; Prev
+                                </Button>
+                                <span>{page} of {totalPages || 1}</span>
+                                <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>
+                                    Next &gt;
+                                </Button>
+                            </div>
+                        </div>
+                    </CardContent>
+                 </Card>
               </TabsContent>
                <TabsContent value="changelog" className="mt-4">
                  <Card><CardHeader><CardTitle>Checkout Log</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No checkout history for this license.</p></CardContent></Card>
