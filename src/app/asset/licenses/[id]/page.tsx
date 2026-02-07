@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Download, User, HardDrive } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Download, User, HardDrive, Upload, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format, formatDistanceToNowStrict, isPast } from 'date-fns';
@@ -502,7 +502,40 @@ export default function LicenseDetailPage() {
                 </Card>
               </TabsContent>
               <TabsContent value="attachments" className="mt-4">
-                 <Card><CardHeader><CardTitle>Attachments</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No attachments for this license.</p></CardContent></Card>
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <CardTitle>Attachments</CardTitle>
+                    <div className="flex items-center gap-2">
+                      <div className="relative">
+                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input placeholder="Search" className="pl-8 sm:w-[200px]" />
+                      </div>
+                      <Button>
+                        <Upload className="mr-2 h-4 w-4" />
+                        Upload
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>UPLOADED</TableHead>
+                          <TableHead>FILE</TableHead>
+                          <TableHead>NOTES</TableHead>
+                          <TableHead className="text-right">DELETE</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        <TableRow>
+                          <TableCell colSpan={4} className="h-48 text-center text-muted-foreground">
+                            <p>No data to show</p>
+                          </TableCell>
+                        </TableRow>
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
               </TabsContent>
             </Tabs>
           </div>
@@ -523,4 +556,3 @@ export default function LicenseDetailPage() {
     </AppLayout>
   );
 }
-
