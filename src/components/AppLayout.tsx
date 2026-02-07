@@ -162,6 +162,13 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                             </Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
+                         <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/asset/licenses')}>
+                            <Link href="/asset/licenses">
+                                Licenses
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
                         </SidebarMenuSub>
                     </CollapsibleContent>
                 </SidebarMenuItem>
