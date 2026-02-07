@@ -33,7 +33,7 @@ export enum OrderStatus {
   Cancelled = 'Cancelled'
 }
 
-export type PartType = 'spare_parts' | 'inventory_parts' | 'asset_parts' | 'accessories' | 'components' | 'licenses';
+export type PartType = 'spare_parts' | 'inventory_parts' | 'asset_parts' | 'accessories' | 'components' | 'licenses' | 'kits';
 
 
 export interface Category {
@@ -424,4 +424,22 @@ export interface Depreciation {
   duration_months?: number;
   minimum_value?: number;
   notes?: string;
+}
+
+export interface Kit {
+  id: string;
+  created_at: string;
+  user_id?: string;
+  name: string;
+  notes?: string;
+  kit_items: KitItem[];
+}
+
+export interface KitItem {
+  id: string;
+  created_at: string;
+  kit_id: string;
+  part_type: PartType;
+  item_code: string;
+  quantity: number;
 }
