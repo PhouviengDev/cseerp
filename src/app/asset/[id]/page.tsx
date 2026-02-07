@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, Department, Transaction } from '@/types';
+import type { SparePart, Location, Department, Transaction, PartType } from '@/types';
 import { TransactionType } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -619,7 +619,7 @@ export default function AssetDetailPage() {
               <DialogTitle>Check-in Asset: {asset.item_name}</DialogTitle>
               <DialogDescription>Review the current checkout details and check the asset back into inventory.</DialogDescription>
             </DialogHeader>
-            <CheckinForm part={asset} onCheckin={handleCheckin} />
+            <CheckinForm part={asset} onCheckin={handleCheckin} tableName="asset_parts" />
           </DialogContent>
       </Dialog>
       {/* Return Date Dialog */}

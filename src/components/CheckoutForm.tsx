@@ -30,7 +30,7 @@ import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
 import React, { useEffect, useState } from 'react';
-import type { SparePart, Location, Department, Employee } from '@/types';
+import type { SparePart, Location, Department, Employee, PartType } from '@/types';
 import { TransactionType } from '@/types';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { Alert, AlertDescription } from './ui/alert';
@@ -75,9 +75,10 @@ type CheckoutFormValues = z.infer<typeof formSchema>;
 interface CheckoutFormProps {
   part: SparePart;
   onCheckout: () => void;
+  tableName: PartType;
 }
 
-export function CheckoutForm({ part, onCheckout }: CheckoutFormProps) {
+export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps) {
   const { toast } = useToast();
   const [employees, setEmployees] = useState<{label: string, value: string}[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
@@ -141,7 +142,7 @@ export function CheckoutForm({ part, onCheckout }: CheckoutFormProps) {
       if (!user) throw new Error("User is not authenticated.");
       
       const { error: updateError } = await supabase
-        .from('asset_parts')
+        .from(tableName)
         .update({
           owner: ownerName,
           status: null, // Status is now derived from owner
@@ -153,7 +154,7 @@ export function CheckoutForm({ part, onCheckout }: CheckoutFormProps) {
       
       const { error: transactionError } = await supabase.from('transactions').insert({
         transaction_type: TransactionType.Issue,
-        part_type: 'asset_parts',
+        part_type: tableName,
         item_code: part.item_code,
         item_name: part.item_name,
         image_url: part.image_url,

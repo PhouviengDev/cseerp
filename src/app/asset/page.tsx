@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location } from '@/types';
+import type { SparePart, Location, PartType } from '@/types';
 import {
   Table,
   TableBody,
@@ -879,7 +879,7 @@ export default function AssetPage() {
                 Fill out the form below to checkout this asset.
               </DialogDescription>
             </DialogHeader>
-            <CheckoutForm part={selectedPart} onCheckout={handleCheckout} />
+            <CheckoutForm part={selectedPart} onCheckout={handleCheckout} tableName="asset_parts" />
           </DialogContent>
         </Dialog>
       )}
@@ -892,7 +892,7 @@ export default function AssetPage() {
               <DialogTitle>Check-in Asset: {selectedPart.item_name}</DialogTitle>
               <DialogDescription>Review the current checkout details and check the asset back into inventory.</DialogDescription>
             </DialogHeader>
-            <CheckinForm part={selectedPart} onCheckin={handleCheckin} />
+            <CheckinForm part={selectedPart} onCheckin={handleCheckin} tableName="asset_parts" />
           </DialogContent>
         </Dialog>
       )}

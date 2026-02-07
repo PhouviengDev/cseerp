@@ -30,7 +30,7 @@ import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
 import React, { useEffect, useState } from 'react';
-import type { SparePart, Location, Department } from '@/types';
+import type { SparePart, Location, Department, PartType } from '@/types';
 import { TransactionType } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 
@@ -49,9 +49,10 @@ type CheckinFormValues = z.infer<typeof formSchema>;
 interface CheckinFormProps {
   part: SparePart;
   onCheckin: () => void;
+  tableName: PartType;
 }
 
-export function CheckinForm({ part, onCheckin }: CheckinFormProps) {
+export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
   const { toast } = useToast();
   const [locations, setLocations] = useState<Location[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -85,7 +86,7 @@ export function CheckinForm({ part, onCheckin }: CheckinFormProps) {
       if (!user) throw new Error("User is not authenticated.");
       
       const { error } = await supabase
-        .from('asset_parts')
+        .from(tableName)
         .update({
           owner: null, // Clear the owner to check it in
           status: values.status,
@@ -99,7 +100,7 @@ export function CheckinForm({ part, onCheckin }: CheckinFormProps) {
       
       const { error: transactionError } = await supabase.from('transactions').insert({
         transaction_type: TransactionType.Receive,
-        part_type: 'asset_parts',
+        part_type: tableName,
         item_code: part.item_code,
         item_name: part.item_name,
         image_url: part.image_url,
