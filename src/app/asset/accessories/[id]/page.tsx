@@ -75,6 +75,7 @@ export default function AccessoryDetailPage() {
   const [isCheckoutOpen, setCheckoutOpen] = useState(false);
   const [isCheckinOpen, setCheckinOpen] = useState(false);
   const [activeCheckoutsPage, setActiveCheckoutsPage] = useState(1);
+  const [checkoutLogPage, setCheckoutLogPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   
   const router = useRouter();
@@ -179,6 +180,33 @@ export default function AccessoryDetailPage() {
   );
 
   const totalActiveCheckoutPages = Math.ceil(activeCheckouts.length / rowsPerPage);
+
+  const checkoutLog = useMemo(() => {
+    if (!history) return [];
+    const checkouts = history.filter(tx => tx.transaction_type === TransactionType.Issue);
+    const checkinsMutable = [...history.filter(tx => tx.transaction_type === TransactionType.Receive)].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+
+    return checkouts.map(checkout => {
+        const checkinIndex = checkinsMutable.findIndex(checkin =>
+            checkin.requested_by === checkout.requested_by &&
+            new Date(checkin.created_at) > new Date(checkout.created_at)
+        );
+
+        let correspondingCheckin: Transaction | null = null;
+        if (checkinIndex !== -1) {
+            correspondingCheckin = checkinsMutable[checkinIndex];
+            checkinsMutable.splice(checkinIndex, 1);
+        }
+
+        return { checkout, checkin: correspondingCheckin };
+    });
+  }, [history]);
+  
+  const paginatedCheckoutLog = checkoutLog.slice(
+    (checkoutLogPage - 1) * rowsPerPage,
+    checkoutLogPage * rowsPerPage
+  );
+  const totalCheckoutLogPages = Math.ceil(checkoutLog.length / rowsPerPage);
 
 
   if (loading || !session) {
@@ -377,7 +405,7 @@ export default function AccessoryDetailPage() {
                                 <Button variant="outline" size="sm" disabled={activeCheckoutsPage <= 1} onClick={() => setActiveCheckoutsPage(p => p - 1)}>
                                     &lt; Prev
                                 </Button>
-                                <span>{activeCheckoutsPage}</span>
+                                <span>{activeCheckoutsPage} of {totalActiveCheckoutPages}</span>
                                 <Button variant="outline" size="sm" disabled={activeCheckoutsPage >= totalActiveCheckoutPages} onClick={() => setActiveCheckoutsPage(p => p + 1)}>
                                     Next &gt;
                                 </Button>
@@ -386,38 +414,70 @@ export default function AccessoryDetailPage() {
                     </CardContent>
                  </Card>
               </TabsContent>
-              <TabsContent value="checkoutLog" className="mt-4">
+               <TabsContent value="checkoutLog" className="mt-4">
                 <Card>
-                  <CardHeader><CardTitle>Checkout Log</CardTitle></CardHeader>
-                  <CardContent>
-                    {history.length > 0 ? (
-                      <div className="relative pl-6 after:absolute after:inset-y-0 after:left-3 after:w-px after:bg-muted-foreground/20">
-                        {history.map((entry) => (
-                          <div key={entry.id} className="relative mb-8 grid grid-cols-[auto_1fr] items-start gap-x-4">
-                             <div className="relative z-10 flex size-3 items-center justify-center">
-                               <div className={`size-2 rounded-full ${entry.transaction_type === TransactionType.Issue ? 'bg-destructive' : 'bg-primary'}`} />
-                             </div>
-                             <div className="space-y-1.5">
-                                <p className="font-semibold">
-                                  {entry.transaction_type === TransactionType.Issue ? 'Checked out to' : 'Checked in from'}{' '}
-                                  <span className="text-primary">{entry.requested_by || 'N/A'}</span>
-                                </p>
-                                <time className="text-sm text-muted-foreground">
-                                  {format(new Date(entry.created_at), 'PPP p')} by {entry.issued_by || entry.received_by || 'N/A'}
-                                </time>
-                                <div className="text-sm text-muted-foreground">
-                                  {entry.remarks ? <p>Notes: {entry.remarks}</p> : <p>Notes: -</p>}
-                                </div>
-                             </div>
-                           </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="text-center text-muted-foreground py-8">
-                        No checkout history for this accessory.
-                      </div>
-                    )}
-                  </CardContent>
+                    <CardHeader>
+                        <CardTitle>Checkout Log</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>CHECKOUT DATE</TableHead>
+                                    <TableHead>CHECKOUT USER</TableHead>
+                                    <TableHead>CHECKED OUT TO</TableHead>
+                                    <TableHead>CHECKOUT NOTES</TableHead>
+                                    <TableHead>CHECKIN DATE</TableHead>
+                                    <TableHead>CHECKIN USER</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {paginatedCheckoutLog.length > 0 ? (
+                                    paginatedCheckoutLog.map(({ checkout, checkin }) => (
+                                        <TableRow key={checkout.id}>
+                                            <TableCell>{format(new Date(checkout.created_at), 'PPP')}</TableCell>
+                                            <TableCell>{checkout.issued_by}</TableCell>
+                                            <TableCell>{checkout.requested_by}</TableCell>
+                                            <TableCell>{checkout.remarks || '-'}</TableCell>
+                                            <TableCell>{checkin ? format(new Date(checkin.created_at), 'PPP') : '-'}</TableCell>
+                                            <TableCell>{checkin ? checkin.received_by : '-'}</TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={6} className="h-24 text-center">No checkout history found.</TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                        <div className="flex items-center justify-between mt-4 text-sm text-muted-foreground">
+                            <div>
+                                Show{' '}
+                                <Input
+                                    type="number"
+                                    value={rowsPerPage}
+                                    onChange={(e) => {
+                                        const value = parseInt(e.target.value, 10);
+                                        if (value > 0) {
+                                            setRowsPerPage(value);
+                                            setCheckoutLogPage(1);
+                                        }
+                                    }}
+                                    className="inline-block w-16 h-8 mx-1"
+                                />{' '}
+                                items per page
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <Button variant="outline" size="sm" disabled={checkoutLogPage <= 1} onClick={() => setCheckoutLogPage(p => p - 1)}>
+                                    &lt; Prev
+                                </Button>
+                                <span>{checkoutLogPage} of {totalCheckoutLogPages}</span>
+                                <Button variant="outline" size="sm" disabled={checkoutLogPage >= totalCheckoutLogPages} onClick={() => setCheckoutLogPage(p => p + 1)}>
+                                    Next &gt;
+                                </Button>
+                            </div>
+                        </div>
+                    </CardContent>
                 </Card>
               </TabsContent>
               <TabsContent value="attachments" className="mt-4">
@@ -453,3 +513,4 @@ export default function AccessoryDetailPage() {
     </AppLayout>
   );
 }
+
