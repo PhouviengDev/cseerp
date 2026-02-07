@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Card, CardContent } from '@/components/ui/card';
 import Link from 'next/link';
+import { Button } from '@/components/ui/button';
 
 export default function NewMaintenancePage() {
   const [session, setSession] = useState<AuthSession | null>(null);
