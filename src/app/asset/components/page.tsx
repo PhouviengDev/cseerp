@@ -344,9 +344,15 @@ export default function ComponentsPage() {
                 <TableRow key={summary.id}>
                   <TableCell className="px-4"><Checkbox /></TableCell>
                   <TableCell>
-                    <img src={summary.image_url || 'https://placehold.co/60'} alt={summary.item_name || 'Component'} className="w-10 h-10 object-cover rounded-md" />
+                    <Link href={`/asset/components/${summary.item_code}`}>
+                      <img src={summary.image_url || 'https://placehold.co/60'} alt={summary.item_name || 'Component'} className="w-10 h-10 object-cover rounded-md" />
+                    </Link>
                   </TableCell>
-                  <TableCell className="font-medium">{summary.item_name}</TableCell>
+                  <TableCell className="font-medium">
+                    <Link href={`/asset/components/${summary.item_code}`} className="text-primary hover:underline">
+                      {summary.item_name}
+                    </Link>
+                  </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <span>{summary.available_count}/{summary.total_count}</span>
