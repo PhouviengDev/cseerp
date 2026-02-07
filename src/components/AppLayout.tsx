@@ -354,6 +354,34 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                             </Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/data-manage/suppliers')}>
+                            <Link href="/data-manage/suppliers">
+                                Suppliers
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/data-manage/manufacturers')}>
+                            <Link href="/data-manage/manufacturers">
+                                Manufacturers
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/data-manage/statuses')}>
+                            <Link href="/data-manage/statuses">
+                                Statuses
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                        <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/data-manage/depreciations')}>
+                            <Link href="/data-manage/depreciations">
+                                Depreciations
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
                         </SidebarMenuSub>
                     </CollapsibleContent>
                 </SidebarMenuItem>
