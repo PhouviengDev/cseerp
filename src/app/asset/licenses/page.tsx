@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -5,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { License, LicenseAssignment } from '@/types';
+import type { License, LicenseAssignment, Employee, Category, Location, Department } from '@/types';
 import {
   Table,
   TableBody,
@@ -15,7 +16,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Search, Edit, Trash2, MoreHorizontal, UserPlus } from 'lucide-react';
+import { PlusCircle, Search, Edit, Trash2, MoreHorizontal, UserPlus, Filter, Download, Columns } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -25,12 +26,6 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -47,9 +42,14 @@ import { LicenseForm } from '@/components/LicenseForm';
 import { AssignLicenseDialog } from '@/components/AssignLicenseDialog';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-type LicenseWithAssignments = License & {
+type LicenseWithRelations = License & {
     license_assignments: LicenseAssignment[];
+    categories: Category | null;
+    locations: Location | null;
+    departments: Department | null;
 }
 
 function LicensesSkeleton() {
@@ -64,7 +64,7 @@ function LicensesSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(9)].map((_, i) => (
+              {[...Array(19)].map((_, i) => (
                 <TableHead key={i}><Skeleton className="h-5 w-full" /></TableHead>
               ))}
             </TableRow>
@@ -72,7 +72,7 @@ function LicensesSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(9)].map((_, j) => (
+                {[...Array(19)].map((_, j) => (
                   <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
                 ))}
               </TableRow>
@@ -87,24 +87,40 @@ function LicensesSkeleton() {
 export default function LicensesPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
-  const [licenses, setLicenses] = useState<LicenseWithAssignments[]>([]);
+  const [licenses, setLicenses] = useState<LicenseWithRelations[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [isFormOpen, setFormOpen] = useState(false);
   const [isAssignDialogOpen, setAssignDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [selectedLicense, setSelectedLicense] = useState<LicenseWithAssignments | null>(null);
+  const [selectedLicense, setSelectedLicense] = useState<LicenseWithRelations | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const router = useRouter();
   const { toast } = useToast();
+  
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(20);
+
+  const employeeEmailMap = useMemo(() => {
+    return new Map(employees.map(e => [e.name, e.email]));
+  }, [employees]);
 
   const fetchLicenses = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('licenses')
-        .select('*, license_assignments(*)');
+      const [
+        { data, error },
+        { data: employeesData, error: employeesError },
+      ] = await Promise.all([
+        supabase
+          .from('licenses')
+          .select('*, license_assignments(*), categories(*), locations(*), departments(*)'),
+        supabase.from('employees').select('name, email')
+      ]);
 
       if (error) throw error;
+      if (employeesError) throw employeesError;
       setLicenses(data || []);
+      setEmployees(employeesData || []);
     } catch (error) {
       toast({
         title: 'Error fetching licenses',
@@ -146,17 +162,17 @@ export default function LicensesPage() {
     setFormOpen(true);
   };
   
-  const openEditDialog = (license: LicenseWithAssignments) => {
+  const openEditDialog = (license: LicenseWithRelations) => {
     setSelectedLicense(license);
     setFormOpen(true);
   };
 
-  const openAssignDialog = (license: LicenseWithAssignments) => {
+  const openAssignDialog = (license: LicenseWithRelations) => {
     setSelectedLicense(license);
     setAssignDialogOpen(true);
   }
   
-  const openDeleteDialog = (license: LicenseWithAssignments) => {
+  const openDeleteDialog = (license: LicenseWithRelations) => {
     setSelectedLicense(license);
     setDeleteDialogOpen(true);
   };
@@ -198,6 +214,13 @@ export default function LicensesPage() {
     );
   }, [licenses, searchQuery]);
 
+  const paginatedLicenses = useMemo(() => {
+    const startIndex = (page - 1) * rowsPerPage;
+    return filteredLicenses.slice(startIndex, startIndex + rowsPerPage);
+  }, [filteredLicenses, page, rowsPerPage]);
+
+  const totalPages = Math.ceil(filteredLicenses.length / rowsPerPage);
+
   if (loading || !session) {
     return <AppLayout session={session}><LicensesSkeleton /></AppLayout>;
   }
@@ -217,6 +240,10 @@ export default function LicensesPage() {
                     className="pl-10 w-full sm:w-auto"
                 />
             </div>
+             <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
+            <Button variant="outline" disabled><Columns className="mr-2 h-4 w-4"/>Columns</Button>
+            <Button variant="outline" disabled><Filter className="mr-2 h-4 w-4"/>Filter</Button>
+            <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
             <Button onClick={openCreateDialog}><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
           </div>
         </div>
@@ -225,60 +252,123 @@ export default function LicensesPage() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="px-4"><Checkbox /></TableHead>
+                <TableHead>Image</TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Available</TableHead>
+                <TableHead>Checkout</TableHead>
+                <TableHead>Checkin</TableHead>
                 <TableHead>License Name</TableHead>
-                <TableHead>Product</TableHead>
-                <TableHead>Seats</TableHead>
+                <TableHead>License Email</TableHead>
+                <TableHead>Expiration</TableHead>
+                <TableHead>Purchase Date</TableHead>
+                <TableHead>Purchase Cost</TableHead>
+                <TableHead>Order number</TableHead>
+                <TableHead>Min Seats</TableHead>
+                <TableHead>Category</TableHead>
                 <TableHead>Manufacturer</TableHead>
-                <TableHead>License Key</TableHead>
-                <TableHead>Expiration Date</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead>Supplier</TableHead>
+                <TableHead>Location</TableHead>
+                <TableHead>Depreciation</TableHead>
+                <TableHead>Department</TableHead>
+                <TableHead>Notes</TableHead>
+                <TableHead>Auto-Renewal Enabled</TableHead>
+                <TableHead>Edit</TableHead>
+                <TableHead>Delete</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredLicenses.length > 0 ? filteredLicenses.map(license => {
+              {paginatedLicenses.length > 0 ? paginatedLicenses.map(license => {
                   const assignedSeats = license.license_assignments?.length || 0;
                   const totalSeats = license.total_seats;
                   const availableSeats = totalSeats - assignedSeats;
                   const isExpired = license.expiration_date ? new Date(license.expiration_date) < new Date() : false;
+                  
+                  const latestAssignment = license.license_assignments?.sort((a,b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
+                  const assignedName = latestAssignment?.employee_name;
+                  const assignedEmail = assignedName ? employeeEmailMap.get(assignedName) : '-';
 
                   return (
                     <TableRow key={license.id}>
+                      <TableCell className="px-4"><Checkbox /></TableCell>
+                      <TableCell>
+                          <img src={license.image_url || `https://placehold.co/40x40?text=${license.name.substring(0,2)}`} alt={license.name} className="w-10 h-10 object-cover rounded-md" />
+                      </TableCell>
                       <TableCell className="font-medium">{license.name}</TableCell>
-                      <TableCell>{license.product}</TableCell>
-                       <TableCell>
+                      <TableCell>
                         <div className="flex items-center gap-2">
-                          <span>{assignedSeats}/{totalSeats}</span>
+                          <span>{availableSeats}/{totalSeats}</span>
                           <Progress value={(assignedSeats / totalSeats) * 100} className="w-20" />
                         </div>
                       </TableCell>
-                      <TableCell>{license.manufacturer || '-'}</TableCell>
-                      <TableCell className="font-mono">{license.license_key ? `••••${license.license_key.slice(-4)}` : '-'}</TableCell>
+                      <TableCell>
+                         <Button variant="outline" size="icon" className="h-8 w-8 bg-green-100 hover:bg-green-200 text-green-700" onClick={() => openAssignDialog(license)} disabled={availableSeats <= 0}>
+                          &gt;
+                         </Button>
+                      </TableCell>
+                      <TableCell>
+                         <Button variant="outline" size="icon" className="h-8 w-8 bg-blue-100 hover:bg-blue-200 text-blue-700" onClick={() => openAssignDialog(license)} disabled={assignedSeats <= 0}>
+                          &lt;
+                         </Button>
+                      </TableCell>
+                      <TableCell>{assignedName || '-'}</TableCell>
+                      <TableCell>{assignedEmail || '-'}</TableCell>
                       <TableCell>
                         {license.expiration_date ? (
                            <Badge variant={isExpired ? 'destructive' : 'secondary'}>{format(new Date(license.expiration_date), 'PPP')}</Badge>
                         ) : '-'}
                       </TableCell>
+                      <TableCell>{license.purchase_date ? format(new Date(license.purchase_date), 'PPP') : '-'}</TableCell>
+                      <TableCell>{license.purchase_cost ? `USD ${license.purchase_cost.toFixed(2)}` : '-'}</TableCell>
+                      <TableCell>{license.order_number || '-'}</TableCell>
+                      <TableCell>{license.reorder_threshold || '-'}</TableCell>
+                      <TableCell>{license.categories?.name || '-'}</TableCell>
+                      <TableCell>{license.manufacturer || '-'}</TableCell>
+                      <TableCell>{license.supplier || '-'}</TableCell>
+                      <TableCell>{license.locations?.name || '-'}</TableCell>
+                      <TableCell>{license.depreciation ? `${license.depreciation}%` : '-'}</TableCell>
+                      <TableCell>{license.departments?.name || '-'}</TableCell>
+                      <TableCell className="max-w-[200px] truncate">{license.notes || '-'}</TableCell>
+                      <TableCell>{license.auto_renewal_enabled ? 'Yes' : 'No'}</TableCell>
                       <TableCell>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent>
-                              <DropdownMenuItem onClick={() => openAssignDialog(license)} disabled={availableSeats <= 0}><UserPlus className="mr-2 h-4 w-4" />Assign</DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => openEditDialog(license)}><Edit className="mr-2 h-4 w-4"/>Edit</DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => openDeleteDialog(license)} className="text-destructive"><Trash2 className="mr-2 h-4 w-4"/>Delete</DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                         <Button variant="ghost" size="icon" onClick={() => openEditDialog(license)}>
+                            <Edit className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                      <TableCell>
+                         <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(license)} className="text-destructive hover:text-destructive">
+                            <Trash2 className="h-4 w-4" />
+                        </Button>
                       </TableCell>
                     </TableRow>
                   )
               }) : (
                 <TableRow>
-                  <TableCell colSpan={9} className="h-24 text-center">No licenses found.</TableCell>
+                  <TableCell colSpan={23} className="h-24 text-center">No licenses found.</TableCell>
                 </TableRow>
               )}
             </TableBody>
           </Table>
+        </div>
+         <div className="flex items-center justify-between mt-4">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <span>Show</span>
+            <Select value={String(rowsPerPage)} onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}>
+              <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="10">10</SelectItem>
+                <SelectItem value="20">20</SelectItem>
+                <SelectItem value="50">50</SelectItem>
+                <SelectItem value="100">100</SelectItem>
+              </SelectContent>
+            </Select>
+            <span>items per page</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>{'< Prev'}</Button>
+            <span>{page} of {totalPages || 1}</span>
+            <Button variant="outline" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>{'Next >'}</Button>
+          </div>
         </div>
       </div>
       

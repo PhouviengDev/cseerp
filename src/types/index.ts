@@ -369,9 +369,18 @@ export interface License {
   supplier?: string;
   image_url?: string;
   reorder_threshold?: number;
+  
+  auto_renewal_enabled?: boolean;
+  location_id?: string;
+  department_id?: string;
+  depreciation?: number;
+  license_email?: string; 
+  
   // Joined/calculated fields
   categories?: Category | null;
   assignments?: LicenseAssignment[];
+  locations?: Location | null;
+  departments?: Department | null;
 }
 
 export interface LicenseAssignment {
