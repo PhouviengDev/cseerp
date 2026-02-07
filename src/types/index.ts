@@ -349,3 +349,37 @@ export interface PurchaseOrderItem {
   unit_of_measure?: string;
   item_code?: string;
 }
+
+export interface License {
+  id: string;
+  created_at: string;
+  user_id?: string;
+  name: string;
+  product: string;
+  manufacturer?: string;
+  category_id?: string;
+  license_key?: string;
+  serial_number?: string;
+  purchase_date?: string;
+  purchase_cost?: number;
+  order_number?: string;
+  expiration_date?: string;
+  total_seats: number;
+  notes?: string;
+  supplier?: string;
+  image_url?: string;
+  reorder_threshold?: number;
+  // Joined/calculated fields
+  categories?: Category | null;
+  assignments?: LicenseAssignment[];
+}
+
+export interface LicenseAssignment {
+    id: string;
+    created_at: string;
+    license_id: string;
+    asset_id?: string;
+    employee_name?: string;
+    notes?: string;
+    user_id?: string;
+}
