@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -5,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
+import { BulkCheckoutForm } from '@/components/BulkCheckoutForm';
 
 export default function BulkCheckoutPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -47,7 +49,7 @@ export default function BulkCheckoutPage() {
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
         <h1 className="text-2xl font-bold mb-4">Bulk Checkout Assets</h1>
-        <p>This page is for bulk checking out assets. Content to be added.</p>
+        <BulkCheckoutForm />
       </div>
     </AppLayout>
   );
