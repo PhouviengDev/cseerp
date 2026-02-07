@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -16,7 +15,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Search, Edit, Columns, Filter, Download } from 'lucide-react';
+import { PlusCircle, Search, Edit, Columns, Filter, Download, MoreHorizontal } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -28,14 +27,26 @@ import {
   DialogDescription,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { format } from 'date-fns';
 import { CreateAccessoryForm } from '@/components/CreateAccessoryForm';
+import { EditAccessoryForm } from '@/components/EditAccessoryForm';
 import { CheckoutForm } from '@/components/CheckoutForm';
 import { CheckinForm } from '@/components/CheckinForm';
 import Link from 'next/link';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 type Accessory = SparePart;
 
@@ -60,7 +71,7 @@ function AccessoriesSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(16)].map((_, i) => (
+              {[...Array(17)].map((_, i) => (
                 <TableHead key={i}><Skeleton className="h-5 w-full" /></TableHead>
               ))}
             </TableRow>
@@ -68,7 +79,7 @@ function AccessoriesSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(16)].map((_, j) => (
+                {[...Array(17)].map((_, j) => (
                   <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
                 ))}
               </TableRow>
@@ -94,6 +105,11 @@ export default function AccessoriesPage() {
   const [rowsPerPage, setRowsPerPage] = useState(20);
   const router = useRouter();
   const { toast } = useToast();
+
+  const [isEditDialogOpen, setEditDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedAccessorySummary, setSelectedAccessorySummary] = useState<AccessorySummary | null>(null);
+
 
   const fetchAccessories = async () => {
     setLoading(true);
@@ -168,6 +184,40 @@ export default function AccessoriesPage() {
     fetchAccessories();
     setCreateDialogOpen(false);
   }
+  
+  const handleAccessoryUpdated = () => {
+    fetchAccessories();
+    setEditDialogOpen(false);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!selectedAccessorySummary || !selectedAccessorySummary.item_code) return;
+
+    try {
+      const { error } = await supabase
+        .from('accessories')
+        .delete()
+        .eq('item_code', selectedAccessorySummary.item_code);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Success!',
+        description: `Accessory "${selectedAccessorySummary.item_name}" and all its items have been deleted.`,
+      });
+      fetchAccessories();
+    } catch (error) {
+      toast({
+        title: 'Error deleting accessory',
+        description: (error as Error).message,
+        variant: 'destructive',
+      });
+    } finally {
+      setDeleteDialogOpen(false);
+      setSelectedAccessorySummary(null);
+    }
+  };
+
 
   const handleActionComplete = () => {
     fetchAccessories();
@@ -195,6 +245,17 @@ export default function AccessoriesPage() {
       toast({ title: 'No items to check in', description: 'No items of this type are currently checked out.', variant: 'destructive' });
     }
   };
+  
+  const openEditDialog = (summary: AccessorySummary) => {
+    setSelectedAccessorySummary(summary);
+    setEditDialogOpen(true);
+  };
+
+  const openDeleteDialog = (summary: AccessorySummary) => {
+    setSelectedAccessorySummary(summary);
+    setDeleteDialogOpen(true);
+  };
+
 
   const filteredSummaries = useMemo(() => {
     return accessorySummaries.filter(summary => 
@@ -270,6 +331,7 @@ export default function AccessoriesPage() {
                 <TableHead>Supplier</TableHead>
                 <TableHead>Location</TableHead>
                 <TableHead>Department</TableHead>
+                <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -306,10 +368,23 @@ export default function AccessoriesPage() {
                   <TableCell><Link href="#" className="text-primary hover:underline">{summary.supplier || '-'}</Link></TableCell>
                   <TableCell><Link href="#" className="text-primary hover:underline">{summary.locations?.name || '-'}</Link></TableCell>
                   <TableCell>{summary.departments?.name || '-'}</TableCell>
+                   <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent>
+                          <DropdownMenuItem onClick={() => openEditDialog(summary)}>Edit</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => openDeleteDialog(summary)} className="text-destructive">Delete</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
                 </TableRow>
               )) : (
                 <TableRow>
-                  <TableCell colSpan={16} className="h-24 text-center">No accessories found.</TableCell>
+                  <TableCell colSpan={17} className="h-24 text-center">No accessories found.</TableCell>
                 </TableRow>
               )}
             </TableBody>
@@ -353,6 +428,35 @@ export default function AccessoriesPage() {
             </Dialog>
         </>
       )}
+
+      {selectedAccessorySummary && (
+        <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+                <DialogTitle>Edit Accessory: {selectedAccessorySummary.item_name}</DialogTitle>
+                <DialogDescription>
+                Update the definition for this accessory. Changes will apply to all items with this item code.
+                </DialogDescription>
+            </DialogHeader>
+            <EditAccessoryForm accessory={selectedAccessorySummary} onAccessoryUpdated={handleAccessoryUpdated} />
+            </DialogContent>
+        </Dialog>
+      )}
+
+        <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This action cannot be undone. This will permanently delete all {selectedAccessorySummary?.total_count} items of "{selectedAccessorySummary?.item_name}".
+                </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDeleteConfirm}>Delete</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
 
     </AppLayout>
   );
