@@ -249,8 +249,8 @@ export function CreateAccessoryForm({ onAccessoryCreated }: CreateAccessoryFormP
     form.setValue('department_id', newDepartment.id);
   }
 
-  const handleSupplierCreated = (newSupplier: Supplier) => {
-    if(newSupplier.supplier_company_name) {
+  const handleSupplierCreated = (newSupplier?: Supplier) => {
+    if(newSupplier && newSupplier.supplier_company_name) {
         setSuppliers(prev => [...prev, newSupplier]);
         form.setValue('supplier', newSupplier.supplier_company_name);
     }
@@ -295,21 +295,34 @@ export function CreateAccessoryForm({ onAccessoryCreated }: CreateAccessoryFormP
 
       const { enable_qr_code, quantity, ...submissionValues } = values;
 
-      const finalValues = {
-        ...submissionValues,
-        user_id: user.id,
-        purchase_date: values.purchase_date?.toISOString(),
-        opening_balance_quantity: quantity,
-        total_quantity: quantity,
-        remaining_quantity: quantity,
-        type_id: values.type_id || null,
-        item_barcode: enable_qr_code ? crypto.randomUUID() : undefined
-      };
+      const itemCode = `ACC-${crypto.randomUUID().substring(0, 8).toUpperCase()}`;
+      
+      const accessoriesToInsert = [];
 
-      const { error } = await supabase.from('asset_parts').insert(finalValues);
+      for (let i = 0; i < quantity; i++) {
+        const serialNumber = `${itemCode}-${String(i + 1).padStart(4, '0')}`;
+        
+        const accessoryData = {
+          ...submissionValues,
+          item_code: itemCode,
+          serial_number: serialNumber,
+          user_id: user.id,
+          purchase_date: values.purchase_date?.toISOString() || null,
+          opening_balance_quantity: 1, // Each row is one item
+          total_quantity: 1,
+          remaining_quantity: 1,
+          issued_quantity: 0,
+          type_id: values.type_id || null,
+          item_barcode: enable_qr_code ? crypto.randomUUID() : undefined,
+        };
+        accessoriesToInsert.push(accessoryData);
+      }
+
+      const { error } = await supabase.from('asset_parts').insert(accessoriesToInsert);
+
       if (error) throw error;
       
-      toast({ title: 'Success!', description: 'New accessory has been created.' });
+      toast({ title: 'Success!', description: `${quantity} ${quantity > 1 ? 'accessories have' : 'accessory has'} been created.` });
       onAccessoryCreated();
       form.reset();
 
@@ -327,14 +340,14 @@ export function CreateAccessoryForm({ onAccessoryCreated }: CreateAccessoryFormP
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-          <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Accessory Name *</FormLabel><FormControl><Input placeholder="Accessory Name" {...field} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Accessory Name *</FormLabel><FormControl><Input placeholder="Accessory Name" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
            <FormField
               control={form.control}
               name="type_id"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Type</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value ?? ''}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select an asset type" />
@@ -360,21 +373,21 @@ export function CreateAccessoryForm({ onAccessoryCreated }: CreateAccessoryFormP
           {isNewGroup && <div className='p-4 border rounded-md space-y-4 md:col-span-2'><h3 className='font-medium'>New Category</h3><div className="grid grid-cols-2 gap-4"><Input placeholder='Category Code' value={newGroupCode} onChange={e => setNewGroupCode(e.target.value)} /><Input placeholder='Category Name' value={newGroupName} onChange={e => setNewGroupName(e.target.value)} /></div><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewGroup(false)}>Cancel</Button><Button type='button' onClick={handleAddNewGroup}>Add Category</Button></div></div>}
 
           <div className="flex gap-2 items-end">
-            <FormField control={form.control} name="manufacturer" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Manufacturer</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>{field.value || "Search for Manufacturer"}<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search or type new..." onValueChange={field.onChange} value={field.value || ''}/><CommandList><CommandEmpty>No manufacturer found. Type to add.</CommandEmpty><CommandGroup>{manufacturers.map((m) => (<CommandItem value={m} key={m} onSelect={() => form.setValue('manufacturer', m)}><Check className={cn('mr-2 h-4 w-4', m === field.value ? 'opacity-100' : 'opacity-0')}/>{m}</CommandItem>))}</CommandGroup></CommandList></Command></PopoverContent></Popover><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="manufacturer" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Manufacturer *</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>{field.value || "Search for Manufacturer"}<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search or type new..." onValueChange={field.onChange} value={field.value || ''}/><CommandList><CommandEmpty>No manufacturer found. Type to add.</CommandEmpty><CommandGroup>{manufacturers.map((m) => (<CommandItem value={m} key={m} onSelect={() => form.setValue('manufacturer', m)}><Check className={cn('mr-2 h-4 w-4', m === field.value ? 'opacity-100' : 'opacity-0')}/>{m}</CommandItem>))}</CommandGroup></CommandList></Command></PopoverContent></Popover><FormMessage /></FormItem>)} />
           </div>
 
           <div className="flex gap-2 items-end">
-            <FormField control={form.control} name="supplier" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Supplier</FormLabel><Select onValueChange={handleSupplierChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Search for Supplier" /></SelectTrigger></FormControl><SelectContent>{suppliers.map((s) => (<SelectItem key={s.id} value={s.supplier_company_name!}>{s.supplier_company_name}</SelectItem>))}<SelectItem value="new">+ New</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="supplier" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Supplier *</FormLabel><Select onValueChange={handleSupplierChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Search for Supplier" /></SelectTrigger></FormControl><SelectContent>{suppliers.map((s) => (<SelectItem key={s.id} value={s.supplier_company_name!}>{s.supplier_company_name}</SelectItem>))}<SelectItem value="new">+ New</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
           </div>
 
           <div className="flex gap-2 items-end">
-             <FormField control={form.control} name="location_id" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Location</FormLabel><Select onValueChange={handleLocationChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Search for Location" /></SelectTrigger></FormControl><SelectContent>{locations.map((l) => (<SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>))}<SelectItem value="new">+ New</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+             <FormField control={form.control} name="location_id" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Location *</FormLabel><Select onValueChange={handleLocationChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Search for Location" /></SelectTrigger></FormControl><SelectContent>{locations.map((l) => (<SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>))}<SelectItem value="new">+ New</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
             {!isNewLocation && <Button type="button" onClick={() => setIsNewLocation(true)}>+ New</Button>}
           </div>
           {isNewLocation && <div className='p-4 border rounded-md space-y-4 md:col-span-2'><h3 className='font-medium'>New Location</h3><div className="grid grid-cols-2 gap-4"><Input placeholder='Location Code' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} /><Input placeholder='Location Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} /></div><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewLocation(false)}>Cancel</Button><Button type='button' onClick={handleAddNewLocation}>Add Location</Button></div></div>}
           
           <div className="flex gap-2 items-end">
-             <FormField control={form.control} name="department_id" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Department</FormLabel><Select onValueChange={handleDepartmentChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Search for Department" /></SelectTrigger></FormControl><SelectContent>{departments.map((d) => (<SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>))}<SelectItem value="new">+ New</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+             <FormField control={form.control} name="department_id" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Department</FormLabel><Select onValueChange={handleDepartmentChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Search for Department" /></SelectTrigger></FormControl><SelectContent>{departments.map((d) => (<SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>))}<SelectItem value="new">+ New</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
             {!isNewDepartment && <Button type="button" onClick={() => setIsNewDepartment(true)}>+ New</Button>}
           </div>
           {isNewDepartment && <div className='p-4 border rounded-md space-y-4 md:col-span-2'><h3 className='font-medium'>New Department</h3><div className="grid grid-cols-2 gap-4"><Input placeholder='Department Code' value={newDepartmentCode} onChange={e => setNewDepartmentCode(e.target.value)} /><Input placeholder='Department Name' value={newDepartmentName} onChange={e => setNewDepartmentName(e.target.value)} /></div><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewDepartment(false)}>Cancel</Button><Button type='button' onClick={handleAddNewDepartment}>Add Department</Button></div></div>}
