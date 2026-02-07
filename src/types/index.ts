@@ -405,3 +405,13 @@ export interface LicenseAssignment {
     notes?: string;
     user_id?: string;
 }
+
+export interface Status {
+  id: string;
+  created_at: string;
+  user_id?: string;
+  name: string;
+  status_type?: 'pending' | 'deployable' | 'undeployable' | 'archived' | 'deployed';
+  notes?: string;
+  show_in_nav?: boolean;
+}
