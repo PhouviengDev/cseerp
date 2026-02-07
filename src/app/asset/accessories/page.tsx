@@ -72,7 +72,7 @@ function AccessoriesSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(18)].map((_, i) => (
+              {[...Array(19)].map((_, i) => (
                 <TableHead key={i}><Skeleton className="h-5 w-full" /></TableHead>
               ))}
             </TableRow>
@@ -80,7 +80,7 @@ function AccessoriesSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(18)].map((_, j) => (
+                {[...Array(19)].map((_, j) => (
                   <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
                 ))}
               </TableRow>
@@ -341,9 +341,15 @@ export default function AccessoriesPage() {
                 <TableRow key={summary.id}>
                   <TableCell className="px-4"><Checkbox /></TableCell>
                   <TableCell>
-                    <img src={summary.image_url || 'https://placehold.co/60'} alt={summary.item_name || 'Accessory'} className="w-10 h-10 object-cover rounded-md" />
+                    <Link href={`/asset/accessories/${summary.item_code}`}>
+                      <img src={summary.image_url || 'https://placehold.co/60'} alt={summary.item_name || 'Accessory'} className="w-10 h-10 object-cover rounded-md" />
+                    </Link>
                   </TableCell>
-                  <TableCell className="font-medium">{summary.item_name}</TableCell>
+                  <TableCell className="font-medium">
+                    <Link href={`/asset/accessories/${summary.item_code}`} className="text-primary hover:underline">
+                      {summary.item_name}
+                    </Link>
+                  </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <span>{summary.available_count}/{summary.total_count}</span>
@@ -387,7 +393,7 @@ export default function AccessoriesPage() {
                 </TableRow>
               )) : (
                 <TableRow>
-                  <TableCell colSpan={18} className="h-24 text-center">No accessories found.</TableCell>
+                  <TableCell colSpan={19} className="h-24 text-center">No accessories found.</TableCell>
                 </TableRow>
               )}
             </TableBody>

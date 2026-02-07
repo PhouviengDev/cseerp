@@ -1,0 +1,384 @@
+
+'use client';
+
+import { useEffect, useState, useMemo } from 'react';
+import { supabase } from '@/lib/supabase';
+import { AuthSession } from '@supabase/supabase-js';
+import { useRouter, useParams } from 'next/navigation';
+import { AppLayout } from '@/components/AppLayout';
+import type { SparePart, Location, Transaction } from '@/types';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ArrowLeft, Edit, Trash2, Copy, Printer } from 'lucide-react';
+import Link from 'next/link';
+import { useToast } from '@/hooks/use-toast';
+import { format } from 'date-fns';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
+import { CheckoutForm } from '@/components/CheckoutForm';
+import { CheckinForm } from '@/components/CheckinForm';
+import { TransactionType } from '@/types';
+import { Progress } from '@/components/ui/progress';
+
+
+type AccessoryTypeDetails = SparePart & {
+  accessories: SparePart[];
+  total_count: number;
+  available_count: number;
+};
+
+function AccessoryDetailSkeleton() {
+  return (
+    <div className="p-4 sm:p-8 space-y-4">
+      <Skeleton className="h-8 w-48" />
+      <div className="flex justify-between">
+        <div className="flex items-center gap-4">
+          <Skeleton className="h-24 w-24" />
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-64" />
+            <Skeleton className="h-5 w-40" />
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-10 w-24" />
+          <Skeleton className="h-10 w-24" />
+        </div>
+      </div>
+      <Skeleton className="h-96 w-full" />
+    </div>
+  );
+}
+
+export default function AccessoryDetailPage() {
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [accessoryType, setAccessoryType] = useState<AccessoryTypeDetails | null>(null);
+  const [history, setHistory] = useState<Transaction[]>([]);
+  const [selectedAccessory, setSelectedAccessory] = useState<SparePart | null>(null);
+  const [isCheckoutOpen, setCheckoutOpen] = useState(false);
+  const [isCheckinOpen, setCheckinOpen] = useState(false);
+  
+  const router = useRouter();
+  const params = useParams();
+  const { toast } = useToast();
+  const itemCode = params.id as string;
+
+  const fetchAccessoryData = async () => {
+      if (!itemCode || !session) return;
+      setLoading(true);
+      try {
+        const { data, error } = await supabase
+          .from('accessories')
+          .select('*, groups(*, categories(*)), departments(name), locations(name)')
+          .eq('item_code', itemCode);
+
+        if (error) throw error;
+        if (!data || data.length === 0) {
+          throw new Error('Accessory not found');
+        }
+        
+        const { data: historyData, error: historyError } = await supabase
+            .from('transactions')
+            .select('*')
+            .eq('item_code', itemCode)
+            .eq('part_type', 'accessories')
+            .order('created_at', { ascending: false });
+        if(historyError) throw historyError;
+
+        const representative = data[0];
+        const total_count = data.length;
+        const available_count = data.filter(acc => !acc.owner).length;
+
+        setAccessoryType({
+          ...representative,
+          accessories: data,
+          total_count,
+          available_count
+        });
+        setHistory(historyData || []);
+
+      } catch (error) {
+          toast({
+          title: 'Error fetching accessory details',
+          description: (error as Error).message,
+          variant: 'destructive',
+          });
+          setAccessoryType(null);
+      } finally {
+          setLoading(false);
+      }
+  };
+
+  useEffect(() => {
+    const getSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      setSession(session);
+      if (!session) {
+        router.push('/login');
+      }
+    };
+    getSession();
+  }, [router]);
+
+  useEffect(() => {
+    if (session) {
+      fetchAccessoryData();
+    }
+  }, [session, itemCode]);
+  
+  const handleActionComplete = () => {
+    fetchAccessoryData();
+    setCheckoutOpen(false);
+    setCheckinOpen(false);
+    setSelectedAccessory(null);
+  };
+  
+  const openCheckoutDialog = () => {
+    if (!accessoryType) return;
+    const itemToCheckOut = accessoryType.accessories.find(acc => !acc.owner);
+    if (itemToCheckOut) {
+      setSelectedAccessory(itemToCheckOut);
+      setCheckoutOpen(true);
+    } else {
+      toast({ title: 'No available items', description: 'All items of this type are currently checked out.', variant: 'destructive' });
+    }
+  };
+
+  const openCheckinDialog = () => {
+    if (!accessoryType) return;
+    const itemToCheckIn = accessoryType.accessories.find(acc => !!acc.owner);
+     if (itemToCheckIn) {
+      setSelectedAccessory(itemToCheckIn);
+      setCheckinOpen(true);
+    } else {
+      toast({ title: 'No items to check in', description: 'No items of this type are currently checked out.', variant: 'destructive' });
+    }
+  };
+  
+  const activeCheckouts = useMemo(() => {
+    if (!accessoryType) return [];
+    return accessoryType.accessories.filter(acc => !!acc.owner);
+  }, [accessoryType]);
+
+  if (loading || !session) {
+    return <AppLayout session={session}><AccessoryDetailSkeleton /></AppLayout>;
+  }
+  
+  if (!accessoryType) {
+    return (
+      <AppLayout session={session}>
+        <div className="p-8 text-center">
+          <h2 className="text-2xl font-bold mb-4">Accessory Not Found</h2>
+          <p>The accessory you are looking for does not exist or could not be loaded.</p>
+          <Button asChild className="mt-4">
+            <Link href="/asset/accessories">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Accessories
+            </Link>
+          </Button>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  return (
+    <AppLayout session={session}>
+      <div className="p-4 sm:p-6 space-y-4">
+        <div className="text-sm text-muted-foreground">
+          <Link href="/asset/accessories" className="hover:underline">Accessories</Link>
+          <span className="mx-2">/</span>
+          <span>{accessoryType.item_name}</span>
+        </div>
+
+        <div className="flex flex-col md:flex-row justify-between items-start gap-4">
+          <div className="flex items-center gap-4">
+            <img src={accessoryType.image_url || 'https://placehold.co/100'} alt={accessoryType.item_name || 'Accessory'} className="w-20 h-20 object-cover rounded-md border" />
+            <div>
+              <h1 className="text-3xl font-bold">{accessoryType.item_name}</h1>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline"><Edit className="mr-2 h-4 w-4" /> Edit</Button>
+            <Button variant="destructive"><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:order-2">
+             <Card>
+                <CardHeader>
+                    <CardTitle>Inventory Status</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Remaining</p>
+                    <p className="text-2xl font-bold">{accessoryType.available_count} / {accessoryType.total_count}</p>
+                    <Progress value={(accessoryType.available_count / accessoryType.total_count) * 100} className="mt-2" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                     <Button onClick={openCheckoutDialog} disabled={accessoryType.available_count === 0}>
+                        &gt; Checkout
+                     </Button>
+                     <Button variant="secondary" onClick={openCheckinDialog} disabled={accessoryType.available_count === accessoryType.total_count}>
+                        &lt; Checkin
+                     </Button>
+                  </div>
+                </CardContent>
+             </Card>
+          </div>
+          <div className="lg:col-span-2 lg:order-1">
+            <Tabs defaultValue="about">
+              <TabsList>
+                <TabsTrigger value="about">About</TabsTrigger>
+                <TabsTrigger value="activeCheckouts">Active Checkouts ({activeCheckouts.length})</TabsTrigger>
+                <TabsTrigger value="checkoutLog">Checkout Log</TabsTrigger>
+                <TabsTrigger value="attachments">Attachments (0)</TabsTrigger>
+              </TabsList>
+              <TabsContent value="about" className="mt-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>About Accessory</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
+                        {/* Left Column */}
+                        <div>
+                            <h4 className="font-semibold mb-2 text-lg">Details</h4>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Model Number</span><span className="font-medium">{accessoryType.model_number || '-'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Date</span><span className="font-medium">{accessoryType.purchase_date ? format(new Date(accessoryType.purchase_date), 'PPP') : '-'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{accessoryType.purchase_value ? `USD ${accessoryType.purchase_value.toFixed(2)}` : '-'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Order Number</span><span className="font-medium">{accessoryType.order_number || '-'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Minimum Quantity</span><span className="font-medium">{accessoryType.minimum_quantity || '-'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Notes</span><span className="font-medium">{accessoryType.notes || '-'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Created</span><span className="font-medium">{format(new Date(accessoryType.created_at), 'PPP')}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Updated</span><span className="font-medium">{format(new Date(accessoryType.created_at), 'PPP')}</span></div>
+                        </div>
+
+                        {/* Right Column */}
+                        <div>
+                            <h4 className="font-semibold mb-2 text-lg text-transparent select-none">.</h4>
+                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Category</span><span className="font-medium">{accessoryType.groups?.categories?.name || '-'}</span></div>
+                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Manufacturer</span><span className="font-medium">{accessoryType.manufacturer || '-'}</span></div>
+                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Supplier</span><span className="font-medium">{accessoryType.supplier || '-'}</span></div>
+                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Default Location</span><span className="font-medium">{accessoryType.locations?.name || '-'}</span></div>
+                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Department</span><span className="font-medium">{accessoryType.departments?.name || '-'}</span></div>
+                        </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+               <TabsContent value="activeCheckouts" className="mt-4">
+                 <Card>
+                    <CardHeader><CardTitle>Active Checkouts</CardTitle></CardHeader>
+                    <CardContent>
+                        {activeCheckouts.length > 0 ? (
+                             <Table>
+                                <TableHeader>
+                                <TableRow>
+                                    <TableHead>Serial Number</TableHead>
+                                    <TableHead>Checked Out To</TableHead>
+                                    <TableHead>Checkout Date</TableHead>
+                                </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {activeCheckouts.map(item => (
+                                        <TableRow key={item.id}>
+                                            <TableCell>{item.serial_number || 'N/A'}</TableCell>
+                                            <TableCell>{item.owner}</TableCell>
+                                            <TableCell>
+                                                {/* This would require finding the last checkout transaction for this specific item.id */}
+                                                -
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        ) : (
+                            <p className="text-muted-foreground">No items are currently checked out.</p>
+                        )}
+                    </CardContent>
+                 </Card>
+              </TabsContent>
+              <TabsContent value="checkoutLog" className="mt-4">
+                <Card>
+                  <CardHeader><CardTitle>Checkout Log</CardTitle></CardHeader>
+                  <CardContent>
+                    {history.length > 0 ? (
+                      <div className="relative pl-6 after:absolute after:inset-y-0 after:left-3 after:w-px after:bg-muted-foreground/20">
+                        {history.map((entry) => (
+                          <div key={entry.id} className="relative mb-8 grid grid-cols-[auto_1fr] items-start gap-x-4">
+                             <div className="relative z-10 flex size-3 items-center justify-center">
+                               <div className={`size-2 rounded-full ${entry.transaction_type === TransactionType.Issue ? 'bg-destructive' : 'bg-primary'}`} />
+                             </div>
+                             <div className="space-y-1.5">
+                                <p className="font-semibold">
+                                  {entry.transaction_type === TransactionType.Issue ? 'Checked out to' : 'Checked in from'}{' '}
+                                  <span className="text-primary">{entry.requested_by || 'N/A'}</span>
+                                </p>
+                                <time className="text-sm text-muted-foreground">
+                                  {format(new Date(entry.created_at), 'PPP p')} by {entry.issued_by || entry.received_by || 'N/A'}
+                                </time>
+                                <div className="text-sm text-muted-foreground">
+                                  {entry.remarks ? <p>Notes: {entry.remarks}</p> : <p>Notes: -</p>}
+                                </div>
+                             </div>
+                           </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center text-muted-foreground py-8">
+                        No checkout history for this accessory.
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              <TabsContent value="attachments" className="mt-4">
+                 <Card>
+                    <CardHeader><CardTitle>Attachments</CardTitle></CardHeader>
+                    <CardContent>
+                        <p className="text-muted-foreground">No attachments for this accessory.</p>
+                    </CardContent>
+                 </Card>
+              </TabsContent>
+            </Tabs>
+          </div>
+        </div>
+      </div>
+      
+       {selectedAccessory && (
+        <>
+            <Dialog open={isCheckoutOpen} onOpenChange={setCheckoutOpen}>
+                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                    <DialogHeader><DialogTitle>Checkout: {selectedAccessory.item_name}</DialogTitle><DialogDescription>Fill out the form to checkout this accessory.</DialogDescription></DialogHeader>
+                    <CheckoutForm part={selectedAccessory} onCheckout={handleActionComplete} tableName="accessories" />
+                </DialogContent>
+            </Dialog>
+            <Dialog open={isCheckinOpen} onOpenChange={setCheckinOpen}>
+                <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+                    <DialogHeader><DialogTitle>Check-in: {selectedAccessory.item_name}</DialogTitle><DialogDescription>Check this accessory back into inventory.</DialogDescription></DialogHeader>
+                    <CheckinForm part={selectedAccessory} onCheckin={handleActionComplete} tableName="accessories" />
+                </DialogContent>
+            </Dialog>
+        </>
+      )}
+
+    </AppLayout>
+  );
+}
