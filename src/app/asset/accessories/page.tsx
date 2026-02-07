@@ -298,7 +298,7 @@ export default function AccessoriesPage() {
                   </TableCell>
                   <TableCell>{summary.model_number || '-'}</TableCell>
                   <TableCell>{summary.purchase_date ? format(new Date(summary.purchase_date), 'PP') : '-'}</TableCell>
-                  <TableCell>{summary.purchase_value ? \`USD \${summary.purchase_value.toFixed(2)}\` : '-'}</TableCell>
+                  <TableCell>{summary.purchase_value ? `USD ${summary.purchase_value.toFixed(2)}` : '-'}</TableCell>
                   <TableCell>{summary.order_number || '-'}</TableCell>
                   <TableCell>{summary.minimum_quantity || '-'}</TableCell>
                   <TableCell><Link href="#" className="text-primary hover:underline">{summary.groups?.categories?.name || '-'}</Link></TableCell>
