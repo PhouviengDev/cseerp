@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Copy, Printer, Download } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Copy, Printer, Download, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -563,12 +563,20 @@ export default function AccessoryDetailPage() {
                 </Card>
               </TabsContent>
               <TabsContent value="attachments" className="mt-4">
-                 <Card>
-                    <CardHeader><CardTitle>Attachments</CardTitle></CardHeader>
-                    <CardContent>
-                        <p className="text-muted-foreground">No attachments for this accessory.</p>
-                    </CardContent>
-                 </Card>
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <CardTitle>Attachments</CardTitle>
+                    <Button>
+                      <Upload className="mr-2 h-4 w-4" />
+                      Upload
+                    </Button>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="py-8 text-center text-muted-foreground">
+                      No attachments found.
+                    </div>
+                  </CardContent>
+                </Card>
               </TabsContent>
             </Tabs>
           </div>
@@ -595,4 +603,3 @@ export default function AccessoryDetailPage() {
     </AppLayout>
   );
 }
-
