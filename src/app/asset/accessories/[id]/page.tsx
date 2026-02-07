@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Copy, Printer } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Copy, Printer, Download } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -35,6 +35,7 @@ import { CheckoutForm } from '@/components/CheckoutForm';
 import { CheckinForm } from '@/components/CheckinForm';
 import { TransactionType } from '@/types';
 import { Progress } from '@/components/ui/progress';
+import { Input } from '@/components/ui/input';
 
 
 type AccessoryTypeDetails = SparePart & {
@@ -73,6 +74,8 @@ export default function AccessoryDetailPage() {
   const [selectedAccessory, setSelectedAccessory] = useState<SparePart | null>(null);
   const [isCheckoutOpen, setCheckoutOpen] = useState(false);
   const [isCheckinOpen, setCheckinOpen] = useState(false);
+  const [activeCheckoutsPage, setActiveCheckoutsPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
   
   const router = useRouter();
   const params = useParams();
@@ -160,21 +163,23 @@ export default function AccessoryDetailPage() {
     }
   };
 
-  const openCheckinDialog = () => {
-    if (!accessoryType) return;
-    const itemToCheckIn = accessoryType.accessories.find(acc => !!acc.owner);
-     if (itemToCheckIn) {
-      setSelectedAccessory(itemToCheckIn);
-      setCheckinOpen(true);
-    } else {
-      toast({ title: 'No items to check in', description: 'No items of this type are currently checked out.', variant: 'destructive' });
-    }
+  const openCheckinDialog = (accessory: SparePart) => {
+    setSelectedAccessory(accessory);
+    setCheckinOpen(true);
   };
   
   const activeCheckouts = useMemo(() => {
     if (!accessoryType) return [];
     return accessoryType.accessories.filter(acc => !!acc.owner);
   }, [accessoryType]);
+
+  const paginatedActiveCheckouts = activeCheckouts.slice(
+    (activeCheckoutsPage - 1) * rowsPerPage,
+    activeCheckoutsPage * rowsPerPage
+  );
+
+  const totalActiveCheckoutPages = Math.ceil(activeCheckouts.length / rowsPerPage);
+
 
   if (loading || !session) {
     return <AppLayout session={session}><AccessoryDetailSkeleton /></AppLayout>;
@@ -235,7 +240,14 @@ export default function AccessoryDetailPage() {
                      <Button onClick={openCheckoutDialog} disabled={accessoryType.available_count === 0}>
                         &gt; Checkout
                      </Button>
-                     <Button variant="secondary" onClick={openCheckinDialog} disabled={accessoryType.available_count === accessoryType.total_count}>
+                     <Button variant="secondary" onClick={() => {
+                        const itemToCheckIn = accessoryType.accessories.find(acc => !!acc.owner);
+                        if (itemToCheckIn) {
+                          openCheckinDialog(itemToCheckIn);
+                        } else {
+                          toast({ title: 'No items to check in', description: 'No items of this type are currently checked out.', variant: 'destructive' });
+                        }
+                     }} disabled={accessoryType.available_count === accessoryType.total_count}>
                         &lt; Checkin
                      </Button>
                   </div>
@@ -285,33 +297,92 @@ export default function AccessoryDetailPage() {
               </TabsContent>
                <TabsContent value="activeCheckouts" className="mt-4">
                  <Card>
-                    <CardHeader><CardTitle>Active Checkouts</CardTitle></CardHeader>
+                    <CardHeader>
+                        <CardTitle>Active Checkouts</CardTitle>
+                        <CardDescription>
+                            {activeCheckouts.length} out of {accessoryType.total_count} items currently in use.
+                        </CardDescription>
+                        <div className="flex gap-2 pt-2">
+                            <Button onClick={openCheckoutDialog} disabled={accessoryType.available_count === 0} className="bg-green-600 hover:bg-green-700 text-white">
+                                &gt; Checkout
+                            </Button>
+                            <Button variant="secondary" disabled>
+                                &lt; Bulk Checkin All
+                            </Button>
+                            <Button variant="outline" disabled>
+                                <Download className="mr-2 h-4 w-4" /> Export
+                            </Button>
+                        </div>
+                    </CardHeader>
                     <CardContent>
-                        {activeCheckouts.length > 0 ? (
-                             <Table>
-                                <TableHeader>
+                        <Table>
+                            <TableHeader>
                                 <TableRow>
-                                    <TableHead>Serial Number</TableHead>
-                                    <TableHead>Checked Out To</TableHead>
-                                    <TableHead>Checkout Date</TableHead>
+                                    <TableHead>CHECKOUT DATE</TableHead>
+                                    <TableHead>EXPECTED RETURN DATE</TableHead>
+                                    <TableHead>USER</TableHead>
+                                    <TableHead>CHECKED OUT TO</TableHead>
+                                    <TableHead>NOTES</TableHead>
+                                    <TableHead>CHECKIN</TableHead>
+                                    <TableHead>CONFIRMATION EMAIL SENT</TableHead>
+                                    <TableHead>CONFIRMATION EMAIL NOTE</TableHead>
+                                    <TableHead>DIGITAL SIGNATURE</TableHead>
+                                    <TableHead>DIGITAL SIGNATURE COMPLETED</TableHead>
                                 </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {activeCheckouts.map(item => (
-                                        <TableRow key={item.id}>
-                                            <TableCell>{item.serial_number || 'N/A'}</TableCell>
-                                            <TableCell>{item.owner}</TableCell>
-                                            <TableCell>
-                                                {/* This would require finding the last checkout transaction for this specific item.id */}
-                                                -
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        ) : (
-                            <p className="text-muted-foreground">No items are currently checked out.</p>
-                        )}
+                            </TableHeader>
+                            <TableBody>
+                                {paginatedActiveCheckouts.length > 0 ? (
+                                    paginatedActiveCheckouts.map(item => {
+                                        const checkoutTx = history.find(tx => tx.transaction_type === TransactionType.Issue && tx.requested_by === item.owner);
+                                        return (
+                                            <TableRow key={item.id}>
+                                                <TableCell>{checkoutTx ? format(new Date(checkoutTx.created_at), 'PPP') : '-'}</TableCell>
+                                                <TableCell>{item.expected_return_date ? <div className="flex items-center gap-1">{format(new Date(item.expected_return_date), 'PPP')} <Edit className="h-3 w-3 cursor-pointer text-muted-foreground"/></div> : 'N/A'}</TableCell>
+                                                <TableCell>{checkoutTx?.issued_by || 'N/A'}</TableCell>
+                                                <TableCell>{item.owner}</TableCell>
+                                                <TableCell>{checkoutTx?.remarks || '-'}</TableCell>
+                                                <TableCell><Button size="sm" onClick={() => openCheckinDialog(item)}>&lt;</Button></TableCell>
+                                                <TableCell>Yes</TableCell>
+                                                <TableCell>-</TableCell>
+                                                <TableCell>Enabled</TableCell>
+                                                <TableCell>No</TableCell>
+                                            </TableRow>
+                                        );
+                                    })
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={10} className="h-24 text-center">No items are currently checked out.</TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                         <div className="flex items-center justify-between mt-4 text-sm text-muted-foreground">
+                            <div>
+                                Show{' '}
+                                <Input
+                                    type="number"
+                                    value={rowsPerPage}
+                                    onChange={(e) => {
+                                        const value = parseInt(e.target.value, 10);
+                                        if (value > 0) {
+                                            setRowsPerPage(value);
+                                            setActiveCheckoutsPage(1);
+                                        }
+                                    }}
+                                    className="inline-block w-16 h-8 mx-1"
+                                />{' '}
+                                items per page
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <Button variant="outline" size="sm" disabled={activeCheckoutsPage <= 1} onClick={() => setActiveCheckoutsPage(p => p - 1)}>
+                                    &lt; Prev
+                                </Button>
+                                <span>{activeCheckoutsPage}</span>
+                                <Button variant="outline" size="sm" disabled={activeCheckoutsPage >= totalActiveCheckoutPages} onClick={() => setActiveCheckoutsPage(p => p + 1)}>
+                                    Next &gt;
+                                </Button>
+                            </div>
+                        </div>
                     </CardContent>
                  </Card>
               </TabsContent>
