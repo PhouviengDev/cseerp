@@ -99,7 +99,7 @@ export default function AccessoriesPage() {
     setLoading(true);
     try {
       const { data, error } = await supabase
-        .from('asset_parts')
+        .from('accessories')
         .select('*, groups(categories(name)), locations(name), departments(name)');
 
       if (error) throw error;
@@ -342,13 +342,13 @@ export default function AccessoriesPage() {
             <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
                 <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                     <DialogHeader><DialogTitle>Checkout: {selectedAccessory.item_name}</DialogTitle><DialogDescription>Fill out the form to checkout this accessory.</DialogDescription></DialogHeader>
-                    <CheckoutForm part={selectedAccessory} onCheckout={handleActionComplete} />
+                    <CheckoutForm part={selectedAccessory} onCheckout={handleActionComplete} tableName="accessories" />
                 </DialogContent>
             </Dialog>
             <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
                 <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
                     <DialogHeader><DialogTitle>Check-in: {selectedAccessory.item_name}</DialogTitle><DialogDescription>Check this accessory back into inventory.</DialogDescription></DialogHeader>
-                    <CheckinForm part={selectedAccessory} onCheckin={handleActionComplete} />
+                    <CheckinForm part={selectedAccessory} onCheckin={handleActionComplete} tableName="accessories" />
                 </DialogContent>
             </Dialog>
         </>
