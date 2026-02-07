@@ -44,6 +44,8 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuItem } from '@/components/ui/dropdown-menu';
+import Link from 'next/link';
 
 type LicenseWithRelations = License & {
     license_assignments: LicenseAssignment[];
@@ -292,9 +294,15 @@ export default function LicensesPage() {
                     <TableRow key={license.id}>
                       <TableCell className="px-4"><Checkbox /></TableCell>
                       <TableCell>
+                        <Link href={`/asset/licenses/${license.id}`}>
                           <img src={license.image_url || `https://placehold.co/40x40?text=${license.name.substring(0,2)}`} alt={license.name} className="w-10 h-10 object-cover rounded-md" />
+                        </Link>
                       </TableCell>
-                      <TableCell className="font-medium">{license.name}</TableCell>
+                      <TableCell className="font-medium">
+                        <Link href={`/asset/licenses/${license.id}`} className="hover:underline">
+                            {license.name}
+                        </Link>
+                      </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <span>{availableSeats}/{totalSeats}</span>
@@ -311,8 +319,8 @@ export default function LicensesPage() {
                           &lt;
                          </Button>
                       </TableCell>
-                      <TableCell>{assignedName || '-'}</TableCell>
-                      <TableCell>{assignedEmail || '-'}</TableCell>
+                      <TableCell>{license.license_name || '-'}</TableCell>
+                      <TableCell>{license.license_email || '-'}</TableCell>
                       <TableCell>
                         {license.expiration_date ? (
                            <Badge variant={isExpired ? 'destructive' : 'secondary'}>{format(new Date(license.expiration_date), 'PPP')}</Badge>
