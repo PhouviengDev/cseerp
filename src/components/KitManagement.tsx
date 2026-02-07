@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -35,6 +36,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Checkbox } from './ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import Link from 'next/link';
 
 function KitsSkeleton() {
   return (
@@ -236,9 +238,11 @@ export function KitManagement() {
                     <TableCell className="px-4"><Checkbox /></TableCell>
                     <TableCell className="font-medium">{kit.name}</TableCell>
                     <TableCell>
-                        <Button className="bg-green-600 hover:bg-green-700 text-white">
-                            &gt; Checkout
-                        </Button>
+                      <Button asChild className="bg-green-600 hover:bg-green-700 text-white">
+                        <Link href={`/data-manage/kits/${kit.id}/checkout`}>
+                          &gt; Checkout
+                        </Link>
+                      </Button>
                     </TableCell>
                     <TableCell className="text-center">
                         <Button variant="ghost" size="icon" onClick={() => openEditDialog(kit)}>
