@@ -1,8 +1,10 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { License, Employee, SparePart, LicenseAssignment } from '@/types';
+import type { License, Employee, SparePart, LicenseAssignment, PartType } from '@/types';
+import { TransactionType } from '@/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { UserPlus, Trash2, Loader2, User, HardDrive } from 'lucide-react';
@@ -77,16 +79,36 @@ export function AssignLicenseDialog({ license, onAssignmentChanged }: AssignLice
   const handleAssign = async (type: 'employee' | 'asset', id: string, name: string) => {
     setIsAssigning(true);
     const { data: { user } } = await supabase.auth.getUser();
+     if (!user || !user.email) {
+        toast({ title: 'Not authenticated', variant: 'destructive' });
+        setIsAssigning(false);
+        return;
+    }
 
     try {
         const { error } = await supabase.from('license_assignments').insert({
             license_id: license.id,
             asset_id: type === 'asset' ? id : null,
             employee_name: type === 'employee' ? name : null,
-            user_id: user?.id,
+            user_id: user.id,
         });
 
         if (error) throw error;
+        
+        await supabase.from('transactions').insert({
+            transaction_type: TransactionType.Issue,
+            part_type: 'licenses' as PartType,
+            item_code: license.id,
+            item_name: license.name,
+            image_url: license.image_url,
+            issued_quantity: 1,
+            issued_by: user.email,
+            requested_by: name,
+            issue_date: new Date().toISOString(),
+            remarks: `License seat assigned to ${name}`,
+            location_id: license.location_id
+        });
+        
         toast({ title: 'Success', description: `License assigned to ${name}` });
         onAssignmentChanged();
     } catch (error) {
@@ -96,11 +118,33 @@ export function AssignLicenseDialog({ license, onAssignmentChanged }: AssignLice
     }
   };
 
-  const handleUnassign = async (assignmentId: string) => {
-    setIsDeleting(assignmentId);
+  const handleUnassign = async (assignment: LicenseAssignment) => {
+    setIsDeleting(assignment.id);
+     const { data: { user } } = await supabase.auth.getUser();
+    if (!user || !user.email) {
+        toast({ title: 'Not authenticated', variant: 'destructive' });
+        setIsDeleting(null);
+        return;
+    }
     try {
-        const { error } = await supabase.from('license_assignments').delete().eq('id', assignmentId);
+        const { error } = await supabase.from('license_assignments').delete().eq('id', assignment.id);
         if (error) throw error;
+
+        const checkinFrom = assignment.employee_name || `Asset ${assignment.asset_id?.substring(0,8)}`;
+        await supabase.from('transactions').insert({
+            transaction_type: TransactionType.Receive,
+            part_type: 'licenses' as PartType,
+            item_code: license.id,
+            item_name: license.name,
+            image_url: license.image_url,
+            received_quantity: 1,
+            received_by: user.email,
+            requested_by: checkinFrom, // Person who had it
+            receiving_datetime: new Date().toISOString(),
+            remarks: `License seat returned from ${checkinFrom}`,
+            location_id: license.location_id
+        });
+
         toast({ title: 'Success', description: 'License assignment has been removed.' });
         onAssignmentChanged();
     } catch (error) {
@@ -137,7 +181,7 @@ export function AssignLicenseDialog({ license, onAssignmentChanged }: AssignLice
                   </TableCell>
                   <TableCell>{formatDistanceToNowStrict(new Date(a.created_at), {addSuffix: true})}</TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="icon" onClick={() => handleUnassign(a.id)} disabled={!!isDeleting}>
+                    <Button variant="ghost" size="icon" onClick={() => handleUnassign(a)} disabled={!!isDeleting}>
                       {isDeleting === a.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <Trash2 className="h-4 w-4 text-destructive" />}
                     </Button>
                   </TableCell>

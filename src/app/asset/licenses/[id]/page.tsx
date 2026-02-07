@@ -6,7 +6,8 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { License, LicenseAssignment, Category, Department, Location, Employee, SparePart } from '@/types';
+import type { License, LicenseAssignment, Category, Department, Location, Employee, SparePart, Transaction } from '@/types';
+import { TransactionType } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -20,6 +21,7 @@ import { AssignLicenseDialog } from '@/components/AssignLicenseDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
 
 
 type LicenseWithRelations = License & {
@@ -58,9 +60,12 @@ export default function LicenseDetailPage() {
   const [license, setLicense] = useState<LicenseWithRelations | null>(null);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [assets, setAssets] = useState<SparePart[]>([]);
+  const [history, setHistory] = useState<Transaction[]>([]);
   const [isAssignDialogOpen, setAssignDialogOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [changelogPage, setChangelogPage] = useState(1);
+  const [changelogRowsPerPage, setChangelogRowsPerPage] = useState(10);
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
@@ -74,7 +79,8 @@ export default function LicenseDetailPage() {
       const [
         { data, error },
         { data: empData, error: empErr },
-        { data: assetData, error: assetErr }
+        { data: assetData, error: assetErr },
+        { data: historyData, error: historyError }
       ] = await Promise.all([
         supabase
           .from('licenses')
@@ -82,16 +88,19 @@ export default function LicenseDetailPage() {
           .eq('id', licenseId)
           .single(),
         supabase.from('employees').select('*'),
-        supabase.from('asset_parts').select('id, asset_name, serial_number')
+        supabase.from('asset_parts').select('id, asset_name, serial_number'),
+        supabase.from('transactions').select('*').eq('item_code', licenseId).eq('part_type', 'licenses').order('created_at', { ascending: false })
       ]);
 
       if (error) throw error;
       if (empErr) throw empErr;
       if (assetErr) throw assetErr;
+      if (historyError) throw historyError;
 
       setLicense(data as LicenseWithRelations);
       setEmployees(empData || []);
       setAssets(assetData || []);
+      setHistory(historyData || []);
 
     } catch (error) {
       toast({
@@ -136,6 +145,12 @@ export default function LicenseDetailPage() {
     const startIndex = (page - 1) * rowsPerPage;
     return license.license_assignments.slice(startIndex, startIndex + rowsPerPage);
   }, [license?.license_assignments, page, rowsPerPage]);
+  
+  const paginatedHistory = history.slice(
+    (changelogPage - 1) * changelogRowsPerPage,
+    changelogPage * changelogRowsPerPage
+  );
+  const totalChangelogPages = Math.ceil(history.length / changelogRowsPerPage);
 
   const totalPages = Math.ceil(assignedSeats / rowsPerPage);
 
@@ -226,7 +241,7 @@ export default function LicenseDetailPage() {
               <TabsList>
                 <TabsTrigger value="about">About</TabsTrigger>
                 <TabsTrigger value="seats">Seats ({assignedSeats})</TabsTrigger>
-                <TabsTrigger value="changelog">Checkout Log</TabsTrigger>
+                <TabsTrigger value="checkoutLog">Checkout Log</TabsTrigger>
                 <TabsTrigger value="history">Change Log</TabsTrigger>
                 <TabsTrigger value="attachments">Attachments (0)</TabsTrigger>
               </TabsList>
@@ -377,11 +392,114 @@ export default function LicenseDetailPage() {
                     </CardContent>
                  </Card>
               </TabsContent>
-               <TabsContent value="changelog" className="mt-4">
-                 <Card><CardHeader><CardTitle>Checkout Log</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No checkout history for this license.</p></CardContent></Card>
+               <TabsContent value="checkoutLog" className="mt-4">
+                 <Card>
+                    <CardHeader>
+                      <CardTitle>Checkout Log</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      {history.length > 0 ? (
+                        <div className="relative pl-6 after:absolute after:inset-y-0 after:left-3 after:w-px after:bg-muted-foreground/20">
+                          {history.map((entry) => (
+                            <div key={entry.id} className="relative mb-8 grid grid-cols-[auto_1fr] items-start gap-x-4">
+                              <div className="relative z-10 flex size-3 items-center justify-center">
+                                <div className="size-2 rounded-full bg-muted-foreground" />
+                              </div>
+                              <div className="space-y-1.5">
+                                <p className="font-semibold">
+                                  {entry.transaction_type === TransactionType.Issue ? 'Checked out to' : 'Checked in from'}{' '}
+                                  <span className="text-primary">{entry.requested_by || 'N/A'}</span>
+                                </p>
+                                <time className="text-sm text-muted-foreground">
+                                  {format(new Date(entry.created_at), 'PPP p')} by {entry.issued_by || entry.received_by || 'N/A'}
+                                </time>
+                                <div className="text-sm text-muted-foreground">
+                                  {entry.remarks ? <p>Notes: {entry.remarks}</p> : <p>Notes: -</p>}
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center text-muted-foreground py-8">
+                          No checkout history for this license.
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
               </TabsContent>
                <TabsContent value="history" className="mt-4">
-                 <Card><CardHeader><CardTitle>Change Log</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No change history for this license.</p></CardContent></Card>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Change Log</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                  <Table>
+                      <TableHeader>
+                          <TableRow>
+                          <TableHead>Date</TableHead>
+                          <TableHead>User</TableHead>
+                          <TableHead>Action</TableHead>
+                          <TableHead>Details</TableHead>
+                          </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                          {paginatedHistory.length > 0 ? (
+                              paginatedHistory.map((entry) => (
+                                  <TableRow key={entry.id}>
+                                      <TableCell>{format(new Date(entry.created_at), 'PPP p')}</TableCell>
+                                      <TableCell>{entry.transaction_type === TransactionType.Issue ? entry.issued_by : entry.received_by}</TableCell>
+                                      <TableCell>
+                                          <Badge variant={entry.transaction_type === TransactionType.Issue ? 'destructive' : 'success'}>
+                                              {entry.transaction_type === TransactionType.Issue ? 'Checkout' : 'Check-in'}
+                                          </Badge>
+                                      </TableCell>
+                                      <TableCell>
+                                          {entry.transaction_type === TransactionType.Issue 
+                                              ? `Checked out to ${entry.requested_by}` 
+                                              : `Checked in from ${entry.requested_by}`}.
+                                          {entry.remarks && ` Notes: ${entry.remarks}`}
+                                      </TableCell>
+                                  </TableRow>
+                              ))
+                          ) : (
+                              <TableRow>
+                                  <TableCell colSpan={4} className="h-24 text-center">
+                                      No change history for this license.
+                                  </TableCell>
+                              </TableRow>
+                          )}
+                      </TableBody>
+                    </Table>
+                    <div className="flex items-center justify-between mt-4 text-sm text-muted-foreground">
+                        <div>
+                            Show{' '}
+                            <Input
+                                type="number"
+                                value={changelogRowsPerPage}
+                                onChange={(e) => {
+                                    const value = parseInt(e.target.value, 10);
+                                    if (value > 0) {
+                                        setChangelogRowsPerPage(value);
+                                        setChangelogPage(1);
+                                    }
+                                }}
+                                className="inline-block w-16 h-8 mx-1"
+                            />{' '}
+                            items per page
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" size="sm" disabled={changelogPage <= 1} onClick={() => setChangelogPage(p => p - 1)}>
+                                &lt; Prev
+                            </Button>
+                            <span>Page {changelogPage} of {totalChangelogPages || 1}</span>
+                            <Button variant="outline" size="sm" disabled={changelogPage >= totalChangelogPages} onClick={() => setChangelogPage(p => p + 1)}>
+                                Next &gt;
+                            </Button>
+                        </div>
+                    </div>
+                  </CardContent>
+                </Card>
               </TabsContent>
               <TabsContent value="attachments" className="mt-4">
                  <Card><CardHeader><CardTitle>Attachments</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No attachments for this license.</p></CardContent></Card>
@@ -405,3 +523,4 @@ export default function LicenseDetailPage() {
     </AppLayout>
   );
 }
+
