@@ -33,7 +33,7 @@ export enum OrderStatus {
   Cancelled = 'Cancelled'
 }
 
-export type PartType = 'spare_parts' | 'inventory_parts' | 'asset_parts' | 'accessories';
+export type PartType = 'spare_parts' | 'inventory_parts' | 'asset_parts' | 'accessories' | 'components';
 
 
 export interface Category {
