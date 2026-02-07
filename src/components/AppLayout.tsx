@@ -182,6 +182,13 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                             </Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
+                         <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/asset/bulk-checkin')}>
+                            <Link href="/asset/bulk-checkin">
+                                Bulk Checkin Assets
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
                         </SidebarMenuSub>
                     </CollapsibleContent>
                 </SidebarMenuItem>
