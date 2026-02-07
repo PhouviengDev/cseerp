@@ -29,7 +29,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { useEffect, useState, useRef } from 'react';
-import type { Group, Location, Department, Supplier, Type } from '@/types';
+import type { Group, Location, Department, Supplier, Type, Employee } from '@/types';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 import { Textarea } from './ui/textarea';
 import { Switch } from './ui/switch';
@@ -98,9 +98,9 @@ export function CreateAccessoryForm({ onAccessoryCreated }: CreateAccessoryFormP
       department_id: '',
       model_number: '',
       order_number: '',
-      purchase_value: undefined,
+      purchase_value: '' as any,
       quantity: 1,
-      minimum_quantity: undefined,
+      minimum_quantity: '' as any,
       enable_qr_code: false,
       notes: '',
       image_url: '',
@@ -192,7 +192,6 @@ export function CreateAccessoryForm({ onAccessoryCreated }: CreateAccessoryFormP
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
     
-    // Accessories are assets, so we can assume they belong to an asset category if one exists
     const { data: assetCategory } = await supabase.from('categories').select('id').eq('code', 'A').single();
 
     const { data: newGroup, error } = await supabase.from('groups').insert({ code: newGroupCode, name: newGroupName, user_id: user.id, category_id: assetCategory?.id || null }).select().single();
