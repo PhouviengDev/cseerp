@@ -1,11 +1,12 @@
-
 'use client';
 
-import { useEffect, useState } from 'react';
+import { AppLayout } from '@/components/AppLayout';
+import { CreateAccessoryForm } from '@/components/CreateAccessoryForm';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
-import { AppLayout } from '@/components/AppLayout';
+import { useEffect, useState } from 'react';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 
 export default function AccessoriesPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -25,30 +26,31 @@ export default function AccessoriesPage() {
     };
 
     getSession();
-
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setSession(session);
-        if (!session) {
-          router.push('/login');
-        }
-      }
-    );
-
-    return () => {
-      authListener?.subscription.unsubscribe();
-    };
   }, [router]);
 
   if (loading || !session) {
     return <AppLayout session={session}><div className="p-8">Loading...</div></AppLayout>;
   }
 
+  const handleAccessoryCreated = () => {
+    // For now, we can just show a toast, which is handled inside the form.
+    // In the future, we could redirect to a list of accessories.
+  }
+
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
-        <h1 className="text-2xl font-bold mb-4">Accessories</h1>
-        <p>This is the page for asset accessories.</p>
+        <Card className="max-w-4xl mx-auto">
+            <CardHeader>
+                <CardTitle>Create Accessory</CardTitle>
+                <CardDescription>
+                    Fill out the form below to add a new accessory.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <CreateAccessoryForm onAccessoryCreated={handleAccessoryCreated} />
+            </CardContent>
+        </Card>
       </div>
     </AppLayout>
   );
