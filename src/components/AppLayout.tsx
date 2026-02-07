@@ -396,6 +396,13 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                             </Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
+                         <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/data-manage/recycle-bin')}>
+                            <Link href="/data-manage/recycle-bin">
+                                Recycle Bin
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
                         </SidebarMenuSub>
                     </CollapsibleContent>
                 </SidebarMenuItem>
