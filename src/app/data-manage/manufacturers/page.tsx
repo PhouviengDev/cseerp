@@ -6,8 +6,9 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
+import { ManufacturerManagement } from '@/components/ManufacturerManagement';
 
-export default function ManufacturersPage() {
+export default function ManageManufacturersPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
@@ -46,10 +47,7 @@ export default function ManufacturersPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8">
-        <h1 className="text-2xl font-bold mb-4">Manufacturers</h1>
-        <p>This is the page for managing manufacturers.</p>
-      </div>
+      <ManufacturerManagement />
     </AppLayout>
   );
 }

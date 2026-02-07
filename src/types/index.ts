@@ -117,6 +117,19 @@ export interface Supplier {
   remarks?: string;
 }
 
+export interface Manufacturer {
+  id: string;
+  created_at: string;
+  user_id?: string;
+  name: string;
+  url?: string;
+  support_url?: string;
+  phone?: string;
+  email?: string;
+  notes?: string;
+  image_url?: string;
+}
+
 export interface Employee {
   id: string;
   created_at: string;
