@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -20,7 +21,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import type { SparePart, Employee, PartType, License } from '@/types';
 import { TransactionType } from '@/types';
 import {
@@ -195,194 +196,196 @@ export function PicklistCheckoutForm() {
     }
     
     return (
-      <Card>
-        <CardContent className="pt-6">
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <div className="space-y-4 rounded-md border p-4">
-                
-                <FormItem>
-                  <FormLabel>Select Assets</FormLabel>
-                  <MultiSelectCombobox
-                    items={allAssets}
-                    selectedItems={selectedAssets}
-                    onSelect={(item, isSelected) => handleItemSelection(item, isSelected, setSelectedAssets)}
-                    placeholder="Search for Assets"
-                    disabled={loading}
-                  />
-                </FormItem>
+      <>
+        <Card>
+          <CardContent className="pt-6">
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <div className="space-y-4 rounded-md border p-4">
+                  
+                  <FormItem>
+                    <FormLabel>Select Assets</FormLabel>
+                    <MultiSelectCombobox
+                      items={allAssets}
+                      selectedItems={selectedAssets}
+                      onSelect={(item, isSelected) => handleItemSelection(item, isSelected, setSelectedAssets)}
+                      placeholder="Search for Assets"
+                      disabled={loading}
+                    />
+                  </FormItem>
 
-                <FormItem>
-                  <FormLabel>Select Accessories</FormLabel>
-                   <MultiSelectCombobox
-                    items={allAccessories}
-                    selectedItems={selectedAccessories}
-                    onSelect={(item, isSelected) => handleItemSelection(item, isSelected, setSelectedAccessories)}
-                    placeholder="Search for Accessories"
-                    disabled={loading}
-                  />
-                </FormItem>
+                  <FormItem>
+                    <FormLabel>Select Accessories</FormLabel>
+                     <MultiSelectCombobox
+                      items={allAccessories}
+                      selectedItems={selectedAccessories}
+                      onSelect={(item, isSelected) => handleItemSelection(item, isSelected, setSelectedAccessories)}
+                      placeholder="Search for Accessories"
+                      disabled={loading}
+                    />
+                  </FormItem>
 
-                <FormItem>
-                  <FormLabel>Select Consumables</FormLabel>
-                  <Input placeholder="Search for Consumables" disabled />
-                </FormItem>
-                
-                <FormItem>
-                  <FormLabel>Select Licenses</FormLabel>
-                  <MultiSelectCombobox
-                    items={allLicenses}
-                    selectedItems={selectedLicenses}
-                    onSelect={(item, isSelected) => handleItemSelection(item, isSelected, setSelectedLicenses)}
-                    placeholder="Search for Licenses"
-                    disabled={loading}
-                  />
-                </FormItem>
-                
-                {/* Product Key license - assuming it's the same as dynamic for now */}
-                <FormItem>
-                  <FormLabel>Select Licenses (Product Key)</FormLabel>
-                   <Input placeholder="Search for Licenses" disabled />
-                </FormItem>
-              </div>
+                  <FormItem>
+                    <FormLabel>Select Consumables</FormLabel>
+                    <Input placeholder="Search for Consumables" disabled />
+                  </FormItem>
+                  
+                  <FormItem>
+                    <FormLabel>Select Licenses</FormLabel>
+                    <MultiSelectCombobox
+                      items={allLicenses}
+                      selectedItems={selectedLicenses}
+                      onSelect={(item, isSelected) => handleItemSelection(item, isSelected, setSelectedLicenses)}
+                      placeholder="Search for Licenses"
+                      disabled={loading}
+                    />
+                  </FormItem>
+                  
+                  {/* Product Key license - assuming it's the same as dynamic for now */}
+                  <FormItem>
+                    <FormLabel>Select Licenses (Product Key)</FormLabel>
+                     <Input placeholder="Search for Licenses" disabled />
+                  </FormItem>
+                </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-                  <FormField
-                    control={form.control}
-                    name="checkout_to"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-col">
-                        <FormLabel>Checkout to *</FormLabel>
-                        <div className="flex gap-2">
-                           <Popover>
-                            <PopoverTrigger asChild>
-                                <FormControl>
-                                <Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>
-                                    {field.value ? employees.find(emp => emp.name === field.value)?.name : 'Search for Employee'}
-                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                </Button>
-                                </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                                <Command>
-                                <CommandInput placeholder="Search employee..." />
-                                <CommandList>
-                                    <CommandEmpty>No employee found.</CommandEmpty>
-                                    <CommandGroup>
-                                    {employees.map(employee => (
-                                        <CommandItem value={employee.name} key={employee.id} onSelect={() => form.setValue('checkout_to', employee.name)}>
-                                        <Check className={cn('mr-2 h-4 w-4', employee.name === field.value ? 'opacity-100' : 'opacity-0')} />
-                                        {employee.name}
-                                        </CommandItem>
-                                    ))}
-                                    </CommandGroup>
-                                </CommandList>
-                                </Command>
-                            </PopoverContent>
-                            </Popover>
-                            <Button type="button" variant="outline" onClick={() => setNewEmployeeDialogOpen(true)}>+ New</Button>
-                        </div>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                 <FormField
-                    control={form.control}
-                    name="checkout_date"
-                    render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                        <FormLabel>Checkout Date *</FormLabel>
-                        <Popover>
-                        <PopoverTrigger asChild>
-                            <FormControl>
-                            <Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>
-                                {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
-                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                            </Button>
-                            </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
-                        </PopoverContent>
-                        </Popover>
-                        <FormMessage />
-                    </FormItem>
-                    )}
-                />
-                 <FormField
-                    control={form.control}
-                    name="expected_return_date"
-                    render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                        <FormLabel>Expected Return Date</FormLabel>
-                        <Popover>
-                        <PopoverTrigger asChild>
-                            <FormControl>
-                            <Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>
-                                {field.value ? format(field.value, 'PPP') : <span>mm/dd/yyyy</span>}
-                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                            </Button>
-                            </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
-                        </PopoverContent>
-                        </Popover>
-                        <FormMessage />
-                    </FormItem>
-                    )}
-                />
-                <FormField
-                    control={form.control}
-                    name="asset_conditions"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Asset Conditions</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                            <SelectTrigger><SelectValue placeholder="Select Asset Conditions" /></SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                            <SelectItem value="new">New</SelectItem>
-                            <SelectItem value="good">Good</SelectItem>
-                            <SelectItem value="fair">Fair</SelectItem>
-                            <SelectItem value="damaged">Damaged</SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                    <FormField
+                      control={form.control}
+                      name="checkout_to"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                          <FormLabel>Checkout to *</FormLabel>
+                          <div className="flex gap-2">
+                             <Popover>
+                              <PopoverTrigger asChild>
+                                  <FormControl>
+                                  <Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>
+                                      {field.value ? employees.find(emp => emp.name === field.value)?.name : 'Search for Employee'}
+                                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                  </Button>
+                                  </FormControl>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                  <Command>
+                                  <CommandInput placeholder="Search employee..." />
+                                  <CommandList>
+                                      <CommandEmpty>No employee found.</CommandEmpty>
+                                      <CommandGroup>
+                                      {employees.map(employee => (
+                                          <CommandItem value={employee.name} key={employee.id} onSelect={() => form.setValue('checkout_to', employee.name)}>
+                                          <Check className={cn('mr-2 h-4 w-4', employee.name === field.value ? 'opacity-100' : 'opacity-0')} />
+                                          {employee.name}
+                                          </CommandItem>
+                                      ))}
+                                      </CommandGroup>
+                                  </CommandList>
+                                  </Command>
+                              </PopoverContent>
+                              </Popover>
+                              <Button type="button" variant="outline" onClick={() => setNewEmployeeDialogOpen(true)}>+ New</Button>
+                          </div>
+                          <FormMessage />
                         </FormItem>
-                    )}
-                />
-              </div>
+                      )}
+                    />
+                   <FormField
+                      control={form.control}
+                      name="checkout_date"
+                      render={({ field }) => (
+                      <FormItem className="flex flex-col">
+                          <FormLabel>Checkout Date *</FormLabel>
+                          <Popover>
+                          <PopoverTrigger asChild>
+                              <FormControl>
+                              <Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>
+                                  {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                              </Button>
+                              </FormControl>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0" align="start">
+                              <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                          </PopoverContent>
+                          </Popover>
+                          <FormMessage />
+                      </FormItem>
+                      )}
+                  />
+                   <FormField
+                      control={form.control}
+                      name="expected_return_date"
+                      render={({ field }) => (
+                      <FormItem className="flex flex-col">
+                          <FormLabel>Expected Return Date</FormLabel>
+                          <Popover>
+                          <PopoverTrigger asChild>
+                              <FormControl>
+                              <Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>
+                                  {field.value ? format(field.value, 'PPP') : <span>mm/dd/yyyy</span>}
+                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                              </Button>
+                              </FormControl>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0" align="start">
+                              <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                          </PopoverContent>
+                          </Popover>
+                          <FormMessage />
+                      </FormItem>
+                      )}
+                  />
+                  <FormField
+                      control={form.control}
+                      name="asset_conditions"
+                      render={({ field }) => (
+                          <FormItem>
+                          <FormLabel>Asset Conditions</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                              <SelectTrigger><SelectValue placeholder="Select Asset Conditions" /></SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                              <SelectItem value="new">New</SelectItem>
+                              <SelectItem value="good">Good</SelectItem>
+                              <SelectItem value="fair">Fair</SelectItem>
+                              <SelectItem value="damaged">Damaged</SelectItem>
+                              </SelectContent>
+                          </Select>
+                          <FormMessage />
+                          </FormItem>
+                      )}
+                  />
+                </div>
 
-               <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} /></FormControl><FormMessage /></FormItem>)} />
-        
-                <Alert variant="default" className="bg-amber-100 border-amber-200 text-amber-800">
-                    <AlertCircle className="h-4 w-4 !text-amber-800" />
-                    <AlertDescription>
-                    The employee you're checking out to will receive a checkout confirmation email, unless this has been disabled in the categories of the selected items.
-                    </AlertDescription>
-                </Alert>
+                 <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} /></FormControl><FormMessage /></FormItem>)} />
+          
+                  <Alert variant="default" className="bg-amber-100 border-amber-200 text-amber-800">
+                      <AlertCircle className="h-4 w-4 !text-amber-800" />
+                      <AlertDescription>
+                      The employee you're checking out to will receive a checkout confirmation email, unless this has been disabled in the categories of the selected items.
+                      </AlertDescription>
+                  </Alert>
 
-                <FormField control={form.control} name="confirmation_email_notes" render={({ field }) => (<FormItem><FormLabel>Confirmation Email Notes</FormLabel><FormControl><Textarea placeholder="Confirmation Email Notes" {...field} /></FormControl></FormItem>)} />
-                
-              <div className="flex justify-end">
-                <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
-                    {form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
-                    Checkout
-                </Button>
+                  <FormField control={form.control} name="confirmation_email_notes" render={({ field }) => (<FormItem><FormLabel>Confirmation Email Notes</FormLabel><FormControl><Textarea placeholder="Confirmation Email Notes" {...field} /></FormControl></FormItem>)} />
+                  
+                <div className="flex justify-end">
+                  <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+                      {form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
+                      Checkout
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </CardContent>
+        </Card>
+        <Dialog open={isNewEmployeeDialogOpen} onOpenChange={setNewEmployeeDialogOpen}>
+          <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
+              <DialogHeader><DialogTitle>Create New Employee</DialogTitle></DialogHeader>
+              <div className="flex-grow overflow-y-auto pr-6 -mr-6">
+                  <EmployeeForm onFormSubmitted={handleEmployeeCreated} />
               </div>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
-      <Dialog open={isNewEmployeeDialogOpen} onOpenChange={setNewEmployeeDialogOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
-            <DialogHeader><DialogTitle>Create New Employee</DialogTitle></DialogHeader>
-            <div className="flex-grow overflow-y-auto pr-6 -mr-6">
-                <EmployeeForm onFormSubmitted={handleEmployeeCreated} />
-            </div>
-        </DialogContent>
+          </DialogContent>
         </Dialog>
+      </>
     );
 }
