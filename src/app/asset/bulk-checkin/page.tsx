@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
+import { BulkCheckinForm } from '@/components/BulkCheckinForm';
 
 export default function BulkCheckinPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -46,8 +47,8 @@ export default function BulkCheckinPage() {
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
-        <h1 className="text-2xl font-bold mb-4">Bulk Check-in Assets</h1>
-        <p>This is a placeholder for the Bulk Check-in Assets page.</p>
+        <h1 className="text-2xl font-bold mb-4">Bulk Checkin Assets</h1>
+        <BulkCheckinForm />
       </div>
     </AppLayout>
   );
