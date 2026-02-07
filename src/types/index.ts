@@ -415,3 +415,13 @@ export interface Status {
   notes?: string;
   show_in_nav?: boolean;
 }
+
+export interface Depreciation {
+  id: string;
+  created_at: string;
+  user_id?: string;
+  name: string;
+  duration_months?: number;
+  minimum_value?: number;
+  notes?: string;
+}

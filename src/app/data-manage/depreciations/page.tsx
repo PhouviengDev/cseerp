@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
+import { DepreciationManagement } from '@/components/DepreciationManagement';
 
 export default function DepreciationsPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -46,10 +47,7 @@ export default function DepreciationsPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8">
-        <h1 className="text-2xl font-bold mb-4">Depreciations</h1>
-        <p>This is the page for managing depreciations.</p>
-      </div>
+      <DepreciationManagement />
     </AppLayout>
   );
 }
