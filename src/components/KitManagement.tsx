@@ -121,11 +121,6 @@ export function KitManagement() {
     setFormOpen(true);
   };
 
-  const openEditDialog = (kit: Kit) => {
-    setSelectedKit(kit);
-    setFormOpen(true);
-  };
-
   const openDeleteDialog = (kit: Kit) => {
     setSelectedKit(kit);
     setDeleteDialogOpen(true);
@@ -245,8 +240,10 @@ export function KitManagement() {
                       </Button>
                     </TableCell>
                     <TableCell className="text-center">
-                        <Button variant="ghost" size="icon" onClick={() => openEditDialog(kit)}>
-                            <Edit className="h-4 w-4" />
+                        <Button asChild variant="ghost" size="icon">
+                           <Link href={`/data-manage/kits/${kit.id}/edit`}>
+                             <Edit className="h-4 w-4" />
+                           </Link>
                         </Button>
                     </TableCell>
                     <TableCell className="text-center">
