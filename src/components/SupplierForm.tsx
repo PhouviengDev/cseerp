@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -36,7 +35,7 @@ type SupplierFormValues = z.infer<typeof formSchema>;
 
 interface SupplierFormProps {
   supplier: Supplier | null;
-  onFormSubmitted: () => void;
+  onFormSubmitted: (supplier?: Supplier) => void;
 }
 
 export function SupplierForm({ supplier, onFormSubmitted }: SupplierFormProps) {
@@ -67,27 +66,41 @@ export function SupplierForm({ supplier, onFormSubmitted }: SupplierFormProps) {
 
       if (supplier) {
         // Update existing supplier
-        const { error } = await supabase
+        const { data: updatedSupplier, error } = await supabase
           .from('suppliers')
           .update(values)
-          .eq('id', supplier.id);
+          .eq('id', supplier.id)
+          .select()
+          .single();
         if (error) throw error;
         toast({ title: 'Success!', description: 'Supplier has been updated.' });
+        onFormSubmitted(updatedSupplier);
       } else {
         // Create new supplier
-        const { error } = await supabase
+        const { data: newSupplier, error } = await supabase
           .from('suppliers')
-          .insert([{ ...values, user_id: user.id }]);
+          .insert([{ ...values, user_id: user.id }])
+          .select()
+          .single();
         if (error) throw error;
         toast({ title: 'Success!', description: 'New supplier has been created.' });
+        onFormSubmitted(newSupplier);
       }
-      onFormSubmitted();
     } catch (error) {
-      toast({
-        title: 'Error saving supplier',
-        description: (error as Error).message,
-        variant: 'destructive',
-      });
+      const err = error as Error;
+      if (err.message.includes('suppliers_supplier_company_name_key')) {
+        toast({
+            title: 'Duplicate Supplier Name',
+            description: `A supplier with the name "${values.supplier_company_name}" already exists.`,
+            variant: 'destructive',
+        });
+      } else {
+        toast({
+            title: 'Error saving supplier',
+            description: err.message,
+            variant: 'destructive',
+        });
+      }
     }
   }
 
