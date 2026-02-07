@@ -23,7 +23,7 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, ChevronsUpDown, Check } from 'lucide-react';
+import { CalendarIcon, ChevronsUpDown, Check, Save } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -32,6 +32,9 @@ import { useEffect, useState } from 'react';
 import type { AssetMaintenance, SparePart, Supplier } from '@/types';
 import { Textarea } from './ui/textarea';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
+import Link from 'next/link';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
+import { SupplierForm } from './SupplierForm';
 
 
 const formSchema = z.object({
@@ -56,6 +59,7 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
   const { toast } = useToast();
   const [assets, setAssets] = useState<SparePart[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [isNewSupplierDialogOpen, setNewSupplierDialogOpen] = useState(false);
 
   const form = useForm<MaintenanceFormValues>({
     resolver: zodResolver(formSchema),
@@ -91,6 +95,14 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
     }
     fetchData();
   }, [toast]);
+  
+  const handleSupplierCreated = (newSupplier?: Supplier) => {
+    if(newSupplier) {
+        setSuppliers(prev => [...prev, newSupplier]);
+        form.setValue('supplier_id', newSupplier.id);
+    }
+    setNewSupplierDialogOpen(false);
+  }
 
   async function onSubmit(values: MaintenanceFormValues) {
     try {
@@ -120,6 +132,7 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
   }
 
   return (
+    <>
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -127,47 +140,102 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
                 control={form.control}
                 name="asset_id"
                 render={({ field }) => (
-                <FormItem className="flex flex-col">
+                <FormItem className="flex flex-col md:col-span-2">
                     <FormLabel>Asset *</FormLabel>
-                    <Popover>
-                        <PopoverTrigger asChild>
-                            <FormControl>
-                            <Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>
-                                {field.value ? assets.find(asset => asset.id === field.value)?.asset_name : 'Select Asset'}
-                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                            </Button>
-                            </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                            <Command>
-                                <CommandInput placeholder="Search asset..." />
-                                <CommandList>
-                                <CommandEmpty>No asset found.</CommandEmpty>
-                                <CommandGroup>
-                                    {assets.map(asset => (<CommandItem value={`${asset.asset_name} ${asset.item_code}`} key={asset.id} onSelect={() => form.setValue('asset_id', asset.id)}><Check className={cn('mr-2 h-4 w-4', asset.id === field.value ? 'opacity-100' : 'opacity-0')}/>{asset.asset_name} ({asset.item_code})</CommandItem>))}
-                                </CommandGroup>
-                                </CommandList>
-                            </Command>
-                        </PopoverContent>
-                    </Popover>
+                     <div className="flex gap-2">
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <FormControl>
+                                <Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>
+                                    {field.value ? assets.find(asset => asset.id === field.value)?.asset_name : 'Search for Asset'}
+                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                </Button>
+                                </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                <Command>
+                                    <CommandInput placeholder="Search asset..." />
+                                    <CommandList>
+                                    <CommandEmpty>No asset found.</CommandEmpty>
+                                    <CommandGroup>
+                                        {assets.map(asset => (<CommandItem value={`${asset.asset_name} ${asset.item_code}`} key={asset.id} onSelect={() => form.setValue('asset_id', asset.id)}><Check className={cn('mr-2 h-4 w-4', asset.id === field.value ? 'opacity-100' : 'opacity-0')}/>{asset.asset_name} ({asset.item_code})</CommandItem>))}
+                                    </CommandGroup>
+                                    </CommandList>
+                                </Command>
+                            </PopoverContent>
+                        </Popover>
+                        <Button type="button" variant="outline" asChild>
+                           <Link href="/asset">+ New</Link>
+                        </Button>
+                    </div>
                     <FormMessage />
                 </FormItem>
             )} />
-            <FormField control={form.control} name="maintenance_type" render={({ field }) => (<FormItem><FormLabel>Maintenance Type *</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a type" /></SelectTrigger></FormControl><SelectContent><SelectItem value="Maintenance">Maintenance</SelectItem><SelectItem value="Repair">Repair</SelectItem><SelectItem value="Software">Software</SelectItem><SelectItem value="Upgrade">Upgrade</SelectItem><SelectItem value="PAT Test">PAT Test</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="title" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Title *</FormLabel><FormControl><Input placeholder="e.g. Changed Screen, Serviced Battery" {...field} /></FormControl><FormMessage /></FormItem>)} />
+
+             <FormField
+                control={form.control}
+                name="supplier_id"
+                render={({ field }) => (
+                <FormItem className="flex flex-col md:col-span-2">
+                    <FormLabel>Supplier</FormLabel>
+                    <div className="flex gap-2">
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <FormControl>
+                                <Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>
+                                    {field.value ? suppliers.find(s => s.id === field.value)?.supplier_company_name : 'Search for Supplier'}
+                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                </Button>
+                                </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                <Command>
+                                <CommandInput placeholder="Search supplier..." />
+                                <CommandList><CommandEmpty>No supplier found.</CommandEmpty><CommandGroup>
+                                    {suppliers.map(s => (<CommandItem value={s.supplier_company_name!} key={s.id} onSelect={() => form.setValue('supplier_id', s.id)}><Check className={cn('mr-2 h-4 w-4', s.id === field.value ? 'opacity-100' : 'opacity-0')}/>{s.supplier_company_name}</CommandItem>))}
+                                </CommandGroup></CommandList>
+                                </Command>
+                            </PopoverContent>
+                        </Popover>
+                         <Button type="button" variant="outline" onClick={() => setNewSupplierDialogOpen(true)}>+ New</Button>
+                    </div>
+                    <FormMessage />
+                </FormItem>
+            )} />
+
+            <FormField control={form.control} name="maintenance_type" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Maintenance Type *</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select Maintenance Type" /></SelectTrigger></FormControl><SelectContent><SelectItem value="Maintenance">Maintenance</SelectItem><SelectItem value="Repair">Repair</SelectItem><SelectItem value="Software">Software</SelectItem><SelectItem value="Upgrade">Upgrade</SelectItem><SelectItem value="PAT Test">PAT Test</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="title" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Maintenance Name *</FormLabel><FormControl><Input placeholder="Maintenance Name" {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="start_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Start Date *</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !field.value && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}</Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="completion_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Completion Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !field.value && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}</Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="cost" render={({ field }) => (<FormItem><FormLabel>Cost (USD)</FormLabel><FormControl><Input type="number" step="0.01" placeholder="e.g. 199.00" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="supplier_id" render={({ field }) => (<FormItem><FormLabel>Supplier</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a supplier" /></SelectTrigger></FormControl><SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.id}>{s.supplier_company_name}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="notes" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Describe the maintenance..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="completion_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>End Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !field.value && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{field.value ? format(field.value, 'PPP') : <span>mm/dd/yyyy</span>}</Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="cost" render={({ field }) => (<FormItem><FormLabel>Cost</FormLabel><div className="relative"><span className="absolute inset-y-0 left-0 pl-3 flex items-center text-muted-foreground">USD</span><FormControl><Input type="number" step="0.01" placeholder="Cost" {...field} value={field.value ?? ''} className="pl-12"/></FormControl></div><FormMessage /></FormItem>)} />
+            
+            <FormItem className="md:col-span-2">
+                <FormLabel>Attachments</FormLabel>
+                <FormControl>
+                    <Input type="file" />
+                </FormControl>
+            </FormItem>
+            
+            <FormField control={form.control} name="notes" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} /></FormControl><FormMessage /></FormItem>)} />
         </div>
 
         <div className="flex justify-end">
           <Button type="submit" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? 'Saving...' : 'Save Maintenance'}
+             <Save className="mr-2 h-4 w-4" />
+            {form.formState.isSubmitting ? 'Saving...' : 'Save'}
           </Button>
         </div>
       </form>
     </Form>
+    <Dialog open={isNewSupplierDialogOpen} onOpenChange={setNewSupplierDialogOpen}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Create New Supplier</DialogTitle>
+            <DialogDescription>Fill out the form below to add a new supplier.</DialogDescription>
+          </DialogHeader>
+          <SupplierForm supplier={null} onFormSubmitted={handleSupplierCreated} />
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

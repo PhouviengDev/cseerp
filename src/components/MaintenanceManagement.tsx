@@ -118,11 +118,6 @@ export function MaintenanceManagement() {
     setSelectedMaintenance(null);
   }
 
-  const openCreateDialog = () => {
-    setSelectedMaintenance(null);
-    setFormOpen(true);
-  };
-
   const openEditDialog = (maintenance: AssetMaintenance) => {
     setSelectedMaintenance(maintenance);
     setFormOpen(true);
@@ -219,7 +214,11 @@ export function MaintenanceManagement() {
                 />
             </div>
             <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
-            <Button onClick={openCreateDialog}><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
+            <Button asChild>
+              <Link href="/asset/maintenances/new">
+                <PlusCircle className="mr-2 h-4 w-4"/>New
+              </Link>
+            </Button>
           </div>
       </div>
         <div className="rounded-md border">
