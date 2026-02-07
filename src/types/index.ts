@@ -443,3 +443,21 @@ export interface KitItem {
   item_code: string;
   quantity: number;
 }
+
+export interface AssetMaintenance {
+  id: string;
+  created_at: string;
+  user_id?: string;
+  asset_id: string;
+  maintenance_type?: 'Software' | 'Maintenance' | 'Repair' | 'Upgrade' | 'PAT Test';
+  title?: string;
+  start_date?: string;
+  completion_date?: string;
+  cost?: number;
+  supplier_id?: string;
+  notes?: string;
+
+  // Joined fields
+  asset_parts?: { id: string; asset_name: string; item_code: string; } | null;
+  suppliers?: { id: string; supplier_company_name: string; } | null;
+}
