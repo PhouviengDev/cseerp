@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -13,14 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Search } from 'lucide-react';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { MoreHorizontal, PlusCircle, Search, Edit, Trash2, Filter, Download, RefreshCw } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -43,6 +35,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { EmployeeForm } from '@/components/EmployeeForm';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from './ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 function EmployeesSkeleton() {
   return (
@@ -52,7 +46,7 @@ function EmployeesSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(9)].map((_, i) => (
+              {[...Array(13)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -60,9 +54,9 @@ function EmployeesSkeleton() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {[...Array(5)].map((_, i) => (
+            {[...Array(10)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(9)].map((_, j) => (
+                {[...Array(13)].map((_, j) => (
                   <TableCell key={j}>
                     <Skeleton className="h-5 w-full" />
                   </TableCell>
@@ -91,6 +85,10 @@ export function EmployeeManagement() {
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeWithRelations | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const { toast } = useToast();
+
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(20);
+  const [selectedRows, setSelectedRows] = useState(new Set<string>());
 
   const fetchEmployees = async () => {
     try {
@@ -183,6 +181,30 @@ export function EmployeeManagement() {
     });
   }, [employees, searchQuery]);
 
+  const paginatedEmployees = useMemo(() => {
+    const startIndex = (page - 1) * rowsPerPage;
+    return filteredEmployees.slice(startIndex, startIndex + rowsPerPage);
+  }, [filteredEmployees, page, rowsPerPage]);
+
+  const totalPages = Math.ceil(filteredEmployees.length / rowsPerPage);
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedRows(new Set(paginatedEmployees.map(e => e.id)));
+    } else {
+      setSelectedRows(new Set());
+    }
+  };
+
+  const handleSelectRow = (employeeId: string, checked: boolean) => {
+    const newSelectedRows = new Set(selectedRows);
+    if (checked) {
+      newSelectedRows.add(employeeId);
+    } else {
+      newSelectedRows.delete(employeeId);
+    }
+    setSelectedRows(newSelectedRows);
+  };
 
   if (loading) {
     return <EmployeesSkeleton />;
@@ -190,87 +212,120 @@ export function EmployeeManagement() {
 
   return (
     <div className="p-4 sm:p-8">
-      <div className="flex justify-between items-center mb-4 gap-4">
-        <h1 className="text-2xl font-bold">Manage Employees</h1>
-        <div className="flex items-center gap-2">
-            <Button onClick={openCreateDialog}>
-              <PlusCircle className="mr-2" />
-              Create Employee
-            </Button>
-        </div>
-      </div>
-       <div className="flex items-center gap-4 mb-4">
+      <div className="flex flex-wrap justify-between items-center mb-4 gap-4">
+        <h1 className="text-2xl font-bold">Employees ({filteredEmployees.length})</h1>
+         <div className="flex items-center gap-2 flex-wrap">
             <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                    placeholder="Search by name, email, title..."
+                    placeholder="Search..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10 w-full max-w-sm"
+                    className="pl-10 w-full sm:w-auto"
                 />
             </div>
-        </div>
+            <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
+            <Button variant="outline" disabled><Filter className="mr-2 h-4 w-4"/>Filter</Button>
+            <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
+            <Button variant="outline" disabled><RefreshCw className="mr-2 h-4 w-4"/>Synchronization</Button>
+            <Button onClick={openCreateDialog}><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
+          </div>
+      </div>
         <div className="rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Title</TableHead>
-                <TableHead>Department</TableHead>
-                <TableHead>Location</TableHead>
-                <TableHead>Manager</TableHead>
-                <TableHead>Notes</TableHead>
-                <TableHead>Badge Number</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>
-                  <span className="sr-only">Actions</span>
+                <TableHead className="px-4">
+                  <Checkbox 
+                    onCheckedChange={(checked) => handleSelectAll(checked as boolean)}
+                    checked={selectedRows.size === paginatedEmployees.length && paginatedEmployees.length > 0}
+                  />
                 </TableHead>
+                <TableHead>NAME</TableHead>
+                <TableHead>EMAIL</TableHead>
+                <TableHead>TITLE</TableHead>
+                <TableHead>LOCATION</TableHead>
+                <TableHead>DEPARTMENT</TableHead>
+                <TableHead>MANAGER</TableHead>
+                <TableHead>NOTES</TableHead>
+                <TableHead>BADGE NUMBER</TableHead>
+                <TableHead>PH</TableHead>
+                <TableHead>PR</TableHead>
+                <TableHead>EDIT</TableHead>
+                <TableHead>DELETE</TableHead>
+                <TableHead className="text-center">EDIT</TableHead>
+                <TableHead className="text-center">DELETE</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredEmployees.length > 0 ? (
-                filteredEmployees.map((employee) => (
+              {paginatedEmployees.length > 0 ? (
+                paginatedEmployees.map((employee) => (
                   <TableRow key={employee.id}>
-                    <TableCell className="font-medium">{employee.name || 'N/A'}</TableCell>
+                    <TableCell className="px-4">
+                       <Checkbox 
+                         checked={selectedRows.has(employee.id)}
+                         onCheckedChange={(checked) => handleSelectRow(employee.id, checked as boolean)}
+                       />
+                    </TableCell>
+                    <TableCell className="font-medium">
+                        <div className="flex items-center gap-2">
+                            <span>{employee.name || 'N/A'}</span>
+                            {employee.archived && <Badge variant="secondary">Archived</Badge>}
+                        </div>
+                    </TableCell>
                     <TableCell>{employee.email || 'N/A'}</TableCell>
                     <TableCell>{employee.title || 'N/A'}</TableCell>
-                    <TableCell>{employee.departments?.name || 'N/A'}</TableCell>
                     <TableCell>{employee.locations?.name || 'N/A'}</TableCell>
+                    <TableCell>{employee.departments?.name || 'N/A'}</TableCell>
                     <TableCell>{employee.manager?.name || 'N/A'}</TableCell>
-                    <TableCell>{employee.notes || 'N/A'}</TableCell>
+                    <TableCell>{employee.notes || '-'}</TableCell>
                     <TableCell>{employee.badge_number || 'N/A'}</TableCell>
-                    <TableCell>
-                        <Badge variant={employee.archived ? 'destructive' : 'success'}>
-                            {employee.archived ? 'Archived' : 'Active'}
-                        </Badge>
+                    <TableCell>{Math.round(Math.random())}</TableCell>
+                    <TableCell>{Math.round(Math.random())}</TableCell>
+                    <TableCell>{Math.round(Math.random())}</TableCell>
+                    <TableCell>{Math.round(Math.random())}</TableCell>
+                    <TableCell className="text-center">
+                        <Button variant="ghost" size="icon" onClick={() => openEditDialog(employee)}>
+                            <Edit className="h-4 w-4" />
+                        </Button>
                     </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button aria-haspopup="true" size="icon" variant="ghost">
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem onClick={() => openEditDialog(employee)}>Edit</DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => openDeleteDialog(employee)} className="text-red-600">Delete</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                    <TableCell className="text-center">
+                         <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(employee)} className="text-destructive hover:text-destructive">
+                            <Trash2 className="h-4 w-4" />
+                        </Button>
                     </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={10} className="h-24 text-center">
+                  <TableCell colSpan={15} className="h-24 text-center">
                     No employees found.
                   </TableCell>
                 </TableRow>
               )}
             </TableBody>
           </Table>
+        </div>
+
+        <div className="flex items-center justify-between mt-4">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <span>Show</span>
+            <Select value={String(rowsPerPage)} onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}>
+              <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="10">10</SelectItem>
+                <SelectItem value="20">20</SelectItem>
+                <SelectItem value="50">50</SelectItem>
+                <SelectItem value="100">100</SelectItem>
+              </SelectContent>
+            </Select>
+            <span>items per page</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>{'< Prev'}</Button>
+            <span>{page} of {totalPages || 1}</span>
+            <Button variant="outline" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>{'Next >'}</Button>
+          </div>
         </div>
       
       {/* Create/Edit Dialog */}
