@@ -141,6 +141,27 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                             </Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
+                         <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/asset/accessories')}>
+                            <Link href="/asset/accessories">
+                                Accessories
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                         <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/asset/consumables')}>
+                            <Link href="/asset/consumables">
+                                Consumables
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                         <SidebarMenuSubItem>
+                            <SidebarMenuSubButton asChild isActive={isActive('/asset/components')}>
+                            <Link href="/asset/components">
+                                Components
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
                         </SidebarMenuSub>
                     </CollapsibleContent>
                 </SidebarMenuItem>
