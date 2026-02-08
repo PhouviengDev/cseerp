@@ -1,10 +1,15 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, Noto_Sans_Lao } from 'next/font/google';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { SidebarProvider } from '@/components/ui/sidebar';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+const notoSansLao = Noto_Sans_Lao({
+  subsets: ['lao'],
+  variable: '--font-noto-sans-lao',
+  weight: ['400', '600', '700'],
+});
 
 export const metadata: Metadata = {
   title: 'ISA Management System',
@@ -17,7 +22,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${inter.variable} ${notoSansLao.variable}`}
+      suppressHydrationWarning
+    >
       <body className="font-body antialiased">
         <SidebarProvider>
           {children}
