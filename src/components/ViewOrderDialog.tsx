@@ -126,7 +126,7 @@ export function ViewOrderDialog({ order: initialOrder }: ViewOrderDialogProps) {
         </CardContent>
       </Card>
 
-      <div className="rounded-md border">
+      <div className="rounded-md border bg-card">
         <div className="relative w-full overflow-auto">
           <Table>
             <TableHeader>

@@ -250,7 +250,7 @@ export default function LicensesPage() {
           </div>
         </div>
 
-        <div className="rounded-md border">
+        <div className="rounded-md border bg-card">
           <Table>
             <TableHeader>
               <TableRow>
@@ -311,12 +311,12 @@ export default function LicensesPage() {
                       </TableCell>
                       <TableCell>
                          <Button variant="outline" size="icon" className="h-8 w-8 bg-green-100 hover:bg-green-200 text-green-700" onClick={() => openAssignDialog(license)} disabled={availableSeats <= 0}>
-                          &gt;
+                          {'>'}
                          </Button>
                       </TableCell>
                       <TableCell>
                          <Button variant="outline" size="icon" className="h-8 w-8 bg-blue-100 hover:bg-blue-200 text-blue-700" onClick={() => openAssignDialog(license)} disabled={assignedSeats <= 0}>
-                          &lt;
+                          {'<'}
                          </Button>
                       </TableCell>
                       <TableCell>{license.license_name || '-'}</TableCell>

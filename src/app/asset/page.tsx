@@ -748,7 +748,7 @@ export default function AssetPage() {
               </Select>
             </div>
         </div>
-        <div className="rounded-md border">
+        <div className="rounded-md border bg-card">
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
             <Table>
               <TableHeader>

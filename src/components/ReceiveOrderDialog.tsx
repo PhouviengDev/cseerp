@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -215,7 +214,7 @@ export function ReceiveOrderDialog({ order, onOrderReceived }: ReceiveOrderDialo
 
   return (
     <div className="space-y-6">
-       <div className="rounded-md border">
+       <div className="rounded-md border bg-card">
         <div className="relative w-full overflow-auto max-h-[60vh]">
           <Table>
             <TableHeader>
