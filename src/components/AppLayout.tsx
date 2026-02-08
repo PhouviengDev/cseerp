@@ -1,3 +1,4 @@
+
 'use client';
 
 import { AuthSession } from '@supabase/supabase-js';
@@ -11,6 +12,7 @@ import {
   SidebarMenuButton,
   SidebarMenuSub,
   SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarRail,
   SidebarGroupLabel,
 } from '@/components/ui/sidebar';
