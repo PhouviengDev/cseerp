@@ -299,7 +299,7 @@ export default function LicensesPage() {
                         </Link>
                       </TableCell>
                       <TableCell className="font-medium">
-                        <Link href={`/asset/licenses/${license.id}`} className="hover:underline">
+                        <Link href={`/asset/licenses/${license.id}`} className="text-primary hover:underline">
                             {license.name}
                         </Link>
                       </TableCell>
