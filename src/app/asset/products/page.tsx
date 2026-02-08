@@ -407,7 +407,7 @@ export default function ProductsPage() {
     const na = forExport ? '' : 'N/A';
     switch (columnId) {
       case 'image': return forExport ? part.image_url || '' : <Link href={`/asset/products/${part.item_code}`}><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" /></Link>;
-      case 'item_name': return forExport ? part.item_name || '' : <Link href={`/asset/products/${part.item_code}`} className="font-medium hover:underline">{part.item_name || na}</Link>;
+      case 'item_name': return forExport ? part.item_name || '' : <Link href={`/asset/products/${part.item_code}`} className="font-medium text-primary hover:underline">{part.item_name || na}</Link>;
       case 'type_name': return part.types?.name || na;
       case 'category_name': return part.groups?.categories?.name || na;
       case 'group_name': return part.groups?.name || na;
@@ -650,7 +650,7 @@ export default function ProductsPage() {
                 <Button
                   variant="outline"
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  disabled={page === totalPages}
+                  disabled={page >= totalPages}
                 >
                   Next
                 </Button>
@@ -695,3 +695,5 @@ export default function ProductsPage() {
     </AppLayout>
   );
 }
+
+    
