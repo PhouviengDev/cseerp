@@ -1,4 +1,3 @@
-
 'use client';
 
 import { AuthSession } from '@supabase/supabase-js';
@@ -12,7 +11,6 @@ import {
   SidebarMenuButton,
   SidebarMenuSub,
   SidebarMenuSubButton,
-  SidebarMenuSubItem,
   SidebarRail,
   SidebarGroupLabel,
 } from '@/components/ui/sidebar';
@@ -45,6 +43,8 @@ export function AppLayout({ session, children }: AppLayoutProps) {
     if (path === '/asset') return pathname.startsWith('/asset');
     if (path === '/data-manage') return pathname.startsWith('/data-manage');
     if (path === '/reports') return pathname.startsWith('/reports');
+    if (path === '/transactions') return ['/receive', '/issue'].some(p => pathname.startsWith(p));
+    if (path === '/purchasing') return ['/requests', '/order', '/suppliers'].some(p => pathname.startsWith(p));
     return pathname.startsWith(path);
   };
 
