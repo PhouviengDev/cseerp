@@ -16,7 +16,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Download, Search, Edit, MoreHorizontal } from 'lucide-react';
+import { PlusCircle, Download, Search, Edit, MoreHorizontal, Columns, ArrowUpDown, GripVertical } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -33,6 +33,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
+  DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu';
 import {
   AlertDialog,
@@ -50,6 +51,24 @@ import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Link from 'next/link';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  horizontalListSortingStrategy,
+  useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 function ProductsSkeleton() {
   return (
@@ -83,6 +102,37 @@ function ProductsSkeleton() {
   );
 }
 
+const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: string, onSort: (id: string) => void, sortable: boolean }) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    position: 'relative',
+    zIndex: isDragging ? 10 : 0,
+  };
+
+  return (
+    <TableHead ref={setNodeRef} style={style} {...attributes}>
+        <div className="flex items-center gap-1">
+            <span {...listeners} className="cursor-grab p-1">
+                <GripVertical className="h-4 w-4 text-muted-foreground" />
+            </span>
+            {sortable ? (
+                <Button variant="ghost" onClick={() => onSort(id)} className="px-2 py-1 -ml-1">
+                {label}
+                <ArrowUpDown className="ml-2 h-4 w-4" />
+                </Button>
+            ) : (
+                <span className="font-medium px-2">{label}</span>
+            )}
+        </div>
+    </TableHead>
+  );
+};
+
+
 export default function ProductsPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
@@ -97,7 +147,7 @@ export default function ProductsPage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const [columns] = useState([
+  const [columns, setColumns] = useState([
     { id: 'image', label: 'Image', visible: true, sortable: false },
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'type_name', label: 'Type', visible: true, sortable: true },
@@ -119,6 +169,27 @@ export default function ProductsPage() {
     { id: 'amount', label: 'Amount', visible: true, sortable: true },
     { id: 'notes', label: 'Notes', visible: true, sortable: true },
   ]);
+
+  const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
+    setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
+  };
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  const handleColumnDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setColumns((currentColumns) => {
+        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
+        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
+        return arrayMove(currentColumns, oldIndex, newIndex);
+      });
+    }
+  };
+
 
   // Pagination state
   const [page, setPage] = useState(1);
@@ -393,6 +464,9 @@ export default function ProductsPage() {
   }, [sortedProducts, page, rowsPerPage]);
 
   const totalPages = Math.ceil(sortedProducts.length / rowsPerPage);
+  
+  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
+
 
   if (loading || !session) {
     return (
@@ -412,6 +486,27 @@ export default function ProductsPage() {
               <Edit className="mr-2 h-4 w-4" />
               Bulk Edit
             </Button>
+             <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline">
+                  <Columns className="mr-2" />
+                  Columns
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="h-96">
+                <ScrollArea className="h-full">
+                {columns.map(col => (
+                  <DropdownMenuCheckboxItem 
+                    key={col.id}
+                    checked={col.visible} 
+                    onCheckedChange={(value) => handleColumnVisibilityChange(col.id, value)}
+                  >
+                    {col.label}
+                  </DropdownMenuCheckboxItem>
+                ))}
+                </ScrollArea>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button variant="outline" onClick={handleExport}>
               <Download className="mr-2 h-4 w-4" />
               Export
@@ -462,66 +557,62 @@ export default function ProductsPage() {
             </div>
         </div>
         <div className="rounded-md border bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                {columns.map((column) => (
-                  <TableHead key={column.id}>
-                     {column.sortable ? (
-                        <Button variant="ghost" onClick={() => handleSort(column.id)} className="px-2 py-1">
-                          {column.label}
-                        </Button>
-                      ) : (
-                        <span className="px-2 py-1">{column.label}</span>
-                      )}
-                  </TableHead>
-                ))}
-                 <TableHead>
-                    <span className="sr-only">Actions</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
+           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={columns.length + 1} className="h-24 text-center">
-                    Loading products...
-                  </TableCell>
-                </TableRow>
-              ) : paginatedProducts.length > 0 ? (
-                paginatedProducts.map((product) => (
-                  <TableRow key={product.id}>
-                    {columns.map(column => (
-                      <TableCell key={column.id}>
-                        {renderCellContent(product, column.id)}
-                      </TableCell>
+                   <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
+                    {visibleColumns.map((column) => (
+                      <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
                     ))}
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button aria-haspopup="true" size="icon" variant="ghost">
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem onClick={() => openEditDialog(product)}>Edit</DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => openDeleteDialog(product)} className="text-destructive">Delete</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                  </SortableContext>
+                   <TableHead>
+                      <span className="sr-only">Actions</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  <TableRow>
+                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center">
+                      Loading products...
                     </TableCell>
                   </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={columns.length + 1} className="h-24 text-center">
-                    No products found.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+                ) : paginatedProducts.length > 0 ? (
+                  paginatedProducts.map((product) => (
+                    <TableRow key={product.id}>
+                       {visibleColumns.map(column => (
+                        <TableCell key={column.id}>
+                          {renderCellContent(product, column.id)}
+                        </TableCell>
+                      ))}
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button aria-haspopup="true" size="icon" variant="ghost">
+                              <MoreHorizontal className="h-4 w-4" />
+                              <span className="sr-only">Toggle menu</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => openEditDialog(product)}>Edit</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openDeleteDialog(product)} className="text-destructive">Delete</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center">
+                      No products found.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </DndContext>
         </div>
         <div className="flex items-center justify-between mt-4">
           <div className="text-sm text-muted-foreground">
