@@ -1,3 +1,4 @@
+
 'use client';
 
 import { AuthSession } from '@supabase/supabase-js';
@@ -7,8 +8,8 @@ import {
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
-  SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuButton,
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
@@ -29,6 +30,7 @@ import {
 import { Header } from './Header';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
 interface AppLayoutProps {
   session: AuthSession | null;
@@ -47,13 +49,14 @@ export function AppLayout({ session, children }: AppLayoutProps) {
   };
 
   const navItems = [
-    { href: '/', icon: LayoutDashboard, label: 'Dashboard', exact: true },
-    { href: '/catalog', icon: Boxes, label: 'Spare Part' },
-    { href: '/inventory', icon: FlaskConical, label: 'Inventory' },
+    { href: '/', icon: LayoutDashboard, label: 'Dashboard', exact: true, color: 'text-chart-1' },
+    { href: '/catalog', icon: Boxes, label: 'Spare Part', color: 'text-chart-2' },
+    { href: '/inventory', icon: FlaskConical, label: 'Inventory', color: 'text-chart-3' },
     {
       label: 'Asset',
       icon: Archive,
       href: '/asset',
+      color: 'text-chart-4',
       subItems: [
         { href: '/asset', label: 'All Assets', exact: true },
         { href: '/asset/products', label: 'Products' },
@@ -70,6 +73,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
       label: 'Transactions',
       icon: Replace,
       href: '/transactions', // A placeholder parent href
+      color: 'text-chart-5',
       subItems: [
         { href: '/receive', label: 'Receive' },
         { href: '/issue', label: 'Issue' },
@@ -79,18 +83,20 @@ export function AppLayout({ session, children }: AppLayoutProps) {
       label: 'Purchasing',
       icon: ShoppingCart,
       href: '/purchasing', // A placeholder parent href
+      color: 'text-chart-1',
       subItems: [
         { href: '/requests', label: 'Purchase Requests' },
         { href: '/order', label: 'Purchase Orders' },
         { href: '/suppliers', label: 'Suppliers' },
       ],
     },
-    { href: '/movement', icon: History, label: 'Movement' },
-    { href: '/transfer', icon: Replace, label: 'Transfer' },
+    { href: '/movement', icon: History, label: 'Movement', color: 'text-chart-2' },
+    { href: '/transfer', icon: Replace, label: 'Transfer', color: 'text-chart-3' },
     {
       label: 'Data Manage',
       icon: Database,
       href: '/data-manage',
+      color: 'text-chart-4',
       subItems: [
         { href: '/data-manage/types', label: 'Types' },
         { href: '/data-manage/categories', label: 'Categories' },
@@ -111,6 +117,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
       label: 'Reports',
       icon: FileText,
       href: '/reports',
+      color: 'text-chart-5',
       subItems: [
         { href: '/reports/purchasing-list', label: 'Purchasing' },
         { href: '/reports/monthly-report', label: 'Monthly Report' },
@@ -135,7 +142,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                   <>
                      <SidebarMenuButton asChild isActive={isActive(item.href!)} tooltip={{ children: item.label }}>
                         <Link href={item.href!}>
-                            <item.icon />
+                            <item.icon className={cn(item.color)} />
                             <span>{item.label}</span>
                         </Link>
                     </SidebarMenuButton>
@@ -154,7 +161,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                 ) : (
                   <SidebarMenuButton asChild isActive={isActive(item.href!, item.exact)} tooltip={{ children: item.label }}>
                     <Link href={item.href!}>
-                      <item.icon />
+                      <item.icon className={cn(item.color)} />
                       <span>{item.label}</span>
                     </Link>
                   </SidebarMenuButton>
