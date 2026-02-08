@@ -185,9 +185,9 @@ export default function Home() {
   if (loading || !session) {
     return (
       <AppLayout session={session}>
-        <div className="p-4 sm:p-8">
-          <h1 className="text-2xl font-bold mb-4">Dashboard</h1>
-           <div className="space-y-4">
+        <div className="p-6 md:p-8">
+          <h1 className="text-3xl font-bold mb-6">Dashboard</h1>
+           <div className="space-y-6">
               <Skeleton className="h-10 w-full" />
               <Skeleton className="h-32 w-full" />
               <Skeleton className="h-64 w-full" />
@@ -209,9 +209,9 @@ export default function Home() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8">
-        <div className="flex flex-wrap justify-between items-center mb-4 gap-4">
-            <h1 className="text-2xl font-bold">Dashboard</h1>
+      <div className="p-6 md:p-8">
+        <div className="flex flex-wrap justify-between items-center mb-6 gap-4">
+            <h1 className="text-3xl font-bold">Dashboard</h1>
             <div className="flex flex-wrap items-center gap-2">
                 <div className="w-full sm:w-auto">
                     <Select value={locationFilter} onValueChange={setLocationFilter}>
@@ -266,10 +266,10 @@ export default function Home() {
                 </Popover>
             </div>
         </div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
            <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Spare Parts</CardTitle>
+              <CardTitle className="text-base font-semibold">Spare Parts</CardTitle>
               <Boxes className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
@@ -278,7 +278,7 @@ export default function Home() {
               ) : (
                 <div className="text-2xl font-bold">{sparePartsCount.toLocaleString()}</div>
               )}
-               <p className="text-xs text-muted-foreground">
+               <p className="text-sm text-muted-foreground">
                 Total items in catalog
               </p>
                <div className="mt-4 flex space-x-4 text-sm">
@@ -295,7 +295,7 @@ export default function Home() {
           </Card>
            <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Inventories</CardTitle>
+              <CardTitle className="text-base font-semibold">Inventories</CardTitle>
                <FlaskConical className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
@@ -304,7 +304,7 @@ export default function Home() {
               ) : (
                 <div className="text-2xl font-bold">{inventoryPartsCount.toLocaleString()}</div>
               )}
-               <p className="text-xs text-muted-foreground">
+               <p className="text-sm text-muted-foreground">
                  Total items in catalog
               </p>
                <div className="mt-4 flex space-x-4 text-sm">
@@ -321,7 +321,7 @@ export default function Home() {
           </Card>
            <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Assets</CardTitle>
+              <CardTitle className="text-base font-semibold">Assets</CardTitle>
               <Archive className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
@@ -330,7 +330,7 @@ export default function Home() {
               ) : (
                 <div className="text-2xl font-bold">{assetPartsCount.toLocaleString()}</div>
               )}
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Total items in catalog
               </p>
                <div className="mt-4 flex space-x-4 text-sm">
@@ -348,7 +348,7 @@ export default function Home() {
         </div>
          <Card className="mt-8">
             <CardHeader>
-              <CardTitle>Daily Summary ({getChartTitle()})</CardTitle>
+              <CardTitle className="text-2xl font-semibold">Daily Summary ({getChartTitle()})</CardTitle>
               <CardDescription>Daily received vs. issued parts activity for the selected period.</CardDescription>
             </CardHeader>
             <CardContent className="pl-2">
@@ -357,18 +357,18 @@ export default function Home() {
                ) : (
                 <ChartContainer config={{
                     received: { label: 'Received', color: 'hsl(var(--chart-2))' },
-                    issued: { label: 'Issued', color: 'hsl(var(--chart-5))' },
+                    issued: { label: 'Issued', color: 'hsl(var(--chart-4))' },
                 }} className="h-[350px] w-full">
                     <BarChart data={monthlySummaryData} accessibilityLayer>
                         <XAxis
                             dataKey="name"
-                            stroke="#888888"
+                            stroke="hsl(var(--muted-foreground))"
                             fontSize={12}
                             tickLine={false}
                             axisLine={false}
                         />
                         <YAxis
-                            stroke="#888888"
+                            stroke="hsl(var(--muted-foreground))"
                             fontSize={12}
                             tickLine={false}
                             axisLine={false}
