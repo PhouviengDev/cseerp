@@ -535,7 +535,7 @@ export default function AssetPage() {
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
       case 'image': return <Link href={`/asset/${part.id}`}><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md transition-opacity hover:opacity-80" /></Link>;
-      case 'item_code': return <Link href={`/asset/${part.id}`} className="font-medium hover:underline">{part.item_code || 'N/A'}</Link>;
+      case 'item_code': return <Link href={`/asset/${part.id}`} className="font-medium text-primary hover:underline">{part.item_code || 'N/A'}</Link>;
       case 'item_name': return <span className="font-medium">{part.item_name || 'N/A'}</span>;
       case 'category_name': return part.groups?.categories?.name || 'N/A';
       case 'group_name': return part.groups?.name || 'N/A';
