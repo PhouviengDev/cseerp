@@ -115,6 +115,15 @@ export interface Supplier {
   office_address?: string;
   department?: string;
   remarks?: string;
+
+  // New fields from image
+  image_url?: string;
+  city?: string;
+  state?: string;
+  zip?: string;
+  country?: string;
+  fax?: string;
+  url?: string;
 }
 
 export interface Manufacturer {

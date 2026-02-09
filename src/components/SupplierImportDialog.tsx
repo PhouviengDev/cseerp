@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState } from 'react';
@@ -31,9 +32,8 @@ export function SupplierImportDialog({ isOpen, onOpenChange, onImported }: Suppl
   const { toast } = useToast();
   
   const orderedHeaders = [
-    "supplier_company_name", "score", "grade", "coordinator_name", 
-    "phone_number", "email", "location", "office_address", 
-    "department", "remarks"
+    "supplier_company_name", "image_url", "office_address", "city", "state", "zip", "country", 
+    "coordinator_name", "phone_number", "fax", "email", "url", "remarks"
   ];
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -93,17 +93,10 @@ export function SupplierImportDialog({ isOpen, onOpenChange, onImported }: Suppl
 
                 const supplierData: any = { user_id: user.id };
                 
-                const numericFields = ['score'];
-
                 for (const key of orderedHeaders) {
                     const trimmedKey = key.trim();
                      if (row[trimmedKey] !== null && row[trimmedKey] !== '' && row[trimmedKey] !== undefined) {
-                        if (numericFields.includes(trimmedKey)) {
-                            const num = Number(row[trimmedKey]);
-                            if (!isNaN(num)) supplierData[trimmedKey] = num;
-                        } else {
-                           supplierData[trimmedKey] = row[trimmedKey];
-                        }
+                        supplierData[trimmedKey] = row[trimmedKey];
                     }
                 }
                 
