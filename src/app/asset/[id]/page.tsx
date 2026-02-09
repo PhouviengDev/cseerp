@@ -57,7 +57,7 @@ function AssetDetailSkeleton() {
 }
 
 const Barcode = ({ code }: { code: string | null }) => {
-    if (!code) return <Skeleton className="w-32 h-16" />;
+    if (!code || code.length === 0) return <Skeleton className="w-32 h-16" />;
 
     const bars = Array.from({ length: 40 }).map((_, i) => {
         const charCode = code.charCodeAt(i % code.length) + i;
@@ -65,14 +65,14 @@ const Barcode = ({ code }: { code: string | null }) => {
         return (
             <div
                 key={i}
-                className="bg-black h-full"
+                className="bg-foreground h-full"
                 style={{ width: `${width}px` }}
             ></div>
         );
     });
 
     return (
-        <div className="h-16 flex items-stretch gap-px p-1 border bg-white">
+        <div className="h-16 flex items-stretch gap-px p-1 border bg-card">
             {bars}
         </div>
     );
