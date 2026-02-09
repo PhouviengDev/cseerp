@@ -1,0 +1,83 @@
+'use client';
+
+import { AppLayout } from '@/components/AppLayout';
+import { AuthSession } from '@supabase/supabase-js';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { cn } from '@/lib/utils';
+import { Card } from '@/components/ui/card';
+
+function SettingsSidebar() {
+  const pathname = usePathname();
+  const navItems = [
+    { href: '/settings/email-notifications', label: 'Email Notifications' },
+  ];
+
+  return (
+    <Card>
+        <nav className="flex flex-col gap-1 p-2">
+        {navItems.map((item) => (
+            <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                    'px-3 py-2 rounded-md text-sm font-medium',
+                    pathname === item.href
+                        ? 'bg-muted text-foreground'
+                        : 'hover:bg-muted/50'
+                )}
+            >
+                {item.label}
+            </Link>
+        ))}
+        </nav>
+    </Card>
+  );
+}
+
+export default function SettingsLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [loading, setLoading] = useState(true);
+  const router = useRouter();
+
+  useEffect(() => {
+    const getSession = async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      setSession(session);
+      if (!session) {
+        router.push('/login');
+      }
+      setLoading(false);
+    };
+
+    getSession();
+  }, [router]);
+
+  if (loading || !session) {
+    return <AppLayout session={session}><div className="p-8">Loading...</div></AppLayout>;
+  }
+
+  return (
+    <AppLayout session={session}>
+      <div className="p-4 sm:p-8">
+        <h1 className="text-2xl font-bold mb-6">Settings</h1>
+        <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-5 gap-8">
+          <div className="md:col-span-1">
+            <SettingsSidebar />
+          </div>
+          <div className="md:col-span-3 lg:col-span-4">
+            {children}
+          </div>
+        </div>
+      </div>
+    </AppLayout>
+  );
+}
