@@ -1,3 +1,4 @@
+
 'use client';
 
 import { AuthSession } from '@supabase/supabase-js';
@@ -28,7 +29,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { Header } from './Header';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
@@ -39,6 +40,8 @@ interface AppLayoutProps {
 
 export function AppLayout({ session, children }: AppLayoutProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  
   const isActive = (path: string, exact = false) => {
     if (exact) return pathname === path;
     // For nested routes, we want to match the parent
@@ -90,6 +93,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
       subItems: [
         { href: '/requests', label: 'Purchase Requests' },
         { href: '/order', label: 'Purchase Orders' },
+        { href: '/suppliers', label: 'Suppliers' },
       ],
     },
     { href: '/movement', icon: History, label: 'Movement', color: 'text-chart-2' },
@@ -142,15 +146,17 @@ export function AppLayout({ session, children }: AppLayoutProps) {
               <SidebarMenuItem key={item.label || item.href}>
                 {item.subItems ? (
                   <>
-                     <SidebarMenuButton asChild isActive={isActive(item.href!)} tooltip={{ children: item.label }}>
-                        <Link href={item.href!}>
-                            <item.icon className={cn(item.color)} />
-                            <span>{item.label}</span>
-                            <ChevronDown className={cn(
-                                "ml-auto h-4 w-4 shrink-0 transition-transform duration-200",
-                                isActive(item.href!) && "rotate-180"
-                            )} />
-                        </Link>
+                     <SidebarMenuButton
+                        isActive={isActive(item.href!)}
+                        tooltip={{ children: item.label }}
+                        onClick={() => router.push(item.href!)}
+                      >
+                        <item.icon className={cn(item.color)} />
+                        <span>{item.label}</span>
+                        <ChevronDown className={cn(
+                            "ml-auto h-4 w-4 shrink-0 transition-transform duration-200",
+                            isActive(item.href!) && "rotate-180"
+                        )} />
                     </SidebarMenuButton>
                     {isActive(item.href!) && (
                          <SidebarMenuSub>
