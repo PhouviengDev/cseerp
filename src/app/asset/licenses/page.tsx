@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
 import type { License, LicenseAssignment, Employee, Category, Location, Department } from '@/types';
 import {
@@ -99,6 +99,9 @@ export default function LicensesPage() {
   const router = useRouter();
   const { toast } = useToast();
   
+  const searchParams = useSearchParams();
+  const filter = searchParams.get('filter');
+
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(20);
 
@@ -209,12 +212,30 @@ export default function LicensesPage() {
   };
 
   const filteredLicenses = useMemo(() => {
-    return licenses.filter(license =>
+    let filteredData = licenses;
+
+    if (filter === 'expired') {
+      filteredData = licenses.filter(license => {
+        if (!license.expiration_date) return false;
+        return new Date(license.expiration_date) < new Date();
+      });
+    } else if (filter === 'expiring_soon') {
+      const today = new Date();
+      const upcomingLimit = new Date();
+      upcomingLimit.setDate(today.getDate() + 30);
+      filteredData = licenses.filter(license => {
+        if (!license.expiration_date) return false;
+        const expiryDate = new Date(license.expiration_date);
+        return expiryDate >= today && expiryDate <= upcomingLimit;
+      });
+    }
+    
+    return filteredData.filter(license =>
       license.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       license.product?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       license.manufacturer?.toLowerCase().includes(searchQuery.toLowerCase())
     );
-  }, [licenses, searchQuery]);
+  }, [licenses, searchQuery, filter]);
 
   const paginatedLicenses = useMemo(() => {
     const startIndex = (page - 1) * rowsPerPage;

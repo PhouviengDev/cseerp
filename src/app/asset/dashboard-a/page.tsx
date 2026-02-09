@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -219,7 +220,7 @@ export default function AssetDashboardPage() {
     { hasCheckbox: true, title: 'Upcoming Audits', value: dashboardData?.upcomingAudits || 0, color: 'blue' as const },
     { icon: CalendarClock, title: 'Upcoming EoL', value: dashboardData?.upcomingEol || 0, color: 'blue' as const, endIcon: RefreshCw },
     { icon: ShieldAlert, title: 'Expiring Warranties', value: dashboardData?.expiringWarranties || 0, color: 'blue' as const, endIcon: RefreshCw },
-    { href: '/asset/licenses', icon: KeyRound, title: 'Expiring Licenses', value: dashboardData?.expiringLicenses || 0, color: 'blue' as const, endIcon: RefreshCw },
+    { href: '/asset/licenses?filter=expiring_soon', icon: KeyRound, title: 'Expiring Licenses', value: dashboardData?.expiringLicenses || 0, color: 'blue' as const, endIcon: RefreshCw },
     { icon: Bell, title: 'Low Stock', value: dashboardData?.lowStock || 0, color: 'red' as const },
   ];
 
@@ -228,7 +229,7 @@ export default function AssetDashboardPage() {
     { hasCheckbox: true, title: 'Overdue Audits', value: dashboardData?.overdueAudits || 0, color: 'red' as const },
     { icon: CalendarClock, title: 'Reached EoL', value: dashboardData?.reachedEol || 0, color: 'red' as const, endIcon: RefreshCw },
     { icon: ShieldAlert, title: 'Expired Warranties', value: dashboardData?.expiredWarranties || 0, color: 'red' as const, endIcon: RefreshCw },
-    { href: '/asset/licenses', icon: KeyRound, title: 'Expired Licenses', value: dashboardData?.expiredLicenses || 0, color: 'red' as const, endIcon: RefreshCw },
+    { href: '/asset/licenses?filter=expired', icon: KeyRound, title: 'Expired Licenses', value: dashboardData?.expiredLicenses || 0, color: 'red' as const, endIcon: RefreshCw },
     { icon: UserMinus, title: 'Pending Offboarding', value: dashboardData?.pendingOffboarding || 0, color: 'red' as const },
   ];
 
