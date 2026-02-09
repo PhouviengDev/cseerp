@@ -14,6 +14,12 @@ import {
   CardFooter,
 } from '@/components/ui/card';
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
   Table,
   TableBody,
   TableCell,
@@ -49,6 +55,7 @@ import { isPast, addDays, startOfToday, format } from 'date-fns';
 
 interface StatCardProps {
   href?: string;
+  onClick?: () => void;
   icon?: LucideIcon;
   title: string;
   value: number;
@@ -57,7 +64,7 @@ interface StatCardProps {
   hasCheckbox?: boolean;
 }
 
-function StatCard({ href, icon: Icon, title, value, color, endIcon: EndIcon, hasCheckbox = false }: StatCardProps) {
+function StatCard({ href, onClick, icon: Icon, title, value, color, endIcon: EndIcon, hasCheckbox = false }: StatCardProps) {
   const badgeColor = color === 'red' ? 'destructive' : 'default';
   
   const content = (
@@ -72,6 +79,10 @@ function StatCard({ href, icon: Icon, title, value, color, endIcon: EndIcon, has
       {EndIcon && <EndIcon className="h-4 w-4 text-muted-foreground" />}
     </div>
   );
+
+  if (onClick) {
+    return <button onClick={onClick} className="w-full text-left" disabled={value === 0}>{content}</button>;
+  }
 
   if (href) {
     return <Link href={href}>{content}</Link>;
@@ -88,6 +99,7 @@ export default function AssetDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [dashboardData, setDashboardData] = useState<any>(null);
   const [dashboardLoading, setDashboardLoading] = useState(true);
+  const [isLowStockDialogOpen, setIsLowStockDialogOpen] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
@@ -107,19 +119,25 @@ export default function AssetDashboardPage() {
         const today = startOfToday();
         const upcomingLimit = addDays(today, 30);
 
-        const [assetsRes, licensesRes, transactionsRes] = await Promise.all([
+        const [assetsRes, licensesRes, transactionsRes, accessoriesRes, componentsRes] = await Promise.all([
           supabase.from('asset_parts').select('*, groups(*, categories(*))'),
           supabase.from('licenses').select('*'),
           supabase.from('transactions').select('*').order('created_at', { ascending: false }).limit(10),
+          supabase.from('accessories').select('item_code, item_name, owner, minimum_quantity'),
+          supabase.from('components').select('item_code, item_name, owner, minimum_quantity'),
         ]);
 
         if (assetsRes.error) throw assetsRes.error;
         if (licensesRes.error) throw licensesRes.error;
         if (transactionsRes.error) throw transactionsRes.error;
+        if (accessoriesRes.error) throw accessoriesRes.error;
+        if (componentsRes.error) throw componentsRes.error;
 
         const assets = assetsRes.data || [];
         const licenses = licensesRes.data || [];
         const transactions = transactionsRes.data || [];
+        const accessories = accessoriesRes.data || [];
+        const components = componentsRes.data || [];
 
         const dueForReturn = assets.filter(a => a.expected_return_date && !isPast(new Date(a.expected_return_date)) && new Date(a.expected_return_date) <= upcomingLimit).length;
         const overdueForReturn = assets.filter(a => a.expected_return_date && isPast(new Date(a.expected_return_date))).length;
@@ -133,10 +151,67 @@ export default function AssetDashboardPage() {
         const expiringLicenses = licenses.filter(l => l.expiration_date && !isPast(new Date(l.expiration_date)) && new Date(l.expiration_date) <= upcomingLimit).length;
         const expiredLicenses = licenses.filter(l => l.expiration_date && isPast(new Date(l.expiration_date))).length;
 
+        // Low stock logic
+        const processItems = (items: any[], partType: string) => {
+            if (!items || items.length === 0) return [];
+            
+            const grouped = items.reduce((acc, item) => {
+                if (!item.item_code) return acc;
+                if (!acc[item.item_code]) {
+                    acc[item.item_code] = {
+                        item_code: item.item_code,
+                        name: item.item_name,
+                        minQty: item.minimum_quantity || 0,
+                        available: 0,
+                        total: 0,
+                        part_type: partType,
+                    };
+                }
+                acc[item.item_code].total += 1;
+                if (!item.owner) {
+                    acc[item.item_code].available += 1;
+                }
+                return acc;
+            }, {} as Record<string, any>);
+
+            return Object.values(grouped).filter(item => item.minQty > 0 && item.available < item.minQty);
+        };
+
+        const lowStockAccessories = processItems(accessories, 'accessories');
+        const lowStockComponents = processItems(components, 'components');
+        
+        const groupedAssets = assets.reduce((acc, asset) => {
+            if (!asset.item_code) return acc;
+            if (!acc[asset.item_code]) {
+                acc[asset.item_code] = {
+                    item_code: asset.item_code,
+                    name: asset.item_name,
+                    minQty: asset.minimum_quantity || 0,
+                    available: 0,
+                    total: 0,
+                    part_type: 'asset_parts',
+                };
+            }
+            acc[asset.item_code].total += 1;
+            if (!asset.owner) {
+                acc[asset.item_code].available += 1;
+            }
+            return acc;
+        }, {} as Record<string, any>);
+        const lowStockAssets = Object.values(groupedAssets).filter(item => item.minQty > 0 && item.available < item.minQty);
+
+        const allLowStockItems = [...lowStockAssets, ...lowStockAccessories, ...lowStockComponents]
+            .map(item => {
+                let href = '#';
+                if(item.part_type === 'asset_parts') href = `/asset/products/${item.item_code}`;
+                else if (item.part_type === 'accessories') href = `/asset/accessories/${item.item_code}`;
+                else if (item.part_type === 'components') href = `/asset/components/${item.item_code}`;
+                return {...item, href};
+            });
+
         // Note: These values are placeholders as the corresponding tables/logic do not exist yet.
         const upcomingAudits = 5;
         const overdueAudits = 2;
-        const lowStock = 3;
         const pendingOffboarding = 3;
         
         const totalAssetValue = assets.reduce((acc, asset) => acc + (asset.purchase_value || 0), 0);
@@ -186,7 +261,7 @@ export default function AssetDashboardPage() {
         
         setDashboardData({
           dueForReturn, overdueForReturn, upcomingEol, reachedEol, expiringWarranties, expiredWarranties,
-          expiringLicenses, expiredLicenses, upcomingAudits, overdueAudits, lowStock, pendingOffboarding,
+          expiringLicenses, expiredLicenses, upcomingAudits, overdueAudits, lowStock: allLowStockItems.length, lowStockItems: allLowStockItems, pendingOffboarding,
           activityLog, totalAssetValue, assetUtilization, categoryData, statusData
         });
 
@@ -221,7 +296,7 @@ export default function AssetDashboardPage() {
     { icon: CalendarClock, title: 'Upcoming EoL', value: dashboardData?.upcomingEol || 0, color: 'blue' as const, endIcon: RefreshCw },
     { icon: ShieldAlert, title: 'Expiring Warranties', value: dashboardData?.expiringWarranties || 0, color: 'blue' as const, endIcon: RefreshCw },
     { href: '/asset/licenses?filter=expiring_soon', icon: KeyRound, title: 'Expiring Licenses', value: dashboardData?.expiringLicenses || 0, color: 'blue' as const, endIcon: RefreshCw },
-    { icon: Bell, title: 'Low Stock', value: dashboardData?.lowStock || 0, color: 'red' as const },
+    { icon: Bell, title: 'Low Stock', value: dashboardData?.lowStock || 0, color: 'red' as const, onClick: () => dashboardData?.lowStock > 0 && setIsLowStockDialogOpen(true) },
   ];
 
   const bottomRowStats: StatCardProps[] = [
@@ -386,6 +461,29 @@ export default function AssetDashboardPage() {
              )}
         </div>
       </div>
+      <Dialog open={isLowStockDialogOpen} onOpenChange={setIsLowStockDialogOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Low Stock</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-6 -mr-6">
+                {dashboardData?.lowStockItems?.length > 0 ? (
+                    dashboardData.lowStockItems.map((item: any, index: number) => (
+                        <div key={index} className="space-y-1">
+                            <Link href={item.href} className="font-medium text-primary hover:underline flex items-center gap-2">
+                                <Package className="h-4 w-4" />
+                                {item.name}
+                            </Link>
+                            <p className="text-sm text-muted-foreground pl-6">Minimum Quantity: {item.minQty}</p>
+                            <p className="text-sm text-muted-foreground pl-6">Available: {item.available}</p>
+                        </div>
+                    ))
+                ) : (
+                    <p className="text-sm text-muted-foreground">No items are currently low on stock.</p>
+                )}
+            </div>
+        </DialogContent>
+    </Dialog>
     </AppLayout>
   );
 }
