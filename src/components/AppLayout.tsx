@@ -1,4 +1,3 @@
-
 'use client';
 
 import { AuthSession } from '@supabase/supabase-js';
@@ -47,7 +46,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
     if (path === '/data-manage') return pathname.startsWith('/data-manage');
     if (path === '/reports') return pathname.startsWith('/reports');
     if (path === '/transactions') return ['/receive', '/issue'].some(p => pathname.startsWith(p));
-    if (path === '/purchasing') return ['/requests', '/order', '/suppliers'].some(p => pathname.startsWith(p));
+    if (path === '/purchasing') return ['/requests', '/order'].some(p => pathname.startsWith(p));
     return pathname.startsWith(path);
   };
 
@@ -90,7 +89,6 @@ export function AppLayout({ session, children }: AppLayoutProps) {
       subItems: [
         { href: '/requests', label: 'Purchase Requests' },
         { href: '/order', label: 'Purchase Orders' },
-        { href: '/suppliers', label: 'Suppliers' },
       ],
     },
     { href: '/movement', icon: History, label: 'Movement', color: 'text-chart-2' },
