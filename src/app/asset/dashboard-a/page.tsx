@@ -41,6 +41,8 @@ import {
 } from 'lucide-react';
 import type { Icon as LucideIcon } from 'lucide-react';
 import Link from 'next/link';
+import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
+
 
 interface StatCardProps {
   icon?: LucideIcon;
@@ -98,6 +100,20 @@ const activityLog = [
     { date: 'February 4, 2026 10:01:06 PM', user: 'Demo User', type: 'License', typeIcon: Ticket, event: 'Checkout', item: 'Final Cut Pro X', toFrom: '100009 - Macbook Pro 16"', notes: '-' },
 ];
 
+const categoryData = [
+  { name: 'Laptops', value: 60 },
+  { name: 'Mobile Phones', value: 25 },
+  { name: 'Tablets', value: 15 },
+];
+const CATEGORY_COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-4))', 'hsl(var(--chart-3))'];
+
+const statusData = [
+  { name: 'Ready to Deploy', value: 45 },
+  { name: 'Deployed', value: 45 },
+  { name: 'Being Repaired', value: 5 },
+  { name: 'Lost or Stolen', value: 5 },
+];
+const STATUS_COLORS = ['hsl(var(--chart-2))', 'hsl(var(--chart-4))', 'hsl(var(--chart-1))', 'hsl(var(--chart-3))'];
 
 export default function AssetDashboardPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -208,8 +224,76 @@ export default function AssetDashboardPage() {
                 <Button className="w-full">Browse All</Button>
             </CardFooter>
         </Card>
+
+        <div className="grid grid-cols-1 gap-6 pt-6 lg:grid-cols-2">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-sm font-medium text-muted-foreground">TOTAL ASSET VALUE</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-3xl font-bold">USD 47,491</p>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-sm font-medium text-muted-foreground">ASSET UTILIZATION</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-3xl font-bold">61%</p>
+                </CardContent>
+            </Card>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Asset Categories</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div className="w-full h-[250px]">
+                        <ResponsiveContainer>
+                            <PieChart>
+                                <Pie data={categoryData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
+                                    {categoryData.map((entry, index) => (
+                                        <Cell key={`cell-${index}`} fill={CATEGORY_COLORS[index % CATEGORY_COLORS.length]} />
+                                    ))}
+                                </Pie>
+                                <Tooltip />
+                                <Legend iconSize={10} verticalAlign="bottom" wrapperStyle={{paddingTop: '20px'}}/>
+                            </PieChart>
+                        </ResponsiveContainer>
+                    </div>
+                </CardContent>
+                <CardFooter>
+                    <Button className="w-full">Browse All</Button>
+                </CardFooter>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Asset Statuses</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div className="w-full h-[250px]">
+                        <ResponsiveContainer>
+                            <PieChart>
+                                <Pie data={statusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
+                                    {statusData.map((entry, index) => (
+                                        <Cell key={`cell-${index}`} fill={STATUS_COLORS[index % STATUS_COLORS.length]} />
+                                    ))}
+                                </Pie>
+                                <Tooltip />
+                                <Legend iconSize={10} verticalAlign="bottom" wrapperStyle={{paddingTop: '20px'}}/>
+                            </PieChart>
+                        </ResponsiveContainer>
+                    </div>
+                </CardContent>
+                <CardFooter>
+                    <Button className="w-full">Browse All</Button>
+                </CardFooter>
+            </Card>
+        </div>
+
       </div>
     </AppLayout>
   );
 }
-
