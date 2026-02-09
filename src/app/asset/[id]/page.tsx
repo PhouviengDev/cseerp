@@ -56,33 +56,26 @@ function AssetDetailSkeleton() {
   );
 }
 
-const QrCodePlaceholder = () => {
-    const [pattern, setPattern] = useState<boolean[]>([]);
-    useEffect(() => {
-        setPattern(Array.from({ length: 25 }).map(() => Math.random() > 0.5));
-    }, []);
+const Barcode = ({ code }: { code: string | null }) => {
+    if (!code) return <Skeleton className="w-32 h-16" />;
 
-    if (pattern.length === 0) {
+    const bars = Array.from({ length: 40 }).map((_, i) => {
+        const charCode = code.charCodeAt(i % code.length) + i;
+        const width = (charCode % 3) + 1; // width 1, 2, or 3
         return (
-            <div className="w-24 h-24 p-1 border bg-white">
-                <div className="w-full h-full grid grid-cols-5 grid-rows-5 gap-[2px]">
-                    {Array.from({ length: 25 }).map((_, i) => (
-                        <Skeleton key={i} className="w-full h-full" />
-                    ))}
-                </div>
-            </div>
+            <div
+                key={i}
+                className="bg-black h-full"
+                style={{ width: `${width}px` }}
+            ></div>
         );
-    }
-    
+    });
+
     return (
-        <div className="w-24 h-24 p-1 border bg-white">
-            <div className="w-full h-full grid grid-cols-5 grid-rows-5 gap-[2px]">
-                {pattern.map((isBlack, i) => (
-                    <div key={i} className={`w-full h-full ${isBlack ? 'bg-black' : 'bg-white'}`}></div>
-                ))}
-            </div>
+        <div className="h-16 flex items-stretch gap-px p-1 border bg-white">
+            {bars}
         </div>
-    )
+    );
 };
 
 
@@ -343,11 +336,14 @@ export default function AssetDetailPage() {
                   <CardContent>
                     <div className="grid md:grid-cols-2 gap-8 mb-8">
                         <div className="flex gap-4 items-center p-4 border rounded-lg bg-muted/50">
-                            <QrCodePlaceholder />
+                            <div className="flex flex-col items-center">
+                                <Barcode code={asset.item_code} />
+                                <p className="text-sm font-mono mt-1">{asset.item_code || 'N/A'}</p>
+                            </div>
                             <div className="text-sm font-mono">
-                                <p>{asset.serial_number || 'N/A'}</p>
-                                <p>{asset.id.substring(0,8)}</p>
-                                <p className="text-muted-foreground">Property of Demo Company</p>
+                                <p><span className="font-semibold">Serial:</span> {asset.serial_number || 'N/A'}</p>
+                                <p><span className="font-semibold">Asset ID:</span> {asset.id.substring(0,8)}</p>
+                                <p className="text-xs text-muted-foreground mt-2">Property of Demo Company</p>
                             </div>
                         </div>
                         <div className="space-y-4">
