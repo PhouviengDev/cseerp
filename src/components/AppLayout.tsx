@@ -12,9 +12,9 @@ import {
   SidebarMenuButton,
   SidebarMenuSub,
   SidebarMenuSubButton,
-  SidebarMenuSubItem,
   SidebarRail,
   SidebarGroupLabel,
+  SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
 import {
   LayoutDashboard,
@@ -26,6 +26,7 @@ import {
   Database,
   Archive,
   FlaskConical,
+  ChevronDown,
 } from 'lucide-react';
 import { Header } from './Header';
 import { usePathname } from 'next/navigation';
@@ -146,6 +147,10 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                         <Link href={item.href!}>
                             <item.icon className={cn(item.color)} />
                             <span>{item.label}</span>
+                            <ChevronDown className={cn(
+                                "ml-auto h-4 w-4 shrink-0 transition-transform duration-200",
+                                isActive(item.href!) && "rotate-180"
+                            )} />
                         </Link>
                     </SidebarMenuButton>
                     {isActive(item.href!) && (
