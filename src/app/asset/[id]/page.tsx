@@ -334,27 +334,6 @@ export default function AssetDetailPage() {
                     <CardTitle>About Asset</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="grid md:grid-cols-2 gap-8 mb-8">
-                        <div className="flex gap-4 items-center p-4 border rounded-lg bg-muted/50">
-                            <div className="flex flex-col items-center">
-                                <Barcode code={asset.item_code} />
-                                <p className="text-sm font-mono mt-1">{asset.item_code || 'N/A'}</p>
-                            </div>
-                            <div className="text-sm font-mono">
-                                <p><span className="font-semibold">Serial:</span> {asset.serial_number || 'N/A'}</p>
-                                <p><span className="font-semibold">Asset ID:</span> {asset.id.substring(0,8)}</p>
-                                <p className="text-xs text-muted-foreground mt-2">Property of Demo Company</p>
-                            </div>
-                        </div>
-                        <div className="space-y-4">
-                             <p className="text-sm text-muted-foreground">You can customize the text and size in the Settings.</p>
-                           <Button variant="outline" className="w-full"><Printer className="mr-2 h-4 w-4" /> Print</Button>
-                           <p className="text-xs text-muted-foreground">
-                            Tip: To print labels in bulk, go to the main Assets table, select the checkboxes of the assets you want to print labels for and click on the Print button that appears.
-                           </p>
-                       </div>
-                    </div>
-                    
                     <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
                         {/* Left Column */}
                         <div>
