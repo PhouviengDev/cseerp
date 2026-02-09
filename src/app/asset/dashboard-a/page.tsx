@@ -47,6 +47,7 @@ import { useToast } from '@/hooks/use-toast';
 import { isPast, addDays, startOfToday, format } from 'date-fns';
 
 interface StatCardProps {
+  href?: string;
   icon?: LucideIcon;
   title: string;
   value: number;
@@ -55,9 +56,10 @@ interface StatCardProps {
   hasCheckbox?: boolean;
 }
 
-function StatCard({ icon: Icon, title, value, color, endIcon: EndIcon, hasCheckbox = false }: StatCardProps) {
+function StatCard({ href, icon: Icon, title, value, color, endIcon: EndIcon, hasCheckbox = false }: StatCardProps) {
   const badgeColor = color === 'red' ? 'destructive' : 'default';
-  return (
+  
+  const content = (
     <div className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 transition-colors">
       <div className="flex items-center gap-2">
         {hasCheckbox ? <Checkbox /> : Icon && <Icon className="h-5 w-5 text-muted-foreground" />}
@@ -69,6 +71,12 @@ function StatCard({ icon: Icon, title, value, color, endIcon: EndIcon, hasCheckb
       {EndIcon && <EndIcon className="h-4 w-4 text-muted-foreground" />}
     </div>
   );
+
+  if (href) {
+    return <Link href={href}>{content}</Link>;
+  }
+  
+  return content;
 }
 
 const CATEGORY_COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-4))', 'hsl(var(--chart-3))', 'hsl(var(--chart-2))', 'hsl(var(--chart-5))'];
@@ -206,21 +214,21 @@ export default function AssetDashboardPage() {
     return <AppLayout session={session}><div className="p-8"><Skeleton className="h-96 w-full" /></div></AppLayout>;
   }
 
-  const topRowStats = [
+  const topRowStats: StatCardProps[] = [
     { icon: Undo2, title: 'Due for Return', value: dashboardData?.dueForReturn || 0, color: 'blue' as const, endIcon: ChevronRight },
     { hasCheckbox: true, title: 'Upcoming Audits', value: dashboardData?.upcomingAudits || 0, color: 'blue' as const },
     { icon: CalendarClock, title: 'Upcoming EoL', value: dashboardData?.upcomingEol || 0, color: 'blue' as const, endIcon: RefreshCw },
     { icon: ShieldAlert, title: 'Expiring Warranties', value: dashboardData?.expiringWarranties || 0, color: 'blue' as const, endIcon: RefreshCw },
-    { icon: KeyRound, title: 'Expiring Licenses', value: dashboardData?.expiringLicenses || 0, color: 'blue' as const, endIcon: RefreshCw },
+    { href: '/asset/licenses', icon: KeyRound, title: 'Expiring Licenses', value: dashboardData?.expiringLicenses || 0, color: 'blue' as const, endIcon: RefreshCw },
     { icon: Bell, title: 'Low Stock', value: dashboardData?.lowStock || 0, color: 'red' as const },
   ];
 
-  const bottomRowStats = [
+  const bottomRowStats: StatCardProps[] = [
     { icon: Undo2, title: 'Overdue for Return', value: dashboardData?.overdueForReturn || 0, color: 'red' as const, endIcon: ChevronRight },
     { hasCheckbox: true, title: 'Overdue Audits', value: dashboardData?.overdueAudits || 0, color: 'red' as const },
     { icon: CalendarClock, title: 'Reached EoL', value: dashboardData?.reachedEol || 0, color: 'red' as const, endIcon: RefreshCw },
     { icon: ShieldAlert, title: 'Expired Warranties', value: dashboardData?.expiredWarranties || 0, color: 'red' as const, endIcon: RefreshCw },
-    { icon: KeyRound, title: 'Expired Licenses', value: dashboardData?.expiredLicenses || 0, color: 'red' as const, endIcon: RefreshCw },
+    { href: '/asset/licenses', icon: KeyRound, title: 'Expired Licenses', value: dashboardData?.expiredLicenses || 0, color: 'red' as const, endIcon: RefreshCw },
     { icon: UserMinus, title: 'Pending Offboarding', value: dashboardData?.pendingOffboarding || 0, color: 'red' as const },
   ];
 
