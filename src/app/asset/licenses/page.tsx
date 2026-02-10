@@ -47,6 +47,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import Link from 'next/link';
 
+export const dynamic = 'force-dynamic';
+
 type LicenseWithRelations = License & {
     license_assignments: LicenseAssignment[];
     categories: Category | null;
