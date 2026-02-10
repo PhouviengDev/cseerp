@@ -43,6 +43,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
   
   const isActive = (path: string, exact = false) => {
     if (exact) return pathname === path;
+    if (path === '/dashboard') return pathname === '/' || pathname.startsWith('/dashboard') || pathname.startsWith('/asset/dashboard-a');
     // For nested routes, we want to match the parent
     if (path === '/asset') return pathname.startsWith('/asset');
     if (path === '/data-manage') return pathname.startsWith('/data-manage');
@@ -53,7 +54,17 @@ export function AppLayout({ session, children }: AppLayoutProps) {
   };
 
   const navItems = [
-    { href: '/', icon: LayoutDashboard, label: 'Dashboard', exact: true, color: 'text-chart-1' },
+    {
+      label: 'Dashboard',
+      icon: LayoutDashboard,
+      href: '/dashboard',
+      color: 'text-chart-1',
+      subItems: [
+        { href: '/', label: 'D-I', exact: true },
+        { href: '/dashboard/d-s', label: 'D-S' },
+        { href: '/asset/dashboard-a', label: 'D-A' },
+      ],
+    },
     { href: '/catalog', icon: Boxes, label: 'Spare Part', color: 'text-chart-2' },
     { href: '/inventory', icon: FlaskConical, label: 'Inventory', color: 'text-chart-3' },
     {
@@ -107,7 +118,6 @@ export function AppLayout({ session, children }: AppLayoutProps) {
         { href: '/data-manage/locations', label: 'Locations' },
         { href: '/data-manage/departments', label: 'Departments' },
         { href: '/data-manage/employees', label: 'Employees' },
-        { href: '/data-manage/suppliers', label: 'Suppliers' },
         { href: '/data-manage/manufacturers', label: 'Manufacturers' },
         { href: '/data-manage/statuses', label: 'Statuses' },
         { href: '/data-manage/depreciations', label: 'Depreciations' },
