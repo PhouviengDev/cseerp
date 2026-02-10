@@ -16,7 +16,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Download, Search, Edit, MoreHorizontal, Columns, ArrowUpDown, GripVertical } from 'lucide-react';
+import { PlusCircle, Download, Search, Edit, MoreHorizontal, Columns, ArrowUpDown, GripVertical, Tag } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -112,20 +112,22 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
     position: 'relative',
     zIndex: isDragging ? 10 : 0,
   };
+  
+  const isIconColumn = id === 'amount';
 
   return (
-    <TableHead ref={setNodeRef} style={style} {...attributes}>
-        <div className="flex items-center gap-1">
+    <TableHead ref={setNodeRef} style={style} {...attributes} className={cn(isIconColumn && "text-center")}>
+        <div className={cn("flex items-center gap-1", isIconColumn && "justify-center")}>
             <span {...listeners} className="cursor-grab p-1">
                 <GripVertical className="h-4 w-4 text-muted-foreground" />
             </span>
             {sortable ? (
                 <Button variant="ghost" onClick={() => onSort(id)} className="px-2 py-1 -ml-1">
-                {label}
+                {isIconColumn ? <Tag className="h-5 w-5 inline-block" /> : label}
                 <ArrowUpDown className="ml-2 h-4 w-4" />
                 </Button>
             ) : (
-                <span className="font-medium px-2">{label}</span>
+                <span className="font-medium px-2">{isIconColumn ? <Tag className="h-5 w-5 inline-block" /> : label}</span>
             )}
         </div>
     </TableHead>
@@ -582,7 +584,7 @@ export default function ProductsPage() {
                   paginatedProducts.map((product) => (
                     <TableRow key={product.id}>
                        {visibleColumns.map(column => (
-                        <TableCell key={column.id}>
+                        <TableCell key={column.id} className={cn(column.id === 'amount' && 'text-center')}>
                           {renderCellContent(product, column.id)}
                         </TableCell>
                       ))}
@@ -695,5 +697,3 @@ export default function ProductsPage() {
     </AppLayout>
   );
 }
-
-    
