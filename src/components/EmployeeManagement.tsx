@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -38,6 +37,7 @@ import { EmployeeForm } from '@/components/EmployeeForm';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from './ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import Link from 'next/link';
 
 function EmployeesSkeleton() {
   return (
@@ -248,12 +248,12 @@ export function EmployeeManagement() {
     }
   };
 
-  const handleSelectRow = (employeeId: string, checked: boolean) => {
+  const handleSelectRow = (id: string, checked: boolean) => {
     const newSelectedRows = new Set(selectedRows);
     if (checked) {
-      newSelectedRows.add(employeeId);
+      newSelectedRows.add(id);
     } else {
-      newSelectedRows.delete(employeeId);
+      newSelectedRows.delete(id);
     }
     setSelectedRows(newSelectedRows);
   };
@@ -320,10 +320,12 @@ export function EmployeeManagement() {
                        />
                     </TableCell>
                     <TableCell className="font-medium">
+                      <Link href={`/data-manage/employees/${employee.id}`} className="text-primary hover:underline">
                         <div className="flex items-center gap-2">
                             <span>{employee.name || 'N/A'}</span>
                             {employee.archived && <Badge variant="secondary">Archived</Badge>}
                         </div>
+                      </Link>
                     </TableCell>
                     <TableCell>{employee.email || 'N/A'}</TableCell>
                     <TableCell>{employee.title || 'N/A'}</TableCell>
