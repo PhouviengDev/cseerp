@@ -286,10 +286,10 @@ export default function EmployeeDetailPage() {
              <Card>
                 <CardHeader>
                     <CardTitle>Assets ({assets.length})</CardTitle>
-                    <CardDescription>
+                    <div className="text-sm text-muted-foreground">
                        <Badge variant="secondary" className="mr-2">Deployed: {assets.length}</Badge>
                        <Badge variant="outline">Available: 0</Badge>
-                    </CardDescription>
+                    </div>
                      <div className="flex items-center gap-2 pt-2">
                         <div className="relative flex-grow">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
