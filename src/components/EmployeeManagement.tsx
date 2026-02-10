@@ -12,7 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Search, Edit, Trash2, Filter, Download, RefreshCw } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Search, Edit, Trash2, Filter, Download, RefreshCw, Tag, Keyboard, Droplet, Barcode } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -247,10 +247,10 @@ export function EmployeeManagement() {
                 <TableHead>MANAGER</TableHead>
                 <TableHead>NOTES</TableHead>
                 <TableHead>BADGE NUMBER</TableHead>
-                <TableHead>PH</TableHead>
-                <TableHead>PR</TableHead>
-                <TableHead></TableHead>
-                <TableHead></TableHead>
+                <TableHead className="text-center"><Tag className="h-5 w-5 inline-block" /></TableHead>
+                <TableHead className="text-center"><Keyboard className="h-5 w-5 inline-block" /></TableHead>
+                <TableHead className="text-center"><Droplet className="h-5 w-5 inline-block" /></TableHead>
+                <TableHead className="text-center"><Barcode className="h-5 w-5 inline-block" /></TableHead>
                 <TableHead className="text-center">EDIT</TableHead>
                 <TableHead className="text-center">DELETE</TableHead>
               </TableRow>
@@ -278,10 +278,10 @@ export function EmployeeManagement() {
                     <TableCell>{employee.manager?.name || 'N/A'}</TableCell>
                     <TableCell>{employee.notes || '-'}</TableCell>
                     <TableCell>{employee.badge_number || 'N/A'}</TableCell>
-                    <TableCell>{Math.round(Math.random())}</TableCell>
-                    <TableCell>{Math.round(Math.random())}</TableCell>
-                    <TableCell>{Math.round(Math.random())}</TableCell>
-                    <TableCell>{Math.round(Math.random())}</TableCell>
+                    <TableCell className="text-center">{Math.round(Math.random())}</TableCell>
+                    <TableCell className="text-center">{Math.round(Math.random())}</TableCell>
+                    <TableCell className="text-center">{Math.round(Math.random())}</TableCell>
+                    <TableCell className="text-center">{Math.round(Math.random())}</TableCell>
                     <TableCell className="text-center">
                         <Button variant="ghost" size="icon" onClick={() => openEditDialog(employee)}>
                             <Edit className="h-4 w-4" />
