@@ -72,7 +72,7 @@ function AccessoriesSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(19)].map((_, i) => (
+              {[...Array(21)].map((_, i) => (
                 <TableHead key={i}><Skeleton className="h-5 w-full" /></TableHead>
               ))}
             </TableRow>
@@ -80,7 +80,7 @@ function AccessoriesSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(19)].map((_, j) => (
+                {[...Array(21)].map((_, j) => (
                   <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
                 ))}
               </TableRow>
@@ -332,6 +332,9 @@ export default function AccessoriesPage() {
                 <TableHead>Supplier</TableHead>
                 <TableHead>Location</TableHead>
                 <TableHead>Department</TableHead>
+                <TableHead>IMEI Number</TableHead>
+                <TableHead>Operating System</TableHead>
+                <TableHead>Storage Size</TableHead>
                 <TableHead>Notes</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
@@ -376,6 +379,9 @@ export default function AccessoriesPage() {
                   <TableCell><Link href="#" className="text-primary hover:underline">{summary.supplier || '-'}</Link></TableCell>
                   <TableCell><Link href="#" className="text-primary hover:underline">{summary.locations?.name || '-'}</Link></TableCell>
                   <TableCell>{summary.departments?.name || '-'}</TableCell>
+                  <TableCell>{summary.serial_number || '-'}</TableCell>
+                  <TableCell>{summary.operating_system || '-'}</TableCell>
+                  <TableCell>{summary.storage_size || '-'}</TableCell>
                   <TableCell>{summary.notes || '-'}</TableCell>
                    <TableCell>
                       <DropdownMenu>
@@ -393,7 +399,7 @@ export default function AccessoriesPage() {
                 </TableRow>
               )) : (
                 <TableRow>
-                  <TableCell colSpan={19} className="h-24 text-center">No accessories found.</TableCell>
+                  <TableCell colSpan={21} className="h-24 text-center">No accessories found.</TableCell>
                 </TableRow>
               )}
             </TableBody>
