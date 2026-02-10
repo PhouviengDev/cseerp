@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -233,7 +234,7 @@ export default function LicenseDetailPage() {
                               </TableRow>
                           </TableHeader>
                           <TableBody>
-                              {license.assignments.length > 0 ? (
+                              {license.assignments && license.assignments.length > 0 ? (
                                   license.assignments.map(a => (
                                       <TableRow key={a.id}>
                                           <TableCell>{a.employee_name || a.asset_id?.substring(0,8) || 'N/A'}</TableCell>
@@ -270,3 +271,4 @@ export default function LicenseDetailPage() {
     </AppLayout>
   );
 }
+
