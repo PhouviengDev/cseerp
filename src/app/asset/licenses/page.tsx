@@ -47,8 +47,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import Link from 'next/link';
 
-export const dynamic = 'force-dynamic';
-
 type LicenseWithRelations = License & {
     license_assignments: LicenseAssignment[];
     categories: Category | null;
@@ -102,7 +100,11 @@ export default function LicensesPage() {
   const { toast } = useToast();
   
   const searchParams = useSearchParams();
-  const filter = searchParams.get('filter');
+  const [filter, setFilter] = useState<string | null>(null);
+
+  useEffect(() => {
+    setFilter(searchParams.get('filter'));
+  }, [searchParams]);
 
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(20);
