@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Download, User, HardDrive } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Download, User, HardDrive, Search, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format, formatDistanceToNowStrict } from 'date-fns';
@@ -22,6 +22,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 
 type LicenseDetails = License & {
   categories: Category | null;
@@ -385,7 +386,44 @@ export default function LicenseDetailPage() {
                 </Card>
               </TabsContent>
                <TabsContent value="changelog" className="mt-4"><Card><CardHeader><CardTitle>Change Log</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No change history for this license.</p></CardContent></Card></TabsContent>
-               <TabsContent value="attachments" className="mt-4"><Card><CardHeader><CardTitle>Attachments</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No attachments for this license.</p></CardContent></Card></TabsContent>
+               <TabsContent value="attachments" className="mt-4">
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between gap-4">
+                    <CardTitle>Attachments</CardTitle>
+                    <div className="flex items-center gap-2">
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input placeholder="Search..." className="pl-10 w-full sm:w-auto" disabled />
+                      </div>
+                      <Button>
+                        <Upload className="mr-2 h-4 w-4" />
+                        Upload
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="rounded-md border">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>UPLOADED</TableHead>
+                            <TableHead>FILE</TableHead>
+                            <TableHead>NOTES</TableHead>
+                            <TableHead className="text-right">DELETE</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          <TableRow>
+                            <TableCell colSpan={4} className="h-48 text-center text-muted-foreground">
+                              No data to show
+                            </TableCell>
+                          </TableRow>
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
             </Tabs>
           </div>
         </div>
