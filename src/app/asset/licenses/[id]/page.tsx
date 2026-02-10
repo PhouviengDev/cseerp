@@ -84,7 +84,8 @@ export default function LicenseDetailPage() {
         .from('transactions')
         .select('*')
         .eq('item_code', licenseId)
-        .eq('part_type', 'licenses');
+        .eq('part_type', 'licenses')
+        .order('created_at', { ascending: false });
 
       if (transactionsError) throw transactionsError;
       setTransactions(transactionsData || []);
@@ -347,7 +348,42 @@ export default function LicenseDetailPage() {
                     </CardContent>
                  </Card>
               </TabsContent>
-               <TabsContent value="checkoutLog" className="mt-4"><Card><CardHeader><CardTitle>Checkout Log</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No checkout history for this license.</p></CardContent></Card></TabsContent>
+               <TabsContent value="checkoutLog" className="mt-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Checkout Log</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {transactions.length > 0 ? (
+                      <div className="relative pl-6 after:absolute after:inset-y-0 after:left-3 after:w-px after:bg-muted-foreground/20">
+                        {transactions.map((entry) => (
+                          <div key={entry.id} className="relative mb-8 grid grid-cols-[auto_1fr] items-start gap-x-4">
+                             <div className="relative z-10 flex size-3 items-center justify-center">
+                               <div className="size-2 rounded-full bg-muted-foreground" />
+                             </div>
+                             <div className="space-y-1.5">
+                                <p className="font-semibold">
+                                  {entry.transaction_type === TransactionType.Issue ? 'Checked out to' : 'Checked in from'}{' '}
+                                  <span className="text-primary">{entry.requested_by || 'N/A'}</span>
+                                </p>
+                                <time className="text-sm text-muted-foreground">
+                                  {format(new Date(entry.created_at), 'PPP p')} by {entry.issued_by || entry.received_by || 'N/A'}
+                                </time>
+                                <div className="text-sm text-muted-foreground">
+                                  {entry.remarks ? <p>Notes: {entry.remarks}</p> : <p>Notes: -</p>}
+                                </div>
+                             </div>
+                           </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center text-muted-foreground py-8">
+                        No checkout history for this license.
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
                <TabsContent value="changelog" className="mt-4"><Card><CardHeader><CardTitle>Change Log</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No change history for this license.</p></CardContent></Card></TabsContent>
                <TabsContent value="attachments" className="mt-4"><Card><CardHeader><CardTitle>Attachments</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No attachments for this license.</p></CardContent></Card></TabsContent>
             </Tabs>
