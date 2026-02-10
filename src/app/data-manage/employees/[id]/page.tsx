@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -5,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { Employee, Location, Department, SparePart, License, Transaction } from '@/types';
+import type { Employee, Location, Department, SparePart, License, Transaction, PartType } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -70,6 +71,7 @@ export default function EmployeeDetailPage() {
 
   const [isCheckinOpen, setCheckinOpen] = useState(false);
   const [selectedAsset, setSelectedAsset] = useState<SparePart | null>(null);
+  const [checkinTableName, setCheckinTableName] = useState<PartType>('asset_parts');
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -160,8 +162,9 @@ export default function EmployeeDetailPage() {
     setSelectedAsset(null);
   };
   
-  const openCheckinDialog = (asset: SparePart) => {
-    setSelectedAsset(asset);
+  const openCheckinDialog = (item: SparePart, tableName: PartType) => {
+    setSelectedAsset(item);
+    setCheckinTableName(tableName);
     setCheckinOpen(true);
   };
 
@@ -353,7 +356,7 @@ export default function EmployeeDetailPage() {
                                         <TableCell>{asset.item_code}</TableCell>
                                         <TableCell>{asset.item_name}</TableCell>
                                         <TableCell><Badge variant="default">Deployed to {employee.name}</Badge></TableCell>
-                                        <TableCell><Button variant="secondary" size="sm" onClick={() => openCheckinDialog(asset)}>&lt;</Button></TableCell>
+                                        <TableCell><Button variant="secondary" size="sm" onClick={() => openCheckinDialog(asset, 'asset_parts')}>&lt;</Button></TableCell>
                                         <TableCell>{asset.asset_name || '-'}</TableCell>
                                         <TableCell>{asset.serial_number || '-'}</TableCell>
                                         <TableCell>{warrantyDate ? formatDistanceToNowStrict(warrantyDate, { addSuffix: true }) : 'N/A'}</TableCell>
@@ -408,7 +411,60 @@ export default function EmployeeDetailPage() {
                 </CardContent>
             </Card>
           </TabsContent>
-          <TabsContent value="accessories" className="mt-4"><Card><CardHeader><CardTitle>Accessories</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No accessories checked out to this employee.</p></CardContent></Card></TabsContent>
+          <TabsContent value="accessories" className="mt-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Accessories</CardTitle>
+                <div className="flex justify-start pt-2">
+                  <Button variant="secondary" disabled>&lt; Bulk Checkin All</Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>ACCESSORY</TableHead>
+                      <TableHead>CHECKOUT DATE</TableHead>
+                      <TableHead>USER</TableHead>
+                      <TableHead>NOTES</TableHead>
+                      <TableHead>CHECKIN</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {accessories.length > 0 ? (
+                      accessories.map(accessory => {
+                        const checkoutTx = transactions
+                          .filter(tx => tx.transaction_type === TransactionType.Issue && tx.item_code === accessory.item_code)
+                          .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
+
+                        return (
+                          <TableRow key={accessory.id}>
+                            <TableCell>
+                              <Link href={`/asset/accessories/${accessory.item_code}`} className="font-medium text-primary hover:underline">
+                                {accessory.item_name}
+                              </Link>
+                            </TableCell>
+                            <TableCell>{checkoutTx ? format(new Date(checkoutTx.created_at), 'PPP') : 'N/A'}</TableCell>
+                            <TableCell>{checkoutTx?.issued_by || 'N/A'}</TableCell>
+                            <TableCell>{checkoutTx?.remarks || '-'}</TableCell>
+                            <TableCell>
+                                <Button size="sm" onClick={() => openCheckinDialog(accessory, 'accessories')}>&lt;</Button>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={5} className="h-24 text-center">
+                          No accessories checked out to this employee.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
           <TabsContent value="consumables" className="mt-4"><Card><CardHeader><CardTitle>Consumables</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No consumables checked out to this employee.</p></CardContent></Card></TabsContent>
           <TabsContent value="licenses" className="mt-4"><Card><CardHeader><CardTitle>Licenses</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No licenses assigned to this employee.</p></CardContent></Card></TabsContent>
         </Tabs>
@@ -418,10 +474,10 @@ export default function EmployeeDetailPage() {
         <Dialog open={isCheckinOpen} onOpenChange={setCheckinOpen}>
             <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle>Check-in Asset: {selectedAsset.item_name}</DialogTitle>
-                <DialogDescription>Review the current checkout details and check the asset back into inventory.</DialogDescription>
+                <DialogTitle>Check-in {checkinTableName === 'asset_parts' ? 'Asset' : 'Accessory'}: {selectedAsset.item_name}</DialogTitle>
+                <DialogDescription>Review the current checkout details and check the item back into inventory.</DialogDescription>
               </DialogHeader>
-              <CheckinForm part={selectedAsset} onCheckin={handleCheckin} tableName="asset_parts" />
+              <CheckinForm part={selectedAsset} onCheckin={handleCheckin} tableName={checkinTableName} />
             </DialogContent>
         </Dialog>
       )}
