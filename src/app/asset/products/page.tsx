@@ -69,6 +69,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { cn } from '@/lib/utils';
 
 function ProductsSkeleton() {
   return (
@@ -697,3 +698,5 @@ export default function ProductsPage() {
     </AppLayout>
   );
 }
+
+    
