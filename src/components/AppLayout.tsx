@@ -91,7 +91,6 @@ export function AppLayout({ session, children }: AppLayoutProps) {
       subItems: [
         { href: '/requests', label: 'Purchase Requests' },
         { href: '/order', label: 'Purchase Orders' },
-        { href: '/suppliers', label: 'Suppliers' },
       ],
     },
     { href: '/movement', icon: History, label: 'Movement', color: 'text-chart-2' },
