@@ -31,6 +31,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { CheckoutForm } from '@/components/CheckoutForm';
 import { CheckinForm } from '@/components/CheckinForm';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
 
 
 type Product = SparePart;
@@ -288,10 +289,10 @@ export default function ProductDetailPage() {
                                 <TableRow>
                                     <TableHead className="px-2"><Checkbox /></TableHead>
                                     <TableHead>Image</TableHead>
-                                    <TableHead>Item Code</TableHead>
-                                    <TableHead>Item Name</TableHead>
+                                    <TableHead>ID</TableHead>
+                                    <TableHead>Product</TableHead>
                                     <TableHead>Status</TableHead>
-                                    <TableHead>Checkout/In</TableHead>
+                                    <TableHead>Checkout/in</TableHead>
                                     <TableHead>Asset Name</TableHead>
                                     <TableHead>Serial</TableHead>
                                     <TableHead>Warranty</TableHead>
@@ -305,6 +306,10 @@ export default function ProductDetailPage() {
                                     <TableHead>Depreciation</TableHead>
                                     <TableHead>Location</TableHead>
                                     <TableHead>Department</TableHead>
+                                    <TableHead>Notes</TableHead>
+                                    <TableHead>IMEI Number</TableHead>
+                                    <TableHead>Operating System</TableHead>
+                                    <TableHead>Storage Size</TableHead>
                                     <TableHead><span className="sr-only">Actions</span></TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -316,7 +321,7 @@ export default function ProductDetailPage() {
                                         <TableRow key={asset.id}>
                                             <TableCell className="px-2"><Checkbox /></TableCell>
                                             <TableCell><img src={asset.image_url || 'https://placehold.co/60'} alt={asset.item_name || 'Asset Image'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
-                                            <TableCell><Link href={`/asset/${asset.id}`} className="font-medium hover:underline text-primary">{asset.item_code}</Link></TableCell>
+                                            <TableCell><Link href={`/asset/${asset.id}`} className="font-medium hover:underline text-primary">{asset.id.substring(0, 6)}</Link></TableCell>
                                             <TableCell>{asset.item_name}</TableCell>
                                             <TableCell>
                                                 <Badge variant={asset.owner ? 'default' : 'success'}>
@@ -347,6 +352,10 @@ export default function ProductDetailPage() {
                                             <TableCell>{asset.depreciation ? `${asset.depreciation}%`: '-'}</TableCell>
                                             <TableCell>{asset.locations?.name || 'N/A'}</TableCell>
                                             <TableCell>{asset.departments?.name || 'N/A'}</TableCell>
+                                            <TableCell>{asset.notes || '-'}</TableCell>
+                                            <TableCell>{asset.serial_number || '-'}</TableCell>
+                                            <TableCell>{product.operating_system || '-'}</TableCell>
+                                            <TableCell>{product.storage_size || '-'}</TableCell>
                                             <TableCell>
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild>
@@ -362,7 +371,7 @@ export default function ProductDetailPage() {
                                     )
                                 }) : (
                                     <TableRow>
-                                        <TableCell colSpan={20} className="h-24 text-center">No individual assets found for this product.</TableCell>
+                                        <TableCell colSpan={24} className="h-24 text-center">No individual assets found for this product.</TableCell>
                                     </TableRow>
                                 )}
                             </TableBody>
@@ -399,13 +408,13 @@ export default function ProductDetailPage() {
             <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
                 <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                     <DialogHeader><DialogTitle>Checkout: {selectedAsset.item_name}</DialogTitle><DialogDescription>Fill out the form below to checkout this asset.</DialogDescription></DialogHeader>
-                    <CheckoutForm part={selectedAsset} onCheckout={handleCheckout} />
+                    <CheckoutForm part={selectedAsset} onCheckout={handleCheckout} tableName="asset_parts"/>
                 </DialogContent>
             </Dialog>
             <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
                 <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
                     <DialogHeader><DialogTitle>Check-in Asset: {selectedAsset.item_name}</DialogTitle><DialogDescription>Review the current checkout details and check the asset back into inventory.</DialogDescription></DialogHeader>
-                    <CheckinForm part={selectedAsset} onCheckin={handleCheckin} />
+                    <CheckinForm part={selectedAsset} onCheckin={handleCheckin} tableName="asset_parts" />
                 </DialogContent>
             </Dialog>
         </>
@@ -415,4 +424,3 @@ export default function ProductDetailPage() {
   );
 }
 
-    
