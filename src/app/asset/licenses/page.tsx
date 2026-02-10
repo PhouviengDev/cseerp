@@ -100,11 +100,7 @@ export default function LicensesPage() {
   const { toast } = useToast();
   
   const searchParams = useSearchParams();
-  const [filter, setFilter] = useState<string | null>(null);
-
-  useEffect(() => {
-    setFilter(searchParams.get('filter'));
-  }, [searchParams]);
+  const filter = searchParams.get('filter');
 
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(20);
