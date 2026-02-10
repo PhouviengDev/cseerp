@@ -289,7 +289,7 @@ export default function ProductDetailPage() {
                                 <TableRow>
                                     <TableHead className="px-2"><Checkbox /></TableHead>
                                     <TableHead>Image</TableHead>
-                                    <TableHead>ID</TableHead>
+                                    <TableHead>Item Code</TableHead>
                                     <TableHead>Product</TableHead>
                                     <TableHead>Status</TableHead>
                                     <TableHead>Checkout/in</TableHead>
@@ -423,4 +423,3 @@ export default function ProductDetailPage() {
     </AppLayout>
   );
 }
-
