@@ -1,4 +1,3 @@
-
 'use client';
 
 import { AuthSession } from '@supabase/supabase-js';
@@ -138,7 +137,10 @@ export function AppLayout({ session, children }: AppLayoutProps) {
       <Sidebar>
         <SidebarRail />
         <SidebarHeader className="border-b p-0">
-          <h2 className="flex h-14 items-center justify-center text-lg font-semibold">ISA</h2>
+          <Link href="/" className="flex h-14 items-center justify-center gap-2 text-lg font-semibold">
+            <Boxes className="h-6 w-6 text-primary" />
+            <span className="group-data-[collapsible=icon]:hidden">ISA</span>
+          </Link>
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
