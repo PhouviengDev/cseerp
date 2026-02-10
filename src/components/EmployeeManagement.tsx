@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -75,6 +76,10 @@ type EmployeeWithRelations = Employee & {
     departments: Department | null;
     locations: Location | null;
     manager: { name: string } | null;
+    assets_count: number;
+    accessories_count: number;
+    consumables_count: number;
+    licenses_count: number;
 }
 
 export function EmployeeManagement() {
@@ -93,15 +98,64 @@ export function EmployeeManagement() {
   const fetchEmployees = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
+      const { data: employeesData, error: employeesError } = await supabase
         .from('employees')
         .select('*, departments(*), locations(*), manager:manager_id(name)')
         .order('name', { ascending: true });
 
-      if (error) throw error;
-      if (data) {
-        setEmployees(data as any[]);
+      if (employeesError) throw employeesError;
+      if (!employeesData) {
+        setEmployees([]);
+        setLoading(false);
+        return;
       }
+      
+      const [
+        { data: assetsData, error: assetsError },
+        { data: accessoriesData, error: accessoriesError },
+        { data: consumablesData, error: consumablesError },
+        { data: licenseAssignmentsData, error: licenseAssignmentsError },
+      ] = await Promise.all([
+         supabase.from('asset_parts').select('owner'),
+         supabase.from('accessories').select('owner'),
+         supabase.from('consumables').select('owner'),
+         supabase.from('license_assignments').select('employee_name')
+      ]);
+
+      if (assetsError || accessoriesError || consumablesError || licenseAssignmentsError) {
+          console.warn('One or more count queries failed. This may be expected if tables like "consumables" do not exist yet.');
+      }
+      
+      const assetCounts = (assetsData || []).reduce((acc, { owner }) => {
+          if(owner) acc[owner] = (acc[owner] || 0) + 1;
+          return acc;
+      }, {} as Record<string, number>);
+
+      const accessoryCounts = (accessoriesData || []).reduce((acc, { owner }) => {
+          if(owner) acc[owner] = (acc[owner] || 0) + 1;
+          return acc;
+      }, {} as Record<string, number>);
+
+      const consumableCounts = (consumablesData || []).reduce((acc, { owner }) => {
+          if(owner) acc[owner] = (acc[owner] || 0) + 1;
+          return acc;
+      }, {} as Record<string, number>);
+
+      const licenseCounts = (licenseAssignmentsData || []).reduce((acc, { employee_name }) => {
+          if(employee_name) acc[employee_name] = (acc[employee_name] || 0) + 1;
+          return acc;
+      }, {} as Record<string, number>);
+
+      const employeesWithCounts = employeesData.map(employee => ({
+          ...employee,
+          assets_count: assetCounts[employee.name] || 0,
+          accessories_count: accessoryCounts[employee.name] || 0,
+          consumables_count: consumableCounts[employee.name] || 0,
+          licenses_count: licenseCounts[employee.name] || 0,
+      }));
+
+      setEmployees(employeesWithCounts as any[]);
+
     } catch (error) {
       toast({
         title: 'Error fetching employees',
@@ -278,10 +332,10 @@ export function EmployeeManagement() {
                     <TableCell>{employee.manager?.name || 'N/A'}</TableCell>
                     <TableCell>{employee.notes || '-'}</TableCell>
                     <TableCell>{employee.badge_number || 'N/A'}</TableCell>
-                    <TableCell className="text-center">{Math.round(Math.random())}</TableCell>
-                    <TableCell className="text-center">{Math.round(Math.random())}</TableCell>
-                    <TableCell className="text-center">{Math.round(Math.random())}</TableCell>
-                    <TableCell className="text-center">{Math.round(Math.random())}</TableCell>
+                    <TableCell className="text-center">{employee.assets_count || 0}</TableCell>
+                    <TableCell className="text-center">{employee.accessories_count || 0}</TableCell>
+                    <TableCell className="text-center">{employee.consumables_count || 0}</TableCell>
+                    <TableCell className="text-center">{employee.licenses_count || 0}</TableCell>
                     <TableCell className="text-center">
                         <Button variant="ghost" size="icon" onClick={() => openEditDialog(employee)}>
                             <Edit className="h-4 w-4" />
