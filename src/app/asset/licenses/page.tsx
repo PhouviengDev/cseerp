@@ -249,9 +249,15 @@ function LicensesPageContent() {
                   <TableRow key={license.id}>
                     <TableCell className="px-4"><Checkbox /></TableCell>
                     <TableCell>
-                      <img src={license.image_url || 'https://placehold.co/60'} alt={license.name || 'License'} className="w-10 h-10 object-cover rounded-md" />
+                      <Link href={`/asset/licenses/${license.id}`}>
+                        <img src={license.image_url || 'https://placehold.co/60'} alt={license.name || 'License'} className="w-10 h-10 object-cover rounded-md" />
+                      </Link>
                     </TableCell>
-                    <TableCell className="font-medium">{license.name}</TableCell>
+                    <TableCell className="font-medium">
+                      <Link href={`/asset/licenses/${license.id}`} className="text-primary hover:underline">
+                        {license.name}
+                      </Link>
+                    </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <span>{availableSeats}/{license.total_seats}</span>
