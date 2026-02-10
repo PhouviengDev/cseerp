@@ -14,6 +14,7 @@ import { ArrowLeft, Edit, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
+import { TransactionType } from '@/types';
 
 type EmployeeDetails = Employee & {
   locations: Location | null;
@@ -102,7 +103,7 @@ export default function EmployeeDetailPage() {
             supabase.from('asset_parts').select('*').eq('owner', employeeName),
             supabase.from('accessories').select('*').eq('owner', employeeName),
             supabase.from('license_assignments').select('*, licenses(*)').eq('employee_name', employeeName),
-            supabase.from('transactions').select('*').eq('requested_by', employeeName)
+            supabase.from('transactions').select('*').eq('requested_by', employeeName).order('created_at', { ascending: false })
         ]);
 
         setAssets(assetsData || []);
@@ -119,6 +120,19 @@ export default function EmployeeDetailPage() {
 
     fetchEmployeeData();
   }, [session, employeeId, toast]);
+  
+  const getPartLink = (item: Transaction) => {
+    if (!item.item_code) return '#';
+    // For assets, we can't link to a specific asset from here, so we link to the product view.
+    // For other part types, we assume item_code is the group identifier.
+    switch(item.part_type) {
+      case 'asset_parts': return `/asset/products/${item.item_code}`; 
+      case 'accessories': return `/asset/accessories/${item.item_code}`;
+      case 'components': return `/asset/components/${item.item_code}`;
+      case 'licenses': return `/asset/licenses/${item.item_code}`;
+      default: return '#';
+    }
+  }
 
   if (loading || !session) {
     return <AppLayout session={session}><EmployeeDetailSkeleton /></AppLayout>;
@@ -189,7 +203,39 @@ export default function EmployeeDetailPage() {
               </CardContent>
             </Card>
           </TabsContent>
-          <TabsContent value="checkout" className="mt-4"><Card><CardHeader><CardTitle>Checkout Log</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No checkout history available.</p></CardContent></Card></TabsContent>
+          <TabsContent value="checkout" className="mt-4">
+            <Card>
+              <CardHeader><CardTitle>Checkout Log</CardTitle></CardHeader>
+              <CardContent>
+                {transactions.length > 0 ? (
+                  <div className="relative pl-6 after:absolute after:inset-y-0 after:left-3 after:w-px after:bg-muted-foreground/20">
+                    {transactions.filter(t => t.transaction_type === TransactionType.Issue).map((entry) => (
+                      <div key={entry.id} className="relative mb-8 grid grid-cols-[auto_1fr] items-start gap-x-4">
+                        <div className="relative z-10 flex size-3 items-center justify-center">
+                          <div className="size-2 rounded-full bg-muted-foreground" />
+                        </div>
+                        <div className="space-y-1.5">
+                            <p className="font-semibold">
+                              Checked out{' '}
+                              <Link href={getPartLink(entry) || '#'} className="text-primary hover:underline">
+                                {entry.item_code} - {entry.item_name}
+                              </Link>
+                            </p>
+                           <div className="text-sm text-muted-foreground space-y-1">
+                                <p>Checkout Date: {entry.issue_date ? format(new Date(entry.issue_date), 'PPP') : 'N/A'}</p>
+                                <p>Notes: {entry.remarks || '-'}</p>
+                                <p>User: {entry.issued_by || 'N/A'}</p>
+                            </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground">No checkout history available.</p>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
           <TabsContent value="assets" className="mt-4"><Card><CardHeader><CardTitle>Assets</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No assets checked out to this employee.</p></CardContent></Card></TabsContent>
           <TabsContent value="accessories" className="mt-4"><Card><CardHeader><CardTitle>Accessories</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No accessories checked out to this employee.</p></CardContent></Card></TabsContent>
           <TabsContent value="consumables" className="mt-4"><Card><CardHeader><CardTitle>Consumables</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No consumables checked out to this employee.</p></CardContent></Card></TabsContent>
