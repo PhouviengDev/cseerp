@@ -56,29 +56,6 @@ function AssetDetailSkeleton() {
   );
 }
 
-const Barcode = ({ code }: { code: string | null }) => {
-    if (!code || code.length === 0) return <Skeleton className="w-32 h-16" />;
-
-    const bars = Array.from({ length: 40 }).map((_, i) => {
-        const charCode = code.charCodeAt(i % code.length) + i;
-        const width = (charCode % 3) + 1; // width 1, 2, or 3
-        return (
-            <div
-                key={i}
-                className="bg-foreground h-full"
-                style={{ width: `${width}px` }}
-            ></div>
-        );
-    });
-
-    return (
-        <div className="h-16 flex items-stretch gap-px p-1 border bg-card">
-            {bars}
-        </div>
-    );
-};
-
-
 export default function AssetDetailPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
