@@ -322,11 +322,11 @@ export default function ProductsPage() {
 
         if (productsSummary.has(part.item_code)) {
             const entry = productsSummary.get(part.item_code)!;
-            entry.totalAmount += part.remaining_quantity || 0;
+            entry.totalAmount += 1;
         } else {
             productsSummary.set(part.item_code, {
                 product: part, // Use first part as representative
-                totalAmount: part.remaining_quantity || 0,
+                totalAmount: 1,
             });
         }
     });
