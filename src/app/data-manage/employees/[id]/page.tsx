@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { Employee, Location, Department, SparePart, License, Transaction, PartType } from '@/types';
+import type { Employee, Location, Department, SparePart, License, Transaction, PartType, LicenseAssignment } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -30,6 +30,16 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { CheckinForm } from '@/components/CheckinForm';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 
 type EmployeeDetails = Employee & {
@@ -39,6 +49,11 @@ type EmployeeDetails = Employee & {
 };
 
 type CheckedOutItem = SparePart | License;
+
+interface AssignedLicense {
+    license: License;
+    assignment: LicenseAssignment;
+}
 
 function EmployeeDetailSkeleton() {
   return (
@@ -66,8 +81,9 @@ export default function EmployeeDetailPage() {
   const [employee, setEmployee] = useState<EmployeeDetails | null>(null);
   const [assets, setAssets] = useState<SparePart[]>([]);
   const [accessories, setAccessories] = useState<SparePart[]>([]);
-  const [licenses, setLicenses] = useState<License[]>([]);
+  const [assignedLicenses, setAssignedLicenses] = useState<AssignedLicense[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [assignmentToUnassign, setAssignmentToUnassign] = useState<LicenseAssignment | null>(null);
 
   const [isCheckinOpen, setCheckinOpen] = useState(false);
   const [selectedAsset, setSelectedAsset] = useState<SparePart | null>(null);
@@ -98,7 +114,7 @@ export default function EmployeeDetailPage() {
         if (!employeeName) {
             setAssets([]);
             setAccessories([]);
-            setLicenses([]);
+            setAssignedLicenses([]);
             setTransactions([]);
             setLoading(false);
             return;
@@ -118,7 +134,10 @@ export default function EmployeeDetailPage() {
 
         setAssets(assetsData || []);
         setAccessories(accessoriesData || []);
-        setLicenses(licenseAssignmentsData?.map((la: any) => la.licenses).filter(Boolean) as License[] || []);
+        const detailedAssignments = licenseAssignmentsData
+            ?.map((la: any) => ({ license: la.licenses, assignment: la }))
+            .filter(item => item.license) as AssignedLicense[] || [];
+        setAssignedLicenses(detailedAssignments);
         setTransactions(transactionsData || []);
 
       } catch (error) {
@@ -166,6 +185,43 @@ export default function EmployeeDetailPage() {
     setSelectedAsset(item);
     setCheckinTableName(tableName);
     setCheckinOpen(true);
+  };
+
+  const handleUnassignConfirm = async () => {
+    if (!assignmentToUnassign || !employee) return;
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user || !user.email) {
+        toast({ title: 'Not authenticated', variant: 'destructive' });
+        return;
+    }
+    try {
+        const { error } = await supabase.from('license_assignments').delete().eq('id', assignmentToUnassign.id);
+        if (error) throw error;
+
+        const licenseDetails = assignedLicenses.find(l => l.assignment.id === assignmentToUnassign.id)?.license;
+
+        await supabase.from('transactions').insert({
+            transaction_type: TransactionType.Receive,
+            part_type: 'licenses',
+            item_code: assignmentToUnassign.license_id,
+            item_name: licenseDetails?.name,
+            image_url: licenseDetails?.image_url,
+            received_quantity: 1,
+            received_by: user.email,
+            requested_by: employee.name,
+            receiving_datetime: new Date().toISOString(),
+            remarks: `License seat returned from ${employee.name}`,
+            location_id: licenseDetails?.location_id
+        });
+
+        toast({ title: 'Success', description: 'License has been checked in.' });
+        fetchEmployeeData();
+    } catch (error) {
+        toast({ title: 'Error unassigning license', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+        setAssignmentToUnassign(null);
+    }
   };
 
   const filteredAssets = useMemo(() => {
@@ -226,7 +282,7 @@ export default function EmployeeDetailPage() {
             <TabsTrigger value="assets">Assets ({assets.length})</TabsTrigger>
             <TabsTrigger value="accessories">Accessories ({accessories.length})</TabsTrigger>
             <TabsTrigger value="consumables">Consumables (0)</TabsTrigger>
-            <TabsTrigger value="licenses">Licenses ({licenses.length})</TabsTrigger>
+            <TabsTrigger value="licenses">Licenses ({assignedLicenses.length})</TabsTrigger>
           </TabsList>
           <TabsContent value="about" className="mt-4">
             <Card>
@@ -290,8 +346,10 @@ export default function EmployeeDetailPage() {
                 <CardHeader>
                     <CardTitle>Assets ({assets.length})</CardTitle>
                     <div className="text-sm text-muted-foreground">
+                      <div className="flex items-center gap-2">
                        <Badge variant="secondary" className="mr-2">Deployed: {assets.length}</Badge>
                        <Badge variant="outline">Available: 0</Badge>
+                      </div>
                     </div>
                      <div className="flex items-center gap-2 pt-2">
                         <div className="relative flex-grow">
@@ -466,7 +524,60 @@ export default function EmployeeDetailPage() {
             </Card>
           </TabsContent>
           <TabsContent value="consumables" className="mt-4"><Card><CardHeader><CardTitle>Consumables</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No consumables checked out to this employee.</p></CardContent></Card></TabsContent>
-          <TabsContent value="licenses" className="mt-4"><Card><CardHeader><CardTitle>Licenses</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No licenses assigned to this employee.</p></CardContent></Card></TabsContent>
+           <TabsContent value="licenses" className="mt-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Licenses</CardTitle>
+                <div className="flex justify-start pt-2">
+                  <Button variant="secondary" disabled>&lt; Bulk Checkin All</Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>LICENSE</TableHead>
+                      <TableHead>CHECKOUT DATE</TableHead>
+                      <TableHead>USER</TableHead>
+                      <TableHead>NOTES</TableHead>
+                      <TableHead>CHECKIN</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {assignedLicenses.length > 0 ? (
+                      assignedLicenses.map(({ license, assignment }) => {
+                        const checkoutTx = transactions
+                          .filter(tx => tx.transaction_type === TransactionType.Issue && tx.item_code === license.id)
+                          .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
+
+                        return (
+                          <TableRow key={assignment.id}>
+                            <TableCell>
+                              <Link href={`/asset/licenses/${license.id}`} className="font-medium text-primary hover:underline">
+                                {license.name}
+                              </Link>
+                            </TableCell>
+                            <TableCell>{checkoutTx ? format(new Date(checkoutTx.created_at), 'PPP') : 'N/A'}</TableCell>
+                            <TableCell>{checkoutTx?.issued_by || 'N/A'}</TableCell>
+                            <TableCell>{checkoutTx?.remarks || '-'}</TableCell>
+                            <TableCell>
+                              <Button size="sm" onClick={() => setAssignmentToUnassign(assignment)}>&lt;</Button>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={5} className="h-24 text-center">
+                          No licenses assigned to this employee.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
         </Tabs>
       </div>
 
@@ -481,7 +592,23 @@ export default function EmployeeDetailPage() {
             </DialogContent>
         </Dialog>
       )}
+      
+      <AlertDialog open={!!assignmentToUnassign} onOpenChange={() => setAssignmentToUnassign(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will check in the license from {employee.name}. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleUnassignConfirm}>Check-in</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
     </AppLayout>
   );
 }
+
