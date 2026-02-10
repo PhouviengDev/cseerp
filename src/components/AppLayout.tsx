@@ -62,7 +62,6 @@ export function AppLayout({ session, children }: AppLayoutProps) {
       href: '/asset',
       color: 'text-chart-4',
       subItems: [
-        { href: '/asset/dashboard-a', label: 'Dashboard-A' },
         { href: '/asset', label: 'All Assets', exact: true },
         { href: '/asset/products', label: 'Products' },
         { href: '/asset/accessories', label: 'Accessories' },
