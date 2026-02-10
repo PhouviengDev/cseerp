@@ -6,19 +6,22 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { License, Category, Supplier, Location, Department, LicenseAssignment } from '@/types';
+import type { License, Category, Supplier, Location, Department, LicenseAssignment, Transaction } from '@/types';
+import { TransactionType } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2 } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Download, User, HardDrive } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format, formatDistanceToNowStrict } from 'date-fns';
 import { Progress } from '@/components/ui/progress';
 import { AssignLicenseDialog } from '@/components/AssignLicenseDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Checkbox } from '@/components/ui/checkbox';
 
 type LicenseDetails = License & {
   categories: Category | null;
@@ -55,7 +58,9 @@ export default function LicenseDetailPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [license, setLicense] = useState<LicenseDetails | null>(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isCheckoutOpen, setCheckoutOpen] = useState(false);
+  const [assignmentToUnassign, setAssignmentToUnassign] = useState<LicenseAssignment | null>(null);
   
   const router = useRouter();
   const params = useParams();
@@ -74,6 +79,15 @@ export default function LicenseDetailPage() {
       
       if (error) throw error;
       setLicense(data as any);
+      
+      const { data: transactionsData, error: transactionsError } = await supabase
+        .from('transactions')
+        .select('*')
+        .eq('item_code', licenseId)
+        .eq('part_type', 'licenses');
+
+      if (transactionsError) throw transactionsError;
+      setTransactions(transactionsData || []);
 
     } catch (error) {
       toast({
@@ -108,6 +122,42 @@ export default function LicenseDetailPage() {
     fetchLicenseData();
     setCheckoutOpen(false);
   }
+  
+  const handleUnassignConfirm = async () => {
+    if (!assignmentToUnassign || !license) return;
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user || !user.email) {
+        toast({ title: 'Not authenticated', variant: 'destructive' });
+        return;
+    }
+    try {
+        const { error } = await supabase.from('license_assignments').delete().eq('id', assignmentToUnassign.id);
+        if (error) throw error;
+
+        const checkinFrom = assignmentToUnassign.employee_name || `Asset ${assignmentToUnassign.asset_id?.substring(0,8)}`;
+        await supabase.from('transactions').insert({
+            transaction_type: TransactionType.Receive,
+            part_type: 'licenses',
+            item_code: license.id,
+            item_name: license.name,
+            image_url: license.image_url,
+            received_quantity: 1,
+            received_by: user.email,
+            requested_by: checkinFrom,
+            receiving_datetime: new Date().toISOString(),
+            remarks: `License seat returned from ${checkinFrom}`,
+            location_id: license.location_id
+        });
+
+        toast({ title: 'Success', description: 'License assignment has been removed.' });
+        fetchLicenseData();
+    } catch (error) {
+        toast({ title: 'Error unassigning license', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+        setAssignmentToUnassign(null);
+    }
+  };
 
   if (loading || !session) {
     return <AppLayout session={session}><LicenseDetailSkeleton /></AppLayout>;
@@ -223,27 +273,74 @@ export default function LicenseDetailPage() {
               </TabsContent>
                <TabsContent value="seats" className="mt-4">
                  <Card>
-                    <CardHeader><CardTitle>Seat Assignments</CardTitle></CardHeader>
+                    <CardHeader>
+                        <CardTitle>Seats</CardTitle>
+                        <CardDescription>
+                            {assignedSeats} out of {license.total_seats} seats currently in use.
+                        </CardDescription>
+                        <div className="flex gap-2 pt-2">
+                            <Button onClick={() => setCheckoutOpen(true)} className="bg-green-600 hover:bg-green-700 text-white">
+                                &gt; Checkout
+                            </Button>
+                            <Button variant="secondary" disabled>
+                                &lt; Bulk Checkin All
+                            </Button>
+                            <Button variant="outline" disabled>
+                                <Download className="mr-2 h-4 w-4" /> Export
+                            </Button>
+                        </div>
+                    </CardHeader>
                     <CardContent>
                        <Table>
                           <TableHeader>
                               <TableRow>
-                                  <TableHead>Assigned To</TableHead>
-                                  <TableHead>Type</TableHead>
-                                  <TableHead>Date</TableHead>
+                                  <TableHead>CHECKOUT DATE</TableHead>
+                                  <TableHead>EXPECTED RETURN DATE</TableHead>
+                                  <TableHead>USER</TableHead>
+                                  <TableHead>CHECKED OUT TO</TableHead>
+                                  <TableHead>NOTES</TableHead>
+                                  <TableHead>CHECKIN</TableHead>
+                                  <TableHead>CONFIRMATION EMAIL SENT</TableHead>
+                                  <TableHead>CONFIRMATION EMAIL NOTE</TableHead>
+                                  <TableHead>DIGITAL SIGNATURE</TableHead>
+                                  <TableHead>DIGITAL SIGNATURE COMPLETED</TableHead>
                               </TableRow>
                           </TableHeader>
                           <TableBody>
                               {license.assignments && license.assignments.length > 0 ? (
-                                  license.assignments.map(a => (
-                                      <TableRow key={a.id}>
-                                          <TableCell>{a.employee_name || a.asset_id?.substring(0,8) || 'N/A'}</TableCell>
-                                          <TableCell>{a.employee_name ? 'Person' : 'Asset'}</TableCell>
-                                          <TableCell>{formatDistanceToNowStrict(new Date(a.created_at), { addSuffix: true })}</TableCell>
+                                  license.assignments.map(assignment => {
+                                     const issueTx = transactions
+                                        .filter(tx => tx.transaction_type === 'Issue' && (tx.requested_by === assignment.employee_name || tx.requested_by === assignment.asset_id))
+                                        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
+
+                                    return (
+                                      <TableRow key={assignment.id}>
+                                          <TableCell>{issueTx ? format(new Date(issueTx.created_at), 'PPP') : format(new Date(assignment.created_at), 'PPP')}</TableCell>
+                                          <TableCell>N/A</TableCell>
+                                          <TableCell>{issueTx?.issued_by || 'N/A'}</TableCell>
+                                          <TableCell>
+                                            <div className="flex items-center gap-2">
+                                                {assignment.employee_name ? <User className="h-4 w-4 text-muted-foreground" /> : <HardDrive className="h-4 w-4 text-muted-foreground" />}
+                                                {assignment.employee_name || assignment.asset_id?.substring(0, 8) || 'N/A'}
+                                            </div>
+                                          </TableCell>
+                                          <TableCell>{issueTx?.remarks || '-'}</TableCell>
+                                          <TableCell>
+                                              <Button size="icon" variant="outline" className="h-8 w-8" onClick={() => setAssignmentToUnassign(assignment)}>&lt;</Button>
+                                          </TableCell>
+                                          <TableCell>Yes</TableCell>
+                                          <TableCell>-</TableCell>
+                                          <TableCell>
+                                            <div className="flex items-center gap-1">
+                                                <Checkbox checked disabled /> Enabled
+                                            </div>
+                                          </TableCell>
+                                          <TableCell>No</TableCell>
                                       </TableRow>
-                                  ))
+                                    )
+                                  })
                               ) : (
-                                  <TableRow><TableCell colSpan={3} className="text-center h-24">No seats assigned.</TableCell></TableRow>
+                                  <TableRow><TableCell colSpan={10} className="text-center h-24">No seats assigned.</TableCell></TableRow>
                               )}
                           </TableBody>
                       </Table>
@@ -268,7 +365,20 @@ export default function LicenseDetailPage() {
             <AssignLicenseDialog license={license} onAssignmentChanged={handleAssignmentChanged} />
         </DialogContent>
     </Dialog>
+     <AlertDialog open={!!assignmentToUnassign} onOpenChange={() => setAssignmentToUnassign(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will check in the license from {assignmentToUnassign?.employee_name || 'the selected asset'}. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleUnassignConfirm}>Check-in</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppLayout>
   );
 }
-
