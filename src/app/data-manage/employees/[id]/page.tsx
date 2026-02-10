@@ -1,20 +1,35 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
 import type { Employee, Location, Department, SparePart, License, Transaction } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2 } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Search, Columns, Filter, Download, PlusCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
-import { format } from 'date-fns';
+import { format, formatDistanceToNowStrict, isPast } from 'date-fns';
 import { TransactionType } from '@/types';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { CheckinForm } from '@/components/CheckinForm';
+
 
 type EmployeeDetails = Employee & {
   locations: Location | null;
@@ -53,27 +68,20 @@ export default function EmployeeDetailPage() {
   const [licenses, setLicenses] = useState<License[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
 
+  const [isCheckinOpen, setCheckinOpen] = useState(false);
+  const [selectedAsset, setSelectedAsset] = useState<SparePart | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
   const employeeId = params.id as string;
 
-  useEffect(() => {
-    const getSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      setSession(session);
-      if (!session) {
-        router.push('/login');
-      }
-    };
-    getSession();
-  }, [router]);
-
-  useEffect(() => {
+  const fetchEmployeeData = async () => {
     if (!session || !employeeId) return;
-
-    const fetchEmployeeData = async () => {
-      setLoading(true);
+    setLoading(true);
       try {
         const { data, error } = await supabase
           .from('employees')
@@ -100,7 +108,7 @@ export default function EmployeeDetailPage() {
             {data: licenseAssignmentsData},
             {data: transactionsData}
         ] = await Promise.all([
-            supabase.from('asset_parts').select('*').eq('owner', employeeName),
+            supabase.from('asset_parts').select('*, groups(*, categories(*)), types(*), departments(*), locations(*)').eq('owner', employeeName),
             supabase.from('accessories').select('*').eq('owner', employeeName),
             supabase.from('license_assignments').select('*, licenses(*)').eq('employee_name', employeeName),
             supabase.from('transactions').select('*').eq('requested_by', employeeName).order('created_at', { ascending: false })
@@ -116,15 +124,27 @@ export default function EmployeeDetailPage() {
       } finally {
         setLoading(false);
       }
-    };
+  };
 
-    fetchEmployeeData();
+  useEffect(() => {
+    const getSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      setSession(session);
+      if (!session) {
+        router.push('/login');
+      }
+    };
+    getSession();
+  }, [router]);
+
+  useEffect(() => {
+    if (session && employeeId) {
+      fetchEmployeeData();
+    }
   }, [session, employeeId, toast]);
   
   const getPartLink = (item: Transaction) => {
     if (!item.item_code) return '#';
-    // For assets, we can't link to a specific asset from here, so we link to the product view.
-    // For other part types, we assume item_code is the group identifier.
     switch(item.part_type) {
       case 'asset_parts': return `/asset/products/${item.item_code}`; 
       case 'accessories': return `/asset/accessories/${item.item_code}`;
@@ -132,7 +152,33 @@ export default function EmployeeDetailPage() {
       case 'licenses': return `/asset/licenses/${item.item_code}`;
       default: return '#';
     }
-  }
+  };
+  
+  const handleCheckin = () => {
+    fetchEmployeeData();
+    setCheckinOpen(false);
+    setSelectedAsset(null);
+  };
+  
+  const openCheckinDialog = (asset: SparePart) => {
+    setSelectedAsset(asset);
+    setCheckinOpen(true);
+  };
+
+  const filteredAssets = useMemo(() => {
+    return assets.filter(asset =>
+      asset.asset_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      asset.serial_number?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      asset.item_code?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [assets, searchQuery]);
+
+  const paginatedAssets = useMemo(() => {
+    const startIndex = (page - 1) * rowsPerPage;
+    return filteredAssets.slice(startIndex, startIndex + rowsPerPage);
+  }, [filteredAssets, page, rowsPerPage]);
+
+  const totalPages = Math.ceil(filteredAssets.length / rowsPerPage);
 
   if (loading || !session) {
     return <AppLayout session={session}><EmployeeDetailSkeleton /></AppLayout>;
@@ -236,12 +282,150 @@ export default function EmployeeDetailPage() {
               </CardContent>
             </Card>
           </TabsContent>
-          <TabsContent value="assets" className="mt-4"><Card><CardHeader><CardTitle>Assets</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No assets checked out to this employee.</p></CardContent></Card></TabsContent>
+          <TabsContent value="assets" className="mt-4">
+             <Card>
+                <CardHeader>
+                    <CardTitle>Assets ({assets.length})</CardTitle>
+                    <CardDescription>
+                       <Badge variant="secondary" className="mr-2">Deployed: {assets.length}</Badge>
+                       <Badge variant="outline">Available: 0</Badge>
+                    </CardDescription>
+                     <div className="flex items-center gap-2 pt-2">
+                        <div className="relative flex-grow">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                placeholder="Search..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="pl-10"
+                            />
+                        </div>
+                        <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
+                        <Button variant="outline" disabled><Columns className="mr-2 h-4 w-4"/>Columns</Button>
+                        <Button variant="outline" disabled><Filter className="mr-2 h-4 w-4"/>Filter</Button>
+                        <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
+                        <Button disabled><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <div className="rounded-md border">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead><Checkbox /></TableHead>
+                                    <TableHead>Image</TableHead>
+                                    <TableHead>Item Code</TableHead>
+                                    <TableHead>Item Name</TableHead>
+                                    <TableHead>Status</TableHead>
+                                    <TableHead>Checkout/In</TableHead>
+                                    <TableHead>Asset Name</TableHead>
+                                    <TableHead>Serial</TableHead>
+                                    <TableHead>Warranty</TableHead>
+                                    <TableHead>End of Life Date</TableHead>
+                                    <TableHead>Order Number</TableHead>
+                                    <TableHead>Purchase Date</TableHead>
+                                    <TableHead>Purchase Cost</TableHead>
+                                    <TableHead>Type</TableHead>
+                                    <TableHead>Category</TableHead>
+                                    <TableHead>Group</TableHead>
+                                    <TableHead>Manufacturer</TableHead>
+                                    <TableHead>Supplier</TableHead>
+                                    <TableHead>Depreciation</TableHead>
+                                    <TableHead>Location</TableHead>
+                                    <TableHead>Department</TableHead>
+                                    <TableHead>Notes</TableHead>
+                                    <TableHead>CPU</TableHead>
+                                    <TableHead>GPU</TableHead>
+                                    <TableHead>OS</TableHead>
+                                    <TableHead>RAM</TableHead>
+                                    <TableHead>Screen Size</TableHead>
+                                    <TableHead>Storage</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {paginatedAssets.length > 0 ? paginatedAssets.map(asset => {
+                                    const warrantyDate = asset.warranty_expiry ? new Date(asset.warranty_expiry) : null;
+                                    const eolDate = asset.end_of_life_date ? new Date(asset.end_of_life_date) : null;
+                                    return (
+                                    <TableRow key={asset.id}>
+                                        <TableCell><Checkbox /></TableCell>
+                                        <TableCell><img src={asset.image_url || 'https://placehold.co/60'} alt={asset.item_name || 'Asset'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
+                                        <TableCell>{asset.item_code}</TableCell>
+                                        <TableCell>{asset.item_name}</TableCell>
+                                        <TableCell><Badge variant="default">Deployed to {employee.name}</Badge></TableCell>
+                                        <TableCell><Button variant="secondary" size="sm" onClick={() => openCheckinDialog(asset)}>&lt;</Button></TableCell>
+                                        <TableCell>{asset.asset_name || '-'}</TableCell>
+                                        <TableCell>{asset.serial_number || '-'}</TableCell>
+                                        <TableCell>{warrantyDate ? formatDistanceToNowStrict(warrantyDate, { addSuffix: true }) : 'N/A'}</TableCell>
+                                        <TableCell>{eolDate ? formatDistanceToNowStrict(eolDate, { addSuffix: true }) : 'N/A'}</TableCell>
+                                        <TableCell>{asset.order_number || '-'}</TableCell>
+                                        <TableCell>{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : '-'}</TableCell>
+                                        <TableCell>{asset.purchase_value ? `$${asset.purchase_value.toFixed(2)}` : '-'}</TableCell>
+                                        <TableCell>{asset.types?.name || '-'}</TableCell>
+                                        <TableCell>{asset.groups?.categories?.name || '-'}</TableCell>
+                                        <TableCell>{asset.groups?.name || '-'}</TableCell>
+                                        <TableCell>{asset.manufacturer || '-'}</TableCell>
+                                        <TableCell>{asset.supplier || '-'}</TableCell>
+                                        <TableCell>{asset.depreciation ? `${asset.depreciation}%` : '-'}</TableCell>
+                                        <TableCell>{asset.locations?.name || '-'}</TableCell>
+                                        <TableCell>{asset.departments?.name || '-'}</TableCell>
+                                        <TableCell>{asset.notes || '-'}</TableCell>
+                                        <TableCell>{asset.cpu || '-'}</TableCell>
+                                        <TableCell>{asset.gpu || '-'}</TableCell>
+                                        <TableCell>{asset.operating_system || '-'}</TableCell>
+                                        <TableCell>{asset.ram || '-'}</TableCell>
+                                        <TableCell>{asset.screen_size || '-'}</TableCell>
+                                        <TableCell>{asset.storage_size || '-'}</TableCell>
+                                    </TableRow>
+                                    );
+                                }) : (
+                                    <TableRow>
+                                        <TableCell colSpan={28} className="h-24 text-center">No assets checked out to this employee.</TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+                    <div className="flex items-center justify-between mt-4">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <span>Show</span>
+                            <Select value={String(rowsPerPage)} onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}>
+                                <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                <SelectItem value="10">10</SelectItem>
+                                <SelectItem value="20">20</SelectItem>
+                                <SelectItem value="50">50</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <span>items per page</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>&lt; Prev</Button>
+                            <span>{page} of {totalPages || 1}</span>
+                            <Button variant="outline" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>Next &gt;</Button>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+          </TabsContent>
           <TabsContent value="accessories" className="mt-4"><Card><CardHeader><CardTitle>Accessories</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No accessories checked out to this employee.</p></CardContent></Card></TabsContent>
           <TabsContent value="consumables" className="mt-4"><Card><CardHeader><CardTitle>Consumables</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No consumables checked out to this employee.</p></CardContent></Card></TabsContent>
           <TabsContent value="licenses" className="mt-4"><Card><CardHeader><CardTitle>Licenses</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No licenses assigned to this employee.</p></CardContent></Card></TabsContent>
         </Tabs>
       </div>
+
+       {selectedAsset && (
+        <Dialog open={isCheckinOpen} onOpenChange={setCheckinOpen}>
+            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Check-in Asset: {selectedAsset.item_name}</DialogTitle>
+                <DialogDescription>Review the current checkout details and check the asset back into inventory.</DialogDescription>
+              </DialogHeader>
+              <CheckinForm part={selectedAsset} onCheckin={handleCheckin} tableName="asset_parts" />
+            </DialogContent>
+        </Dialog>
+      )}
+
     </AppLayout>
   );
 }
