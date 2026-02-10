@@ -290,7 +290,7 @@ export default function ProductDetailPage() {
                                     <TableHead className="px-2"><Checkbox /></TableHead>
                                     <TableHead>Image</TableHead>
                                     <TableHead>Item Code</TableHead>
-                                    <TableHead>Product</TableHead>
+                                    <TableHead>Item Name</TableHead>
                                     <TableHead>Status</TableHead>
                                     <TableHead>Checkout/in</TableHead>
                                     <TableHead>Asset Name</TableHead>
