@@ -117,7 +117,7 @@ export function EmployeeManagement() {
     fetchEmployees();
   }, []);
   
-  const handleFormSubmitted = () => {
+  const handleFormSubmitted = (newEmployee: Employee) => {
     fetchEmployees();
     setFormOpen(false);
     setSelectedEmployee(null);
@@ -170,14 +170,12 @@ export function EmployeeManagement() {
     return employees.filter(employee => {
       const query = searchQuery.toLowerCase();
       
-      const searchMatch = !searchQuery || (
+      return !searchQuery || (
         employee.name?.toLowerCase().includes(query) ||
         employee.email?.toLowerCase().includes(query) ||
         employee.title?.toLowerCase().includes(query) ||
         employee.badge_number?.toLowerCase().includes(query)
       );
-      
-      return searchMatch;
     });
   }, [employees, searchQuery]);
 
@@ -251,8 +249,8 @@ export function EmployeeManagement() {
                 <TableHead>BADGE NUMBER</TableHead>
                 <TableHead>PH</TableHead>
                 <TableHead>PR</TableHead>
-                <TableHead>EDIT</TableHead>
-                <TableHead>DELETE</TableHead>
+                <TableHead></TableHead>
+                <TableHead></TableHead>
                 <TableHead className="text-center">EDIT</TableHead>
                 <TableHead className="text-center">DELETE</TableHead>
               </TableRow>
@@ -264,7 +262,7 @@ export function EmployeeManagement() {
                     <TableCell className="px-4">
                        <Checkbox 
                          checked={selectedRows.has(employee.id)}
-                         onCheckedChange={(checked) => handleSelectRow(employee.id, checked as boolean)}
+                         onCheckedChange={(checked) => handleSelectRow(employee.id, Boolean(checked))}
                        />
                     </TableCell>
                     <TableCell className="font-medium">

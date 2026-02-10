@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -159,7 +158,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
 
         <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Employee Name *</FormLabel><FormControl><Input placeholder="Employee Name" {...field} /></FormControl><FormMessage /></FormItem>)} />
         <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel>Email Address *</FormLabel><FormControl><Input type="email" placeholder="Email Address" {...field} /></FormControl><FormMessage /></FormItem>)} />
-        <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Title</FormLabel><FormControl><Input placeholder="Title" {...field} /></FormControl><FormMessage /></FormItem>)} />
+        <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Title</FormLabel><FormControl><Input placeholder="Title" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)} />
 
         <FormField
             control={form.control}

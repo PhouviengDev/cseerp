@@ -94,6 +94,8 @@ export interface Department {
   id: string;
   code: string;
   name: string;
+  user_id?: string;
+  created_at?: string;
 }
 
 export interface Color {
