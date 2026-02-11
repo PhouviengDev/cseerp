@@ -91,7 +91,7 @@ export default function AssetReportPage() {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [products, setProducts] = useState<{ item_name: string }[]>([]);
-  const [manufacturers, setManufacturers = useState<{ manufacturer: string }[]>([]);
+  const [manufacturers, setManufacturers] = useState<{ manufacturer: string }[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [statuses, setStatuses] = useState<Status[]>([]);
 
@@ -200,8 +200,17 @@ export default function AssetReportPage() {
         if (selectedProduct !== 'all') query = query.eq('item_name', selectedProduct);
         if (selectedManufacturer !== 'all') query = query.eq('manufacturer', selectedManufacturer);
         if (selectedStatus !== 'all') query = query.eq('status', selectedStatus);
-        if (selectedCategory !== 'all') query = query.in('group_id', (await supabase.from('groups').select('id').eq('category_id', selectedCategory)).data?.map(g => g.id) || []);
-
+        if (selectedCategory !== 'all') {
+          const { data: groups, error: groupError } = await supabase.from('groups').select('id').eq('category_id', selectedCategory);
+          if (groupError) throw groupError;
+          const groupIds = groups?.map(g => g.id) || [];
+          if (groupIds.length > 0) {
+              query = query.in('group_id', groupIds);
+          } else {
+              // If no groups match, we can short-circuit and return no results
+              query = query.eq('id', 'this-will-not-match');
+          }
+        }
 
         const { data, error } = await query;
         if (error) throw error;
