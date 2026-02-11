@@ -101,18 +101,22 @@ export default function LocationDetailPage() {
           { count: assetsCount },
           { count: accessoriesCount },
           { count: componentsCount },
+          { count: consumablesCount, error: consumablesError },
           { count: licensesCount },
           { count: employeesCount },
           { data: checkedOutAssetsData },
           { count: checkedOutAccessoriesCount },
+          { count: checkedOutConsumablesCount, error: checkedOutConsumablesError },
       ] = await Promise.all([
           supabase.from('asset_parts').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
           supabase.from('accessories').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
           supabase.from('components').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
+          supabase.from('consumables').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
           supabase.from('licenses').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
           supabase.from('employees').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
           supabase.from('asset_parts').select('*, groups(*, categories(*)), types(*), departments(*), locations(*)').eq('owner', locationName),
           supabase.from('accessories').select('id', { count: 'exact', head: true }).eq('owner', locationName),
+          supabase.from('consumables').select('id', { count: 'exact', head: true }).eq('owner', locationName),
       ]);
       
       setCheckedOutAssets(checkedOutAssetsData || []);
@@ -122,12 +126,12 @@ export default function LocationDetailPage() {
         assets_count: assetsCount || 0,
         accessories_count: accessoriesCount || 0,
         components_count: componentsCount || 0,
+        consumables_count: consumablesError?.code === '42P01' ? 0 : consumablesCount || 0,
         licenses_count: licensesCount || 0,
         employees_count: employeesCount || 0,
         checked_out_assets_count: checkedOutAssetsData?.length || 0,
         checked_out_accessories_count: checkedOutAccessoriesCount || 0,
-        consumables_count: 0, 
-        checked_out_consumables_count: 0,
+        checked_out_consumables_count: checkedOutConsumablesError?.code === '42P01' ? 0 : checkedOutConsumablesCount || 0,
       });
 
     } catch (error) {
@@ -260,16 +264,18 @@ export default function LocationDetailPage() {
           </div>
         </div>
 
-        <Tabs defaultValue="checkedOutAssets">
+        <Tabs defaultValue="about">
           <TabsList>
             <TabsTrigger value="about">About</TabsTrigger>
             <TabsTrigger value="checkedOutAssets">Checked Out Assets ({location.checked_out_assets_count})</TabsTrigger>
-            <TabsTrigger value="assets" asChild><Link href="/asset">Assets ({location.assets_count})</Link></TabsTrigger>
-            <TabsTrigger value="accessories" asChild><Link href="/asset/accessories">Accessories ({location.accessories_count})</Link></TabsTrigger>
-            <TabsTrigger value="consumables" asChild><Link href="/asset/consumables">Consumables ({location.consumables_count})</Link></TabsTrigger>
-            <TabsTrigger value="components" asChild><Link href="/asset/components">Components ({location.components_count})</Link></TabsTrigger>
-            <TabsTrigger value="licenses" asChild><Link href="/asset/licenses">Licenses ({location.licenses_count})</Link></TabsTrigger>
-            <TabsTrigger value="employees" asChild><Link href="/data-manage/employees">Employees ({location.employees_count})</Link></TabsTrigger>
+            <TabsTrigger value="checkedOutAccessories">Checked Out Accessories ({location.checked_out_accessories_count})</TabsTrigger>
+            <TabsTrigger value="checkedOutConsumables">Checked Out Consumables ({location.checked_out_consumables_count})</TabsTrigger>
+            <TabsTrigger value="assets">Assets ({location.assets_count})</TabsTrigger>
+            <TabsTrigger value="accessories">Accessories ({location.accessories_count})</TabsTrigger>
+            <TabsTrigger value="consumables">Consumables ({location.consumables_count})</TabsTrigger>
+            <TabsTrigger value="components">Components ({location.components_count})</TabsTrigger>
+            <TabsTrigger value="licenses">Licenses ({location.licenses_count})</TabsTrigger>
+            <TabsTrigger value="employees">Employees ({location.employees_count})</TabsTrigger>
           </TabsList>
           <TabsContent value="about" className="mt-4">
             <Card>
@@ -442,6 +448,14 @@ export default function LocationDetailPage() {
                 </CardContent>
             </Card>
           </TabsContent>
+          <TabsContent value="checkedOutAccessories"><Card><CardHeader><CardTitle>Checked Out Accessories</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Accessories checked out to this location will appear here.</p></CardContent></Card></TabsContent>
+          <TabsContent value="checkedOutConsumables"><Card><CardHeader><CardTitle>Checked Out Consumables</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Consumables checked out to this location will appear here.</p></CardContent></Card></TabsContent>
+          <TabsContent value="assets"><Card><CardHeader><CardTitle>Assets</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Assets assigned to this location will appear here.</p></CardContent></Card></TabsContent>
+          <TabsContent value="accessories"><Card><CardHeader><CardTitle>Accessories</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Accessories assigned to this location will appear here.</p></CardContent></Card></TabsContent>
+          <TabsContent value="consumables"><Card><CardHeader><CardTitle>Consumables</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Consumables assigned to this location will appear here.</p></CardContent></Card></TabsContent>
+          <TabsContent value="components"><Card><CardHeader><CardTitle>Components</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Components assigned to this location will appear here.</p></CardContent></Card></TabsContent>
+          <TabsContent value="licenses"><Card><CardHeader><CardTitle>Licenses</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Licenses assigned to this location will appear here.</p></CardContent></Card></TabsContent>
+          <TabsContent value="employees"><Card><CardHeader><CardTitle>Employees</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Employees at this location will appear here.</p></CardContent></Card></TabsContent>
         </Tabs>
       </div>
 
