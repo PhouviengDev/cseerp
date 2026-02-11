@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
@@ -16,12 +16,22 @@ import {
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { format } from 'date-fns';
-import { Filter, Download, User, MapPin, Package, Cpu, Ticket, HelpCircle } from 'lucide-react';
+import { format, startOfDay, endOfDay } from 'date-fns';
+import { Filter, Download, User, MapPin, Package, Cpu, Ticket, HelpCircle, Calendar as CalendarIcon, X } from 'lucide-react';
 import type { Icon as LucideIcon } from 'lucide-react';
-import type { Transaction, Location } from '@/types';
+import type { Transaction, Location, PartType } from '@/types';
 import Link from 'next/link';
 import Papa from 'papaparse';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
+import type { DateRange } from 'react-day-picker';
+import { Separator } from '@/components/ui/separator';
 
 interface ActivityLogItem {
   id: string;
@@ -35,6 +45,7 @@ interface ActivityLogItem {
   toFrom: string;
   toFromIcon?: LucideIcon;
   notes: string;
+  part_type?: PartType;
 }
 
 function ActivityReportSkeleton() {
@@ -76,6 +87,23 @@ export default function ActivityReportPage() {
   const [allLocations, setAllLocations] = useState<Location[]>([]);
   const router = useRouter();
   const { toast } = useToast();
+
+  // Filter states
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+  const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [eventFilter, setEventFilter] = useState<string>('all');
+  const [userFilter, setUserFilter] = useState('');
+  const [employeeFilter, setEmployeeFilter] = useState('');
+  const [assetFilter, setAssetFilter] = useState('');
+  const [accessoryFilter, setAccessoryFilter] = useState('');
+  const [componentFilter, setComponentFilter] = useState('');
+  const [consumableFilter, setConsumableFilter] = useState('');
+  const [licenseFilter, setLicenseFilter] = useState('');
+
+  // Pagination states
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(25);
 
   useEffect(() => {
     const getSessionAndData = async () => {
@@ -148,6 +176,7 @@ export default function ActivityReportPage() {
               toFrom: log.requested_by || '-',
               toFromIcon,
               notes: log.remarks || '-',
+              part_type: log.part_type,
           };
         });
         
@@ -163,13 +192,56 @@ export default function ActivityReportPage() {
     getSessionAndData();
   }, [router, toast]);
 
+  const filteredActivityLog = useMemo(() => {
+    return activityLog.filter(log => {
+      const logDate = new Date(log.date);
+
+      if (dateRange?.from && logDate < startOfDay(dateRange.from)) return false;
+      if (dateRange?.to && logDate > endOfDay(dateRange.to)) return false;
+
+      if (typeFilter !== 'all' && log.part_type !== typeFilter) return false;
+      if (eventFilter !== 'all' && log.event.toLowerCase() !== eventFilter.toLowerCase()) return false;
+      if (userFilter && !log.user.toLowerCase().includes(userFilter.toLowerCase())) return false;
+      if (employeeFilter && !log.toFrom.toLowerCase().includes(employeeFilter.toLowerCase())) return false;
+
+      if (assetFilter && log.part_type === 'asset_parts' && !log.item.toLowerCase().includes(assetFilter.toLowerCase())) return false;
+      if (accessoryFilter && log.part_type === 'accessories' && !log.item.toLowerCase().includes(accessoryFilter.toLowerCase())) return false;
+      if (componentFilter && log.part_type === 'components' && !log.item.toLowerCase().includes(componentFilter.toLowerCase())) return false;
+      if (licenseFilter && log.part_type === 'licenses' && !log.item.toLowerCase().includes(licenseFilter.toLowerCase())) return false;
+      // Consumables filter not implemented as there's no data for it yet.
+
+      return true;
+    });
+  }, [activityLog, dateRange, typeFilter, eventFilter, userFilter, employeeFilter, assetFilter, accessoryFilter, componentFilter, licenseFilter]);
+  
+  const paginatedActivityLog = useMemo(() => {
+    const startIndex = (page - 1) * rowsPerPage;
+    return filteredActivityLog.slice(startIndex, startIndex + rowsPerPage);
+  }, [filteredActivityLog, page, rowsPerPage]);
+
+  const totalPages = Math.ceil(filteredActivityLog.length / rowsPerPage);
+
+  const handleResetFilters = () => {
+    setDateRange(undefined);
+    setTypeFilter('all');
+    setEventFilter('all');
+    setUserFilter('');
+    setEmployeeFilter('');
+    setAssetFilter('');
+    setAccessoryFilter('');
+    setComponentFilter('');
+    setConsumableFilter('');
+    setLicenseFilter('');
+    setPage(1);
+  };
+
   const handleExport = () => {
-    if (activityLog.length === 0) {
+    if (filteredActivityLog.length === 0) {
       toast({ title: 'No data to export', description: 'There is no activity to export.' });
       return;
     }
 
-    const dataToExport = activityLog.map(log => ({
+    const dataToExport = filteredActivityLog.map(log => ({
       Date: log.date,
       User: log.user,
       Type: log.type,
@@ -199,13 +271,91 @@ export default function ActivityReportPage() {
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
-        <div className="flex justify-between items-center mb-4">
-            <h1 className="text-2xl font-bold">Activity Report</h1>
-            <div className="flex items-center gap-2">
-                <Button variant="outline" disabled><Filter className="mr-2 h-4 w-4" /> Filter</Button>
-                <Button variant="outline" onClick={handleExport}><Download className="mr-2 h-4 w-4" /> Export</Button>
+        <Collapsible open={isFilterOpen} onOpenChange={setIsFilterOpen}>
+            <div className="flex justify-between items-center mb-4">
+                <h1 className="text-2xl font-bold">Activity Report</h1>
+                <div className="flex items-center gap-2">
+                    <CollapsibleTrigger asChild>
+                        <Button variant="outline"><Filter className="mr-2 h-4 w-4" /> Filter</Button>
+                    </CollapsibleTrigger>
+                    <Button variant="outline" onClick={handleExport}><Download className="mr-2 h-4 w-4" /> Export</Button>
+                </div>
             </div>
-        </div>
+            <CollapsibleContent>
+                <Card className="mb-4">
+                    <CardContent className="p-6">
+                        <div className="space-y-4">
+                            <h3 className="text-sm font-medium text-muted-foreground">SAVED FILTERS</h3>
+                            <p className="text-sm text-muted-foreground">No saved filters yet. Apply filters and sort order, and click "Save Current View" to save your first filter.</p>
+                        </div>
+                        <Separator className="my-6" />
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="space-y-2">
+                                <Label>DATE (FROM)</Label>
+                                <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !dateRange?.from && 'text-muted-foreground')}>
+                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                        {dateRange?.from ? format(dateRange.from, 'MM/dd/yyyy') : <span>mm/dd/yyyy</span>}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={dateRange?.from} onSelect={(date) => setDateRange(prev => ({...prev, from: date}))} /></PopoverContent>
+                                </Popover>
+                            </div>
+                             <div className="space-y-2">
+                                <Label>DATE (TO)</Label>
+                                <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !dateRange?.to && 'text-muted-foreground')}>
+                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                        {dateRange?.to ? format(dateRange.to, 'MM/dd/yyyy') : <span>mm/dd/yyyy</span>}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={dateRange?.to} onSelect={(date) => setDateRange(prev => ({...prev, to: date}))} /></PopoverContent>
+                                </Popover>
+                            </div>
+                            <div className="space-y-2">
+                                <Label>TYPES</Label>
+                                <Select value={typeFilter} onValueChange={setTypeFilter}>
+                                    <SelectTrigger><SelectValue placeholder="Select Types" /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Types</SelectItem>
+                                        <SelectItem value="asset_parts">Asset</SelectItem>
+                                        <SelectItem value="accessories">Accessory</SelectItem>
+                                        <SelectItem value="components">Component</SelectItem>
+                                        <SelectItem value="licenses">License</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label>EVENTS</Label>
+                                <Select value={eventFilter} onValueChange={setEventFilter}>
+                                    <SelectTrigger><SelectValue placeholder="Select Events" /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Events</SelectItem>
+                                        <SelectItem value="receive">Receive</SelectItem>
+                                        <SelectItem value="issue">Issue</SelectItem>
+                                        <SelectItem value="transfer">Transfer</SelectItem>
+                                        <SelectItem value="update">Update</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2"><Label>USERS</Label><Input placeholder="Search for Users" value={userFilter} onChange={(e) => setUserFilter(e.target.value)}/></div>
+                            <div className="space-y-2"><Label>EMPLOYEES</Label><Input placeholder="Search for Employees" value={employeeFilter} onChange={(e) => setEmployeeFilter(e.target.value)}/></div>
+                            <div className="space-y-2"><Label>ASSETS</Label><Input placeholder="Search for Assets" value={assetFilter} onChange={(e) => setAssetFilter(e.target.value)}/></div>
+                            <div className="space-y-2"><Label>ACCESSORIES</Label><Input placeholder="Search for Accessories" value={accessoryFilter} onChange={(e) => setAccessoryFilter(e.target.value)}/></div>
+                            <div className="space-y-2"><Label>COMPONENTS</Label><Input placeholder="Search for Components" value={componentFilter} onChange={(e) => setComponentFilter(e.target.value)}/></div>
+                            <div className="space-y-2"><Label>CONSUMABLES</Label><Input placeholder="Search for Consumables" value={consumableFilter} onChange={(e) => setConsumableFilter(e.target.value)} disabled/></div>
+                            <div className="space-y-2"><Label>LICENSES</Label><Input placeholder="Search for Licenses" value={licenseFilter} onChange={(e) => setLicenseFilter(e.target.value)}/></div>
+                        </div>
+                        <div className="mt-8 flex justify-end gap-2">
+                            <Button variant="secondary" onClick={handleResetFilters}>Reset Filters</Button>
+                            <Button onClick={() => setIsFilterOpen(false)}>Apply Filters</Button>
+                        </div>
+                    </CardContent>
+                </Card>
+            </CollapsibleContent>
+        </Collapsible>
         <div className="rounded-md border">
           <Table>
             <TableHeader>
@@ -220,7 +370,7 @@ export default function ActivityReportPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {activityLog.map((log) => (
+              {paginatedActivityLog.map((log) => (
                 <TableRow key={log.id}>
                   <TableCell className="text-muted-foreground text-xs">{log.date}</TableCell>
                   <TableCell>
@@ -256,6 +406,50 @@ export default function ActivityReportPage() {
               ))}
             </TableBody>
           </Table>
+        </div>
+        <div className="flex items-center justify-between mt-4">
+          <div className="text-sm text-muted-foreground">
+            {filteredActivityLog.length} results
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+                <p className="text-sm text-muted-foreground">Rows per page:</p>
+                <Select
+                    value={String(rowsPerPage)}
+                    onValueChange={(value) => {
+                        setRowsPerPage(Number(value));
+                        setPage(1);
+                    }}
+                >
+                    <SelectTrigger className="w-20">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="10">10</SelectItem>
+                        <SelectItem value="25">25</SelectItem>
+                        <SelectItem value="50">50</SelectItem>
+                        <SelectItem value="100">100</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+            <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setPage(p => Math.max(1, p - 1))}
+                  disabled={page === 1}
+                >
+                  Previous
+                </Button>
+                 <div className="w-10 text-center p-2 rounded-md text-sm">{page}</div>
+                <Button
+                  variant="outline"
+                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                  disabled={page >= totalPages}
+                >
+                  Next
+                </Button>
+            </div>
+          </div>
         </div>
       </div>
     </AppLayout>
