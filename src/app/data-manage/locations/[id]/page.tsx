@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { Location, SparePart, PartType, Department, License, Employee, Accessory, Component } from '@/types';
+import type { Location, SparePart, PartType, Department, License, Employee, Accessory, Component, Category, Supplier, Status } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
