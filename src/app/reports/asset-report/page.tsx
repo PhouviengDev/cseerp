@@ -30,7 +30,6 @@ const initialColumns = {
   notes: true,
   created_at: true,
   updated_at: true,
-  custom_fields: false,
   product_data: true,
   category_data: true,
   manufacturer_data: true,
@@ -64,7 +63,7 @@ function AssetReportSkeleton() {
             <Skeleton className="h-8 w-40" />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                {[...Array(12)].map((_, i) => <Skeleton key={i} className="h-6 w-48" />)}
+                {[...Array(11)].map((_, i) => <Skeleton key={i} className="h-6 w-48" />)}
               </div>
               <div className="space-y-2">
                  {[...Array(10)].map((_, i) => <Skeleton key={i} className="h-6 w-48" />)}
@@ -246,7 +245,6 @@ export default function AssetReportPage() {
     { key: 'notes', label: 'Notes' },
     { key: 'created_at', label: 'Created At' },
     { key: 'updated_at', label: 'Updated At' },
-    { key: 'custom_fields', label: 'Custom Fields' },
   ];
   
   const columnList2: { key: ColumnKeys, label: string }[] = [
@@ -362,7 +360,7 @@ export default function AssetReportPage() {
                     <div className="space-y-2">
                         {columnList1.map(col => (
                             <div key={col.key} className="flex items-center space-x-2">
-                                <Checkbox id={col.key} checked={columns[col.key as ColumnKeys]} onCheckedChange={() => handleColumnChange(col.key as ColumnKeys)} disabled={col.key === 'custom_fields'}/>
+                                <Checkbox id={col.key} checked={columns[col.key as ColumnKeys]} onCheckedChange={() => handleColumnChange(col.key as ColumnKeys)} />
                                 <Label htmlFor={col.key} className="font-normal">{col.label}</Label>
                             </div>
                         ))}
