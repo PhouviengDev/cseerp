@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -22,6 +21,7 @@ import { Filter, Download, User, MapPin, Package, Cpu, Ticket, HelpCircle } from
 import type { Icon as LucideIcon } from 'lucide-react';
 import type { Transaction, Location } from '@/types';
 import Link from 'next/link';
+import Papa from 'papaparse';
 
 interface ActivityLogItem {
   id: string;
@@ -163,6 +163,35 @@ export default function ActivityReportPage() {
     getSessionAndData();
   }, [router, toast]);
 
+  const handleExport = () => {
+    if (activityLog.length === 0) {
+      toast({ title: 'No data to export', description: 'There is no activity to export.' });
+      return;
+    }
+
+    const dataToExport = activityLog.map(log => ({
+      Date: log.date,
+      User: log.user,
+      Type: log.type,
+      Event: log.event,
+      Item: log.item,
+      'To/From': log.toFrom,
+      Notes: log.notes,
+    }));
+
+    const csv = Papa.unparse(dataToExport);
+    const bom = '\uFEFF';
+    const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'activity_report.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Export Successful', description: 'Activity log has been exported as a CSV file.'});
+  };
+
   if (loading || !session) {
     return <AppLayout session={session}><ActivityReportSkeleton /></AppLayout>;
   }
@@ -173,8 +202,8 @@ export default function ActivityReportPage() {
         <div className="flex justify-between items-center mb-4">
             <h1 className="text-2xl font-bold">Activity Report</h1>
             <div className="flex items-center gap-2">
-                <Button variant="outline"><Filter className="mr-2 h-4 w-4" /> Filter</Button>
-                <Button variant="outline"><Download className="mr-2 h-4 w-4" /> Export</Button>
+                <Button variant="outline" disabled><Filter className="mr-2 h-4 w-4" /> Filter</Button>
+                <Button variant="outline" onClick={handleExport}><Download className="mr-2 h-4 w-4" /> Export</Button>
             </div>
         </div>
         <div className="rounded-md border">
