@@ -41,15 +41,23 @@ import { useForm } from 'react-hook-form';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
 import { Checkbox } from './ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Switch } from './ui/switch';
+import Link from 'next/link';
 
 const formSchema = z.object({
   name: z.string().min(1, 'Name is required.'),
   code: z.string().optional(),
   image_url: z.string().url().optional().or(z.literal('')),
   address: z.string().optional(),
+  city: z.string().optional(),
+  state: z.string().optional(),
+  zip: z.string().optional(),
+  country: z.string().optional(),
   phone: z.string().optional(),
   email: z.string().email().optional().or(z.literal('')),
+  guest_wifi_available: z.boolean().default(false),
 });
+
 
 type LocationFormValues = z.infer<typeof formSchema>;
 
@@ -62,8 +70,13 @@ function LocationForm({ location, onFormSubmitted }: { location: Location | null
             code: location?.code || '',
             image_url: location?.image_url || '',
             address: location?.address || '',
+            city: location?.city || '',
+            state: location?.state || '',
+            zip: location?.zip || '',
+            country: location?.country || '',
             phone: location?.phone || '',
             email: location?.email || '',
+            guest_wifi_available: location?.guest_wifi_available || false,
         },
     });
 
@@ -93,12 +106,19 @@ function LocationForm({ location, onFormSubmitted }: { location: Location | null
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField control={form.control} name="code" render={({ field }) => <FormItem><FormLabel>Code</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
-                <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel>Name *</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
-                <FormField control={form.control} name="image_url" render={({ field }) => <FormItem><FormLabel>Image URL</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
-                <FormField control={form.control} name="address" render={({ field }) => <FormItem><FormLabel>Address</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
-                <FormField control={form.control} name="phone" render={({ field }) => <FormItem><FormLabel>Phone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
-                <FormField control={form.control} name="email" render={({ field }) => <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>} />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField control={form.control} name="code" render={({ field }) => <FormItem><FormLabel>Code</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>} />
+                    <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel>Name *</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
+                    <FormField control={form.control} name="image_url" render={({ field }) => <FormItem className="md:col-span-2"><FormLabel>Image URL</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>} />
+                    <FormField control={form.control} name="address" render={({ field }) => <FormItem className="md:col-span-2"><FormLabel>Address</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>} />
+                    <FormField control={form.control} name="city" render={({ field }) => <FormItem><FormLabel>City</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>} />
+                    <FormField control={form.control} name="state" render={({ field }) => <FormItem><FormLabel>State</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>} />
+                    <FormField control={form.control} name="zip" render={({ field }) => <FormItem><FormLabel>Zip</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>} />
+                    <FormField control={form.control} name="country" render={({ field }) => <FormItem><FormLabel>Country</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>} />
+                    <FormField control={form.control} name="phone" render={({ field }) => <FormItem><FormLabel>Phone</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>} />
+                    <FormField control={form.control} name="email" render={({ field }) => <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" {...field} value={field.value || ''}/></FormControl><FormMessage /></FormItem>} />
+                    <FormField control={form.control} name="guest_wifi_available" render={({ field }) => (<FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm md:col-span-2"><div className="space-y-0.5"><FormLabel>Guest Wifi Available</FormLabel></div><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>)} />
+                </div>
                 <div className="flex justify-end pt-4">
                     <Button type="submit" disabled={form.formState.isSubmitting}>
                         {form.formState.isSubmitting ? 'Saving...' : 'Save'}
@@ -241,10 +261,20 @@ export function LocationManagement() {
                 <TableRow key={location.id}>
                   <TableCell className="px-4"><Checkbox /></TableCell>
                   <TableCell>
-                    <img src={location.image_url || 'https://placehold.co/40'} alt={location.name || 'Location'} className="h-10 w-10 rounded-md object-cover"/>
+                    <Link href={`/data-manage/locations/${location.id}`}>
+                      <img src={location.image_url || 'https://placehold.co/40'} alt={location.name || 'Location'} className="h-10 w-10 rounded-md object-cover"/>
+                    </Link>
                   </TableCell>
-                  <TableCell>{location.code || '-'}</TableCell>
-                  <TableCell className="font-medium">{location.name}</TableCell>
+                  <TableCell>
+                    <Link href={`/data-manage/locations/${location.id}`} className="hover:underline text-primary">
+                      {location.code || '-'}
+                    </Link>
+                  </TableCell>
+                  <TableCell className="font-medium">
+                     <Link href={`/data-manage/locations/${location.id}`} className="hover:underline text-primary">
+                        {location.name}
+                     </Link>
+                  </TableCell>
                   <TableCell>{location.address || '-'}</TableCell>
                   <TableCell>{location.email || '-'}</TableCell>
                   <TableCell>{location.phone || '-'}</TableCell>
