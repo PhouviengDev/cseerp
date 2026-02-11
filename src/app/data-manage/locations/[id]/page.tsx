@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -5,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { Location, SparePart, PartType, Department } from '@/types';
+import type { Location, SparePart, PartType, Department, License, Employee } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -77,6 +78,31 @@ export default function LocationDetailPage() {
   const [allAssetsSearchQuery, setAllAssetsSearchQuery] = useState('');
   const [allAssetsPage, setAllAssetsPage] = useState(1);
   const [allAssetsRowsPerPage, setAllAssetsRowsPerPage] = useState(20);
+  
+  // State for Accessories tab
+  const [accessories, setAccessories] = useState<SparePart[]>([]);
+  const [accessoriesSearchQuery, setAccessoriesSearchQuery] = useState('');
+  const [accessoriesPage, setAccessoriesPage] = useState(1);
+  const [accessoriesRowsPerPage, setAccessoriesRowsPerPage] = useState(20);
+
+  // State for Components tab
+  const [components, setComponents] = useState<SparePart[]>([]);
+  const [componentsSearchQuery, setComponentsSearchQuery] = useState('');
+  const [componentsPage, setComponentsPage] = useState(1);
+  const [componentsRowsPerPage, setComponentsRowsPerPage] = useState(20);
+
+  // State for Licenses tab
+  const [licenses, setLicenses] = useState<License[]>([]);
+  const [licensesSearchQuery, setLicensesSearchQuery] = useState('');
+  const [licensesPage, setLicensesPage] = useState(1);
+  const [licensesRowsPerPage, setLicensesRowsPerPage] = useState(20);
+
+  // State for Employees tab
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [employeesSearchQuery, setEmployeesSearchQuery] = useState('');
+  const [employeesPage, setEmployeesPage] = useState(1);
+  const [employeesRowsPerPage, setEmployeesRowsPerPage] = useState(20);
+
 
   // Dialog and selected item states (shared)
   const [isCheckinOpen, setIsCheckinOpen] = useState(false);
@@ -106,42 +132,44 @@ export default function LocationDetailPage() {
       const locationName = data.name;
 
       const [
-          { count: assetsCount },
-          { count: accessoriesCount },
-          { count: componentsCount },
+          { data: allAssetsData, error: allAssetsError },
+          { data: accessoriesData, error: accessoriesError },
+          { data: componentsData, error: componentsError },
           { count: consumablesCount, error: consumablesError },
-          { count: licensesCount },
-          { count: employeesCount },
+          { data: licensesData, error: licensesError },
+          { data: employeesData, error: employeesError },
           { data: checkedOutAssetsData },
           { count: checkedOutAccessoriesCount },
           { count: checkedOutConsumablesCount, error: checkedOutConsumablesError },
-          { data: allAssetsData, error: allAssetsError }
       ] = await Promise.all([
-          supabase.from('asset_parts').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
-          supabase.from('accessories').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
-          supabase.from('components').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
+          supabase.from('asset_parts').select('*, groups(*, categories(*)), types(*), departments(*), locations(*)').eq('location_id', locationId),
+          supabase.from('accessories').select('*, groups(*, categories(*)), departments(name)').eq('location_id', locationId),
+          supabase.from('components').select('*, groups(*, categories(*)), departments(name)').eq('location_id', locationId),
           supabase.from('consumables').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
-          supabase.from('licenses').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
-          supabase.from('employees').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
+          supabase.from('licenses').select('*, categories(*), departments(*), assignments:license_assignments(*)').eq('location_id', locationId),
+          supabase.from('employees').select('*, departments(name), manager:manager_id(name)').eq('location_id', locationId),
           supabase.from('asset_parts').select('*, groups(*, categories(*)), types(*), departments(*), locations(*)').eq('owner', locationName),
           supabase.from('accessories').select('id', { count: 'exact', head: true }).eq('owner', locationName),
           supabase.from('consumables').select('id', { count: 'exact', head: true }).eq('owner', locationName),
-          supabase.from('asset_parts').select('*, groups(*, categories(*)), types(*), departments(*), locations(*)').eq('location_id', locationId),
       ]);
       
       if (allAssetsError) throw allAssetsError;
       
       setCheckedOutAssets(checkedOutAssetsData || []);
       setAllLocationAssets(allAssetsData || []);
+      setAccessories(accessoriesData as any || []);
+      setComponents(componentsData as any || []);
+      setLicenses(licensesData as any || []);
+      setEmployees(employeesData as any || []);
       
       setLocation({
         ...(data as Location),
-        assets_count: assetsCount || 0,
-        accessories_count: accessoriesCount || 0,
-        components_count: componentsCount || 0,
+        assets_count: allAssetsData?.length || 0,
+        accessories_count: accessoriesData?.length || 0,
+        components_count: componentsData?.length || 0,
         consumables_count: consumablesError?.code === '42P01' ? 0 : consumablesCount || 0,
-        licenses_count: licensesCount || 0,
-        employees_count: employeesCount || 0,
+        licenses_count: licensesData?.length || 0,
+        employees_count: employeesData?.length || 0,
         checked_out_assets_count: checkedOutAssetsData?.length || 0,
         checked_out_accessories_count: checkedOutAccessoriesCount || 0,
         checked_out_consumables_count: checkedOutConsumablesError?.code === '42P01' ? 0 : checkedOutConsumablesCount || 0,
@@ -226,6 +254,7 @@ export default function LocationDetailPage() {
     }
   };
 
+  // Memoization for Checked Out Assets
   const filteredCheckedOutAssets = useMemo(() => {
     return checkedOutAssets.filter(asset => 
         asset.item_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -242,6 +271,7 @@ export default function LocationDetailPage() {
 
   const totalPages = Math.ceil(filteredCheckedOutAssets.length / rowsPerPage);
 
+  // Memoization for All Assets
   const filteredAllAssets = useMemo(() => {
     return allLocationAssets.filter(asset => 
         asset.item_name?.toLowerCase().includes(allAssetsSearchQuery.toLowerCase()) ||
@@ -257,6 +287,47 @@ export default function LocationDetailPage() {
   }, [filteredAllAssets, allAssetsPage, allAssetsRowsPerPage]);
 
   const totalAllAssetsPages = Math.ceil(filteredAllAssets.length / allAssetsRowsPerPage);
+  
+  // Memoization for Accessories
+  const filteredAccessories = useMemo(() => {
+    return accessories.filter(acc => acc.item_name?.toLowerCase().includes(accessoriesSearchQuery.toLowerCase()));
+  }, [accessories, accessoriesSearchQuery]);
+  const paginatedAccessories = useMemo(() => {
+    const startIndex = (accessoriesPage - 1) * accessoriesRowsPerPage;
+    return filteredAccessories.slice(startIndex, startIndex + accessoriesRowsPerPage);
+  }, [filteredAccessories, accessoriesPage, accessoriesRowsPerPage]);
+  const totalAccessoriesPages = Math.ceil(filteredAccessories.length / accessoriesRowsPerPage);
+  
+  // Memoization for Components
+  const filteredComponents = useMemo(() => {
+    return components.filter(comp => comp.item_name?.toLowerCase().includes(componentsSearchQuery.toLowerCase()));
+  }, [components, componentsSearchQuery]);
+  const paginatedComponents = useMemo(() => {
+    const startIndex = (componentsPage - 1) * componentsRowsPerPage;
+    return filteredComponents.slice(startIndex, startIndex + componentsRowsPerPage);
+  }, [filteredComponents, componentsPage, componentsRowsPerPage]);
+  const totalComponentsPages = Math.ceil(filteredComponents.length / componentsRowsPerPage);
+
+  // Memoization for Licenses
+  const filteredLicenses = useMemo(() => {
+    return licenses.filter(lic => lic.name?.toLowerCase().includes(licensesSearchQuery.toLowerCase()));
+  }, [licenses, licensesSearchQuery]);
+  const paginatedLicenses = useMemo(() => {
+    const startIndex = (licensesPage - 1) * licensesRowsPerPage;
+    return filteredLicenses.slice(startIndex, startIndex + licensesRowsPerPage);
+  }, [filteredLicenses, licensesPage, licensesRowsPerPage]);
+  const totalLicensesPages = Math.ceil(filteredLicenses.length / licensesRowsPerPage);
+
+  // Memoization for Employees
+  const filteredEmployees = useMemo(() => {
+    return employees.filter(emp => emp.name?.toLowerCase().includes(employeesSearchQuery.toLowerCase()));
+  }, [employees, employeesSearchQuery]);
+  const paginatedEmployees = useMemo(() => {
+    const startIndex = (employeesPage - 1) * employeesRowsPerPage;
+    return filteredEmployees.slice(startIndex, startIndex + employeesRowsPerPage);
+  }, [filteredEmployees, employeesPage, employeesRowsPerPage]);
+  const totalEmployeesPages = Math.ceil(filteredEmployees.length / employeesRowsPerPage);
+
 
   if (loading || !session) {
     return <AppLayout session={session}><LocationDetailSkeleton /></AppLayout>;
@@ -504,11 +575,11 @@ export default function LocationDetailPage() {
               </CardContent>
             </Card>
           </TabsContent>
-          <TabsContent value="accessories"><Card><CardHeader><CardTitle>Accessories</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Accessories assigned to this location will appear here.</p></CardContent></Card></TabsContent>
-          <TabsContent value="consumables"><Card><CardHeader><CardTitle>Consumables</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Consumables assigned to this location will appear here.</p></CardContent></Card></TabsContent>
-          <TabsContent value="components"><Card><CardHeader><CardTitle>Components</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Components assigned to this location will appear here.</p></CardContent></Card></TabsContent>
-          <TabsContent value="licenses"><Card><CardHeader><CardTitle>Licenses</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Licenses assigned to this location will appear here.</p></CardContent></Card></TabsContent>
-          <TabsContent value="employees"><Card><CardHeader><CardTitle>Employees</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Employees at this location will appear here.</p></CardContent></Card></TabsContent>
+          <TabsContent value="accessories"><Card><CardHeader><CardTitle>Accessories ({location.accessories_count})</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Accessories assigned to this location will appear here.</p></CardContent></Card></TabsContent>
+          <TabsContent value="consumables"><Card><CardHeader><CardTitle>Consumables ({location.consumables_count})</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Consumables assigned to this location will appear here.</p></CardContent></Card></TabsContent>
+          <TabsContent value="components"><Card><CardHeader><CardTitle>Components ({location.components_count})</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Components assigned to this location will appear here.</p></CardContent></Card></TabsContent>
+          <TabsContent value="licenses"><Card><CardHeader><CardTitle>Licenses ({location.licenses_count})</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Licenses assigned to this location will appear here.</p></CardContent></Card></TabsContent>
+          <TabsContent value="employees"><Card><CardHeader><CardTitle>Employees ({location.employees_count})</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Employees at this location will appear here.</p></CardContent></Card></TabsContent>
         </Tabs>
       </div>
 
