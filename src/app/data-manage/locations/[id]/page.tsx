@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { CheckinForm } from '@/components/CheckinForm';
+import { CheckoutForm } from '@/components/CheckoutForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -65,14 +66,22 @@ export default function LocationDetailPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [location, setLocation] = useState<LocationDetails | null>(null);
-  const [checkedOutAssets, setCheckedOutAssets] = useState<CheckedOutAsset[]>([]);
-  const [isCheckinOpen, setIsCheckinOpen] = useState(false);
-  const [selectedAsset, setSelectedAsset] = useState<CheckedOutAsset | null>(null);
   
+  // State for Checked Out Assets tab
+  const [checkedOutAssets, setCheckedOutAssets] = useState<CheckedOutAsset[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(20);
 
+  // State for All Assets tab
+  const [allLocationAssets, setAllLocationAssets] = useState<SparePart[]>([]);
+  const [allAssetsSearchQuery, setAllAssetsSearchQuery] = useState('');
+  const [allAssetsPage, setAllAssetsPage] = useState(1);
+  const [allAssetsRowsPerPage, setAllAssetsRowsPerPage] = useState(20);
+
+  // Dialog and selected item states (shared)
+  const [isCheckinOpen, setIsCheckinOpen] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedAssetForAction, setSelectedAssetForAction] = useState<SparePart | null>(null);
@@ -107,6 +116,7 @@ export default function LocationDetailPage() {
           { data: checkedOutAssetsData },
           { count: checkedOutAccessoriesCount },
           { count: checkedOutConsumablesCount, error: checkedOutConsumablesError },
+          { data: allAssetsData, error: allAssetsError }
       ] = await Promise.all([
           supabase.from('asset_parts').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
           supabase.from('accessories').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
@@ -117,9 +127,13 @@ export default function LocationDetailPage() {
           supabase.from('asset_parts').select('*, groups(*, categories(*)), types(*), departments(*), locations(*)').eq('owner', locationName),
           supabase.from('accessories').select('id', { count: 'exact', head: true }).eq('owner', locationName),
           supabase.from('consumables').select('id', { count: 'exact', head: true }).eq('owner', locationName),
+          supabase.from('asset_parts').select('*, groups(*, categories(*)), types(*), departments(*), locations(*)').eq('location_id', locationId),
       ]);
       
+      if (allAssetsError) throw allAssetsError;
+      
       setCheckedOutAssets(checkedOutAssetsData || []);
+      setAllLocationAssets(allAssetsData || []);
       
       setLocation({
         ...(data as Location),
@@ -158,21 +172,23 @@ export default function LocationDetailPage() {
     }
   }, [session, locationId, toast]);
 
-  const handleCheckin = () => {
+  const handleActionComplete = () => {
     fetchLocationData();
     setIsCheckinOpen(false);
-    setSelectedAsset(null);
+    setIsCheckoutOpen(false);
+    setIsEditDialogOpen(false);
+    setSelectedAssetForAction(null);
   };
   
-  const openCheckinDialog = (asset: CheckedOutAsset) => {
-    setSelectedAsset(asset);
+  const openCheckinDialog = (asset: SparePart) => {
+    setSelectedAssetForAction(asset);
     setIsCheckinOpen(true);
   };
-
-  const handlePartUpdated = () => {
-    fetchLocationData();
-    setEditDialogOpen(false);
-  }
+  
+  const openCheckoutDialog = (asset: SparePart) => {
+    setSelectedAssetForAction(asset);
+    setIsCheckoutOpen(true);
+  };
 
   const openEditDialog = (part: SparePart) => {
     setSelectedAssetForAction(part);
@@ -199,7 +215,7 @@ export default function LocationDetailPage() {
         title: 'Success!',
         description: `Part "${selectedAssetForAction.item_name}" has been deleted.`,
       });
-      fetchLocationData();
+      handleActionComplete();
     } catch (error) {
       toast({
         title: 'Error deleting part',
@@ -208,12 +224,10 @@ export default function LocationDetailPage() {
       });
     } finally {
       setDeleteDialogOpen(false);
-      setSelectedAssetForAction(null);
     }
   };
 
-
-  const filteredAssets = useMemo(() => {
+  const filteredCheckedOutAssets = useMemo(() => {
     return checkedOutAssets.filter(asset => 
         asset.item_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         asset.item_code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -222,12 +236,28 @@ export default function LocationDetailPage() {
     );
   }, [checkedOutAssets, searchQuery]);
   
-  const paginatedAssets = useMemo(() => {
+  const paginatedCheckedOutAssets = useMemo(() => {
     const startIndex = (page - 1) * rowsPerPage;
-    return filteredAssets.slice(startIndex, startIndex + rowsPerPage);
-  }, [filteredAssets, page, rowsPerPage]);
+    return filteredCheckedOutAssets.slice(startIndex, startIndex + rowsPerPage);
+  }, [filteredCheckedOutAssets, page, rowsPerPage]);
 
-  const totalPages = Math.ceil(filteredAssets.length / rowsPerPage);
+  const totalPages = Math.ceil(filteredCheckedOutAssets.length / rowsPerPage);
+
+  const filteredAllAssets = useMemo(() => {
+    return allLocationAssets.filter(asset => 
+        asset.item_name?.toLowerCase().includes(allAssetsSearchQuery.toLowerCase()) ||
+        asset.item_code?.toLowerCase().includes(allAssetsSearchQuery.toLowerCase()) ||
+        asset.asset_name?.toLowerCase().includes(allAssetsSearchQuery.toLowerCase()) ||
+        asset.serial_number?.toLowerCase().includes(allAssetsSearchQuery.toLowerCase())
+    );
+  }, [allLocationAssets, allAssetsSearchQuery]);
+
+  const paginatedAllAssets = useMemo(() => {
+    const startIndex = (allAssetsPage - 1) * allAssetsRowsPerPage;
+    return filteredAllAssets.slice(startIndex, startIndex + allAssetsRowsPerPage);
+  }, [filteredAllAssets, allAssetsPage, allAssetsRowsPerPage]);
+
+  const totalAllAssetsPages = Math.ceil(filteredAllAssets.length / allAssetsRowsPerPage);
 
   if (loading || !session) {
     return <AppLayout session={session}><LocationDetailSkeleton /></AppLayout>;
@@ -307,18 +337,13 @@ export default function LocationDetailPage() {
              <Card>
                 <CardHeader>
                     <div className="flex flex-wrap justify-between items-center gap-4">
-                        <div className="flex items-center gap-4">
-                            <CardTitle>All Assets ({filteredAssets.length})</CardTitle>
-                        </div>
+                        <CardTitle>Assets Checked Out To This Location ({filteredCheckedOutAssets.length})</CardTitle>
                         <div className="flex items-center gap-2">
                            <div className="relative">
                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                <Input placeholder="Search..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 w-64" />
                            </div>
-                           <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
-                           <Button variant="outline" disabled><Columns className="mr-2 h-4 w-4"/>Columns</Button>
                            <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
-                           <Button disabled><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
                         </div>
                     </div>
                 </CardHeader>
@@ -327,7 +352,6 @@ export default function LocationDetailPage() {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead><Checkbox /></TableHead>
                                 <TableHead>Image</TableHead>
                                 <TableHead>Item Code</TableHead>
                                 <TableHead>Item Name</TableHead>
@@ -335,36 +359,12 @@ export default function LocationDetailPage() {
                                 <TableHead>Checkout/in</TableHead>
                                 <TableHead>Asset Name</TableHead>
                                 <TableHead>Serial</TableHead>
-                                <TableHead>Warranty</TableHead>
-                                <TableHead>End of Life</TableHead>
-                                <TableHead>Order Number</TableHead>
-                                <TableHead>Purchase Date</TableHead>
-                                <TableHead>Purchase Cost</TableHead>
-                                <TableHead>Type</TableHead>
-                                <TableHead>Category</TableHead>
-                                <TableHead>Group</TableHead>
-                                <TableHead>Manufacturer</TableHead>
-                                <TableHead>Supplier</TableHead>
-                                <TableHead>Depreciation</TableHead>
-                                <TableHead>Location</TableHead>
-                                <TableHead>Department</TableHead>
-                                <TableHead>Notes</TableHead>
-                                <TableHead>CPU</TableHead>
-                                <TableHead>GPU</TableHead>
-                                <TableHead>OS</TableHead>
-                                <TableHead>RAM</TableHead>
-                                <TableHead>Screen Size</TableHead>
-                                <TableHead>Storage</TableHead>
                                 <TableHead>Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {paginatedAssets.length > 0 ? paginatedAssets.map(asset => {
-                                const warrantyDate = asset.warranty_expiry ? new Date(asset.warranty_expiry) : null;
-                                const eolDate = asset.end_of_life_date ? new Date(asset.end_of_life_date) : null;
-                                return (
+                            {paginatedCheckedOutAssets.length > 0 ? paginatedCheckedOutAssets.map(asset => (
                                 <TableRow key={asset.id}>
-                                    <TableCell><Checkbox/></TableCell>
                                     <TableCell><img src={asset.image_url || 'https://placehold.co/60'} alt={asset.item_name || 'Asset'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
                                     <TableCell>{asset.item_code}</TableCell>
                                     <TableCell>{asset.item_name}</TableCell>
@@ -380,77 +380,135 @@ export default function LocationDetailPage() {
                                     <TableCell>{asset.asset_name}</TableCell>
                                     <TableCell>{asset.serial_number}</TableCell>
                                     <TableCell>
-                                        {warrantyDate ? <div className="flex flex-col"><span>{formatDistanceToNowStrict(warrantyDate, { addSuffix: true })}</span><span className="text-xs text-muted-foreground">({format(warrantyDate, 'MMM d, yyyy')})</span></div> : 'N/A'}
-                                    </TableCell>
-                                    <TableCell>
-                                        {eolDate ? <div className="flex flex-col"><span>{formatDistanceToNowStrict(eolDate, { addSuffix: true })}</span><span className="text-xs text-muted-foreground">({format(eolDate, 'MMM d, yyyy')})</span></div> : 'N/A'}
-                                    </TableCell>
-                                    <TableCell>{asset.order_number || '-'}</TableCell>
-                                    <TableCell>{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : 'N/A'}</TableCell>
-                                    <TableCell>{asset.purchase_value ? `USD ${asset.purchase_value.toFixed(2)}` : 'N/A'}</TableCell>
-                                    <TableCell>{asset.types?.name || '-'}</TableCell>
-                                    <TableCell>{asset.groups?.categories?.name || '-'}</TableCell>
-                                    <TableCell>{asset.groups?.name || '-'}</TableCell>
-                                    <TableCell>{asset.manufacturer || '-'}</TableCell>
-                                    <TableCell>{asset.supplier || '-'}</TableCell>
-                                    <TableCell>{asset.depreciation ? `${asset.depreciation}%`: '-'}</TableCell>
-                                    <TableCell>{asset.locations?.name || 'N/A'}</TableCell>
-                                    <TableCell>{asset.departments?.name || 'N/A'}</TableCell>
-                                    <TableCell>{asset.notes || '-'}</TableCell>
-                                    <TableCell>{asset.cpu || '-'}</TableCell>
-                                    <TableCell>{asset.gpu || '-'}</TableCell>
-                                    <TableCell>{asset.operating_system || '-'}</TableCell>
-                                    <TableCell>{asset.ram || '-'}</TableCell>
-                                    <TableCell>{asset.screen_size || '-'}</TableCell>
-                                    <TableCell>{asset.storage_size || '-'}</TableCell>
-                                    <TableCell>
                                         <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <Button aria-haspopup="true" size="icon" variant="ghost">
-                                            <MoreHorizontal className="h-4 w-4" />
-                                            <span className="sr-only">Toggle menu</span>
-                                            </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end">
-                                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                            <DropdownMenuItem onClick={() => openEditDialog(asset)}>Edit</DropdownMenuItem>
-                                            <DropdownMenuItem onClick={() => openDeleteDialog(asset)} className="text-destructive">Delete</DropdownMenuItem>
-                                        </DropdownMenuContent>
+                                        <DropdownMenuTrigger asChild><Button aria-haspopup="true" size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /><span className="sr-only">Toggle menu</span></Button></DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end"><DropdownMenuLabel>Actions</DropdownMenuLabel><DropdownMenuItem onClick={() => openEditDialog(asset)}>Edit</DropdownMenuItem><DropdownMenuItem onClick={() => openDeleteDialog(asset)} className="text-destructive">Delete</DropdownMenuItem></DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>
                                 </TableRow>
-                                )
-                            }) : (
-                                <TableRow><TableCell colSpan={28} className="h-24 text-center">No assets checked out to this location.</TableCell></TableRow>
+                            )) : (
+                                <TableRow><TableCell colSpan={8} className="h-24 text-center">No assets checked out to this location.</TableCell></TableRow>
                             )}
                         </TableBody>
                     </Table>
                     </div>
                      <div className="flex items-center justify-between mt-4">
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <span>Show</span>
-                            <Select value={String(rowsPerPage)} onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}>
-                                <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="10">10</SelectItem>
-                                    <SelectItem value="20">20</SelectItem>
-                                    <SelectItem value="50">50</SelectItem>
-                                </SelectContent>
-                            </Select>
-                            <span>items per page</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <Button variant="outline" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>&lt; Prev</Button>
-                            <span>{page} of {totalPages || 1}</span>
-                            <Button variant="outline" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>Next &gt;</Button>
-                        </div>
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground"><span>Show</span><Select value={String(rowsPerPage)} onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}><SelectTrigger className="w-20"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="10">10</SelectItem><SelectItem value="20">20</SelectItem><SelectItem value="50">50</SelectItem></SelectContent></Select><span>items per page</span></div>
+                        <div className="flex items-center gap-2"><Button variant="outline" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>&lt; Prev</Button><span>{page} of {totalPages || 1}</span><Button variant="outline" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>Next &gt;</Button></div>
                     </div>
                 </CardContent>
             </Card>
           </TabsContent>
           <TabsContent value="checkedOutAccessories"><Card><CardHeader><CardTitle>Checked Out Accessories</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Accessories checked out to this location will appear here.</p></CardContent></Card></TabsContent>
           <TabsContent value="checkedOutConsumables"><Card><CardHeader><CardTitle>Checked Out Consumables</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Consumables checked out to this location will appear here.</p></CardContent></Card></TabsContent>
-          <TabsContent value="assets"><Card><CardHeader><CardTitle>Assets</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Assets assigned to this location will appear here.</p></CardContent></Card></TabsContent>
+          <TabsContent value="assets" className="mt-4">
+            <Card>
+              <CardHeader>
+                  <div className="flex flex-wrap justify-between items-center gap-4">
+                      <div className="flex items-center gap-4">
+                          <CardTitle>All Assets ({filteredAllAssets.length})</CardTitle>
+                          <div className="flex items-center gap-2">
+                              <Badge variant="outline" className="border-transparent bg-success/10 text-success hover:bg-success/20">Available: {filteredAllAssets.filter(a => !a.owner).length}</Badge>
+                              <Badge variant="outline" className="border-transparent bg-primary/10 text-primary hover:bg-primary/20">Deployed: {filteredAllAssets.filter(a => !!a.owner).length}</Badge>
+                          </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                          <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Search..." value={allAssetsSearchQuery} onChange={(e) => setAllAssetsSearchQuery(e.target.value)} className="pl-10 w-64" /></div>
+                          <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
+                          <Button variant="outline" disabled><Columns className="mr-2 h-4 w-4"/>Columns</Button>
+                          <Button variant="outline" disabled><Filter className="mr-2 h-4 w-4"/>Filter</Button>
+                          <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
+                          <Button disabled><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
+                      </div>
+                  </div>
+              </CardHeader>
+              <CardContent>
+                  <div className="rounded-md border">
+                  <Table>
+                      <TableHeader>
+                          <TableRow>
+                              <TableHead className="px-4"><Checkbox /></TableHead>
+                              <TableHead>Image</TableHead>
+                              <TableHead>ID</TableHead>
+                              <TableHead>Product</TableHead>
+                              <TableHead>Status</TableHead>
+                              <TableHead>Checkout/In</TableHead>
+                              <TableHead>Asset Name</TableHead>
+                              <TableHead>Serial</TableHead>
+                              <TableHead>Warranty</TableHead>
+                              <TableHead>End of Life</TableHead>
+                              <TableHead>Order Number</TableHead>
+                              <TableHead>Purchase Date</TableHead>
+                              <TableHead>Purchase Cost</TableHead>
+                              <TableHead>Category</TableHead>
+                              <TableHead>Manufacturer</TableHead>
+                              <TableHead>Supplier</TableHead>
+                              <TableHead>Depreciation</TableHead>
+                              <TableHead>Location</TableHead>
+                              <TableHead>Actions</TableHead>
+                          </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                          {paginatedAllAssets.length > 0 ? paginatedAllAssets.map(asset => {
+                              const warrantyDate = asset.warranty_expiry ? new Date(asset.warranty_expiry) : null;
+                              const eolDate = asset.end_of_life_date ? new Date(asset.end_of_life_date) : null;
+                              return (
+                              <TableRow key={asset.id}>
+                                  <TableCell className="px-4"><Checkbox/></TableCell>
+                                  <TableCell><img src={asset.image_url || 'https://placehold.co/60'} alt={asset.item_name || 'Asset'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
+                                  <TableCell><Link href={`/asset/${asset.id}`} className="text-primary hover:underline">{asset.item_code}</Link></TableCell>
+                                  <TableCell>{asset.item_name}</TableCell>
+                                  <TableCell>
+                                    {asset.owner ? (
+                                      <Badge variant="default" className="bg-primary/10 text-primary">
+                                        <div className="flex items-center gap-2">
+                                          <User className="h-3 w-3" /><span>Deployed to {asset.owner}</span>
+                                        </div>
+                                      </Badge>
+                                    ) : (
+                                      <Badge variant="success" className="bg-success/10 text-success">Ready to Deploy</Badge>
+                                    )}
+                                  </TableCell>
+                                  <TableCell>
+                                      {asset.owner ? (
+                                          <Button variant="secondary" size="sm" onClick={() => openCheckinDialog(asset)}>&lt;</Button>
+                                      ) : (
+                                          <Button variant="outline" size="sm" onClick={() => openCheckoutDialog(asset)}>&gt;</Button>
+                                      )}
+                                  </TableCell>
+                                  <TableCell>{asset.asset_name || '-'}</TableCell>
+                                  <TableCell>{asset.serial_number}</TableCell>
+                                  <TableCell>{warrantyDate ? `${formatDistanceToNowStrict(warrantyDate, { addSuffix: true })} (${format(warrantyDate, 'MMM d, yyyy')})` : 'N/A'}</TableCell>
+                                  <TableCell>{eolDate ? `${formatDistanceToNowStrict(eolDate, { addSuffix: true })} (${format(eolDate, 'MMM d, yyyy')})` : 'N/A'}</TableCell>
+                                  <TableCell>{asset.order_number || 'N/A'}</TableCell>
+                                  <TableCell>{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : 'N/A'}</TableCell>
+                                  <TableCell>{asset.purchase_value ? `USD ${asset.purchase_value.toFixed(2)}` : 'N/A'}</TableCell>
+                                  <TableCell>{asset.groups?.categories?.name || 'N/A'}</TableCell>
+                                  <TableCell>{asset.manufacturer || 'N/A'}</TableCell>
+                                  <TableCell>{asset.supplier || 'N/A'}</TableCell>
+                                  <TableCell>{asset.depreciation ? `${asset.depreciation}%`: '-'}</TableCell>
+                                  <TableCell>{asset.locations?.name || 'N/A'}</TableCell>
+                                  <TableCell>
+                                    <DropdownMenu>
+                                      <DropdownMenuTrigger asChild><Button aria-haspopup="true" size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /><span className="sr-only">Toggle menu</span></Button></DropdownMenuTrigger>
+                                      <DropdownMenuContent align="end"><DropdownMenuLabel>Actions</DropdownMenuLabel><DropdownMenuItem onClick={() => openEditDialog(asset)}>Edit</DropdownMenuItem><DropdownMenuItem onClick={() => openDeleteDialog(asset)} className="text-destructive">Delete</DropdownMenuItem></DropdownMenuContent>
+                                    </DropdownMenu>
+                                  </TableCell>
+                              </TableRow>
+                              )
+                          }) : (
+                              <TableRow><TableCell colSpan={19} className="h-24 text-center">No assets at this location.</TableCell></TableRow>
+                          )}
+                      </TableBody>
+                  </Table>
+                  </div>
+                  <div className="flex items-center justify-between mt-4">
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground"><span>Show</span><Select value={String(allAssetsRowsPerPage)} onValueChange={(value) => { setAllAssetsRowsPerPage(Number(value)); setAllAssetsPage(1); }}><SelectTrigger className="w-20"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="10">10</SelectItem><SelectItem value="20">20</SelectItem><SelectItem value="50">50</SelectItem></SelectContent></Select><span>items per page</span></div>
+                      <div className="flex items-center gap-2"><Button variant="outline" onClick={() => setAllAssetsPage(p => Math.max(1, p - 1))} disabled={allAssetsPage === 1}>&lt; Prev</Button><span>{allAssetsPage} of {totalAllAssetsPages || 1}</span><Button variant="outline" onClick={() => setAllAssetsPage(p => Math.min(totalAllAssetsPages, p + 1))} disabled={allAssetsPage >= totalAllAssetsPages}>Next &gt;</Button></div>
+                  </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
           <TabsContent value="accessories"><Card><CardHeader><CardTitle>Accessories</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Accessories assigned to this location will appear here.</p></CardContent></Card></TabsContent>
           <TabsContent value="consumables"><Card><CardHeader><CardTitle>Consumables</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Consumables assigned to this location will appear here.</p></CardContent></Card></TabsContent>
           <TabsContent value="components"><Card><CardHeader><CardTitle>Components</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Components assigned to this location will appear here.</p></CardContent></Card></TabsContent>
@@ -462,10 +520,17 @@ export default function LocationDetailPage() {
        <Dialog open={isCheckinOpen} onOpenChange={setIsCheckinOpen}>
             <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                <DialogTitle>Check-in Asset: {selectedAsset?.item_name}</DialogTitle>
+                <DialogTitle>Check-in Asset: {selectedAssetForAction?.item_name}</DialogTitle>
                 <DialogDescription>Review the current checkout details and check the asset back into inventory.</DialogDescription>
                 </DialogHeader>
-                {selectedAsset && <CheckinForm part={selectedAsset} onCheckin={handleCheckin} tableName="asset_parts" />}
+                {selectedAssetForAction && <CheckinForm part={selectedAssetForAction} onCheckin={handleActionComplete} tableName="asset_parts" />}
+            </DialogContent>
+        </Dialog>
+        
+        <Dialog open={isCheckoutOpen} onOpenChange={setIsCheckoutOpen}>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader><DialogTitle>Checkout: {selectedAssetForAction?.item_name}</DialogTitle><DialogDescription>Fill out the form below to checkout this asset.</DialogDescription></DialogHeader>
+                {selectedAssetForAction && <CheckoutForm part={selectedAssetForAction} onCheckout={handleActionComplete} tableName="asset_parts"/>}
             </DialogContent>
         </Dialog>
 
@@ -481,7 +546,7 @@ export default function LocationDetailPage() {
                         </DialogHeader>
                         <EditPartForm
                         part={selectedAssetForAction}
-                        onPartUpdated={handlePartUpdated}
+                        onPartUpdated={handleActionComplete}
                         tableName="asset_parts"
                         />
                     </DialogContent>
