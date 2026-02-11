@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -24,6 +25,7 @@ import { CheckinForm } from '@/components/CheckinForm';
 import { CheckoutForm } from '@/components/CheckoutForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { EmployeeForm } from '@/components/EmployeeForm';
+import { LicenseForm } from '@/components/LicenseForm';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
@@ -106,6 +108,10 @@ export default function LocationDetailPage() {
   const [licensesSearchQuery, setLicensesSearchQuery] = useState('');
   const [licensesPage, setLicensesPage] = useState(1);
   const [licensesRowsPerPage, setLicensesRowsPerPage] = useState(20);
+  const [isLicenseFormOpen, setIsLicenseFormOpen] = useState(false);
+  const [selectedLicense, setSelectedLicense] = useState<License | null>(null);
+  const [isLicenseDeleteDialogOpen, setIsLicenseDeleteDialogOpen] = useState(false);
+
 
   // State for Employees tab
   const [employees, setEmployees] = useState<EmployeeWithCounts[]>([]);
@@ -339,6 +345,40 @@ export default function LocationDetailPage() {
       setDeleteDialogOpen(false);
     }
   };
+  
+  const handleLicenseFormSubmitted = () => {
+    fetchLocationData();
+    setIsLicenseFormOpen(false);
+    setSelectedLicense(null);
+  }
+  
+  const openLicenseFormDialog = (license: License | null) => {
+    setSelectedLicense(license);
+    setIsLicenseFormOpen(true);
+  }
+
+  const openLicenseDeleteDialog = (license: License) => {
+    setSelectedLicense(license);
+    setIsLicenseDeleteDialogOpen(true);
+  }
+
+  const handleLicenseDeleteConfirm = async () => {
+    if (!selectedLicense) return;
+    try {
+      // First delete assignments
+      await supabase.from('license_assignments').delete().eq('license_id', selectedLicense.id);
+      // Then delete the license
+      await supabase.from('licenses').delete().eq('id', selectedLicense.id);
+      toast({ title: 'Success!', description: 'License deleted successfully.' });
+      fetchLocationData();
+    } catch (error) {
+      toast({ title: 'Error deleting license', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+        setIsLicenseDeleteDialogOpen(false);
+        setSelectedLicense(null);
+    }
+  };
+
 
   // Memoization for Checked Out Assets
   const filteredCheckedOutAssets = useMemo(() => {
@@ -513,6 +553,26 @@ export default function LocationDetailPage() {
                                 <TableHead>Checkout/in</TableHead>
                                 <TableHead>Asset Name</TableHead>
                                 <TableHead>Serial</TableHead>
+                                <TableHead>Warranty</TableHead>
+                                <TableHead>End of Life Date</TableHead>
+                                <TableHead>Order Number</TableHead>
+                                <TableHead>Purchase Date</TableHead>
+                                <TableHead>Purchase Cost</TableHead>
+                                <TableHead>Type</TableHead>
+                                <TableHead>Category</TableHead>
+                                <TableHead>Group</TableHead>
+                                <TableHead>Manufacturer</TableHead>
+                                <TableHead>Supplier</TableHead>
+                                <TableHead>Depreciation</TableHead>
+                                <TableHead>Location</TableHead>
+                                <TableHead>Department</TableHead>
+                                <TableHead>Notes</TableHead>
+                                <TableHead>CPU</TableHead>
+                                <TableHead>GPU</TableHead>
+                                <TableHead>OS</TableHead>
+                                <TableHead>RAM</TableHead>
+                                <TableHead>Screen Size</TableHead>
+                                <TableHead>Storage</TableHead>
                                 <TableHead>Actions</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -533,6 +593,26 @@ export default function LocationDetailPage() {
                                     <TableCell><Button variant="secondary" size="sm" onClick={() => openCheckinDialog(asset)}>&lt;</Button></TableCell>
                                     <TableCell>{asset.asset_name}</TableCell>
                                     <TableCell>{asset.serial_number}</TableCell>
+                                    <TableCell>{asset.warranty_expiry ? formatDistanceToNowStrict(new Date(asset.warranty_expiry), { addSuffix: true}) : 'N/A'}</TableCell>
+                                    <TableCell>{asset.end_of_life_date ? formatDistanceToNowStrict(new Date(asset.end_of_life_date), { addSuffix: true}) : 'N/A'}</TableCell>
+                                    <TableCell>{asset.order_number || '-'}</TableCell>
+                                    <TableCell>{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : '-'}</TableCell>
+                                    <TableCell>{asset.purchase_value ? `$${asset.purchase_value.toFixed(2)}` : '-'}</TableCell>
+                                    <TableCell>{asset.types?.name || '-'}</TableCell>
+                                    <TableCell>{asset.groups?.categories?.name || '-'}</TableCell>
+                                    <TableCell>{asset.groups?.name || '-'}</TableCell>
+                                    <TableCell>{asset.manufacturer || '-'}</TableCell>
+                                    <TableCell>{asset.supplier || '-'}</TableCell>
+                                    <TableCell>{asset.depreciation ? `${asset.depreciation}%` : '-'}</TableCell>
+                                    <TableCell>{asset.locations?.name || '-'}</TableCell>
+                                    <TableCell>{asset.departments?.name || '-'}</TableCell>
+                                    <TableCell>{asset.notes || '-'}</TableCell>
+                                    <TableCell>{asset.cpu || '-'}</TableCell>
+                                    <TableCell>{asset.gpu || '-'}</TableCell>
+                                    <TableCell>{asset.operating_system || '-'}</TableCell>
+                                    <TableCell>{asset.ram || '-'}</TableCell>
+                                    <TableCell>{asset.screen_size || '-'}</TableCell>
+                                    <TableCell>{asset.storage_size || '-'}</TableCell>
                                     <TableCell>
                                         <DropdownMenu>
                                         <DropdownMenuTrigger asChild><Button aria-haspopup="true" size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /><span className="sr-only">Toggle menu</span></Button></DropdownMenuTrigger>
@@ -541,7 +621,7 @@ export default function LocationDetailPage() {
                                     </TableCell>
                                 </TableRow>
                             )) : (
-                                <TableRow><TableCell colSpan={8} className="h-24 text-center">No assets checked out to this location.</TableCell></TableRow>
+                                <TableRow><TableCell colSpan={28} className="h-24 text-center">No assets checked out to this location.</TableCell></TableRow>
                             )}
                         </TableBody>
                     </Table>
@@ -664,7 +744,99 @@ export default function LocationDetailPage() {
           <TabsContent value="accessories"><Card><CardHeader><CardTitle>Accessories ({location.accessories_count})</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Accessories assigned to this location will appear here.</p></CardContent></Card></TabsContent>
           <TabsContent value="consumables"><Card><CardHeader><CardTitle>Consumables ({location.consumables_count})</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Consumables assigned to this location will appear here.</p></CardContent></Card></TabsContent>
           <TabsContent value="components"><Card><CardHeader><CardTitle>Components ({location.components_count})</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Components assigned to this location will appear here.</p></CardContent></Card></TabsContent>
-          <TabsContent value="licenses"><Card><CardHeader><CardTitle>Licenses ({location.licenses_count})</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Licenses assigned to this location will appear here.</p></CardContent></Card></TabsContent>
+          <TabsContent value="licenses">
+            <Card>
+                <CardHeader>
+                    <div className="flex flex-wrap justify-between items-center gap-4">
+                        <CardTitle>Licenses ({filteredLicenses.length})</CardTitle>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <div className="relative">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input placeholder="Search..." value={licensesSearchQuery} onChange={(e) => setLicensesSearchQuery(e.target.value)} className="pl-10 w-full sm:w-auto"/>
+                            </div>
+                            <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
+                            <Button variant="outline" disabled><Columns className="mr-2 h-4 w-4"/>Columns</Button>
+                            <Button variant="outline" disabled><Filter className="mr-2 h-4 w-4"/>Filter</Button>
+                            <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
+                            <Button onClick={() => openLicenseFormDialog(null)}><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <div className="rounded-md border">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="px-4"><Checkbox /></TableHead>
+                                    <TableHead>NAME</TableHead>
+                                    <TableHead>PRODUCT</TableHead>
+                                    <TableHead>SEATS</TableHead>
+                                    <TableHead>EXPIRATION</TableHead>
+                                    <TableHead>MANUFACTURER</TableHead>
+                                    <TableHead>CATEGORY</TableHead>
+                                    <TableHead>ACTIONS</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {paginatedLicenses.length > 0 ? (
+                                    paginatedLicenses.map((license) => {
+                                        const assignedSeats = license.assignments?.length || 0;
+                                        return (
+                                        <TableRow key={license.id}>
+                                            <TableCell className="px-4"><Checkbox /></TableCell>
+                                            <TableCell>
+                                                <Link href={`/asset/licenses/${license.id}`} className="font-medium text-primary hover:underline">{license.name}</Link>
+                                            </TableCell>
+                                            <TableCell>{license.product}</TableCell>
+                                            <TableCell>{assignedSeats} / {license.total_seats}</TableCell>
+                                            <TableCell>{license.expiration_date ? format(new Date(license.expiration_date), 'PPP') : '-'}</TableCell>
+                                            <TableCell>{license.manufacturer || '-'}</TableCell>
+                                            <TableCell>{(license as any).categories?.name || '-'}</TableCell>
+                                            <TableCell>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                                    <DropdownMenuContent>
+                                                        <DropdownMenuItem onClick={() => openLicenseFormDialog(license)}>Edit</DropdownMenuItem>
+                                                        <DropdownMenuItem onClick={() => openLicenseDeleteDialog(license)} className="text-destructive">Delete</DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </TableCell>
+                                        </TableRow>
+                                        )
+                                    })
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={8} className="h-24 text-center">
+                                            <p className="mb-4">No Licenses Found</p>
+                                            <Button onClick={() => openLicenseFormDialog(null)}>+ New License</Button>
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+                    <div className="flex items-center justify-between mt-4">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <span>Show</span>
+                            <Select value={String(licensesRowsPerPage)} onValueChange={(value) => { setLicensesRowsPerPage(Number(value)); setLicensesPage(1); }}>
+                            <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="10">10</SelectItem>
+                                <SelectItem value="20">20</SelectItem>
+                                <SelectItem value="50">50</SelectItem>
+                            </SelectContent>
+                            </Select>
+                            <span>items per page</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" onClick={() => setLicensesPage(p => Math.max(1, p - 1))} disabled={licensesPage === 1}>&lt; Prev</Button>
+                            <span>{licensesPage} of {totalLicensesPages || 1}</span>
+                            <Button variant="outline" onClick={() => setLicensesPage(p => Math.min(totalLicensesPages, p + 1))} disabled={licensesPage >= totalLicensesPages}>Next &gt;</Button>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+          </TabsContent>
           <TabsContent value="employees">
              <Card>
                 <CardHeader>
@@ -852,6 +1024,29 @@ export default function LocationDetailPage() {
             </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
+        <Dialog open={isLicenseFormOpen} onOpenChange={setIsLicenseFormOpen}>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                    <DialogTitle>{selectedLicense ? 'Edit License' : 'Create New License'}</DialogTitle>
+                </DialogHeader>
+                <LicenseForm license={selectedLicense} onFormSubmitted={handleLicenseFormSubmitted} />
+            </DialogContent>
+        </Dialog>
+        <AlertDialog open={isLicenseDeleteDialogOpen} onOpenChange={setIsLicenseDeleteDialogOpen}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                    This action will permanently delete the license "{selectedLicense?.name}".
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleLicenseDeleteConfirm}>Delete</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     </AppLayout>
   );
 }
+
