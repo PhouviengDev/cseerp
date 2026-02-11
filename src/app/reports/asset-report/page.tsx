@@ -31,6 +31,7 @@ const initialColumns = {
   warranty_expiration: true,
   notes: true,
   created_at: true,
+  updated_at: true,
   product_data: true,
   category_data: true,
   manufacturer_data: true,
@@ -46,11 +47,10 @@ const initialColumns = {
 type ColumnKeys = keyof typeof initialColumns;
 
 // New interface for saved reports
-interface SavedReport {
+export interface SavedReport {
   id: string;
   report_name: string;
   schedule_enabled: boolean;
-  // Store the filters and columns for this report
   filters: {
     location: string;
     department: string;
@@ -61,6 +61,11 @@ interface SavedReport {
     status: string;
   };
   columns: typeof initialColumns;
+  frequency?: string;
+  time?: string;
+  timezone?: string;
+  email_subject?: string;
+  email_recipients?: string;
 }
 
 function AssetReportSkeleton() {
@@ -131,6 +136,8 @@ export default function AssetReportPage() {
 
   // New state for saved reports
   const [savedReports, setSavedReports] = useState<SavedReport[]>([]);
+  const [reportToEdit, setReportToEdit] = useState<SavedReport | null>(null);
+
 
   useEffect(() => {
     const getSessionAndData = async () => {
@@ -256,6 +263,7 @@ export default function AssetReportPage() {
             if (currentColumns.warranty_expiration) rowData['Warranty Expiration Date'] = row.warranty_expiry;
             if (currentColumns.notes) rowData['Notes'] = row.notes;
             if (currentColumns.created_at) rowData['Created At'] = row.created_at;
+            if (currentColumns.updated_at) rowData['Updated At'] = row.updated_at;
             if (currentColumns.product_data) rowData['Product'] = row.item_name;
             if (currentColumns.category_data) rowData['Category'] = row.groups?.categories?.name;
             if (currentColumns.manufacturer_data) rowData['Manufacturer'] = row.manufacturer;
@@ -291,25 +299,42 @@ export default function AssetReportPage() {
     }
   };
   
-  const handleSaveSchedule = (values: any) => {
-    const newReport: SavedReport = {
-      id: crypto.randomUUID(),
-      report_name: values.report_name,
-      schedule_enabled: values.schedule_enabled,
-      filters: {
-        location: selectedLocation,
-        department: selectedDepartment,
-        supplier: selectedSupplier,
-        product: selectedProduct,
-        manufacturer: selectedManufacturer,
-        category: selectedCategory,
-        status: selectedStatus,
-      },
-      columns: columns,
-    };
-    setSavedReports(prev => [...prev, newReport]);
-    setIsScheduleDialogOpen(false);
+  const handleOpenScheduleDialog = (report: SavedReport | null) => {
+    setReportToEdit(report);
+    setIsScheduleDialogOpen(true);
   };
+  
+  const handleSaveSchedule = (values: any) => {
+    // if reportToEdit exists, we are editing
+    if (reportToEdit) {
+      const updatedReport: SavedReport = {
+        ...reportToEdit,
+        ...values,
+      };
+      setSavedReports(prev => prev.map(r => r.id === reportToEdit.id ? updatedReport : r));
+      toast({ title: 'Report Updated!', description: 'Your report configuration has been updated.' });
+    } else { // otherwise, we are creating
+      const newReport: SavedReport = {
+        id: crypto.randomUUID(),
+        ...values,
+        filters: {
+          location: selectedLocation,
+          department: selectedDepartment,
+          supplier: selectedSupplier,
+          product: selectedProduct,
+          manufacturer: selectedManufacturer,
+          category: selectedCategory,
+          status: selectedStatus,
+        },
+        columns: columns,
+      };
+      setSavedReports(prev => [...prev, newReport]);
+      toast({ title: 'Report Saved!', description: 'Your report configuration has been saved.' });
+    }
+    setIsScheduleDialogOpen(false);
+    setReportToEdit(null); // reset after save
+  };
+
 
   const handleCloneReport = (report: SavedReport) => {
     const clonedReport: SavedReport = {
@@ -337,6 +362,7 @@ export default function AssetReportPage() {
     { key: 'warranty_expiration', label: 'Warranty Expiration Date' },
     { key: 'notes', label: 'Notes' },
     { key: 'created_at', label: 'Created At' },
+    { key: 'updated_at', label: 'Updated At' },
   ];
   
   const columnList2: { key: ColumnKeys, label: string }[] = [
@@ -393,7 +419,7 @@ export default function AssetReportPage() {
                       </Button>
                     </TableCell>
                     <TableCell>
-                       <Button variant="ghost" size="icon">
+                       <Button variant="ghost" size="icon" onClick={() => handleOpenScheduleDialog(report)}>
                         <Edit className="h-4 w-4" />
                       </Button>
                     </TableCell>
@@ -419,7 +445,6 @@ export default function AssetReportPage() {
               {/* Filters */}
               <div className="md:col-span-1 space-y-6">
                 <h3 className="text-lg font-semibold">Select Filter</h3>
-                {/* Location */}
                 <div className="space-y-2">
                   <Label>Location</Label>
                   <Select value={selectedLocation} onValueChange={setSelectedLocation}>
@@ -430,7 +455,6 @@ export default function AssetReportPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                {/* Department */}
                  <div className="space-y-2">
                   <Label>Department</Label>
                   <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
@@ -441,7 +465,6 @@ export default function AssetReportPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                {/* Supplier */}
                 <div className="space-y-2">
                   <Label>Supplier</Label>
                    <Select value={selectedSupplier} onValueChange={setSelectedSupplier}>
@@ -452,7 +475,6 @@ export default function AssetReportPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                {/* Product */}
                 <div className="space-y-2">
                   <Label>Product</Label>
                    <Select value={selectedProduct} onValueChange={setSelectedProduct}>
@@ -463,7 +485,6 @@ export default function AssetReportPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                 {/* Manufacturer */}
                 <div className="space-y-2">
                   <Label>Manufacturer</Label>
                    <Select value={selectedManufacturer} onValueChange={setSelectedManufacturer}>
@@ -474,7 +495,6 @@ export default function AssetReportPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                {/* Category */}
                  <div className="space-y-2">
                   <Label>Category</Label>
                    <Select value={selectedCategory} onValueChange={setSelectedCategory}>
@@ -485,7 +505,6 @@ export default function AssetReportPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                {/* Status */}
                  <div className="space-y-2">
                   <Label>Status</Label>
                    <Select value={selectedStatus} onValueChange={setSelectedStatus}>
@@ -523,7 +542,7 @@ export default function AssetReportPage() {
             </div>
             <div className="flex flex-col gap-2 mt-8">
                 <Button onClick={() => handleDownloadReport()}><Download className="mr-2 h-4 w-4"/> Download Report</Button>
-                <Button variant="secondary" onClick={() => setIsScheduleDialogOpen(true)}><Save className="mr-2 h-4 w-4"/> Save & Schedule Report</Button>
+                <Button variant="secondary" onClick={() => handleOpenScheduleDialog(null)}><Save className="mr-2 h-4 w-4"/> Save & Schedule Report</Button>
             </div>
           </CardContent>
         </Card>
@@ -532,6 +551,7 @@ export default function AssetReportPage() {
         isOpen={isScheduleDialogOpen}
         onOpenChange={setIsScheduleDialogOpen}
         onSave={handleSaveSchedule}
+        reportToEdit={reportToEdit}
       />
     </AppLayout>
   );

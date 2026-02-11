@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -20,7 +21,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from './ui/checkbox';
 import { timezones } from '@/lib/timezones';
 import {
@@ -30,6 +30,8 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
+import type { SavedReport } from '@/app/reports/asset-report/page';
+import { useEffect } from 'react';
 
 const formSchema = z.object({
   report_name: z.string().min(1, 'Report Name is required.'),
@@ -56,10 +58,10 @@ interface ScheduleReportDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   onSave: (values: ScheduleFormValues) => void;
+  reportToEdit?: SavedReport | null;
 }
 
-export function ScheduleReportDialog({ isOpen, onOpenChange, onSave }: ScheduleReportDialogProps) {
-  const { toast } = useToast();
+export function ScheduleReportDialog({ isOpen, onOpenChange, onSave, reportToEdit }: ScheduleReportDialogProps) {
 
   const form = useForm<ScheduleFormValues>({
     resolver: zodResolver(formSchema),
@@ -74,15 +76,36 @@ export function ScheduleReportDialog({ isOpen, onOpenChange, onSave }: ScheduleR
     },
   });
 
+  useEffect(() => {
+    if (isOpen) {
+      if (reportToEdit) {
+        form.reset({
+          report_name: reportToEdit.report_name,
+          schedule_enabled: reportToEdit.schedule_enabled,
+          frequency: reportToEdit.frequency || 'daily',
+          time: reportToEdit.time || '00:00',
+          timezone: reportToEdit.timezone || 'GMT-05:00',
+          email_subject: reportToEdit.email_subject || '',
+          email_recipients: reportToEdit.email_recipients || '',
+        });
+      } else {
+        form.reset({
+          report_name: '',
+          schedule_enabled: false,
+          frequency: 'daily',
+          time: '00:00',
+          timezone: 'GMT-05:00',
+          email_subject: '',
+          email_recipients: '',
+        });
+      }
+    }
+  }, [isOpen, reportToEdit, form]);
+
   const scheduleEnabled = form.watch('schedule_enabled');
 
   function onSubmit(values: ScheduleFormValues) {
     onSave(values);
-    toast({
-        title: "Report Saved!",
-        description: "Your report configuration has been saved."
-    });
-    onOpenChange(false);
   }
   
   const timeOptions = Array.from({ length: 24 }, (_, i) => {
@@ -94,7 +117,7 @@ export function ScheduleReportDialog({ isOpen, onOpenChange, onSave }: ScheduleR
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Save and Schedule Report</DialogTitle>
+          <DialogTitle>{reportToEdit ? 'Edit Report' : 'Save and Schedule Report'}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
