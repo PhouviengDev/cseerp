@@ -32,6 +32,7 @@ import { Header } from './Header';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { useState, useEffect } from 'react';
 
 interface AppLayoutProps {
   session: AuthSession | null;
@@ -134,7 +135,6 @@ export function AppLayout({ session, children }: AppLayoutProps) {
       color: 'text-chart-5',
       subItems: [
         { href: '/reports/activity', label: 'Activity Report' },
-        { href: '/reports/asset-report', label: 'Asset Report' },
         { href: '/reports/purchasing-list', label: 'Purchasing' },
         { href: '/reports/monthly-report', label: 'Monthly Report' },
         { href: '/reports/received-list', label: 'Received Report' },
@@ -142,6 +142,23 @@ export function AppLayout({ session, children }: AppLayoutProps) {
       ],
     },
   ];
+
+  const [openSubMenus, setOpenSubMenus] = useState<string[]>([]);
+
+  useEffect(() => {
+    const activeMenu = navItems.find(item => item.subItems && isActive(item.href!));
+    if (activeMenu && !openSubMenus.includes(activeMenu.label)) {
+      setOpenSubMenus(prev => [...prev, activeMenu.label]);
+    }
+  }, [pathname]);
+
+  const toggleSubMenu = (label: string) => {
+    setOpenSubMenus(prev =>
+      prev.includes(label)
+        ? prev.filter(item => item !== label)
+        : [...prev, label]
+    );
+  };
 
   return (
     <div className="flex min-h-screen w-full">
@@ -162,16 +179,16 @@ export function AppLayout({ session, children }: AppLayoutProps) {
                      <SidebarMenuButton
                         isActive={isActive(item.href!)}
                         tooltip={{ children: item.label }}
-                        onClick={() => router.push(item.href!)}
+                        onClick={() => toggleSubMenu(item.label)}
                       >
                         <item.icon className={cn(item.color)} />
                         <span>{item.label}</span>
                         <ChevronDown className={cn(
                             "ml-auto h-4 w-4 shrink-0 transition-transform duration-200",
-                            isActive(item.href!) && "rotate-180"
+                            openSubMenus.includes(item.label) && "rotate-180"
                         )} />
                     </SidebarMenuButton>
-                    {isActive(item.href!) && (
+                    {openSubMenus.includes(item.label) && (
                          <SidebarMenuSub>
                             {item.subItems.map((subItem) => (
                                 <SidebarMenuSubItem key={subItem.href}>
