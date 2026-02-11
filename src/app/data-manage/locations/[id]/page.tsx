@@ -6,12 +6,12 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { Location, SparePart, PartType, Department, License, Employee } from '@/types';
+import type { Location, SparePart, PartType, Department, License, Employee, Accessory, Component } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Search, Columns, Filter, Download, PlusCircle, User, MapPin, MoreHorizontal, RefreshCw, Tag, Keyboard, Droplet, Barcode } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Search, Columns, Download, PlusCircle, User, MapPin, MoreHorizontal, RefreshCw, Tag, Keyboard, Droplet, Barcode, Filter } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format, formatDistanceToNowStrict } from 'date-fns';
@@ -28,7 +28,10 @@ import { EmployeeForm } from '@/components/EmployeeForm';
 import { LicenseForm } from '@/components/LicenseForm';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-
+import { CreateAccessoryForm } from '@/components/CreateAccessoryForm';
+import { EditAccessoryForm } from '@/components/EditAccessoryForm';
+import { CreateComponentForm } from '@/components/CreateComponentForm';
+import { EditComponentForm } from '@/components/EditComponentForm';
 
 type LocationDetails = Location & {
   assets_count: number;
@@ -53,6 +56,16 @@ type EmployeeWithCounts = Employee & {
     locations: Location | null;
     manager: { name: string } | null;
 }
+
+type AccessorySummary = Accessory & {
+  total_count: number;
+  available_count: number;
+};
+
+type ComponentSummary = Component & {
+  total_count: number;
+  available_count: number;
+};
 
 
 function LocationDetailSkeleton() {
@@ -92,16 +105,23 @@ export default function LocationDetailPage() {
   const [allAssetsRowsPerPage, setAllAssetsRowsPerPage] = useState(20);
   
   // State for Accessories tab
-  const [accessories, setAccessories] = useState<SparePart[]>([]);
+  const [accessories, setAccessories] = useState<AccessorySummary[]>([]);
   const [accessoriesSearchQuery, setAccessoriesSearchQuery] = useState('');
   const [accessoriesPage, setAccessoriesPage] = useState(1);
   const [accessoriesRowsPerPage, setAccessoriesRowsPerPage] = useState(20);
+  const [isAccessoryFormOpen, setIsAccessoryFormOpen] = useState(false);
+  const [selectedAccessory, setSelectedAccessory] = useState<AccessorySummary | null>(null);
+  const [isAccessoryDeleteDialogOpen, setIsAccessoryDeleteDialogOpen] = useState(false);
 
   // State for Components tab
-  const [components, setComponents] = useState<SparePart[]>([]);
+  const [components, setComponents] = useState<ComponentSummary[]>([]);
   const [componentsSearchQuery, setComponentsSearchQuery] = useState('');
   const [componentsPage, setComponentsPage] = useState(1);
   const [componentsRowsPerPage, setComponentsRowsPerPage] = useState(20);
+  const [isComponentFormOpen, setIsComponentFormOpen] = useState(false);
+  const [selectedComponent, setSelectedComponent] = useState<ComponentSummary | null>(null);
+  const [isComponentDeleteDialogOpen, setIsComponentDeleteDialogOpen] = useState(false);
+
 
   // State for Licenses tab
   const [licenses, setLicenses] = useState<License[]>([]);
@@ -176,11 +196,57 @@ export default function LocationDetailPage() {
       
       if (allAssetsError) throw allAssetsError;
       if (employeesError) throw employeesError;
+      if (accessoriesError) throw accessoriesError;
+      if (componentsError) throw componentsError;
       
       setCheckedOutAssets(checkedOutAssetsData || []);
       setAllLocationAssets(allAssetsData || []);
-      setAccessories(accessoriesData as any || []);
-      setComponents(componentsData as any || []);
+      
+      // Aggregate accessories
+      const aggregatedAccessories = new Map<string, { representative: SparePart, total_count: number, available_count: number }>();
+      for (const item of (accessoriesData as SparePart[] || [])) {
+          if (!item.item_code) continue;
+          if (aggregatedAccessories.has(item.item_code)) {
+              const entry = aggregatedAccessories.get(item.item_code)!;
+              entry.total_count += 1;
+              if (!item.owner) entry.available_count += 1;
+          } else {
+              aggregatedAccessories.set(item.item_code, {
+                  representative: item,
+                  total_count: 1,
+                  available_count: item.owner ? 0 : 1,
+              });
+          }
+      }
+      setAccessories(Array.from(aggregatedAccessories.values()).map(summary => ({
+          ...summary.representative,
+          total_count: summary.total_count,
+          available_count: summary.available_count,
+      })) as any);
+
+      // Aggregate components
+      const aggregatedComponents = new Map<string, { representative: SparePart, total_count: number, available_count: number }>();
+      for (const item of (componentsData as SparePart[] || [])) {
+          if (!item.item_code) continue;
+          if (aggregatedComponents.has(item.item_code)) {
+              const entry = aggregatedComponents.get(item.item_code)!;
+              entry.total_count += 1;
+              if (!item.owner) entry.available_count += 1;
+          } else {
+              aggregatedComponents.set(item.item_code, {
+                  representative: item,
+                  total_count: 1,
+                  available_count: item.owner ? 0 : 1,
+              });
+          }
+      }
+      setComponents(Array.from(aggregatedComponents.values()).map(summary => ({
+          ...summary.representative,
+          total_count: summary.total_count,
+          available_count: summary.available_count,
+      })) as any);
+
+
       setLicenses(licensesData as any || []);
 
       if (employeesData) {
@@ -263,7 +329,7 @@ export default function LocationDetailPage() {
     fetchLocationData();
     setIsCheckinOpen(false);
     setIsCheckoutOpen(false);
-    setIsEditDialogOpen(false);
+    setEditDialogOpen(false);
     setSelectedAssetForAction(null);
   };
   
@@ -365,9 +431,7 @@ export default function LocationDetailPage() {
   const handleLicenseDeleteConfirm = async () => {
     if (!selectedLicense) return;
     try {
-      // First delete assignments
       await supabase.from('license_assignments').delete().eq('license_id', selectedLicense.id);
-      // Then delete the license
       await supabase.from('licenses').delete().eq('id', selectedLicense.id);
       toast({ title: 'Success!', description: 'License deleted successfully.' });
       fetchLocationData();
@@ -376,6 +440,80 @@ export default function LocationDetailPage() {
     } finally {
         setIsLicenseDeleteDialogOpen(false);
         setSelectedLicense(null);
+    }
+  };
+
+  const handleAccessoryFormSubmitted = () => {
+    fetchLocationData();
+    setIsAccessoryFormOpen(false);
+    setSelectedAccessory(null);
+  };
+  
+  const openAccessoryFormDialog = (accessory: AccessorySummary | null) => {
+    setSelectedAccessory(accessory);
+    setIsAccessoryFormOpen(true);
+  };
+
+  const openAccessoryDeleteDialog = (accessory: AccessorySummary) => {
+    setSelectedAccessory(accessory);
+    setIsAccessoryDeleteDialogOpen(true);
+  };
+  
+  const handleAccessoryDeleteConfirm = async () => {
+    if (!selectedAccessory || !selectedAccessory.item_code) return;
+
+    try {
+      const { error } = await supabase
+        .from('accessories')
+        .delete()
+        .eq('item_code', selectedAccessory.item_code);
+
+      if (error) throw error;
+
+      toast({ title: 'Success!', description: `Accessory "${selectedAccessory.item_name}" and all its items have been deleted.` });
+      fetchLocationData();
+    } catch (error) {
+      toast({ title: 'Error deleting accessory', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+      setIsAccessoryDeleteDialogOpen(false);
+      setSelectedAccessory(null);
+    }
+  };
+  
+  const handleComponentFormSubmitted = () => {
+    fetchLocationData();
+    setIsComponentFormOpen(false);
+    setSelectedComponent(null);
+  };
+  
+  const openComponentFormDialog = (component: ComponentSummary | null) => {
+    setSelectedComponent(component);
+    setIsComponentFormOpen(true);
+  };
+
+  const openComponentDeleteDialog = (component: ComponentSummary) => {
+    setSelectedComponent(component);
+    setIsComponentDeleteDialogOpen(true);
+  };
+  
+  const handleComponentDeleteConfirm = async () => {
+    if (!selectedComponent || !selectedComponent.item_code) return;
+
+    try {
+      const { error } = await supabase
+        .from('components')
+        .delete()
+        .eq('item_code', selectedComponent.item_code);
+
+      if (error) throw error;
+
+      toast({ title: 'Success!', description: `Component "${selectedComponent.item_name}" and all its items have been deleted.` });
+      fetchLocationData();
+    } catch (error) {
+      toast({ title: 'Error deleting component', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+      setIsComponentDeleteDialogOpen(false);
+      setSelectedComponent(null);
     }
   };
 
@@ -714,7 +852,7 @@ export default function LocationDetailPage() {
                                   <TableCell>{eolDate ? `${formatDistanceToNowStrict(eolDate, { addSuffix: true })} (${format(eolDate, 'MMM d, yyyy')})` : 'N/A'}</TableCell>
                                   <TableCell>{asset.order_number || 'N/A'}</TableCell>
                                   <TableCell>{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : 'N/A'}</TableCell>
-                                  <TableCell>{asset.purchase_value ? `USD ${asset.purchase_value.toFixed(2)}` : 'N/A'}</TableCell>
+                                  <TableCell>{asset.purchase_value ? `$${asset.purchase_value.toFixed(2)}` : 'N/A'}</TableCell>
                                   <TableCell>{asset.groups?.categories?.name || 'N/A'}</TableCell>
                                   <TableCell>{asset.manufacturer || 'N/A'}</TableCell>
                                   <TableCell>{asset.supplier || 'N/A'}</TableCell>
@@ -741,9 +879,212 @@ export default function LocationDetailPage() {
               </CardContent>
             </Card>
           </TabsContent>
-          <TabsContent value="accessories"><Card><CardHeader><CardTitle>Accessories ({location.accessories_count})</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Accessories assigned to this location will appear here.</p></CardContent></Card></TabsContent>
+          <TabsContent value="accessories">
+            <Card>
+                <CardHeader>
+                    <div className="flex flex-wrap justify-between items-center gap-4">
+                        <CardTitle>Accessories ({filteredAccessories.length})</CardTitle>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <div className="relative">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input placeholder="Search..." value={accessoriesSearchQuery} onChange={(e) => setAccessoriesSearchQuery(e.target.value)} className="pl-10 w-full sm:w-auto"/>
+                            </div>
+                            <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
+                            <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
+                            <Dialog open={isAccessoryFormOpen} onOpenChange={setIsAccessoryFormOpen}>
+                              <DialogTrigger asChild>
+                                <Button onClick={() => openAccessoryFormDialog(null)}><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                                <DialogHeader>
+                                    <DialogTitle>Create Accessory</DialogTitle>
+                                    <DialogDescription>Fill out the form below to add a new accessory.</DialogDescription>
+                                </DialogHeader>
+                                <CreateAccessoryForm onAccessoryCreated={handleAccessoryFormSubmitted} />
+                              </DialogContent>
+                            </Dialog>
+                        </div>
+                    </div>
+                </CardHeader>
+                 <CardContent>
+                    <div className="rounded-md border">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Image</TableHead>
+                                    <TableHead>Name</TableHead>
+                                    <TableHead>Available</TableHead>
+                                    <TableHead>Total</TableHead>
+                                    <TableHead>Category</TableHead>
+                                    <TableHead>Manufacturer</TableHead>
+                                    <TableHead>Model No.</TableHead>
+                                    <TableHead>Purchase Cost</TableHead>
+                                    <TableHead>Actions</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {paginatedAccessories.length > 0 ? (
+                                    paginatedAccessories.map((acc) => (
+                                    <TableRow key={acc.id}>
+                                        <TableCell><img src={acc.image_url || 'https://placehold.co/60'} alt={acc.item_name || 'Accessory'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
+                                        <TableCell>
+                                            <Link href={`/asset/accessories/${acc.item_code}`} className="font-medium text-primary hover:underline">
+                                                {acc.item_name}
+                                            </Link>
+                                        </TableCell>
+                                        <TableCell>{acc.available_count}</TableCell>
+                                        <TableCell>{acc.total_count}</TableCell>
+                                        <TableCell>{(acc as any).groups?.categories?.name || '-'}</TableCell>
+                                        <TableCell>{acc.manufacturer || '-'}</TableCell>
+                                        <TableCell>{acc.model_number || '-'}</TableCell>
+                                        <TableCell>{acc.purchase_value ? `$${acc.purchase_value.toFixed(2)}` : '-'}</TableCell>
+                                        <TableCell>
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                                <DropdownMenuContent>
+                                                    <DropdownMenuItem onClick={() => openAccessoryFormDialog(acc)}>Edit</DropdownMenuItem>
+                                                    <DropdownMenuItem onClick={() => openAccessoryDeleteDialog(acc)} className="text-destructive">Delete</DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </TableCell>
+                                    </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={9} className="h-24 text-center">No accessories found.</TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+                     <div className="flex items-center justify-between mt-4">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <span>Show</span>
+                            <Select value={String(accessoriesRowsPerPage)} onValueChange={(value) => { setAccessoriesRowsPerPage(Number(value)); setAccessoriesPage(1); }}>
+                            <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="10">10</SelectItem>
+                                <SelectItem value="20">20</SelectItem>
+                                <SelectItem value="50">50</SelectItem>
+                            </SelectContent>
+                            </Select>
+                            <span>items per page</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" onClick={() => setAccessoriesPage(p => Math.max(1, p - 1))} disabled={accessoriesPage === 1}>&lt; Prev</Button>
+                            <span>{accessoriesPage} of {totalAccessoriesPages || 1}</span>
+                            <Button variant="outline" onClick={() => setAccessoriesPage(p => Math.min(totalAccessoriesPages, p + 1))} disabled={accessoriesPage >= totalAccessoriesPages}>Next &gt;</Button>
+                        </div>
+                    </div>
+                 </CardContent>
+            </Card>
+          </TabsContent>
           <TabsContent value="consumables"><Card><CardHeader><CardTitle>Consumables ({location.consumables_count})</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Consumables assigned to this location will appear here.</p></CardContent></Card></TabsContent>
-          <TabsContent value="components"><Card><CardHeader><CardTitle>Components ({location.components_count})</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Components assigned to this location will appear here.</p></CardContent></Card></TabsContent>
+          <TabsContent value="components">
+            <Card>
+                <CardHeader>
+                    <div className="flex flex-wrap justify-between items-center gap-4">
+                        <CardTitle>Components ({filteredComponents.length})</CardTitle>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <div className="relative">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input placeholder="Search..." value={componentsSearchQuery} onChange={(e) => setComponentsSearchQuery(e.target.value)} className="pl-10 w-full sm:w-auto"/>
+                            </div>
+                            <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
+                            <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
+                            <Dialog open={isComponentFormOpen} onOpenChange={setIsComponentFormOpen}>
+                              <DialogTrigger asChild>
+                                <Button onClick={() => openComponentFormDialog(null)}><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                                <DialogHeader>
+                                    <DialogTitle>Create Component</DialogTitle>
+                                    <DialogDescription>Fill out the form below to add a new component.</DialogDescription>
+                                </DialogHeader>
+                                <CreateComponentForm onComponentCreated={handleComponentFormSubmitted} />
+                              </DialogContent>
+                            </Dialog>
+                        </div>
+                    </div>
+                </CardHeader>
+                 <CardContent>
+                    <div className="rounded-md border">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Image</TableHead>
+                                    <TableHead>Name</TableHead>
+                                    <TableHead>Available</TableHead>
+                                    <TableHead>Total</TableHead>
+                                    <TableHead>Category</TableHead>
+                                    <TableHead>Manufacturer</TableHead>
+                                    <TableHead>Model No.</TableHead>
+                                    <TableHead>Purchase Cost</TableHead>
+                                    <TableHead>Read/Write Speed</TableHead>
+                                    <TableHead>Actions</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {paginatedComponents.length > 0 ? (
+                                    paginatedComponents.map((comp) => (
+                                    <TableRow key={comp.id}>
+                                        <TableCell><img src={comp.image_url || 'https://placehold.co/60'} alt={comp.item_name || 'Component'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
+                                        <TableCell>
+                                            <Link href={`/asset/components/${comp.item_code}`} className="font-medium text-primary hover:underline">
+                                                {comp.item_name}
+                                            </Link>
+                                        </TableCell>
+                                        <TableCell>{comp.available_count}</TableCell>
+                                        <TableCell>{comp.total_count}</TableCell>
+                                        <TableCell>{(comp as any).groups?.categories?.name || '-'}</TableCell>
+                                        <TableCell>{comp.manufacturer || '-'}</TableCell>
+                                        <TableCell>{comp.model_number || '-'}</TableCell>
+                                        <TableCell>{comp.purchase_value ? `$${comp.purchase_value.toFixed(2)}` : '-'}</TableCell>
+                                        <TableCell>{(comp as any).read_write_speed || '-'}</TableCell>
+                                        <TableCell>
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                                <DropdownMenuContent>
+                                                    <DropdownMenuItem onClick={() => openComponentFormDialog(comp)}>Edit</DropdownMenuItem>
+                                                    <DropdownMenuItem onClick={() => openComponentDeleteDialog(comp)} className="text-destructive">Delete</DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </TableCell>
+                                    </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={10} className="h-24 text-center">
+                                          No components found.
+                                          <Button variant="link" className="p-1 h-auto" onClick={() => openComponentFormDialog(null)}>+ New Component</Button>
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+                     <div className="flex items-center justify-between mt-4">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <span>Show</span>
+                            <Select value={String(componentsRowsPerPage)} onValueChange={(value) => { setComponentsRowsPerPage(Number(value)); setComponentsPage(1); }}>
+                            <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="10">10</SelectItem>
+                                <SelectItem value="20">20</SelectItem>
+                                <SelectItem value="50">50</SelectItem>
+                            </SelectContent>
+                            </Select>
+                            <span>items per page</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" onClick={() => setComponentsPage(p => Math.max(1, p - 1))} disabled={componentsPage === 1}>&lt; Prev</Button>
+                            <span>{componentsPage} of {totalComponentsPages || 1}</span>
+                            <Button variant="outline" onClick={() => setComponentsPage(p => Math.min(totalComponentsPages, p + 1))} disabled={componentsPage >= totalComponentsPages}>Next &gt;</Button>
+                        </div>
+                    </div>
+                 </CardContent>
+            </Card>
+          </TabsContent>
           <TabsContent value="licenses">
             <Card>
                 <CardHeader>
@@ -1046,7 +1387,58 @@ export default function LocationDetailPage() {
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
+        <Dialog open={isAccessoryFormOpen} onOpenChange={setIsAccessoryFormOpen}>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+                <DialogTitle>{selectedAccessory ? 'Edit Accessory' : 'Create Accessory'}</DialogTitle>
+            </DialogHeader>
+            {selectedAccessory ? (
+                <EditAccessoryForm accessory={selectedAccessory} onAccessoryUpdated={handleAccessoryFormSubmitted} />
+            ) : (
+                <CreateAccessoryForm onAccessoryCreated={handleAccessoryFormSubmitted} />
+            )}
+            </DialogContent>
+        </Dialog>
+        <AlertDialog open={isAccessoryDeleteDialogOpen} onOpenChange={setIsAccessoryDeleteDialogOpen}>
+            <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This action will permanently delete "{selectedAccessory?.item_name}" and all its items.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleAccessoryDeleteConfirm}>Delete</AlertDialogAction>
+            </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+        <Dialog open={isComponentFormOpen} onOpenChange={setIsComponentFormOpen}>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+                <DialogTitle>{selectedComponent ? 'Edit Component' : 'Create Component'}</DialogTitle>
+            </DialogHeader>
+            {selectedComponent ? (
+                <EditComponentForm component={selectedComponent} onComponentUpdated={handleComponentFormSubmitted} />
+            ) : (
+                <CreateComponentForm onComponentCreated={handleComponentFormSubmitted} />
+            )}
+            </DialogContent>
+        </Dialog>
+        <AlertDialog open={isComponentDeleteDialogOpen} onOpenChange={setIsComponentDeleteDialogOpen}>
+            <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This action will permanently delete "{selectedComponent?.item_name}" and all its items.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleComponentDeleteConfirm}>Delete</AlertDialogAction>
+            </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     </AppLayout>
   );
 }
-
