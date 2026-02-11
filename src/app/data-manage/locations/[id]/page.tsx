@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -11,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Search, Columns, Filter, Download, PlusCircle, User, MapPin, MoreHorizontal } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Search, Columns, Filter, Download, PlusCircle, User, MapPin, MoreHorizontal, RefreshCw, Tag, Keyboard, Droplet, Barcode } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format, formatDistanceToNowStrict } from 'date-fns';
@@ -24,6 +23,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { CheckinForm } from '@/components/CheckinForm';
 import { CheckoutForm } from '@/components/CheckoutForm';
 import { EditPartForm } from '@/components/EditPartForm';
+import { EmployeeForm } from '@/components/EmployeeForm';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
@@ -41,6 +41,16 @@ type LocationDetails = Location & {
 };
 
 type CheckedOutAsset = SparePart;
+
+type EmployeeWithCounts = Employee & {
+    assets_count: number;
+    accessories_count: number;
+    consumables_count: number;
+    licenses_count: number;
+    departments: Department | null;
+    locations: Location | null;
+    manager: { name: string } | null;
+}
 
 
 function LocationDetailSkeleton() {
@@ -98,7 +108,7 @@ export default function LocationDetailPage() {
   const [licensesRowsPerPage, setLicensesRowsPerPage] = useState(20);
 
   // State for Employees tab
-  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [employees, setEmployees] = useState<EmployeeWithCounts[]>([]);
   const [employeesSearchQuery, setEmployeesSearchQuery] = useState('');
   const [employeesPage, setEmployeesPage] = useState(1);
   const [employeesRowsPerPage, setEmployeesRowsPerPage] = useState(20);
@@ -110,6 +120,11 @@ export default function LocationDetailPage() {
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedAssetForAction, setSelectedAssetForAction] = useState<SparePart | null>(null);
+
+  const [isEmployeeFormOpen, setEmployeeFormOpen] = useState(false);
+  const [isEmployeeDeleteDialogOpen, setEmployeeDeleteDialogOpen] = useState(false);
+  const [selectedEmployee, setSelectedEmployee] = useState<EmployeeWithCounts | null>(null);
+
 
   const router = useRouter();
   const params = useParams();
@@ -147,20 +162,59 @@ export default function LocationDetailPage() {
           supabase.from('components').select('*, groups(*, categories(*)), departments(name)').eq('location_id', locationId),
           supabase.from('consumables').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
           supabase.from('licenses').select('*, categories(*), departments(*), assignments:license_assignments(*)').eq('location_id', locationId),
-          supabase.from('employees').select('*, departments(name), manager:manager_id(name)').eq('location_id', locationId),
+          supabase.from('employees').select('*, departments(name), locations(name), manager:manager_id(name)').eq('location_id', locationId),
           supabase.from('asset_parts').select('*, groups(*, categories(*)), types(*), departments(*), locations(*)').eq('owner', locationName),
           supabase.from('accessories').select('id', { count: 'exact', head: true }).eq('owner', locationName),
           supabase.from('consumables').select('id', { count: 'exact', head: true }).eq('owner', locationName),
       ]);
       
       if (allAssetsError) throw allAssetsError;
+      if (employeesError) throw employeesError;
       
       setCheckedOutAssets(checkedOutAssetsData || []);
       setAllLocationAssets(allAssetsData || []);
       setAccessories(accessoriesData as any || []);
       setComponents(componentsData as any || []);
       setLicenses(licensesData as any || []);
-      setEmployees(employeesData as any || []);
+
+      if (employeesData) {
+        const employeeNames = employeesData.map(e => e.name);
+
+        const [
+            { data: assetsCountData },
+            { data: accessoriesCountData },
+            { data: licenseAssignmentsData },
+        ] = await Promise.all([
+            supabase.from('asset_parts').select('owner').in('owner', employeeNames),
+            supabase.from('accessories').select('owner').in('owner', employeeNames),
+            supabase.from('license_assignments').select('employee_name').in('employee_name', employeeNames),
+        ]);
+
+        const assetCounts = (assetsCountData || []).reduce((acc, { owner }) => {
+            if(owner) acc[owner] = (acc[owner] || 0) + 1;
+            return acc;
+        }, {} as Record<string, number>);
+
+        const accessoryCounts = (accessoriesCountData || []).reduce((acc, { owner }) => {
+            if(owner) acc[owner] = (acc[owner] || 0) + 1;
+            return acc;
+        }, {} as Record<string, number>);
+
+        const licenseCounts = (licenseAssignmentsData || []).reduce((acc, { employee_name }) => {
+            if(employee_name) acc[employee_name] = (acc[employee_name] || 0) + 1;
+            return acc;
+        }, {} as Record<string, number>);
+
+        const employeesWithCounts = employeesData.map(employee => ({
+          ...employee,
+          assets_count: assetCounts[employee.name] || 0,
+          accessories_count: accessoryCounts[employee.name] || 0,
+          consumables_count: 0,
+          licenses_count: licenseCounts[employee.name] || 0,
+        }));
+        setEmployees(employeesWithCounts as any);
+      }
+
       
       setLocation({
         ...(data as Location),
@@ -226,6 +280,38 @@ export default function LocationDetailPage() {
     setSelectedAssetForAction(part);
     setDeleteDialogOpen(true);
   };
+
+  const handleEmployeeFormSubmitted = () => {
+    fetchLocationData();
+    setEmployeeFormOpen(false);
+    setSelectedEmployee(null);
+  };
+
+  const openEmployeeEditDialog = (employee: EmployeeWithCounts) => {
+    setSelectedEmployee(employee);
+    setEmployeeFormOpen(true);
+  };
+
+  const openEmployeeDeleteDialog = (employee: EmployeeWithCounts) => {
+    setSelectedEmployee(employee);
+    setEmployeeDeleteDialogOpen(true);
+  };
+
+  const handleEmployeeDeleteConfirm = async () => {
+    if (!selectedEmployee) return;
+    try {
+        const { error } = await supabase.from('employees').delete().eq('id', selectedEmployee.id);
+        if (error) throw error;
+        toast({ title: 'Success!', description: `Employee "${selectedEmployee.name}" has been deleted.` });
+        fetchLocationData();
+    } catch (error) {
+        toast({ title: 'Error deleting employee', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+        setEmployeeDeleteDialogOpen(false);
+        setSelectedEmployee(null);
+    }
+  };
+
 
   const handleDeleteConfirm = async () => {
     if (!selectedAssetForAction) return;
@@ -579,7 +665,113 @@ export default function LocationDetailPage() {
           <TabsContent value="consumables"><Card><CardHeader><CardTitle>Consumables ({location.consumables_count})</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Consumables assigned to this location will appear here.</p></CardContent></Card></TabsContent>
           <TabsContent value="components"><Card><CardHeader><CardTitle>Components ({location.components_count})</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Components assigned to this location will appear here.</p></CardContent></Card></TabsContent>
           <TabsContent value="licenses"><Card><CardHeader><CardTitle>Licenses ({location.licenses_count})</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Licenses assigned to this location will appear here.</p></CardContent></Card></TabsContent>
-          <TabsContent value="employees"><Card><CardHeader><CardTitle>Employees ({location.employees_count})</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Employees at this location will appear here.</p></CardContent></Card></TabsContent>
+          <TabsContent value="employees">
+             <Card>
+                <CardHeader>
+                    <div className="flex flex-wrap justify-between items-center gap-4">
+                        <CardTitle>Employees ({filteredEmployees.length})</CardTitle>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <div className="relative">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input placeholder="Search..." value={employeesSearchQuery} onChange={(e) => setEmployeesSearchQuery(e.target.value)} className="pl-10 w-full sm:w-auto"/>
+                            </div>
+                            <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
+                            <Button variant="outline" disabled><Filter className="mr-2 h-4 w-4"/>Filter</Button>
+                            <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
+                            <Button variant="outline" disabled><RefreshCw className="mr-2 h-4 w-4"/>Synchronization</Button>
+                            <Button onClick={() => setEmployeeFormOpen(true)}><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
+                        </div>
+                    </div>
+                </CardHeader>
+                 <CardContent>
+                    <div className="rounded-md border">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="px-4 w-[50px]"><Checkbox disabled /></TableHead>
+                                    <TableHead>NAME</TableHead>
+                                    <TableHead>EMAIL</TableHead>
+                                    <TableHead>TITLE</TableHead>
+                                    <TableHead>DEPARTMENT</TableHead>
+                                    <TableHead>MANAGER</TableHead>
+                                    <TableHead>NOTES</TableHead>
+                                    <TableHead>BADGE NUMBER</TableHead>
+                                    <TableHead className="text-center"><Tag className="h-5 w-5 inline-block" /></TableHead>
+                                    <TableHead className="text-center"><Keyboard className="h-5 w-5 inline-block" /></TableHead>
+                                    <TableHead className="text-center"><Droplet className="h-5 w-5 inline-block" /></TableHead>
+                                    <TableHead className="text-center"><Barcode className="h-5 w-5 inline-block" /></TableHead>
+                                    <TableHead className="text-center">EDIT</TableHead>
+                                    <TableHead className="text-center">DELETE</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {paginatedEmployees.length > 0 ? (
+                                    paginatedEmployees.map((employee) => (
+                                    <TableRow key={employee.id}>
+                                        <TableCell className="px-4"><Checkbox /></TableCell>
+                                        <TableCell className="font-medium">
+                                            <Link href={`/data-manage/employees/${employee.id}`} className="text-primary hover:underline">
+                                                <div className="flex items-center gap-2">
+                                                    <span>{employee.name || 'N/A'}</span>
+                                                    {employee.archived && <Badge variant="secondary">Archived</Badge>}
+                                                </div>
+                                            </Link>
+                                        </TableCell>
+                                        <TableCell>{employee.email || 'N/A'}</TableCell>
+                                        <TableCell>{employee.title || 'N/A'}</TableCell>
+                                        <TableCell>{employee.departments?.name || 'N/A'}</TableCell>
+                                        <TableCell>{employee.manager?.name || 'N/A'}</TableCell>
+                                        <TableCell>{employee.notes || '-'}</TableCell>
+                                        <TableCell>{employee.badge_number || 'N/A'}</TableCell>
+                                        <TableCell className="text-center">{employee.assets_count}</TableCell>
+                                        <TableCell className="text-center">{employee.accessories_count}</TableCell>
+                                        <TableCell className="text-center">{employee.consumables_count}</TableCell>
+                                        <TableCell className="text-center">{employee.licenses_count}</TableCell>
+                                        <TableCell className="text-center">
+                                            <Button variant="ghost" size="icon" onClick={() => openEmployeeEditDialog(employee)}>
+                                                <Edit className="h-4 w-4" />
+                                            </Button>
+                                        </TableCell>
+                                        <TableCell className="text-center">
+                                            <Button variant="ghost" size="icon" onClick={() => openEmployeeDeleteDialog(employee)} className="text-destructive hover:text-destructive">
+                                                <Trash2 className="h-4 w-4" />
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                    <TableCell colSpan={14} className="h-24 text-center">
+                                        No employees at this location.
+                                    </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+                     <div className="flex items-center justify-between mt-4">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <span>Show</span>
+                            <Select value={String(employeesRowsPerPage)} onValueChange={(value) => { setEmployeesRowsPerPage(Number(value)); setEmployeesPage(1); }}>
+                            <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="10">10</SelectItem>
+                                <SelectItem value="20">20</SelectItem>
+                                <SelectItem value="50">50</SelectItem>
+                                <SelectItem value="100">100</SelectItem>
+                            </SelectContent>
+                            </Select>
+                            <span>items per page</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" onClick={() => setEmployeesPage(p => Math.max(1, p - 1))} disabled={employeesPage === 1}>{'< Prev'}</Button>
+                            <span>{employeesPage} of {totalEmployeesPages || 1}</span>
+                            <Button variant="outline" onClick={() => setEmployeesPage(p => Math.min(totalEmployeesPages, p + 1))} disabled={employeesPage >= totalEmployeesPages}>{'Next >'}</Button>
+                        </div>
+                    </div>
+                 </CardContent>
+             </Card>
+          </TabsContent>
         </Tabs>
       </div>
 
@@ -636,6 +828,30 @@ export default function LocationDetailPage() {
                 </AlertDialog>
             </>
         )}
+        <Dialog open={isEmployeeFormOpen} onOpenChange={setEmployeeFormOpen}>
+            <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
+            <DialogHeader>
+                <DialogTitle>{selectedEmployee ? 'Edit Employee' : 'Create New Employee'}</DialogTitle>
+            </DialogHeader>
+            <div className="flex-grow overflow-y-auto pr-6 -mr-6">
+                <EmployeeForm employee={selectedEmployee} onFormSubmitted={handleEmployeeFormSubmitted} />
+            </div>
+            </DialogContent>
+        </Dialog>
+        <AlertDialog open={isEmployeeDeleteDialogOpen} onOpenChange={setEmployeeDeleteDialogOpen}>
+            <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                This action cannot be undone. This will permanently delete the employee "{selectedEmployee?.name}".
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleEmployeeDeleteConfirm}>Delete</AlertDialogAction>
+            </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     </AppLayout>
   );
 }
