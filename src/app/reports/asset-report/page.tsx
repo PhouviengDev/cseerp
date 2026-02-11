@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -40,7 +41,6 @@ const initialColumns = {
   depreciation_data: true,
   checked_out_to: true,
   audit_date: true,
-  intune_data: false,
   kandji_data: false,
   jamf_pro_data: false,
 };
@@ -262,7 +262,6 @@ export default function AssetReportPage() {
     { key: 'depreciation_data', label: 'Depreciation Data' },
     { key: 'checked_out_to', label: 'Checked Out To' },
     { key: 'audit_date', label: 'Last and Next Audit Date' },
-    { key: 'intune_data', label: 'Intune Data' },
     { key: 'kandji_data', label: 'Kandji Data' },
     { key: 'jamf_pro_data', label: 'Jamf Pro Data' },
   ];
@@ -375,7 +374,7 @@ export default function AssetReportPage() {
                      <div className="space-y-2">
                         {columnList2.map(col => (
                             <div key={col.key} className="flex items-center space-x-2">
-                                <Checkbox id={col.key} checked={columns[col.key as ColumnKeys]} onCheckedChange={() => handleColumnChange(col.key as ColumnKeys)} disabled={['intune_data', 'kandji_data', 'jamf_pro_data'].includes(col.key)} />
+                                <Checkbox id={col.key} checked={columns[col.key as ColumnKeys]} onCheckedChange={() => handleColumnChange(col.key as ColumnKeys)} disabled={['kandji_data', 'jamf_pro_data'].includes(col.key)} />
                                 <Label htmlFor={col.key} className="font-normal">{col.label}</Label>
                             </div>
                         ))}
