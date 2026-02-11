@@ -29,7 +29,6 @@ const initialColumns = {
   warranty_expiration: true,
   notes: true,
   created_at: true,
-  updated_at: true,
   product_data: true,
   category_data: true,
   manufacturer_data: true,
@@ -63,7 +62,7 @@ function AssetReportSkeleton() {
             <Skeleton className="h-8 w-40" />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                {[...Array(11)].map((_, i) => <Skeleton key={i} className="h-6 w-48" />)}
+                {[...Array(10)].map((_, i) => <Skeleton key={i} className="h-6 w-48" />)}
               </div>
               <div className="space-y-2">
                  {[...Array(10)].map((_, i) => <Skeleton key={i} className="h-6 w-48" />)}
@@ -130,39 +129,32 @@ export default function AssetReportPage() {
           supabase.from('locations').select('id, name'),
           supabase.from('departments').select('id, name'),
           supabase.from('suppliers').select('id, supplier_company_name'),
-          supabase.from('asset_parts').select('item_name'),
-          supabase.from('asset_parts').select('manufacturer'),
+          supabase.from('asset_parts').select('item_name').neq('item_name', null),
+          supabase.from('asset_parts').select('manufacturer').neq('manufacturer', null),
           supabase.from('categories').select('id, name'),
           supabase.from('statuses').select('id, name'),
         ]);
 
-        const { data: locData, error: locError } = locRes;
-        if (locError) throw locError;
-        const { data: depData, error: depError } = depRes;
-        if (depError) throw depError;
-        const { data: supData, error: supError } = supRes;
-        if (supError) throw supError;
-        const { data: prodData, error: prodError } = prodRes;
-        if (prodError) throw prodError;
-        const { data: manData, error: manError } = manRes;
-        if (manError) throw manError;
-        const { data: catData, error: catError } = catRes;
-        if (catError) throw catError;
-        const { data: statData, error: statError } = statRes;
-        if (statError) throw statError;
+        if (locRes.error) throw locRes.error;
+        if (depRes.error) throw depRes.error;
+        if (supRes.error) throw supRes.error;
+        if (prodRes.error) throw prodRes.error;
+        if (manRes.error) throw manRes.error;
+        if (catRes.error) throw catRes.error;
+        if (statRes.error) throw statRes.error;
 
-        setLocations(locData || []);
-        setDepartments(depData || []);
-        setSuppliers(supData || []);
+        setLocations(locRes.data || []);
+        setDepartments(depRes.data || []);
+        setSuppliers(supRes.data || []);
         
-        const uniqueProductNames = [...new Set((prodData || []).map(p => p.item_name).filter(Boolean))];
+        const uniqueProductNames = [...new Set((prodRes.data || []).map(p => p.item_name))];
         setProducts(uniqueProductNames.map(name => ({ item_name: name as string })));
 
-        const uniqueManufacturers = [...new Set((manData || []).map(m => m.manufacturer).filter(Boolean))];
+        const uniqueManufacturers = [...new Set((manRes.data || []).map(m => m.manufacturer))];
         setManufacturers(uniqueManufacturers.map(name => ({ manufacturer: name as string })));
 
-        setCategories(catData || []);
-        setStatuses(statData || []);
+        setCategories(catRes.data || []);
+        setStatuses(statRes.data || []);
       } catch (error) {
         toast({ title: "Error fetching filter data", description: (error as Error).message, variant: 'destructive' });
       } finally {
@@ -181,7 +173,7 @@ export default function AssetReportPage() {
     
     try {
         let query = supabase.from('asset_parts').select(`
-            id, asset_name, purchase_date, purchase_value, original_currency, order_number, serial_number, warranty_expiry, notes, created_at, updated_at,
+            id, asset_name, purchase_date, purchase_value, original_currency, order_number, serial_number, warranty_expiry, notes, created_at,
             item_name,
             groups(categories(name)),
             manufacturer,
@@ -227,7 +219,6 @@ export default function AssetReportPage() {
             if (columns.warranty_expiration) rowData['Warranty Expiration Date'] = row.warranty_expiry;
             if (columns.notes) rowData['Notes'] = row.notes;
             if (columns.created_at) rowData['Created At'] = row.created_at;
-            if (columns.updated_at) rowData['Updated At'] = row.updated_at;
             if (columns.product_data) rowData['Product'] = row.item_name;
             if (columns.category_data) rowData['Category'] = row.groups?.categories?.name;
             if (columns.manufacturer_data) rowData['Manufacturer'] = row.manufacturer;
@@ -274,7 +265,6 @@ export default function AssetReportPage() {
     { key: 'warranty_expiration', label: 'Warranty Expiration Date' },
     { key: 'notes', label: 'Notes' },
     { key: 'created_at', label: 'Created At' },
-    { key: 'updated_at', label: 'Updated At' },
   ];
   
   const columnList2: { key: ColumnKeys, label: string }[] = [
@@ -416,5 +406,3 @@ export default function AssetReportPage() {
     </AppLayout>
   );
 }
-
-    
