@@ -303,7 +303,7 @@ export default function AssetReportPage() {
                     <SelectTrigger><SelectValue placeholder="All Suppliers" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Suppliers</SelectItem>
-                      {suppliers.map(sup => <SelectItem key={sup.id} value={sup.id}>{sup.supplier_company_name}</SelectItem>)}
+                      {suppliers.map(sup => <SelectItem key={sup.id} value={sup.supplier_company_name!}>{sup.supplier_company_name}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
@@ -378,7 +378,7 @@ export default function AssetReportPage() {
             </div>
             <div className="flex flex-col gap-2 mt-8">
                 <Button onClick={handleDownloadReport}><Download className="mr-2 h-4 w-4"/> Download Report</Button>
-                <Button variant="secondary"><Save className="mr-2 h-4 w-4"/> Save & Schedule Report</Button>
+                <Button variant="secondary" disabled><Save className="mr-2 h-4 w-4"/> Save & Schedule Report</Button>
             </div>
           </CardContent>
         </Card>
