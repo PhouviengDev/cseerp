@@ -380,7 +380,9 @@ export default function AssetDashboardPage() {
                     </Table>
                 </CardContent>
                 <CardFooter>
-                    <Button className="w-full">Browse All</Button>
+                    <Button className="w-full" asChild>
+                      <Link href="/reports/activity">Browse All</Link>
+                    </Button>
                 </CardFooter>
             </Card>
         )}
