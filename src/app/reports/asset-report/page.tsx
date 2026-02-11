@@ -5,49 +5,390 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useToast } from '@/hooks/use-toast';
+import Papa from 'papaparse';
+import { Download, Save } from 'lucide-react';
+import type { Location, Department, Supplier, Category, Status } from '@/types';
+import { Skeleton } from '@/components/ui/skeleton';
+
+// Define the structure for column selection
+const initialColumns = {
+  asset_id: true,
+  asset_name: true,
+  purchase_date: true,
+  purchase_cost: true,
+  currency: true,
+  order_number: true,
+  serial_number: true,
+  warranty_expiration: true,
+  notes: true,
+  created_at: true,
+  updated_at: true,
+  custom_fields: false,
+  product_data: true,
+  category_data: true,
+  manufacturer_data: true,
+  status_data: true,
+  supplier_data: true,
+  location_data: true,
+  department_data: true,
+  depreciation_data: true,
+  checked_out_to: true,
+  audit_date: true,
+  intune_data: false,
+  kandji_data: false,
+  jamf_pro_data: false,
+};
+
+type ColumnKeys = keyof typeof initialColumns;
+
+function AssetReportSkeleton() {
+  return (
+    <div className="p-4 sm:p-8 space-y-6">
+      <Skeleton className="h-8 w-48" />
+      <Card>
+        <CardContent className="p-6 grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="md:col-span-1 space-y-6">
+            <Skeleton className="h-8 w-32" />
+            {[...Array(7)].map((_, i) => (
+              <div key={i} className="space-y-2">
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ))}
+          </div>
+          <div className="md:col-span-2 space-y-6">
+            <Skeleton className="h-8 w-40" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                {[...Array(12)].map((_, i) => <Skeleton key={i} className="h-6 w-48" />)}
+              </div>
+              <div className="space-y-2">
+                 {[...Array(13)].map((_, i) => <Skeleton key={i} className="h-6 w-48" />)}
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+      <div className="flex flex-col gap-2 max-w-sm ml-auto">
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+      </div>
+    </div>
+  )
+}
 
 export default function AssetReportPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const { toast } = useToast();
+
+  // Filter states
+  const [locations, setLocations] = useState<Location[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [products, setProducts] = useState<{ item_name: string }[]>([]);
+  const [manufacturers, setManufacturers] = useState<{ manufacturer: string }[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [statuses, setStatuses] = useState<Status[]>([]);
+
+  // Selected filter values
+  const [selectedLocation, setSelectedLocation] = useState('all');
+  const [selectedDepartment, setSelectedDepartment] = useState('all');
+  const [selectedSupplier, setSelectedSupplier] = useState('all');
+  const [selectedProduct, setSelectedProduct] = useState('all');
+  const [selectedManufacturer, setSelectedManufacturer] = useState('all');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedStatus, setSelectedStatus] = useState('all');
+
+  // Column selection state
+  const [columns, setColumns] = useState(initialColumns);
 
   useEffect(() => {
-    const getSession = async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
+    const getSessionAndData = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
       setSession(session);
       if (!session) {
         router.push('/login');
+        setLoading(false);
+        return;
       }
-      setLoading(false);
+      
+      try {
+          const [
+              { data: locData },
+              { data: depData },
+              { data: supData },
+              { data: prodData },
+              { data: manData },
+              { data: catData },
+              { data: statData },
+          ] = await Promise.all([
+              supabase.from('locations').select('id, name'),
+              supabase.from('departments').select('id, name'),
+              supabase.from('suppliers').select('id, supplier_company_name'),
+              supabase.from('asset_parts').select('item_name').distinct(),
+              supabase.from('asset_parts').select('manufacturer').distinct(),
+              supabase.from('categories').select('id, name'),
+              supabase.from('statuses').select('id, name'),
+          ]);
+
+          setLocations(locData || []);
+          setDepartments(depData || []);
+          setSuppliers(supData || []);
+          setProducts(prodData || []);
+          setManufacturers(manData?.filter(m => m.manufacturer) || []);
+          setCategories(catData || []);
+          setStatuses(statData || []);
+
+      } catch (error) {
+          toast({ title: "Error fetching filter data", description: (error as Error).message, variant: 'destructive'});
+      } finally {
+        setLoading(false);
+      }
     };
+    getSessionAndData();
+  }, [router, toast]);
+  
+  const handleColumnChange = (key: ColumnKeys) => {
+    setColumns(prev => ({ ...prev, [key]: !prev[key] }));
+  };
 
-    getSession();
+  const handleDownloadReport = async () => {
+    toast({ title: "Generating Report...", description: "Please wait while we prepare your data."});
+    
+    try {
+        let query = supabase.from('asset_parts').select(`
+            id, asset_name, purchase_date, purchase_value, original_currency, order_number, serial_number, warranty_expiry, notes, created_at, updated_at,
+            item_name,
+            groups(categories(name)),
+            manufacturer,
+            status,
+            supplier,
+            locations(name),
+            departments(name),
+            depreciation,
+            owner,
+            end_of_life_date
+        `);
 
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setSession(session);
-        if (!session) {
-          router.push('/login');
+        if (selectedLocation !== 'all') query = query.eq('location_id', selectedLocation);
+        if (selectedDepartment !== 'all') query = query.eq('department_id', selectedDepartment);
+        if (selectedSupplier !== 'all') query = query.eq('supplier', selectedSupplier);
+        if (selectedProduct !== 'all') query = query.eq('item_name', selectedProduct);
+        if (selectedManufacturer !== 'all') query = query.eq('manufacturer', selectedManufacturer);
+        if (selectedStatus !== 'all') query = query.eq('status', selectedStatus);
+
+        const { data, error } = await query;
+        if (error) throw error;
+        
+        const reportData = data.map((row: any) => {
+            const rowData: {[key: string]: any} = {};
+            if (columns.asset_id) rowData['Asset ID'] = row.id;
+            if (columns.asset_name) rowData['Asset Name'] = row.asset_name;
+            if (columns.purchase_date) rowData['Purchase Date'] = row.purchase_date;
+            if (columns.purchase_cost) rowData['Purchase Cost'] = row.purchase_value;
+            if (columns.currency) rowData['Currency'] = row.original_currency;
+            if (columns.order_number) rowData['Order Number'] = row.order_number;
+            if (columns.serial_number) rowData['Serial Number'] = row.serial_number;
+            if (columns.warranty_expiration) rowData['Warranty Expiration Date'] = row.warranty_expiry;
+            if (columns.notes) rowData['Notes'] = row.notes;
+            if (columns.created_at) rowData['Created At'] = row.created_at;
+            if (columns.updated_at) rowData['Updated At'] = row.updated_at;
+            if (columns.product_data) rowData['Product'] = row.item_name;
+            if (columns.category_data) rowData['Category'] = row.groups?.categories?.name;
+            if (columns.manufacturer_data) rowData['Manufacturer'] = row.manufacturer;
+            if (columns.status_data) rowData['Status'] = row.status;
+            if (columns.supplier_data) rowData['Supplier'] = row.supplier;
+            if (columns.location_data) rowData['Location'] = row.locations?.name;
+            if (columns.department_data) rowData['Department'] = row.departments?.name;
+            if (columns.depreciation_data) rowData['Depreciation'] = row.depreciation;
+            if (columns.checked_out_to) rowData['Checked Out To'] = row.owner;
+            if (columns.audit_date) rowData['End of Life Date'] = row.end_of_life_date;
+            return rowData;
+        });
+
+        if (reportData.length === 0) {
+            toast({ title: 'No Data', description: 'No data found for the selected filters.', variant: 'destructive'});
+            return;
         }
-      }
-    );
 
-    return () => {
-      authListener?.subscription.unsubscribe();
-    };
-  }, [router]);
+        const csv = Papa.unparse(reportData);
+        const bom = '\uFEFF';
+        const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', 'asset_report.csv');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        toast({ title: 'Report Downloaded'});
+
+    } catch (error) {
+         toast({ title: "Error Downloading Report", description: (error as Error).message, variant: 'destructive'});
+    }
+  };
+
+  const columnList1: { key: ColumnKeys, label: string }[] = [
+    { key: 'asset_id', label: 'Asset ID' },
+    { key: 'asset_name', label: 'Asset Name' },
+    { key: 'purchase_date', label: 'Purchase Date' },
+    { key: 'purchase_cost', label: 'Purchase Cost' },
+    { key: 'currency', label: 'Currency' },
+    { key: 'order_number', label: 'Order Number' },
+    { key: 'serial_number', label: 'Serial Number' },
+    { key: 'warranty_expiration', label: 'Warranty Expiration Date' },
+    { key: 'notes', label: 'Notes' },
+    { key: 'created_at', label: 'Created At' },
+    { key: 'updated_at', label: 'Updated At' },
+    { key: 'custom_fields', label: 'Custom Fields' },
+  ];
+  
+  const columnList2: { key: ColumnKeys, label: string }[] = [
+    { key: 'product_data', label: 'Product Data' },
+    { key: 'category_data', label: 'Category Data' },
+    { key: 'manufacturer_data', label: 'Manufacturer Data' },
+    { key: 'status_data', label: 'Status Data' },
+    { key: 'supplier_data', label: 'Supplier Data' },
+    { key: 'location_data', label: 'Location Data' },
+    { key: 'department_data', label: 'Department Data' },
+    { key: 'depreciation_data', label: 'Depreciation Data' },
+    { key: 'checked_out_to', label: 'Checked Out To' },
+    { key: 'audit_date', label: 'Last and Next Audit Date' },
+    { key: 'intune_data', label: 'Intune Data' },
+    { key: 'kandji_data', label: 'Kandji Data' },
+    { key: 'jamf_pro_data', label: 'Jamf Pro Data' },
+  ];
 
   if (loading || !session) {
-    return <AppLayout session={session}><div className="p-8">Loading...</div></AppLayout>;
+    return <AppLayout session={session}><AssetReportSkeleton /></AppLayout>;
   }
 
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
-        <h1 className="text-2xl font-bold mb-4">Asset Report</h1>
-        <p>This is the page for the asset report.</p>
+        <h1 className="text-2xl font-bold mb-6">Asset Report</h1>
+        <Card>
+          <CardContent className="p-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {/* Filters */}
+              <div className="md:col-span-1 space-y-6">
+                <h3 className="text-lg font-semibold">Select Filter</h3>
+                {/* Location */}
+                <div className="space-y-2">
+                  <Label>Location</Label>
+                  <Select value={selectedLocation} onValueChange={setSelectedLocation}>
+                    <SelectTrigger><SelectValue placeholder="All Locations" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Locations</SelectItem>
+                      {locations.map(loc => <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {/* Department */}
+                 <div className="space-y-2">
+                  <Label>Department</Label>
+                  <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
+                    <SelectTrigger><SelectValue placeholder="All Departments" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Departments</SelectItem>
+                      {departments.map(dep => <SelectItem key={dep.id} value={dep.id}>{dep.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {/* Supplier */}
+                <div className="space-y-2">
+                  <Label>Supplier</Label>
+                   <Select value={selectedSupplier} onValueChange={setSelectedSupplier}>
+                    <SelectTrigger><SelectValue placeholder="All Suppliers" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Suppliers</SelectItem>
+                      {suppliers.map(sup => <SelectItem key={sup.id} value={sup.id}>{sup.supplier_company_name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {/* Product */}
+                <div className="space-y-2">
+                  <Label>Product</Label>
+                   <Select value={selectedProduct} onValueChange={setSelectedProduct}>
+                    <SelectTrigger><SelectValue placeholder="All Products" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Products</SelectItem>
+                      {products.map(p => <SelectItem key={p.item_name} value={p.item_name}>{p.item_name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                 {/* Manufacturer */}
+                <div className="space-y-2">
+                  <Label>Manufacturer</Label>
+                   <Select value={selectedManufacturer} onValueChange={setSelectedManufacturer}>
+                    <SelectTrigger><SelectValue placeholder="All Manufacturers" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Manufacturers</SelectItem>
+                      {manufacturers.map(m => <SelectItem key={m.manufacturer} value={m.manufacturer}>{m.manufacturer}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {/* Category */}
+                 <div className="space-y-2">
+                  <Label>Category</Label>
+                   <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                    <SelectTrigger><SelectValue placeholder="All Categories" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Categories</SelectItem>
+                      {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {/* Status */}
+                 <div className="space-y-2">
+                  <Label>Status</Label>
+                   <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+                    <SelectTrigger><SelectValue placeholder="All Statuses" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Statuses</SelectItem>
+                      {statuses.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Columns */}
+              <div className="md:col-span-2 space-y-6">
+                <h3 className="text-lg font-semibold">Select Columns</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        {columnList1.map(col => (
+                            <div key={col.key} className="flex items-center space-x-2">
+                                <Checkbox id={col.key} checked={columns[col.key as ColumnKeys]} onCheckedChange={() => handleColumnChange(col.key as ColumnKeys)} disabled={col.key === 'custom_fields'}/>
+                                <Label htmlFor={col.key} className="font-normal">{col.label}</Label>
+                            </div>
+                        ))}
+                    </div>
+                     <div className="space-y-2">
+                        {columnList2.map(col => (
+                            <div key={col.key} className="flex items-center space-x-2">
+                                <Checkbox id={col.key} checked={columns[col.key as ColumnKeys]} onCheckedChange={() => handleColumnChange(col.key as ColumnKeys)} disabled={['intune_data', 'kandji_data', 'jamf_pro_data'].includes(col.key)} />
+                                <Label htmlFor={col.key} className="font-normal">{col.label}</Label>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 mt-8">
+                <Button onClick={handleDownloadReport}><Download className="mr-2 h-4 w-4"/> Download Report</Button>
+                <Button variant="secondary"><Save className="mr-2 h-4 w-4"/> Save & Schedule Report</Button>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </AppLayout>
   );
