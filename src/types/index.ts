@@ -472,3 +472,47 @@ export interface AssetMaintenance {
   asset_parts?: { id: string; asset_name: string; item_code: string; } | null;
   suppliers?: { id: string; supplier_company_name: string; } | null;
 }
+
+export interface SavedReport {
+  id: string;
+  created_at: string;
+  user_id: string;
+  report_name: string;
+  schedule_enabled: boolean;
+  filters: {
+    location: string;
+    department: string;
+    supplier: string;
+    product: string;
+    manufacturer: string;
+    category: string;
+    status: string;
+  };
+  columns: {
+    asset_id: boolean;
+    asset_name: boolean;
+    purchase_date: boolean;
+    purchase_cost: boolean;
+    currency: boolean;
+    order_number: boolean;
+    serial_number: boolean;
+    warranty_expiration: boolean;
+    notes: boolean;
+    created_at: boolean;
+    product_data: boolean;
+    category_data: boolean;
+    manufacturer_data: boolean;
+    status_data: boolean;
+    supplier_data: boolean;
+    location_data: boolean;
+    department_data: boolean;
+    depreciation_data: boolean;
+    checked_out_to: boolean;
+    end_of_life_date: boolean;
+  };
+  frequency?: string;
+  time?: string;
+  timezone?: string;
+  email_subject?: string;
+  email_recipients?: string;
+}

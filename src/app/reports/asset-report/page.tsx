@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
 import { Download, Save, Copy, Edit, Trash2 } from 'lucide-react';
-import type { Location, Department, Supplier, Category, Status } from '@/types';
+import type { Location, Department, Supplier, Category, Status, SavedReport } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScheduleReportDialog } from '@/components/ScheduleReportDialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -31,7 +31,6 @@ const initialColumns = {
   warranty_expiration: true,
   notes: true,
   created_at: true,
-  updated_at: true,
   product_data: true,
   category_data: true,
   manufacturer_data: true,
@@ -45,28 +44,6 @@ const initialColumns = {
 };
 
 type ColumnKeys = keyof typeof initialColumns;
-
-// New interface for saved reports
-export interface SavedReport {
-  id: string;
-  report_name: string;
-  schedule_enabled: boolean;
-  filters: {
-    location: string;
-    department: string;
-    supplier: string;
-    product: string;
-    manufacturer: string;
-    category: string;
-    status: string;
-  };
-  columns: typeof initialColumns;
-  frequency?: string;
-  time?: string;
-  timezone?: string;
-  email_subject?: string;
-  email_recipients?: string;
-}
 
 function AssetReportSkeleton() {
   return (
@@ -138,6 +115,15 @@ export default function AssetReportPage() {
   const [savedReports, setSavedReports] = useState<SavedReport[]>([]);
   const [reportToEdit, setReportToEdit] = useState<SavedReport | null>(null);
 
+  const fetchSavedReports = async () => {
+    try {
+      const { data, error } = await supabase.from('saved_reports').select('*').order('created_at', { ascending: false });
+      if (error) throw error;
+      setSavedReports(data || []);
+    } catch (error) {
+      toast({ title: 'Error fetching saved reports', description: (error as Error).message, variant: 'destructive' });
+    }
+  };
 
   useEffect(() => {
     const getSessionAndData = async () => {
@@ -158,6 +144,7 @@ export default function AssetReportPage() {
           manRes,
           catRes,
           statRes,
+          savedReportsRes,
         ] = await Promise.all([
           supabase.from('locations').select('id, name'),
           supabase.from('departments').select('id, name'),
@@ -166,6 +153,7 @@ export default function AssetReportPage() {
           supabase.from('asset_parts').select('manufacturer').not('manufacturer', 'is', null),
           supabase.from('categories').select('id, name'),
           supabase.from('statuses').select('id, name'),
+          supabase.from('saved_reports').select('*').order('created_at', { ascending: false }),
         ]);
 
         if (locRes.error) throw locRes.error;
@@ -175,6 +163,7 @@ export default function AssetReportPage() {
         if (manRes.error) throw manRes.error;
         if (catRes.error) throw catRes.error;
         if (statRes.error) throw statRes.error;
+        if (savedReportsRes.error) throw savedReportsRes.error;
 
         setLocations(locRes.data || []);
         setDepartments(depRes.data || []);
@@ -188,6 +177,7 @@ export default function AssetReportPage() {
 
         setCategories(catRes.data || []);
         setStatuses(statRes.data || []);
+        setSavedReports(savedReportsRes.data || []);
       } catch (error) {
         toast({ title: "Error fetching filter data", description: (error as Error).message, variant: 'destructive' });
       } finally {
@@ -263,7 +253,6 @@ export default function AssetReportPage() {
             if (currentColumns.warranty_expiration) rowData['Warranty Expiration Date'] = row.warranty_expiry;
             if (currentColumns.notes) rowData['Notes'] = row.notes;
             if (currentColumns.created_at) rowData['Created At'] = row.created_at;
-            if (currentColumns.updated_at) rowData['Updated At'] = row.updated_at;
             if (currentColumns.product_data) rowData['Product'] = row.item_name;
             if (currentColumns.category_data) rowData['Category'] = row.groups?.categories?.name;
             if (currentColumns.manufacturer_data) rowData['Manufacturer'] = row.manufacturer;
@@ -304,51 +293,86 @@ export default function AssetReportPage() {
     setIsScheduleDialogOpen(true);
   };
   
-  const handleSaveSchedule = (values: any) => {
-    // if reportToEdit exists, we are editing
-    if (reportToEdit) {
-      const updatedReport: SavedReport = {
-        ...reportToEdit,
-        ...values,
-      };
-      setSavedReports(prev => prev.map(r => r.id === reportToEdit.id ? updatedReport : r));
-      toast({ title: 'Report Updated!', description: 'Your report configuration has been updated.' });
-    } else { // otherwise, we are creating
-      const newReport: SavedReport = {
-        id: crypto.randomUUID(),
+  const handleSaveSchedule = async (values: any) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+        toast({ title: 'Not authenticated.' });
+        return;
+    }
+
+    const reportData = {
         ...values,
         filters: {
-          location: selectedLocation,
-          department: selectedDepartment,
-          supplier: selectedSupplier,
-          product: selectedProduct,
-          manufacturer: selectedManufacturer,
-          category: selectedCategory,
-          status: selectedStatus,
+            location: selectedLocation,
+            department: selectedDepartment,
+            supplier: selectedSupplier,
+            product: selectedProduct,
+            manufacturer: selectedManufacturer,
+            category: selectedCategory,
+            status: selectedStatus,
         },
         columns: columns,
-      };
-      setSavedReports(prev => [...prev, newReport]);
-      toast({ title: 'Report Saved!', description: 'Your report configuration has been saved.' });
+        user_id: user.id,
+    };
+
+    try {
+        if (reportToEdit) {
+            // Update
+            const { error } = await supabase
+                .from('saved_reports')
+                .update(reportData)
+                .eq('id', reportToEdit.id);
+            if (error) throw error;
+            toast({ title: 'Report Updated!', description: 'Your report configuration has been updated.' });
+        } else {
+            // Create
+            const { error } = await supabase.from('saved_reports').insert(reportData);
+            if (error) throw error;
+            toast({ title: 'Report Saved!', description: 'Your report configuration has been saved.' });
+        }
+        
+        fetchSavedReports();
+        setIsScheduleDialogOpen(false);
+        setReportToEdit(null);
+    } catch (error) {
+        toast({ title: 'Error saving report', description: (error as Error).message, variant: 'destructive' });
     }
-    setIsScheduleDialogOpen(false);
-    setReportToEdit(null); // reset after save
   };
 
+  const handleCloneReport = async (report: SavedReport) => {
+    const { id, created_at, user_id, report_name, ...clonedData } = report;
+    
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+        toast({ title: 'Not authenticated.' });
+        return;
+    }
 
-  const handleCloneReport = (report: SavedReport) => {
-    const clonedReport: SavedReport = {
-        ...report,
-        id: crypto.randomUUID(),
-        report_name: `${report.report_name} (copy)`,
+    const newReportData = {
+      ...clonedData,
+      report_name: `${report_name} (copy)`,
+      user_id: user.id
     };
-    setSavedReports(prev => [...prev, clonedReport]);
-    toast({ title: 'Report Cloned', description: `"${report.report_name}" has been cloned.`});
+
+    try {
+      const { error } = await supabase.from('saved_reports').insert(newReportData);
+      if (error) throw error;
+      toast({ title: 'Report Cloned', description: `"${report.report_name}" has been cloned.`});
+      fetchSavedReports();
+    } catch (error) {
+       toast({ title: 'Error cloning report', description: (error as Error).message, variant: 'destructive' });
+    }
   }
 
-  const handleDeleteReport = (reportId: string) => {
-      setSavedReports(prev => prev.filter(r => r.id !== reportId));
-      toast({ title: 'Report Deleted'});
+  const handleDeleteReport = async (reportId: string) => {
+    try {
+        const { error } = await supabase.from('saved_reports').delete().eq('id', reportId);
+        if (error) throw error;
+        toast({ title: 'Report Deleted'});
+        fetchSavedReports();
+    } catch (error) {
+        toast({ title: 'Error deleting report', description: (error as Error).message, variant: 'destructive' });
+    }
   }
 
   const columnList1: { key: ColumnKeys, label: string }[] = [
@@ -362,7 +386,6 @@ export default function AssetReportPage() {
     { key: 'warranty_expiration', label: 'Warranty Expiration Date' },
     { key: 'notes', label: 'Notes' },
     { key: 'created_at', label: 'Created At' },
-    { key: 'updated_at', label: 'Updated At' },
   ];
   
   const columnList2: { key: ColumnKeys, label: string }[] = [
