@@ -23,6 +23,9 @@ type LocationDetails = Location & {
   components_count: number;
   licenses_count: number;
   employees_count: number;
+  checked_out_assets_count: number;
+  checked_out_accessories_count: number;
+  checked_out_consumables_count: number;
 };
 
 function LocationDetailSkeleton() {
@@ -84,13 +87,17 @@ export default function LocationDetailPage() {
           { count: accessories_count },
           { count: components_count },
           { count: licenses_count },
-          { count: employees_count }
+          { count: employees_count },
+          { count: checked_out_assets_count },
+          { count: checked_out_accessories_count },
         ] = await Promise.all([
           supabase.from('asset_parts').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
           supabase.from('accessories').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
           supabase.from('components').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
           supabase.from('licenses').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
           supabase.from('employees').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
+          supabase.from('asset_parts').select('id', { count: 'exact', head: true }).eq('location_id', locationId).not('owner', 'is', null),
+          supabase.from('accessories').select('id', { count: 'exact', head: true }).eq('location_id', locationId).not('owner', 'is', null),
         ]);
 
         setLocation({
@@ -100,7 +107,10 @@ export default function LocationDetailPage() {
           components_count: components_count || 0,
           licenses_count: licenses_count || 0,
           employees_count: employees_count || 0,
+          checked_out_assets_count: checked_out_assets_count || 0,
+          checked_out_accessories_count: checked_out_accessories_count || 0,
           consumables_count: 0, // Placeholder
+          checked_out_consumables_count: 0, // Placeholder
         });
 
       } catch (error) {
@@ -150,6 +160,9 @@ export default function LocationDetailPage() {
         <Tabs defaultValue="about">
           <TabsList>
             <TabsTrigger value="about">About</TabsTrigger>
+            <TabsTrigger value="checkedOutAssets">Checked Out Assets ({location.checked_out_assets_count})</TabsTrigger>
+            <TabsTrigger value="checkedOutAccessories">Checked Out Accessories ({location.checked_out_accessories_count})</TabsTrigger>
+            <TabsTrigger value="checkedOutConsumables">Checked Out Consumables ({location.checked_out_consumables_count})</TabsTrigger>
             <TabsTrigger value="assets">Assets ({location.assets_count})</TabsTrigger>
             <TabsTrigger value="accessories">Accessories ({location.accessories_count})</TabsTrigger>
             <TabsTrigger value="consumables">Consumables ({location.consumables_count})</TabsTrigger>
@@ -183,8 +196,11 @@ export default function LocationDetailPage() {
               </CardContent>
             </Card>
           </TabsContent>
-          <TabsContent value="assets"><Card><CardContent className="p-6">Assets checked out to this location will appear here.</CardContent></Card></TabsContent>
-          <TabsContent value="accessories"><Card><CardContent className="p-6">Accessories checked out to this location will appear here.</CardContent></Card></TabsContent>
+          <TabsContent value="checkedOutAssets"><Card><CardContent className="p-6">Checked out assets will appear here.</CardContent></Card></TabsContent>
+          <TabsContent value="checkedOutAccessories"><Card><CardContent className="p-6">Checked out accessories will appear here.</CardContent></Card></TabsContent>
+          <TabsContent value="checkedOutConsumables"><Card><CardContent className="p-6">Checked out consumables will appear here.</CardContent></Card></TabsContent>
+          <TabsContent value="assets"><Card><CardContent className="p-6">Assets at this location will appear here.</CardContent></Card></TabsContent>
+          <TabsContent value="accessories"><Card><CardContent className="p-6">Accessories at this location will appear here.</CardContent></Card></TabsContent>
           <TabsContent value="consumables"><Card><CardContent className="p-6">Consumables at this location will appear here.</CardContent></Card></TabsContent>
           <TabsContent value="components"><Card><CardContent className="p-6">Components at this location will appear here.</CardContent></Card></TabsContent>
           <TabsContent value="licenses"><Card><CardContent className="p-6">Licenses assigned to this location will appear here.</CardContent></Card></TabsContent>
