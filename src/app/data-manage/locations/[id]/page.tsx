@@ -264,14 +264,12 @@ export default function LocationDetailPage() {
           <TabsList>
             <TabsTrigger value="about">About</TabsTrigger>
             <TabsTrigger value="checkedOutAssets">Checked Out Assets ({location.checked_out_assets_count})</TabsTrigger>
-            <TabsTrigger value="checkedOutAccessories">Checked Out Accessories ({location.checked_out_accessories_count})</TabsTrigger>
-            <TabsTrigger value="checkedOutConsumables">Checked Out Consumables ({location.checked_out_consumables_count})</TabsTrigger>
-            <TabsTrigger value="assets">Assets ({location.assets_count})</TabsTrigger>
-            <TabsTrigger value="accessories">Accessories ({location.accessories_count})</TabsTrigger>
-            <TabsTrigger value="consumables">Consumables ({location.consumables_count})</TabsTrigger>
-            <TabsTrigger value="components">Components ({location.components_count})</TabsTrigger>
-            <TabsTrigger value="licenses">Licenses ({location.licenses_count})</TabsTrigger>
-            <TabsTrigger value="employees">Employees ({location.employees_count})</TabsTrigger>
+            <TabsTrigger value="assets" asChild><Link href="/asset">Assets ({location.assets_count})</Link></TabsTrigger>
+            <TabsTrigger value="accessories" asChild><Link href="/asset/accessories">Accessories ({location.accessories_count})</Link></TabsTrigger>
+            <TabsTrigger value="consumables" asChild><Link href="/asset/consumables">Consumables ({location.consumables_count})</Link></TabsTrigger>
+            <TabsTrigger value="components" asChild><Link href="/asset/components">Components ({location.components_count})</Link></TabsTrigger>
+            <TabsTrigger value="licenses" asChild><Link href="/asset/licenses">Licenses ({location.licenses_count})</Link></TabsTrigger>
+            <TabsTrigger value="employees" asChild><Link href="/data-manage/employees">Employees ({location.employees_count})</Link></TabsTrigger>
           </TabsList>
           <TabsContent value="about" className="mt-4">
             <Card>
@@ -311,8 +309,9 @@ export default function LocationDetailPage() {
                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                <Input placeholder="Search..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 w-64" />
                            </div>
-                           <Button variant="outline" disabled>Bulk Edit</Button>
-                           <Button variant="outline" disabled>Export</Button>
+                           <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
+                           <Button variant="outline" disabled><Columns className="mr-2 h-4 w-4"/>Columns</Button>
+                           <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
                            <Button disabled><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
                         </div>
                     </div>
@@ -374,8 +373,12 @@ export default function LocationDetailPage() {
                                     <TableCell><Button variant="secondary" size="sm" onClick={() => openCheckinDialog(asset)}>&lt;</Button></TableCell>
                                     <TableCell>{asset.asset_name}</TableCell>
                                     <TableCell>{asset.serial_number}</TableCell>
-                                    <TableCell>{warrantyDate ? <div className="flex flex-col"><span>{formatDistanceToNowStrict(warrantyDate, { addSuffix: true })}</span><span className="text-xs text-muted-foreground">({format(warrantyDate, 'MMM d, yyyy')})</span></div> : 'N/A'}</TableCell>
-                                    <TableCell>{eolDate ? <div className="flex flex-col"><span>{formatDistanceToNowStrict(eolDate, { addSuffix: true })}</span><span className="text-xs text-muted-foreground">({format(eolDate, 'MMM d, yyyy')})</span></div> : 'N/A'}</TableCell>
+                                    <TableCell>
+                                        {warrantyDate ? <div className="flex flex-col"><span>{formatDistanceToNowStrict(warrantyDate, { addSuffix: true })}</span><span className="text-xs text-muted-foreground">({format(warrantyDate, 'MMM d, yyyy')})</span></div> : 'N/A'}
+                                    </TableCell>
+                                    <TableCell>
+                                        {eolDate ? <div className="flex flex-col"><span>{formatDistanceToNowStrict(eolDate, { addSuffix: true })}</span><span className="text-xs text-muted-foreground">({format(eolDate, 'MMM d, yyyy')})</span></div> : 'N/A'}
+                                    </TableCell>
                                     <TableCell>{asset.order_number || '-'}</TableCell>
                                     <TableCell>{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : 'N/A'}</TableCell>
                                     <TableCell>{asset.purchase_value ? `USD ${asset.purchase_value.toFixed(2)}` : 'N/A'}</TableCell>
@@ -385,8 +388,8 @@ export default function LocationDetailPage() {
                                     <TableCell>{asset.manufacturer || '-'}</TableCell>
                                     <TableCell>{asset.supplier || '-'}</TableCell>
                                     <TableCell>{asset.depreciation ? `${asset.depreciation}%`: '-'}</TableCell>
-                                    <TableCell>{asset.locations?.name || '-'}</TableCell>
-                                    <TableCell>{asset.departments?.name || '-'}</TableCell>
+                                    <TableCell>{asset.locations?.name || 'N/A'}</TableCell>
+                                    <TableCell>{asset.departments?.name || 'N/A'}</TableCell>
                                     <TableCell>{asset.notes || '-'}</TableCell>
                                     <TableCell>{asset.cpu || '-'}</TableCell>
                                     <TableCell>{asset.gpu || '-'}</TableCell>
@@ -412,7 +415,7 @@ export default function LocationDetailPage() {
                                 </TableRow>
                                 )
                             }) : (
-                                <TableRow><TableCell colSpan={29} className="h-24 text-center">No assets checked out to this location.</TableCell></TableRow>
+                                <TableRow><TableCell colSpan={28} className="h-24 text-center">No assets checked out to this location.</TableCell></TableRow>
                             )}
                         </TableBody>
                     </Table>
@@ -439,14 +442,6 @@ export default function LocationDetailPage() {
                 </CardContent>
             </Card>
           </TabsContent>
-          <TabsContent value="checkedOutAccessories"><Card><CardContent className="p-6">Checked out accessories will appear here.</CardContent></Card></TabsContent>
-          <TabsContent value="checkedOutConsumables"><Card><CardContent className="p-6">Checked out consumables will appear here.</CardContent></Card></TabsContent>
-          <TabsContent value="assets"><Card><CardContent className="p-6">Assets at this location will appear here.</CardContent></Card></TabsContent>
-          <TabsContent value="accessories"><Card><CardContent className="p-6">Accessories at this location will appear here.</CardContent></Card></TabsContent>
-          <TabsContent value="consumables"><Card><CardContent className="p-6">Consumables at this location will appear here.</CardContent></Card></TabsContent>
-          <TabsContent value="components"><Card><CardContent className="p-6">Components at this location will appear here.</CardContent></Card></TabsContent>
-          <TabsContent value="licenses"><Card><CardContent className="p-6">Licenses assigned to this location will appear here.</CardContent></Card></TabsContent>
-          <TabsContent value="employees"><Card><CardContent className="p-6">Employees at this location will appear here.</CardContent></Card></TabsContent>
         </Tabs>
       </div>
 
