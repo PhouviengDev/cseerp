@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Search, Columns, Download, PlusCircle, User, MapPin } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Search, Columns, Download, PlusCircle, User, MapPin, MoreHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format, formatDistanceToNowStrict } from 'date-fns';
@@ -22,6 +22,10 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { CheckinForm } from '@/components/CheckinForm';
+import { EditPartForm } from '@/components/EditPartForm';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+
 
 type LocationDetails = Location & {
   assets_count: number;
@@ -69,6 +73,10 @@ export default function LocationDetailPage() {
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(20);
 
+  const [isEditDialogOpen, setEditDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedAssetForAction, setSelectedAssetForAction] = useState<SparePart | null>(null);
+
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
@@ -90,13 +98,13 @@ export default function LocationDetailPage() {
       const locationName = data.name;
 
       const [
-          { data: assetsData },
-          { data: accessoriesData },
-          { data: componentsData },
-          { data: licensesData },
-          { data: employeesData },
+          { count: assetsCount },
+          { count: accessoriesCount },
+          { count: componentsCount },
+          { count: licensesCount },
+          { count: employeesCount },
           { data: checkedOutAssetsData },
-          { data: checkedOutAccessoriesData },
+          { count: checkedOutAccessoriesCount },
       ] = await Promise.all([
           supabase.from('asset_parts').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
           supabase.from('accessories').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
@@ -111,13 +119,13 @@ export default function LocationDetailPage() {
       
       setLocation({
         ...(data as Location),
-        assets_count: assetsData?.length || 0,
-        accessories_count: accessoriesData?.length || 0,
-        components_count: componentsData?.length || 0,
-        licenses_count: licensesData?.length || 0,
-        employees_count: employeesData?.length || 0,
+        assets_count: assetsCount || 0,
+        accessories_count: accessoriesCount || 0,
+        components_count: componentsCount || 0,
+        licenses_count: licensesCount || 0,
+        employees_count: employeesCount || 0,
         checked_out_assets_count: checkedOutAssetsData?.length || 0,
-        checked_out_accessories_count: checkedOutAccessoriesData?.length || 0,
+        checked_out_accessories_count: checkedOutAccessoriesCount || 0,
         consumables_count: 0, 
         checked_out_consumables_count: 0,
       });
@@ -156,6 +164,50 @@ export default function LocationDetailPage() {
     setSelectedAsset(asset);
     setIsCheckinOpen(true);
   };
+
+  const handlePartUpdated = () => {
+    fetchLocationData();
+    setEditDialogOpen(false);
+  }
+
+  const openEditDialog = (part: SparePart) => {
+    setSelectedAssetForAction(part);
+    setEditDialogOpen(true);
+  };
+
+  const openDeleteDialog = (part: SparePart) => {
+    setSelectedAssetForAction(part);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!selectedAssetForAction) return;
+
+    try {
+      const { error } = await supabase
+        .from('asset_parts')
+        .delete()
+        .eq('id', selectedAssetForAction.id);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Success!',
+        description: `Part "${selectedAssetForAction.item_name}" has been deleted.`,
+      });
+      fetchLocationData();
+    } catch (error) {
+      toast({
+        title: 'Error deleting part',
+        description: (error as Error).message,
+        variant: 'destructive',
+      });
+    } finally {
+      setDeleteDialogOpen(false);
+      setSelectedAssetForAction(null);
+    }
+  };
+
 
   const filteredAssets = useMemo(() => {
     return checkedOutAssets.filter(asset => 
@@ -253,10 +305,6 @@ export default function LocationDetailPage() {
                     <div className="flex flex-wrap justify-between items-center gap-4">
                         <div className="flex items-center gap-4">
                             <CardTitle>All Assets ({filteredAssets.length})</CardTitle>
-                            <div className="flex items-center gap-2">
-                                <Badge variant="outline" className="border-transparent bg-success/10 text-success">Available: 0</Badge>
-                                <Badge variant="outline" className="border-transparent bg-primary/10 text-primary">Deployed: {filteredAssets.length}</Badge>
-                            </div>
                         </div>
                         <div className="flex items-center gap-2">
                            <div className="relative">
@@ -264,8 +312,6 @@ export default function LocationDetailPage() {
                                <Input placeholder="Search..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 w-64" />
                            </div>
                            <Button variant="outline" disabled>Bulk Edit</Button>
-                           <Button variant="outline" disabled>Columns</Button>
-                           <Button variant="outline" disabled>Filter</Button>
                            <Button variant="outline" disabled>Export</Button>
                            <Button disabled><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
                         </div>
@@ -278,10 +324,10 @@ export default function LocationDetailPage() {
                             <TableRow>
                                 <TableHead><Checkbox /></TableHead>
                                 <TableHead>Image</TableHead>
-                                <TableHead>ID</TableHead>
-                                <TableHead>Product</TableHead>
+                                <TableHead>Item Code</TableHead>
+                                <TableHead>Item Name</TableHead>
                                 <TableHead>Status</TableHead>
-                                <TableHead>Checkout/In</TableHead>
+                                <TableHead>Checkout/in</TableHead>
                                 <TableHead>Asset Name</TableHead>
                                 <TableHead>Serial</TableHead>
                                 <TableHead>Warranty</TableHead>
@@ -289,12 +335,22 @@ export default function LocationDetailPage() {
                                 <TableHead>Order Number</TableHead>
                                 <TableHead>Purchase Date</TableHead>
                                 <TableHead>Purchase Cost</TableHead>
+                                <TableHead>Type</TableHead>
                                 <TableHead>Category</TableHead>
+                                <TableHead>Group</TableHead>
                                 <TableHead>Manufacturer</TableHead>
                                 <TableHead>Supplier</TableHead>
                                 <TableHead>Depreciation</TableHead>
                                 <TableHead>Location</TableHead>
                                 <TableHead>Department</TableHead>
+                                <TableHead>Notes</TableHead>
+                                <TableHead>CPU</TableHead>
+                                <TableHead>GPU</TableHead>
+                                <TableHead>OS</TableHead>
+                                <TableHead>RAM</TableHead>
+                                <TableHead>Screen Size</TableHead>
+                                <TableHead>Storage</TableHead>
+                                <TableHead>Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -315,9 +371,7 @@ export default function LocationDetailPage() {
                                             </div>
                                         </Badge>
                                     </TableCell>
-                                    <TableCell>
-                                        <Button variant="secondary" size="sm" onClick={() => openCheckinDialog(asset)}>&lt;</Button>
-                                    </TableCell>
+                                    <TableCell><Button variant="secondary" size="sm" onClick={() => openCheckinDialog(asset)}>&lt;</Button></TableCell>
                                     <TableCell>{asset.asset_name}</TableCell>
                                     <TableCell>{asset.serial_number}</TableCell>
                                     <TableCell>{warrantyDate ? <div className="flex flex-col"><span>{formatDistanceToNowStrict(warrantyDate, { addSuffix: true })}</span><span className="text-xs text-muted-foreground">({format(warrantyDate, 'MMM d, yyyy')})</span></div> : 'N/A'}</TableCell>
@@ -325,16 +379,40 @@ export default function LocationDetailPage() {
                                     <TableCell>{asset.order_number || '-'}</TableCell>
                                     <TableCell>{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : 'N/A'}</TableCell>
                                     <TableCell>{asset.purchase_value ? `USD ${asset.purchase_value.toFixed(2)}` : 'N/A'}</TableCell>
+                                    <TableCell>{asset.types?.name || '-'}</TableCell>
                                     <TableCell>{asset.groups?.categories?.name || '-'}</TableCell>
+                                    <TableCell>{asset.groups?.name || '-'}</TableCell>
                                     <TableCell>{asset.manufacturer || '-'}</TableCell>
                                     <TableCell>{asset.supplier || '-'}</TableCell>
                                     <TableCell>{asset.depreciation ? `${asset.depreciation}%`: '-'}</TableCell>
                                     <TableCell>{asset.locations?.name || '-'}</TableCell>
                                     <TableCell>{asset.departments?.name || '-'}</TableCell>
+                                    <TableCell>{asset.notes || '-'}</TableCell>
+                                    <TableCell>{asset.cpu || '-'}</TableCell>
+                                    <TableCell>{asset.gpu || '-'}</TableCell>
+                                    <TableCell>{asset.operating_system || '-'}</TableCell>
+                                    <TableCell>{asset.ram || '-'}</TableCell>
+                                    <TableCell>{asset.screen_size || '-'}</TableCell>
+                                    <TableCell>{asset.storage_size || '-'}</TableCell>
+                                    <TableCell>
+                                        <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button aria-haspopup="true" size="icon" variant="ghost">
+                                            <MoreHorizontal className="h-4 w-4" />
+                                            <span className="sr-only">Toggle menu</span>
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                            <DropdownMenuItem onClick={() => openEditDialog(asset)}>Edit</DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => openDeleteDialog(asset)} className="text-destructive">Delete</DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </TableCell>
                                 </TableRow>
                                 )
                             }) : (
-                                <TableRow><TableCell colSpan={19} className="h-24 text-center">No assets checked out to this location.</TableCell></TableRow>
+                                <TableRow><TableCell colSpan={29} className="h-24 text-center">No assets checked out to this location.</TableCell></TableRow>
                             )}
                         </TableBody>
                     </Table>
@@ -381,6 +459,43 @@ export default function LocationDetailPage() {
                 {selectedAsset && <CheckinForm part={selectedAsset} onCheckin={handleCheckin} tableName="asset_parts" />}
             </DialogContent>
         </Dialog>
+
+        {selectedAssetForAction && (
+            <>
+                <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
+                    <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                        <DialogHeader>
+                        <DialogTitle>Edit Asset Part</DialogTitle>
+                        <DialogDescription>
+                            Update the details for "{selectedAssetForAction.item_name}".
+                        </DialogDescription>
+                        </DialogHeader>
+                        <EditPartForm
+                        part={selectedAssetForAction}
+                        onPartUpdated={handlePartUpdated}
+                        tableName="asset_parts"
+                        />
+                    </DialogContent>
+                </Dialog>
+                <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                    <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                        This action cannot be undone. This will permanently delete the part
+                        "{selectedAssetForAction?.item_name}" from the database.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDeleteConfirm}>
+                        Continue
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+            </>
+        )}
     </AppLayout>
   );
 }
