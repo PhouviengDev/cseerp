@@ -129,8 +129,8 @@ export default function AssetReportPage() {
           supabase.from('locations').select('id, name'),
           supabase.from('departments').select('id, name'),
           supabase.from('suppliers').select('id, supplier_company_name'),
-          supabase.from('asset_parts').select('item_name').neq('item_name', null),
-          supabase.from('asset_parts').select('manufacturer').neq('manufacturer', null),
+          supabase.from('asset_parts').select('item_name').not('item_name', 'is', null),
+          supabase.from('asset_parts').select('manufacturer').not('manufacturer', 'is', null),
           supabase.from('categories').select('id, name'),
           supabase.from('statuses').select('id, name'),
         ]);
@@ -277,7 +277,7 @@ export default function AssetReportPage() {
     { key: 'department_data', label: 'Department Data' },
     { key: 'depreciation_data', label: 'Depreciation Data' },
     { key: 'checked_out_to', label: 'Checked Out To' },
-    { key: 'audit_date', label: 'Last and Next Audit Date' },
+    { key: 'audit_date', label: 'End of Life Date' },
   ];
 
   if (loading || !session) {
