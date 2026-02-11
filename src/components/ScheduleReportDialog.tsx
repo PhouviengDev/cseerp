@@ -30,7 +30,6 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import type { SavedReport } from '@/app/reports/asset-report/page';
 import { useEffect } from 'react';
 
 const formSchema = z.object({
@@ -58,7 +57,7 @@ interface ScheduleReportDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   onSave: (values: ScheduleFormValues) => void;
-  reportToEdit?: SavedReport | null;
+  reportToEdit?: any | null;
 }
 
 export function ScheduleReportDialog({ isOpen, onOpenChange, onSave, reportToEdit }: ScheduleReportDialogProps) {

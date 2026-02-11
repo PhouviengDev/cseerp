@@ -13,11 +13,10 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
-import { Download, Save, Copy, Edit, Trash2 } from 'lucide-react';
-import type { Location, Department, Supplier, Category, Status, SavedReport } from '@/types';
+import { Download, Save } from 'lucide-react';
+import type { Location, Department, Supplier, Category, Status } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScheduleReportDialog } from '@/components/ScheduleReportDialog';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 // Define the structure for column selection
 const initialColumns = {
@@ -111,20 +110,6 @@ export default function AssetReportPage() {
   // Dialog state
   const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
 
-  // New state for saved reports
-  const [savedReports, setSavedReports] = useState<SavedReport[]>([]);
-  const [reportToEdit, setReportToEdit] = useState<SavedReport | null>(null);
-
-  const fetchSavedReports = async () => {
-    try {
-      const { data, error } = await supabase.from('saved_reports').select('*').order('created_at', { ascending: false });
-      if (error) throw error;
-      setSavedReports(data || []);
-    } catch (error) {
-      toast({ title: 'Error fetching saved reports', description: (error as Error).message, variant: 'destructive' });
-    }
-  };
-
   useEffect(() => {
     const getSessionAndData = async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -144,7 +129,6 @@ export default function AssetReportPage() {
           manRes,
           catRes,
           statRes,
-          savedReportsRes,
         ] = await Promise.all([
           supabase.from('locations').select('id, name'),
           supabase.from('departments').select('id, name'),
@@ -153,7 +137,6 @@ export default function AssetReportPage() {
           supabase.from('asset_parts').select('manufacturer').not('manufacturer', 'is', null),
           supabase.from('categories').select('id, name'),
           supabase.from('statuses').select('id, name'),
-          supabase.from('saved_reports').select('*').order('created_at', { ascending: false }),
         ]);
 
         if (locRes.error) throw locRes.error;
@@ -163,7 +146,6 @@ export default function AssetReportPage() {
         if (manRes.error) throw manRes.error;
         if (catRes.error) throw catRes.error;
         if (statRes.error) throw statRes.error;
-        if (savedReportsRes.error) throw savedReportsRes.error;
 
         setLocations(locRes.data || []);
         setDepartments(depRes.data || []);
@@ -177,7 +159,6 @@ export default function AssetReportPage() {
 
         setCategories(catRes.data || []);
         setStatuses(statRes.data || []);
-        setSavedReports(savedReportsRes.data || []);
       } catch (error) {
         toast({ title: "Error fetching filter data", description: (error as Error).message, variant: 'destructive' });
       } finally {
@@ -191,10 +172,10 @@ export default function AssetReportPage() {
     setColumns(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const handleDownloadReport = async (reportConfig?: { filters: SavedReport['filters'], columns: SavedReport['columns'] }) => {
+  const handleDownloadReport = async () => {
     toast({ title: "Generating Report...", description: "Please wait while we prepare your data."});
     
-    const currentFilters = reportConfig ? reportConfig.filters : {
+    const currentFilters = {
         location: selectedLocation,
         department: selectedDepartment,
         supplier: selectedSupplier,
@@ -204,7 +185,7 @@ export default function AssetReportPage() {
         status: selectedStatus,
     };
 
-    const currentColumns = reportConfig ? reportConfig.columns : columns;
+    const currentColumns = columns;
 
     try {
         let query = supabase.from('asset_parts').select(`
@@ -288,92 +269,14 @@ export default function AssetReportPage() {
     }
   };
   
-  const handleOpenScheduleDialog = (report: SavedReport | null) => {
-    setReportToEdit(report);
-    setIsScheduleDialogOpen(true);
-  };
-  
   const handleSaveSchedule = async (values: any) => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-        toast({ title: 'Not authenticated.' });
-        return;
-    }
-
-    const reportData = {
-        ...values,
-        filters: {
-            location: selectedLocation,
-            department: selectedDepartment,
-            supplier: selectedSupplier,
-            product: selectedProduct,
-            manufacturer: selectedManufacturer,
-            category: selectedCategory,
-            status: selectedStatus,
-        },
-        columns: columns,
-        user_id: user.id,
-    };
-
-    try {
-        if (reportToEdit) {
-            // Update
-            const { error } = await supabase
-                .from('saved_reports')
-                .update(reportData)
-                .eq('id', reportToEdit.id);
-            if (error) throw error;
-            toast({ title: 'Report Updated!', description: 'Your report configuration has been updated.' });
-        } else {
-            // Create
-            const { error } = await supabase.from('saved_reports').insert(reportData);
-            if (error) throw error;
-            toast({ title: 'Report Saved!', description: 'Your report configuration has been saved.' });
-        }
-        
-        fetchSavedReports();
-        setIsScheduleDialogOpen(false);
-        setReportToEdit(null);
-    } catch (error) {
-        toast({ title: 'Error saving report', description: (error as Error).message, variant: 'destructive' });
-    }
+    toast({
+        title: "Feature Incomplete",
+        description: "Saving and scheduling reports is not yet fully implemented.",
+        variant: "default",
+    });
+    setIsScheduleDialogOpen(false);
   };
-
-  const handleCloneReport = async (report: SavedReport) => {
-    const { id, created_at, user_id, report_name, ...clonedData } = report;
-    
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-        toast({ title: 'Not authenticated.' });
-        return;
-    }
-
-    const newReportData = {
-      ...clonedData,
-      report_name: `${report_name} (copy)`,
-      user_id: user.id
-    };
-
-    try {
-      const { error } = await supabase.from('saved_reports').insert(newReportData);
-      if (error) throw error;
-      toast({ title: 'Report Cloned', description: `"${report.report_name}" has been cloned.`});
-      fetchSavedReports();
-    } catch (error) {
-       toast({ title: 'Error cloning report', description: (error as Error).message, variant: 'destructive' });
-    }
-  }
-
-  const handleDeleteReport = async (reportId: string) => {
-    try {
-        const { error } = await supabase.from('saved_reports').delete().eq('id', reportId);
-        if (error) throw error;
-        toast({ title: 'Report Deleted'});
-        fetchSavedReports();
-    } catch (error) {
-        toast({ title: 'Error deleting report', description: (error as Error).message, variant: 'destructive' });
-    }
-  }
 
   const columnList1: { key: ColumnKeys, label: string }[] = [
     { key: 'asset_id', label: 'Asset ID' },
@@ -410,58 +313,6 @@ export default function AssetReportPage() {
       <div className="p-4 sm:p-8">
         <h1 className="text-2xl font-bold mb-6">Asset Report</h1>
         
-        <Card className="mb-8">
-          <CardHeader>
-            <CardTitle>Saved Reports</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>REPORT NAME</TableHead>
-                  <TableHead>SCHEDULED</TableHead>
-                  <TableHead>DOWNLOAD REPORT</TableHead>
-                  <TableHead>CLONE</TableHead>
-                  <TableHead>EDIT</TableHead>
-                  <TableHead>DELETE</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {savedReports.length > 0 ? savedReports.map(report => (
-                  <TableRow key={report.id}>
-                    <TableCell className="font-medium">{report.report_name}</TableCell>
-                    <TableCell>{report.schedule_enabled ? '✓' : ''}</TableCell>
-                    <TableCell>
-                      <Button variant="outline" size="sm" onClick={() => handleDownloadReport({ filters: report.filters, columns: report.columns })}>
-                        <Download className="mr-2 h-4 w-4" /> Download
-                      </Button>
-                    </TableCell>
-                    <TableCell>
-                      <Button variant="ghost" size="icon" onClick={() => handleCloneReport(report)}>
-                        <Copy className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
-                    <TableCell>
-                       <Button variant="ghost" size="icon" onClick={() => handleOpenScheduleDialog(report)}>
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
-                    <TableCell>
-                       <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => handleDeleteReport(report.id)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                )) : (
-                  <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center">No saved reports.</TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-
         <Card>
           <CardContent className="p-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -565,7 +416,7 @@ export default function AssetReportPage() {
             </div>
             <div className="flex flex-col gap-2 mt-8">
                 <Button onClick={() => handleDownloadReport()}><Download className="mr-2 h-4 w-4"/> Download Report</Button>
-                <Button variant="secondary" onClick={() => handleOpenScheduleDialog(null)}><Save className="mr-2 h-4 w-4"/> Save & Schedule Report</Button>
+                <Button variant="secondary" onClick={() => setIsScheduleDialogOpen(true)}><Save className="mr-2 h-4 w-4"/> Save &amp; Schedule Report</Button>
             </div>
           </CardContent>
         </Card>
@@ -574,7 +425,7 @@ export default function AssetReportPage() {
         isOpen={isScheduleDialogOpen}
         onOpenChange={setIsScheduleDialogOpen}
         onSave={handleSaveSchedule}
-        reportToEdit={reportToEdit}
+        reportToEdit={null}
       />
     </AppLayout>
   );
