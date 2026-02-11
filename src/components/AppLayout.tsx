@@ -133,6 +133,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
       href: '/reports',
       color: 'text-chart-5',
       subItems: [
+        { href: '/reports/activity', label: 'Activity Report' },
         { href: '/reports/purchasing-list', label: 'Purchasing' },
         { href: '/reports/monthly-report', label: 'Monthly Report' },
         { href: '/reports/received-list', label: 'Received Report' },
