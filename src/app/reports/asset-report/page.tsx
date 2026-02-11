@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -16,6 +15,7 @@ import Papa from 'papaparse';
 import { Download, Save } from 'lucide-react';
 import type { Location, Department, Supplier, Category, Status } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ScheduleReportDialog } from '@/components/ScheduleReportDialog';
 
 // Define the structure for column selection
 const initialColumns = {
@@ -38,7 +38,7 @@ const initialColumns = {
   department_data: true,
   depreciation_data: true,
   checked_out_to: true,
-  audit_date: true,
+  end_of_life_date: true,
 };
 
 type ColumnKeys = keyof typeof initialColumns;
@@ -105,6 +105,9 @@ export default function AssetReportPage() {
 
   // Column selection state
   const [columns, setColumns] = useState(initialColumns);
+
+  // Dialog state
+  const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
 
   useEffect(() => {
     const getSessionAndData = async () => {
@@ -228,7 +231,7 @@ export default function AssetReportPage() {
             if (columns.department_data) rowData['Department'] = row.departments?.name;
             if (columns.depreciation_data) rowData['Depreciation'] = row.depreciation;
             if (columns.checked_out_to) rowData['Checked Out To'] = row.owner;
-            if (columns.audit_date) rowData['End of Life Date'] = row.end_of_life_date;
+            if (columns.end_of_life_date) rowData['End of Life Date'] = row.end_of_life_date;
             return rowData;
         });
 
@@ -254,6 +257,12 @@ export default function AssetReportPage() {
     }
   };
 
+  const handleSaveSchedule = (values: any) => {
+    // In a real app, you would save this schedule to the database.
+    console.log("Saving schedule:", values);
+  };
+
+
   const columnList1: { key: ColumnKeys, label: string }[] = [
     { key: 'asset_id', label: 'Asset ID' },
     { key: 'asset_name', label: 'Asset Name' },
@@ -277,7 +286,7 @@ export default function AssetReportPage() {
     { key: 'department_data', label: 'Department Data' },
     { key: 'depreciation_data', label: 'Depreciation Data' },
     { key: 'checked_out_to', label: 'Checked Out To' },
-    { key: 'audit_date', label: 'End of Life Date' },
+    { key: 'end_of_life_date', label: 'End of Life Date' },
   ];
 
   if (loading || !session) {
@@ -398,11 +407,16 @@ export default function AssetReportPage() {
             </div>
             <div className="flex flex-col gap-2 mt-8">
                 <Button onClick={handleDownloadReport}><Download className="mr-2 h-4 w-4"/> Download Report</Button>
-                <Button variant="secondary" disabled><Save className="mr-2 h-4 w-4"/> Save & Schedule Report</Button>
+                <Button variant="secondary" onClick={() => setIsScheduleDialogOpen(true)}><Save className="mr-2 h-4 w-4"/> Save &amp; Schedule Report</Button>
             </div>
           </CardContent>
         </Card>
       </div>
+      <ScheduleReportDialog
+        isOpen={isScheduleDialogOpen}
+        onOpenChange={setIsScheduleDialogOpen}
+        onSave={handleSaveSchedule}
+      />
     </AppLayout>
   );
 }
