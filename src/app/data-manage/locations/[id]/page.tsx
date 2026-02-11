@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -11,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Search, Columns, Download, PlusCircle, User, MapPin, MoreHorizontal } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Search, Columns, Filter, Download, PlusCircle, User, MapPin, MoreHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format, formatDistanceToNowStrict } from 'date-fns';
@@ -298,8 +297,6 @@ export default function LocationDetailPage() {
           <TabsList>
             <TabsTrigger value="about">About</TabsTrigger>
             <TabsTrigger value="checkedOutAssets">Checked Out Assets ({location.checked_out_assets_count})</TabsTrigger>
-            <TabsTrigger value="checkedOutAccessories">Checked Out Accessories ({location.checked_out_accessories_count})</TabsTrigger>
-            <TabsTrigger value="checkedOutConsumables">Checked Out Consumables ({location.checked_out_consumables_count})</TabsTrigger>
             <TabsTrigger value="assets">Assets ({location.assets_count})</TabsTrigger>
             <TabsTrigger value="accessories">Accessories ({location.accessories_count})</TabsTrigger>
             <TabsTrigger value="consumables">Consumables ({location.consumables_count})</TabsTrigger>
@@ -399,8 +396,6 @@ export default function LocationDetailPage() {
                 </CardContent>
             </Card>
           </TabsContent>
-          <TabsContent value="checkedOutAccessories"><Card><CardHeader><CardTitle>Checked Out Accessories</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Accessories checked out to this location will appear here.</p></CardContent></Card></TabsContent>
-          <TabsContent value="checkedOutConsumables"><Card><CardHeader><CardTitle>Checked Out Consumables</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Consumables checked out to this location will appear here.</p></CardContent></Card></TabsContent>
           <TabsContent value="assets" className="mt-4">
             <Card>
               <CardHeader>
