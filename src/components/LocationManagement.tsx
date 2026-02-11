@@ -92,7 +92,8 @@ function LocationForm({ location, onFormSubmitted }: { location: Location | null
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                 <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel>Name *</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
+                <FormField control={form.control} name="code" render={({ field }) => <FormItem><FormLabel>Code</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
+                <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel>Name *</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
                 <FormField control={form.control} name="image_url" render={({ field }) => <FormItem><FormLabel>Image URL</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
                 <FormField control={form.control} name="address" render={({ field }) => <FormItem><FormLabel>Address</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
                 <FormField control={form.control} name="phone" render={({ field }) => <FormItem><FormLabel>Phone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
@@ -171,7 +172,7 @@ export function LocationManagement() {
       toast({ title: 'Error Deleting', description: (error as Error).message, variant: 'destructive' });
     }
   }
-
+  
   const handleSeedData = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -250,7 +251,7 @@ export function LocationManagement() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="px-4 w-[50px]"><Checkbox /></TableHead>
+              <TableHead className="px-4 w-[50px]"><Checkbox disabled /></TableHead>
               <TableHead className="w-[60px]">Image</TableHead>
               <TableHead>CODE</TableHead>
               <TableHead>NAME</TableHead>
