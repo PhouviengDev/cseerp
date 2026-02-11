@@ -811,10 +811,13 @@ export default function LocationDetailPage() {
                               <TableHead>Purchase Date</TableHead>
                               <TableHead>Purchase Cost</TableHead>
                               <TableHead>Category</TableHead>
+                              <TableHead>Group</TableHead>
                               <TableHead>Manufacturer</TableHead>
                               <TableHead>Supplier</TableHead>
                               <TableHead>Depreciation</TableHead>
                               <TableHead>Location</TableHead>
+                              <TableHead>Department</TableHead>
+                              <TableHead>Notes</TableHead>
                               <TableHead>Actions</TableHead>
                           </TableRow>
                       </TableHeader>
@@ -853,11 +856,14 @@ export default function LocationDetailPage() {
                                   <TableCell>{asset.order_number || 'N/A'}</TableCell>
                                   <TableCell>{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : 'N/A'}</TableCell>
                                   <TableCell>{asset.purchase_value ? `$${asset.purchase_value.toFixed(2)}` : 'N/A'}</TableCell>
-                                  <TableCell>{asset.groups?.categories?.name || 'N/A'}</TableCell>
-                                  <TableCell>{asset.manufacturer || 'N/A'}</TableCell>
-                                  <TableCell>{asset.supplier || 'N/A'}</TableCell>
-                                  <TableCell>{asset.depreciation ? `${asset.depreciation}%`: '-'}</TableCell>
-                                  <TableCell>{asset.locations?.name || 'N/A'}</TableCell>
+                                  <TableCell><Link href={`/data-manage/categories`} className="text-primary hover:underline">{asset.groups?.categories?.name || 'N/A'}</Link></TableCell>
+                                  <TableCell><Link href={`/data-manage/groups`} className="text-primary hover:underline">{asset.groups?.name || 'N/A'}</Link></TableCell>
+                                  <TableCell><Link href={`/data-manage/manufacturers`} className="text-primary hover:underline">{asset.manufacturer || 'N/A'}</Link></TableCell>
+                                  <TableCell><Link href={`/data-manage/suppliers`} className="text-primary hover:underline">{asset.supplier || 'N/A'}</Link></TableCell>
+                                  <TableCell><Link href={`/data-manage/depreciations`} className="text-primary hover:underline">{asset.depreciation ? `${asset.depreciation}%`: '-'}</Link></TableCell>
+                                  <TableCell><Link href={`/data-manage/locations/${asset.location_id}`} className="text-primary hover:underline">{asset.locations?.name || 'N/A'}</Link></TableCell>
+                                  <TableCell><Link href={`/data-manage/departments`} className="text-primary hover:underline">{asset.departments?.name || 'N/A'}</Link></TableCell>
+                                  <TableCell>{asset.notes || '-'}</TableCell>
                                   <TableCell>
                                     <DropdownMenu>
                                       <DropdownMenuTrigger asChild><Button aria-haspopup="true" size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /><span className="sr-only">Toggle menu</span></Button></DropdownMenuTrigger>
@@ -867,7 +873,7 @@ export default function LocationDetailPage() {
                               </TableRow>
                               )
                           }) : (
-                              <TableRow><TableCell colSpan={19} className="h-24 text-center">No assets at this location.</TableCell></TableRow>
+                              <TableRow><TableCell colSpan={22} className="h-24 text-center">No assets at this location.</TableCell></TableRow>
                           )}
                       </TableBody>
                   </Table>
