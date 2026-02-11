@@ -118,34 +118,48 @@ export default function AssetReportPage() {
       }
       
       try {
-          const [
-              { data: locData },
-              { data: depData },
-              { data: supData },
-              { data: prodData },
-              { data: manData },
-              { data: catData },
-              { data: statData },
-          ] = await Promise.all([
-              supabase.from('locations').select('id, name'),
-              supabase.from('departments').select('id, name'),
-              supabase.from('suppliers').select('id, supplier_company_name'),
-              supabase.from('asset_parts').select('item_name').distinct(),
-              supabase.from('asset_parts').select('manufacturer').distinct(),
-              supabase.from('categories').select('id, name'),
-              supabase.from('statuses').select('id, name'),
-          ]);
+        const [
+          locRes,
+          depRes,
+          supRes,
+          prodRes,
+          manRes,
+          catRes,
+          statRes,
+        ] = await Promise.all([
+          supabase.from('locations').select('id, name'),
+          supabase.from('departments').select('id, name'),
+          supabase.from('suppliers').select('id, supplier_company_name'),
+          supabase.from('asset_parts').select('item_name').distinct(),
+          supabase.from('asset_parts').select('manufacturer').distinct(),
+          supabase.from('categories').select('id, name'),
+          supabase.from('statuses').select('id, name'),
+        ]);
 
-          setLocations(locData || []);
-          setDepartments(depData || []);
-          setSuppliers(supData || []);
-          setProducts(prodData || []);
-          setManufacturers(manData?.filter(m => m.manufacturer) || []);
-          setCategories(catData || []);
-          setStatuses(statData || []);
+        const { data: locData, error: locError } = locRes;
+        if (locError) throw locError;
+        const { data: depData, error: depError } = depRes;
+        if (depError) throw depError;
+        const { data: supData, error: supError } = supRes;
+        if (supError) throw supError;
+        const { data: prodData, error: prodError } = prodRes;
+        if (prodError) throw prodError;
+        const { data: manData, error: manError } = manRes;
+        if (manError) throw manError;
+        const { data: catData, error: catError } = catRes;
+        if (catError) throw catError;
+        const { data: statData, error: statError } = statRes;
+        if (statError) throw statError;
 
+        setLocations(locData || []);
+        setDepartments(depData || []);
+        setSuppliers(supData || []);
+        setProducts(prodData || []);
+        setManufacturers(manData?.filter(m => m.manufacturer) || []);
+        setCategories(catData || []);
+        setStatuses(statData || []);
       } catch (error) {
-          toast({ title: "Error fetching filter data", description: (error as Error).message, variant: 'destructive'});
+        toast({ title: "Error fetching filter data", description: (error as Error).message, variant: 'destructive' });
       } finally {
         setLoading(false);
       }
