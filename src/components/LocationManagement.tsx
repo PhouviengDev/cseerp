@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -48,15 +47,8 @@ const formSchema = z.object({
   code: z.string().optional(),
   image_url: z.string().url().optional().or(z.literal('')),
   address: z.string().optional(),
-  city: z.string().optional(),
-  state: z.string().optional(),
-  zip: z.string().optional(),
-  country: z.string().optional(),
   phone: z.string().optional(),
-  fax: z.string().optional(),
   email: z.string().email().optional().or(z.literal('')),
-  guest_wifi_available: z.boolean().default(false),
-  notes: z.string().optional(),
 });
 
 type LocationFormValues = z.infer<typeof formSchema>;
@@ -70,14 +62,8 @@ function LocationForm({ location, onFormSubmitted }: { location: Location | null
             code: location?.code || '',
             image_url: location?.image_url || '',
             address: location?.address || '',
-            city: location?.city || '',
-            state: location?.state || '',
-            zip: location?.zip || '',
-            country: location?.country || '',
             phone: location?.phone || '',
             email: location?.email || '',
-            guest_wifi_available: location?.guest_wifi_available || false,
-            notes: '',
         },
     });
 
@@ -110,13 +96,8 @@ function LocationForm({ location, onFormSubmitted }: { location: Location | null
                 <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel>Name *</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
                 <FormField control={form.control} name="image_url" render={({ field }) => <FormItem><FormLabel>Image URL</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
                 <FormField control={form.control} name="address" render={({ field }) => <FormItem><FormLabel>Address</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
-                <FormField control={form.control} name="city" render={({ field }) => <FormItem><FormLabel>City</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
-                <FormField control={form.control} name="state" render={({ field }) => <FormItem><FormLabel>State</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
-                <FormField control={form.control} name="zip" render={({ field }) => <FormItem><FormLabel>Zip</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
-                <FormField control={form.control} name="country" render={({ field }) => <FormItem><FormLabel>Country</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
                 <FormField control={form.control} name="phone" render={({ field }) => <FormItem><FormLabel>Phone</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
                 <FormField control={form.control} name="email" render={({ field }) => <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>} />
-                <FormField control={form.control} name="guest_wifi_available" render={({ field }) => <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm"><FormLabel>Guest Wifi</FormLabel><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>} />
                 <div className="flex justify-end pt-4">
                     <Button type="submit" disabled={form.formState.isSubmitting}>
                         {form.formState.isSubmitting ? 'Saving...' : 'Save'}
@@ -234,15 +215,11 @@ export function LocationManagement() {
             <TableRow>
               <TableHead className="px-4 w-[50px]"><Checkbox /></TableHead>
               <TableHead className="w-[60px]">Image</TableHead>
+              <TableHead>CODE</TableHead>
               <TableHead>NAME</TableHead>
               <TableHead>ADDRESS</TableHead>
-              <TableHead>CITY</TableHead>
-              <TableHead>STATE</TableHead>
-              <TableHead>ZIP</TableHead>
-              <TableHead>COUNTRY</TableHead>
               <TableHead>EMAIL</TableHead>
               <TableHead>PHONE</TableHead>
-              <TableHead>GUEST WIFI</TableHead>
               <TableHead className="text-center">EDIT</TableHead>
               <TableHead className="text-center">DELETE</TableHead>
             </TableRow>
@@ -258,10 +235,6 @@ export function LocationManagement() {
                     <TableCell><Skeleton className="h-5 w-full" /></TableCell>
                     <TableCell><Skeleton className="h-5 w-full" /></TableCell>
                     <TableCell><Skeleton className="h-5 w-full" /></TableCell>
-                    <TableCell><Skeleton className="h-5 w-full" /></TableCell>
-                    <TableCell><Skeleton className="h-5 w-full" /></TableCell>
-                    <TableCell><Skeleton className="h-5 w-full" /></TableCell>
-                    <TableCell><Skeleton className="h-5 w-full" /></TableCell>
                     <TableCell className="text-center"><Skeleton className="h-8 w-8 mx-auto" /></TableCell>
                     <TableCell className="text-center"><Skeleton className="h-8 w-8 mx-auto" /></TableCell>
                 </TableRow>
@@ -273,15 +246,11 @@ export function LocationManagement() {
                   <TableCell>
                     <img src={location.image_url || `https://picsum.photos/seed/${location.id}/40/40`} alt={location.name} className="h-10 w-10 rounded-md object-cover"/>
                   </TableCell>
+                  <TableCell>{location.code || '-'}</TableCell>
                   <TableCell className="font-medium">{location.name}</TableCell>
                   <TableCell>{location.address || '-'}</TableCell>
-                  <TableCell>{location.city || '-'}</TableCell>
-                  <TableCell>{location.state || '-'}</TableCell>
-                  <TableCell>{location.zip || '-'}</TableCell>
-                  <TableCell>{location.country || '-'}</TableCell>
                   <TableCell>{location.email || '-'}</TableCell>
                   <TableCell>{location.phone || '-'}</TableCell>
-                  <TableCell>{location.guest_wifi_available ? 'Yes' : 'No'}</TableCell>
                   <TableCell className="text-center">
                     <Button variant="ghost" size="icon" onClick={() => openFormDialog(location)}>
                         <Edit className="h-4 w-4" />
@@ -296,7 +265,7 @@ export function LocationManagement() {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={13} className="h-24 text-center">
+                <TableCell colSpan={9} className="h-24 text-center">
                   No locations found.
                 </TableCell>
               </TableRow>
