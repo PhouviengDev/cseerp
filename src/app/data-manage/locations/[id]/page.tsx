@@ -1,20 +1,27 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { Location } from '@/types';
+import type { Location, SparePart, PartType, Department } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2 } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Search, Columns, Download, PlusCircle, User, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
-import { format } from 'date-fns';
+import { format, formatDistanceToNowStrict } from 'date-fns';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { CheckinForm } from '@/components/CheckinForm';
 
 type LocationDetails = Location & {
   assets_count: number;
@@ -27,6 +34,9 @@ type LocationDetails = Location & {
   checked_out_accessories_count: number;
   checked_out_consumables_count: number;
 };
+
+type CheckedOutAsset = SparePart;
+
 
 function LocationDetailSkeleton() {
   return (
@@ -51,10 +61,73 @@ export default function LocationDetailPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [location, setLocation] = useState<LocationDetails | null>(null);
+  const [checkedOutAssets, setCheckedOutAssets] = useState<CheckedOutAsset[]>([]);
+  const [isCheckinOpen, setIsCheckinOpen] = useState(false);
+  const [selectedAsset, setSelectedAsset] = useState<CheckedOutAsset | null>(null);
+  
+  const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(20);
+
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
   const locationId = params.id as string;
+
+  const fetchLocationData = async () => {
+    if (!session || !locationId) return;
+
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('locations')
+        .select('*')
+        .eq('id', locationId)
+        .single();
+
+      if (error) throw error;
+      
+      const locationName = data.name;
+
+      const [
+          { data: assetsData },
+          { data: accessoriesData },
+          { data: componentsData },
+          { data: licensesData },
+          { data: employeesData },
+          { data: checkedOutAssetsData },
+          { data: checkedOutAccessoriesData },
+      ] = await Promise.all([
+          supabase.from('asset_parts').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
+          supabase.from('accessories').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
+          supabase.from('components').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
+          supabase.from('licenses').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
+          supabase.from('employees').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
+          supabase.from('asset_parts').select('*, groups(*, categories(*)), types(*), departments(*), locations(*)').eq('owner', locationName),
+          supabase.from('accessories').select('id', { count: 'exact', head: true }).eq('owner', locationName),
+      ]);
+      
+      setCheckedOutAssets(checkedOutAssetsData || []);
+      
+      setLocation({
+        ...(data as Location),
+        assets_count: assetsData?.length || 0,
+        accessories_count: accessoriesData?.length || 0,
+        components_count: componentsData?.length || 0,
+        licenses_count: licensesData?.length || 0,
+        employees_count: employeesData?.length || 0,
+        checked_out_assets_count: checkedOutAssetsData?.length || 0,
+        checked_out_accessories_count: checkedOutAccessoriesData?.length || 0,
+        consumables_count: 0, 
+        checked_out_consumables_count: 0,
+      });
+
+    } catch (error) {
+      toast({ title: 'Error fetching location data', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     const getSession = async () => {
@@ -68,59 +141,37 @@ export default function LocationDetailPage() {
   }, [router]);
 
   useEffect(() => {
-    if (!session || !locationId) return;
-
-    const fetchLocationData = async () => {
-      setLoading(true);
-      try {
-        const { data, error } = await supabase
-          .from('locations')
-          .select('*')
-          .eq('id', locationId)
-          .single();
-
-        if (error) throw error;
-
-        // Fetch counts for related items
-        const [
-          { count: assets_count },
-          { count: accessories_count },
-          { count: components_count },
-          { count: licenses_count },
-          { count: employees_count },
-          { count: checked_out_assets_count },
-          { count: checked_out_accessories_count },
-        ] = await Promise.all([
-          supabase.from('asset_parts').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
-          supabase.from('accessories').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
-          supabase.from('components').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
-          supabase.from('licenses').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
-          supabase.from('employees').select('id', { count: 'exact', head: true }).eq('location_id', locationId),
-          supabase.from('asset_parts').select('id', { count: 'exact', head: true }).eq('location_id', locationId).not('owner', 'is', null),
-          supabase.from('accessories').select('id', { count: 'exact', head: true }).eq('location_id', locationId).not('owner', 'is', null),
-        ]);
-
-        setLocation({
-          ...(data as Location),
-          assets_count: assets_count || 0,
-          accessories_count: accessories_count || 0,
-          components_count: components_count || 0,
-          licenses_count: licenses_count || 0,
-          employees_count: employees_count || 0,
-          checked_out_assets_count: checked_out_assets_count || 0,
-          checked_out_accessories_count: checked_out_accessories_count || 0,
-          consumables_count: 0, // Placeholder
-          checked_out_consumables_count: 0, // Placeholder
-        });
-
-      } catch (error) {
-        toast({ title: 'Error fetching location data', description: (error as Error).message, variant: 'destructive' });
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchLocationData();
+    if (session && locationId) {
+      fetchLocationData();
+    }
   }, [session, locationId, toast]);
+
+  const handleCheckin = () => {
+    fetchLocationData();
+    setIsCheckinOpen(false);
+    setSelectedAsset(null);
+  };
+  
+  const openCheckinDialog = (asset: CheckedOutAsset) => {
+    setSelectedAsset(asset);
+    setIsCheckinOpen(true);
+  };
+
+  const filteredAssets = useMemo(() => {
+    return checkedOutAssets.filter(asset => 
+        asset.item_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        asset.item_code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        asset.asset_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        asset.serial_number?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [checkedOutAssets, searchQuery]);
+  
+  const paginatedAssets = useMemo(() => {
+    const startIndex = (page - 1) * rowsPerPage;
+    return filteredAssets.slice(startIndex, startIndex + rowsPerPage);
+  }, [filteredAssets, page, rowsPerPage]);
+
+  const totalPages = Math.ceil(filteredAssets.length / rowsPerPage);
 
   if (loading || !session) {
     return <AppLayout session={session}><LocationDetailSkeleton /></AppLayout>;
@@ -157,7 +208,7 @@ export default function LocationDetailPage() {
           </div>
         </div>
 
-        <Tabs defaultValue="about">
+        <Tabs defaultValue="checkedOutAssets">
           <TabsList>
             <TabsTrigger value="about">About</TabsTrigger>
             <TabsTrigger value="checkedOutAssets">Checked Out Assets ({location.checked_out_assets_count})</TabsTrigger>
@@ -196,7 +247,120 @@ export default function LocationDetailPage() {
               </CardContent>
             </Card>
           </TabsContent>
-          <TabsContent value="checkedOutAssets"><Card><CardContent className="p-6">Checked out assets will appear here.</CardContent></Card></TabsContent>
+          <TabsContent value="checkedOutAssets" className="mt-4">
+             <Card>
+                <CardHeader>
+                    <div className="flex flex-wrap justify-between items-center gap-4">
+                        <div className="flex items-center gap-4">
+                            <CardTitle>All Assets ({filteredAssets.length})</CardTitle>
+                            <div className="flex items-center gap-2">
+                                <Badge variant="outline" className="border-transparent bg-success/10 text-success">Available: 0</Badge>
+                                <Badge variant="outline" className="border-transparent bg-primary/10 text-primary">Deployed: {filteredAssets.length}</Badge>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                           <div className="relative">
+                               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                               <Input placeholder="Search..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 w-64" />
+                           </div>
+                           <Button variant="outline" disabled>Bulk Edit</Button>
+                           <Button variant="outline" disabled>Columns</Button>
+                           <Button variant="outline" disabled>Filter</Button>
+                           <Button variant="outline" disabled>Export</Button>
+                           <Button disabled><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <div className="rounded-md border">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead><Checkbox /></TableHead>
+                                <TableHead>Image</TableHead>
+                                <TableHead>ID</TableHead>
+                                <TableHead>Product</TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead>Checkout/In</TableHead>
+                                <TableHead>Asset Name</TableHead>
+                                <TableHead>Serial</TableHead>
+                                <TableHead>Warranty</TableHead>
+                                <TableHead>End of Life</TableHead>
+                                <TableHead>Order Number</TableHead>
+                                <TableHead>Purchase Date</TableHead>
+                                <TableHead>Purchase Cost</TableHead>
+                                <TableHead>Category</TableHead>
+                                <TableHead>Manufacturer</TableHead>
+                                <TableHead>Supplier</TableHead>
+                                <TableHead>Depreciation</TableHead>
+                                <TableHead>Location</TableHead>
+                                <TableHead>Department</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {paginatedAssets.length > 0 ? paginatedAssets.map(asset => {
+                                const warrantyDate = asset.warranty_expiry ? new Date(asset.warranty_expiry) : null;
+                                const eolDate = asset.end_of_life_date ? new Date(asset.end_of_life_date) : null;
+                                return (
+                                <TableRow key={asset.id}>
+                                    <TableCell><Checkbox/></TableCell>
+                                    <TableCell><img src={asset.image_url || 'https://placehold.co/60'} alt={asset.item_name || 'Asset'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
+                                    <TableCell>{asset.item_code}</TableCell>
+                                    <TableCell>{asset.item_name}</TableCell>
+                                    <TableCell>
+                                        <Badge variant="default" className="bg-primary/10 text-primary">
+                                            <div className="flex items-center gap-2">
+                                                <MapPin className="h-3 w-3"/>
+                                                <span>Deployed to {asset.owner}</span>
+                                            </div>
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Button variant="secondary" size="sm" onClick={() => openCheckinDialog(asset)}>&lt;</Button>
+                                    </TableCell>
+                                    <TableCell>{asset.asset_name}</TableCell>
+                                    <TableCell>{asset.serial_number}</TableCell>
+                                    <TableCell>{warrantyDate ? <div className="flex flex-col"><span>{formatDistanceToNowStrict(warrantyDate, { addSuffix: true })}</span><span className="text-xs text-muted-foreground">({format(warrantyDate, 'MMM d, yyyy')})</span></div> : 'N/A'}</TableCell>
+                                    <TableCell>{eolDate ? <div className="flex flex-col"><span>{formatDistanceToNowStrict(eolDate, { addSuffix: true })}</span><span className="text-xs text-muted-foreground">({format(eolDate, 'MMM d, yyyy')})</span></div> : 'N/A'}</TableCell>
+                                    <TableCell>{asset.order_number || '-'}</TableCell>
+                                    <TableCell>{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : 'N/A'}</TableCell>
+                                    <TableCell>{asset.purchase_value ? `USD ${asset.purchase_value.toFixed(2)}` : 'N/A'}</TableCell>
+                                    <TableCell>{asset.groups?.categories?.name || '-'}</TableCell>
+                                    <TableCell>{asset.manufacturer || '-'}</TableCell>
+                                    <TableCell>{asset.supplier || '-'}</TableCell>
+                                    <TableCell>{asset.depreciation ? `${asset.depreciation}%`: '-'}</TableCell>
+                                    <TableCell>{asset.locations?.name || '-'}</TableCell>
+                                    <TableCell>{asset.departments?.name || '-'}</TableCell>
+                                </TableRow>
+                                )
+                            }) : (
+                                <TableRow><TableCell colSpan={19} className="h-24 text-center">No assets checked out to this location.</TableCell></TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                    </div>
+                     <div className="flex items-center justify-between mt-4">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <span>Show</span>
+                            <Select value={String(rowsPerPage)} onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}>
+                                <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="10">10</SelectItem>
+                                    <SelectItem value="20">20</SelectItem>
+                                    <SelectItem value="50">50</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <span>items per page</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>&lt; Prev</Button>
+                            <span>{page} of {totalPages || 1}</span>
+                            <Button variant="outline" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>Next &gt;</Button>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+          </TabsContent>
           <TabsContent value="checkedOutAccessories"><Card><CardContent className="p-6">Checked out accessories will appear here.</CardContent></Card></TabsContent>
           <TabsContent value="checkedOutConsumables"><Card><CardContent className="p-6">Checked out consumables will appear here.</CardContent></Card></TabsContent>
           <TabsContent value="assets"><Card><CardContent className="p-6">Assets at this location will appear here.</CardContent></Card></TabsContent>
@@ -207,6 +371,16 @@ export default function LocationDetailPage() {
           <TabsContent value="employees"><Card><CardContent className="p-6">Employees at this location will appear here.</CardContent></Card></TabsContent>
         </Tabs>
       </div>
+
+       <Dialog open={isCheckinOpen} onOpenChange={setIsCheckinOpen}>
+            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                <DialogTitle>Check-in Asset: {selectedAsset?.item_name}</DialogTitle>
+                <DialogDescription>Review the current checkout details and check the asset back into inventory.</DialogDescription>
+                </DialogHeader>
+                {selectedAsset && <CheckinForm part={selectedAsset} onCheckin={handleCheckin} tableName="asset_parts" />}
+            </DialogContent>
+        </Dialog>
     </AppLayout>
   );
 }
