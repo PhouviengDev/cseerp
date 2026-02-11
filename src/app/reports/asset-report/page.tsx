@@ -42,7 +42,6 @@ const initialColumns = {
   checked_out_to: true,
   audit_date: true,
   kandji_data: false,
-  jamf_pro_data: false,
 };
 
 type ColumnKeys = keyof typeof initialColumns;
@@ -263,7 +262,6 @@ export default function AssetReportPage() {
     { key: 'checked_out_to', label: 'Checked Out To' },
     { key: 'audit_date', label: 'Last and Next Audit Date' },
     { key: 'kandji_data', label: 'Kandji Data' },
-    { key: 'jamf_pro_data', label: 'Jamf Pro Data' },
   ];
 
   if (loading || !session) {
@@ -374,7 +372,7 @@ export default function AssetReportPage() {
                      <div className="space-y-2">
                         {columnList2.map(col => (
                             <div key={col.key} className="flex items-center space-x-2">
-                                <Checkbox id={col.key} checked={columns[col.key as ColumnKeys]} onCheckedChange={() => handleColumnChange(col.key as ColumnKeys)} disabled={['kandji_data', 'jamf_pro_data'].includes(col.key)} />
+                                <Checkbox id={col.key} checked={columns[col.key as ColumnKeys]} onCheckedChange={() => handleColumnChange(col.key as ColumnKeys)} disabled={['kandji_data'].includes(col.key)} />
                                 <Label htmlFor={col.key} className="font-normal">{col.label}</Label>
                             </div>
                         ))}
