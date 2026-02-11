@@ -521,6 +521,14 @@ export default function AssetPage() {
 
     return filtered;
   }, [parts, searchQuery, locationFilter, statusFilter, sortColumn, sortDirection]);
+  
+  const availableCount = useMemo(() => {
+    return filteredAndSortedParts.filter(part => !part.owner).length;
+  }, [filteredAndSortedParts]);
+
+  const deployedCount = useMemo(() => {
+    return filteredAndSortedParts.filter(part => !!part.owner).length;
+  }, [filteredAndSortedParts]);
 
   // Pagination logic
   const paginatedParts = useMemo(() => {
@@ -650,7 +658,13 @@ export default function AssetPage() {
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
         <div className="flex justify-between items-center mb-4 gap-4">
-          <h1 className="text-2xl font-bold">All Assets</h1>
+          <div className="flex items-center gap-4">
+            <h1 className="text-2xl font-bold">All Assets ({filteredAndSortedParts.length})</h1>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="border-transparent bg-success/10 text-success hover:bg-success/20">Available: {availableCount}</Badge>
+              <Badge variant="outline" className="border-transparent bg-primary/10 text-primary hover:bg-primary/20">Deployed: {deployedCount}</Badge>
+            </div>
+          </div>
           <div className="flex items-center gap-2">
             <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
               <DialogTrigger asChild>
@@ -918,4 +932,5 @@ export default function AssetPage() {
     </AppLayout>
   );
 }
+
 
