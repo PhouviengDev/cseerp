@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import type { Location } from '@/types';
@@ -173,45 +173,6 @@ export function LocationManagement() {
     }
   }
   
-  const handleSeedData = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        toast({ title: 'You must be logged in to seed data.', variant: 'destructive'});
-        return;
-      }
-      
-      const locationsToSeed = [
-        { code: 'CSE', name: 'CSE', user_id: user.id },
-        { code: 'NEM', name: 'NEM', user_id: user.id },
-        { code: 'NK2', name: 'NK2', user_id: user.id },
-        { code: 'NK3', name: 'NK3', user_id: user.id },
-        { code: 'NNG3A', name: 'NNG3A', user_id: user.id },
-        { code: 'NPC', name: 'NPC', user_id: user.id },
-        { code: 'XNN1', name: 'XNN1', user_id: user.id },
-      ];
-
-      const { data: existingLocations, error: fetchError } = await supabase.from('locations').select('code');
-      if (fetchError) throw fetchError;
-      
-      const existingCodes = new Set(existingLocations.map(loc => loc.code));
-      const newLocations = locationsToSeed.filter(loc => !existingCodes.has(loc.code));
-
-      if (newLocations.length === 0) {
-        toast({ title: 'Data already seeded', description: 'All seed locations already exist in the database.'});
-        return;
-      }
-
-      const { error } = await supabase.from('locations').insert(newLocations);
-      if (error) throw error;
-      
-      toast({ title: 'Success', description: `${newLocations.length} new locations have been seeded.` });
-      fetchLocations(); // Refresh the list
-    } catch (error) {
-      toast({ title: 'Error seeding data', description: (error as Error).message, variant: 'destructive' });
-    }
-  };
-  
    const filteredLocations = useMemo(() => {
     return locations.filter(loc => 
       loc.name?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -240,7 +201,6 @@ export function LocationManagement() {
                 />
             </div>
           <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
-          <Button onClick={handleSeedData}>Seed Data</Button>
           <Button onClick={() => openFormDialog(null)}>
             <PlusCircle className="mr-2 h-4 w-4" />
             New
