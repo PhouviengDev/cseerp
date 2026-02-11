@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -240,7 +241,7 @@ export function LocationManagement() {
                 <TableRow key={location.id}>
                   <TableCell className="px-4"><Checkbox /></TableCell>
                   <TableCell>
-                    <img src={location.image_url || `https://picsum.photos/seed/${location.id}/40/40`} alt={location.name} className="h-10 w-10 rounded-md object-cover"/>
+                    <img src={location.image_url || 'https://placehold.co/40'} alt={location.name || 'Location'} className="h-10 w-10 rounded-md object-cover"/>
                   </TableCell>
                   <TableCell>{location.code || '-'}</TableCell>
                   <TableCell className="font-medium">{location.name}</TableCell>
