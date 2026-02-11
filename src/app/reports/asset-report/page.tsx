@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -6,16 +7,17 @@ import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
-import { Download, Save } from 'lucide-react';
+import { Download, Save, Copy, Edit, Trash2 } from 'lucide-react';
 import type { Location, Department, Supplier, Category, Status } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScheduleReportDialog } from '@/components/ScheduleReportDialog';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 // Define the structure for column selection
 const initialColumns = {
@@ -42,6 +44,24 @@ const initialColumns = {
 };
 
 type ColumnKeys = keyof typeof initialColumns;
+
+// New interface for saved reports
+interface SavedReport {
+  id: string;
+  report_name: string;
+  schedule_enabled: boolean;
+  // Store the filters and columns for this report
+  filters: {
+    location: string;
+    department: string;
+    supplier: string;
+    product: string;
+    manufacturer: string;
+    category: string;
+    status: string;
+  };
+  columns: typeof initialColumns;
+}
 
 function AssetReportSkeleton() {
   return (
@@ -109,6 +129,9 @@ export default function AssetReportPage() {
   // Dialog state
   const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
 
+  // New state for saved reports
+  const [savedReports, setSavedReports] = useState<SavedReport[]>([]);
+
   useEffect(() => {
     const getSessionAndData = async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -171,9 +194,21 @@ export default function AssetReportPage() {
     setColumns(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const handleDownloadReport = async () => {
+  const handleDownloadReport = async (reportConfig?: { filters: SavedReport['filters'], columns: SavedReport['columns'] }) => {
     toast({ title: "Generating Report...", description: "Please wait while we prepare your data."});
     
+    const currentFilters = reportConfig ? reportConfig.filters : {
+        location: selectedLocation,
+        department: selectedDepartment,
+        supplier: selectedSupplier,
+        product: selectedProduct,
+        manufacturer: selectedManufacturer,
+        category: selectedCategory,
+        status: selectedStatus,
+    };
+
+    const currentColumns = reportConfig ? reportConfig.columns : columns;
+
     try {
         let query = supabase.from('asset_parts').select(`
             id, asset_name, purchase_date, purchase_value, original_currency, order_number, serial_number, warranty_expiry, notes, created_at,
@@ -189,20 +224,19 @@ export default function AssetReportPage() {
             end_of_life_date
         `);
 
-        if (selectedLocation !== 'all') query = query.eq('location_id', selectedLocation);
-        if (selectedDepartment !== 'all') query = query.eq('department_id', selectedDepartment);
-        if (selectedSupplier !== 'all') query = query.eq('supplier', selectedSupplier);
-        if (selectedProduct !== 'all') query = query.eq('item_name', selectedProduct);
-        if (selectedManufacturer !== 'all') query = query.eq('manufacturer', selectedManufacturer);
-        if (selectedStatus !== 'all') query = query.eq('status', selectedStatus);
-        if (selectedCategory !== 'all') {
-          const { data: groups, error: groupError } = await supabase.from('groups').select('id').eq('category_id', selectedCategory);
+        if (currentFilters.location !== 'all') query = query.eq('location_id', currentFilters.location);
+        if (currentFilters.department !== 'all') query = query.eq('department_id', currentFilters.department);
+        if (currentFilters.supplier !== 'all') query = query.eq('supplier', currentFilters.supplier);
+        if (currentFilters.product !== 'all') query = query.eq('item_name', currentFilters.product);
+        if (currentFilters.manufacturer !== 'all') query = query.eq('manufacturer', currentFilters.manufacturer);
+        if (currentFilters.status !== 'all') query = query.eq('status', currentFilters.status);
+        if (currentFilters.category !== 'all') {
+          const { data: groups, error: groupError } = await supabase.from('groups').select('id').eq('category_id', currentFilters.category);
           if (groupError) throw groupError;
           const groupIds = groups?.map(g => g.id) || [];
           if (groupIds.length > 0) {
               query = query.in('group_id', groupIds);
           } else {
-              // If no groups match, we can short-circuit and return no results
               query = query.eq('id', 'this-will-not-match');
           }
         }
@@ -212,26 +246,26 @@ export default function AssetReportPage() {
         
         const reportData = data.map((row: any) => {
             const rowData: {[key: string]: any} = {};
-            if (columns.asset_id) rowData['Asset ID'] = row.id;
-            if (columns.asset_name) rowData['Asset Name'] = row.asset_name;
-            if (columns.purchase_date) rowData['Purchase Date'] = row.purchase_date;
-            if (columns.purchase_cost) rowData['Purchase Cost'] = row.purchase_value;
-            if (columns.currency) rowData['Currency'] = row.original_currency;
-            if (columns.order_number) rowData['Order Number'] = row.order_number;
-            if (columns.serial_number) rowData['Serial Number'] = row.serial_number;
-            if (columns.warranty_expiration) rowData['Warranty Expiration Date'] = row.warranty_expiry;
-            if (columns.notes) rowData['Notes'] = row.notes;
-            if (columns.created_at) rowData['Created At'] = row.created_at;
-            if (columns.product_data) rowData['Product'] = row.item_name;
-            if (columns.category_data) rowData['Category'] = row.groups?.categories?.name;
-            if (columns.manufacturer_data) rowData['Manufacturer'] = row.manufacturer;
-            if (columns.status_data) rowData['Status'] = row.status;
-            if (columns.supplier_data) rowData['Supplier'] = row.supplier;
-            if (columns.location_data) rowData['Location'] = row.locations?.name;
-            if (columns.department_data) rowData['Department'] = row.departments?.name;
-            if (columns.depreciation_data) rowData['Depreciation'] = row.depreciation;
-            if (columns.checked_out_to) rowData['Checked Out To'] = row.owner;
-            if (columns.end_of_life_date) rowData['End of Life Date'] = row.end_of_life_date;
+            if (currentColumns.asset_id) rowData['Asset ID'] = row.id;
+            if (currentColumns.asset_name) rowData['Asset Name'] = row.asset_name;
+            if (currentColumns.purchase_date) rowData['Purchase Date'] = row.purchase_date;
+            if (currentColumns.purchase_cost) rowData['Purchase Cost'] = row.purchase_value;
+            if (currentColumns.currency) rowData['Currency'] = row.original_currency;
+            if (currentColumns.order_number) rowData['Order Number'] = row.order_number;
+            if (currentColumns.serial_number) rowData['Serial Number'] = row.serial_number;
+            if (currentColumns.warranty_expiration) rowData['Warranty Expiration Date'] = row.warranty_expiry;
+            if (currentColumns.notes) rowData['Notes'] = row.notes;
+            if (currentColumns.created_at) rowData['Created At'] = row.created_at;
+            if (currentColumns.product_data) rowData['Product'] = row.item_name;
+            if (currentColumns.category_data) rowData['Category'] = row.groups?.categories?.name;
+            if (currentColumns.manufacturer_data) rowData['Manufacturer'] = row.manufacturer;
+            if (currentColumns.status_data) rowData['Status'] = row.status;
+            if (currentColumns.supplier_data) rowData['Supplier'] = row.supplier;
+            if (currentColumns.location_data) rowData['Location'] = row.locations?.name;
+            if (currentColumns.department_data) rowData['Department'] = row.departments?.name;
+            if (currentColumns.depreciation_data) rowData['Depreciation'] = row.depreciation;
+            if (currentColumns.checked_out_to) rowData['Checked Out To'] = row.owner;
+            if (currentColumns.end_of_life_date) rowData['End of Life Date'] = row.end_of_life_date;
             return rowData;
         });
 
@@ -256,12 +290,41 @@ export default function AssetReportPage() {
          toast({ title: "Error Downloading Report", description: (error as Error).message, variant: 'destructive'});
     }
   };
-
+  
   const handleSaveSchedule = (values: any) => {
-    // In a real app, you would save this schedule to the database.
-    console.log("Saving schedule:", values);
+    const newReport: SavedReport = {
+      id: crypto.randomUUID(),
+      report_name: values.report_name,
+      schedule_enabled: values.schedule_enabled,
+      filters: {
+        location: selectedLocation,
+        department: selectedDepartment,
+        supplier: selectedSupplier,
+        product: selectedProduct,
+        manufacturer: selectedManufacturer,
+        category: selectedCategory,
+        status: selectedStatus,
+      },
+      columns: columns,
+    };
+    setSavedReports(prev => [...prev, newReport]);
+    setIsScheduleDialogOpen(false);
   };
 
+  const handleCloneReport = (report: SavedReport) => {
+    const clonedReport: SavedReport = {
+        ...report,
+        id: crypto.randomUUID(),
+        report_name: `${report.report_name} (copy)`,
+    };
+    setSavedReports(prev => [...prev, clonedReport]);
+    toast({ title: 'Report Cloned', description: `"${report.report_name}" has been cloned.`});
+  }
+
+  const handleDeleteReport = (reportId: string) => {
+      setSavedReports(prev => prev.filter(r => r.id !== reportId));
+      toast({ title: 'Report Deleted'});
+  }
 
   const columnList1: { key: ColumnKeys, label: string }[] = [
     { key: 'asset_id', label: 'Asset ID' },
@@ -297,6 +360,59 @@ export default function AssetReportPage() {
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
         <h1 className="text-2xl font-bold mb-6">Asset Report</h1>
+        
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle>Saved Reports</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>REPORT NAME</TableHead>
+                  <TableHead>SCHEDULED</TableHead>
+                  <TableHead>DOWNLOAD REPORT</TableHead>
+                  <TableHead>CLONE</TableHead>
+                  <TableHead>EDIT</TableHead>
+                  <TableHead>DELETE</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {savedReports.length > 0 ? savedReports.map(report => (
+                  <TableRow key={report.id}>
+                    <TableCell className="font-medium">{report.report_name}</TableCell>
+                    <TableCell>{report.schedule_enabled ? '✓' : ''}</TableCell>
+                    <TableCell>
+                      <Button variant="outline" size="sm" onClick={() => handleDownloadReport({ filters: report.filters, columns: report.columns })}>
+                        <Download className="mr-2 h-4 w-4" /> Download
+                      </Button>
+                    </TableCell>
+                    <TableCell>
+                      <Button variant="ghost" size="icon" onClick={() => handleCloneReport(report)}>
+                        <Copy className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                    <TableCell>
+                       <Button variant="ghost" size="icon">
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                    <TableCell>
+                       <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => handleDeleteReport(report.id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                )) : (
+                  <TableRow>
+                    <TableCell colSpan={6} className="h-24 text-center">No saved reports.</TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardContent className="p-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -406,8 +522,8 @@ export default function AssetReportPage() {
               </div>
             </div>
             <div className="flex flex-col gap-2 mt-8">
-                <Button onClick={handleDownloadReport}><Download className="mr-2 h-4 w-4"/> Download Report</Button>
-                <Button variant="secondary" onClick={() => setIsScheduleDialogOpen(true)}><Save className="mr-2 h-4 w-4"/> Save &amp; Schedule Report</Button>
+                <Button onClick={() => handleDownloadReport()}><Download className="mr-2 h-4 w-4"/> Download Report</Button>
+                <Button variant="secondary" onClick={() => setIsScheduleDialogOpen(true)}><Save className="mr-2 h-4 w-4"/> Save & Schedule Report</Button>
             </div>
           </CardContent>
         </Card>
