@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -13,10 +12,29 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
-import { Download, Save } from 'lucide-react';
+import { Download, Save, Copy, Edit, Trash2, Check } from 'lucide-react';
 import type { Location, Department, Supplier, Category, Status } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScheduleReportDialog } from '@/components/ScheduleReportDialog';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+
 
 // Define the structure for column selection
 const initialColumns = {
@@ -110,6 +128,12 @@ export default function AssetReportPage() {
   // Dialog state
   const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
 
+  // Saved reports state
+  const [savedReports, setSavedReports] = useState<any[]>([]);
+  const [reportToEdit, setReportToEdit] = useState<any | null>(null);
+  const [reportToDelete, setReportToDelete] = useState<any | null>(null);
+
+
   useEffect(() => {
     const getSessionAndData = async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -172,10 +196,10 @@ export default function AssetReportPage() {
     setColumns(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const handleDownloadReport = async () => {
+  const handleDownloadReport = async (reportConfig?: any) => {
     toast({ title: "Generating Report...", description: "Please wait while we prepare your data."});
     
-    const currentFilters = {
+    const currentFilters = reportConfig?.filters || {
         location: selectedLocation,
         department: selectedDepartment,
         supplier: selectedSupplier,
@@ -185,7 +209,7 @@ export default function AssetReportPage() {
         status: selectedStatus,
     };
 
-    const currentColumns = columns;
+    const currentColumns = reportConfig?.columns || columns;
 
     try {
         let query = supabase.from('asset_parts').select(`
@@ -270,13 +294,70 @@ export default function AssetReportPage() {
   };
   
   const handleSaveSchedule = async (values: any) => {
-    toast({
-        title: "Feature Incomplete",
-        description: "Saving and scheduling reports is not yet fully implemented.",
-        variant: "default",
-    });
+    const reportData = {
+      ...values,
+      filters: {
+        location: selectedLocation,
+        department: selectedDepartment,
+        supplier: selectedSupplier,
+        product: selectedProduct,
+        manufacturer: selectedManufacturer,
+        category: selectedCategory,
+        status: selectedStatus,
+      },
+      columns: columns,
+    };
+
+    if (reportToEdit) {
+      // Update existing report
+      setSavedReports(prev => prev.map(r => r.id === reportToEdit.id ? { ...reportToEdit, ...reportData } : r));
+      toast({ title: "Report Updated", description: `"${values.report_name}" has been updated.` });
+    } else {
+      // Create new report
+      const newReport = { ...reportData, id: crypto.randomUUID() };
+      setSavedReports(prev => [...prev, newReport]);
+      toast({ title: "Report Saved", description: `"${values.report_name}" has been saved.` });
+    }
+    
+    setReportToEdit(null);
     setIsScheduleDialogOpen(false);
   };
+  
+  const handleCloneReport = (report: any) => {
+    const newName = `${report.report_name} (Copy)`;
+    const newReport = { ...report, id: crypto.randomUUID(), report_name: newName };
+    setSavedReports(prev => [...prev, newReport]);
+    toast({ title: "Report Cloned", description: `"${newName}" has been created.` });
+  };
+  
+  const handleEditReport = (report: any) => {
+    setReportToEdit(report);
+    // Restore filters and columns from saved report
+    const { filters, columns } = report;
+    setSelectedLocation(filters.location);
+    setSelectedDepartment(filters.department);
+    setSelectedSupplier(filters.supplier);
+    setSelectedProduct(filters.product);
+    setSelectedManufacturer(filters.manufacturer);
+    setSelectedCategory(filters.category);
+    setSelectedStatus(filters.status);
+    setColumns(columns);
+    
+    setIsScheduleDialogOpen(true);
+  };
+
+  const handleDeleteClick = (report: any) => {
+    setReportToDelete(report);
+  };
+  
+  const handleDeleteConfirm = () => {
+    if (reportToDelete) {
+        setSavedReports(prev => prev.filter(r => r.id !== reportToDelete.id));
+        setReportToDelete(null);
+        toast({title: "Report Deleted"});
+    }
+  };
+
 
   const columnList1: { key: ColumnKeys, label: string }[] = [
     { key: 'asset_id', label: 'Asset ID' },
@@ -313,6 +394,44 @@ export default function AssetReportPage() {
       <div className="p-4 sm:p-8">
         <h1 className="text-2xl font-bold mb-6">Asset Report</h1>
         
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Saved Reports</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>REPORT NAME</TableHead>
+                  <TableHead>SCHEDULED</TableHead>
+                  <TableHead>DOWNLOAD REPORT</TableHead>
+                  <TableHead>CLONE</TableHead>
+                  <TableHead>EDIT</TableHead>
+                  <TableHead>DELETE</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {savedReports.length > 0 ? (
+                  savedReports.map((report) => (
+                    <TableRow key={report.id}>
+                      <TableCell>{report.report_name}</TableCell>
+                      <TableCell>{report.schedule_enabled ? <Check className="h-4 w-4" /> : ''}</TableCell>
+                      <TableCell><Button variant="outline" onClick={() => handleDownloadReport(report)}>Download</Button></TableCell>
+                      <TableCell><Button variant="ghost" size="icon" onClick={() => handleCloneReport(report)}><Copy className="h-4 w-4" /></Button></TableCell>
+                      <TableCell><Button variant="ghost" size="icon" onClick={() => handleEditReport(report)}><Edit className="h-4 w-4" /></Button></TableCell>
+                      <TableCell><Button variant="ghost" size="icon" onClick={() => handleDeleteClick(report)}><Trash2 className="h-4 w-4" /></Button></TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center h-24">No saved reports yet.</TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardContent className="p-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -416,7 +535,7 @@ export default function AssetReportPage() {
             </div>
             <div className="flex flex-col gap-2 mt-8">
                 <Button onClick={() => handleDownloadReport()}><Download className="mr-2 h-4 w-4"/> Download Report</Button>
-                <Button variant="secondary" onClick={() => setIsScheduleDialogOpen(true)}><Save className="mr-2 h-4 w-4"/> Save &amp; Schedule Report</Button>
+                <Button variant="secondary" onClick={() => { setReportToEdit(null); setIsScheduleDialogOpen(true) }}><Save className="mr-2 h-4 w-4"/> Save &amp; Schedule Report</Button>
             </div>
           </CardContent>
         </Card>
@@ -425,8 +544,22 @@ export default function AssetReportPage() {
         isOpen={isScheduleDialogOpen}
         onOpenChange={setIsScheduleDialogOpen}
         onSave={handleSaveSchedule}
-        reportToEdit={null}
+        reportToEdit={reportToEdit}
       />
+       <AlertDialog open={!!reportToDelete} onOpenChange={() => setReportToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will delete the saved report "{reportToDelete?.report_name}". This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppLayout>
   );
 }
