@@ -650,7 +650,7 @@ export default function AssetPage() {
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
         <div className="flex justify-between items-center mb-4 gap-4">
-          <h1 className="text-2xl font-bold">Asset Parts</h1>
+          <h1 className="text-2xl font-bold">All Assets</h1>
           <div className="flex items-center gap-2">
             <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
               <DialogTrigger asChild>
@@ -918,3 +918,4 @@ export default function AssetPage() {
     </AppLayout>
   );
 }
+
