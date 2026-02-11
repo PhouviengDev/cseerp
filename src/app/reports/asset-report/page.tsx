@@ -91,7 +91,7 @@ export default function AssetReportPage() {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [products, setProducts] = useState<{ item_name: string }[]>([]);
-  const [manufacturers, setManufacturers] = useState<{ manufacturer: string }[]>([]);
+  const [manufacturers, setManufacturers = useState<{ manufacturer: string }[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [statuses, setStatuses] = useState<Status[]>([]);
 
@@ -130,8 +130,8 @@ export default function AssetReportPage() {
           supabase.from('locations').select('id, name'),
           supabase.from('departments').select('id, name'),
           supabase.from('suppliers').select('id, supplier_company_name'),
-          supabase.from('asset_parts').select('item_name').distinct(),
-          supabase.from('asset_parts').select('manufacturer').distinct(),
+          supabase.from('asset_parts').select('item_name'),
+          supabase.from('asset_parts').select('manufacturer'),
           supabase.from('categories').select('id, name'),
           supabase.from('statuses').select('id, name'),
         ]);
@@ -154,8 +154,13 @@ export default function AssetReportPage() {
         setLocations(locData || []);
         setDepartments(depData || []);
         setSuppliers(supData || []);
-        setProducts(prodData || []);
-        setManufacturers(manData?.filter(m => m.manufacturer) || []);
+        
+        const uniqueProductNames = [...new Set((prodData || []).map(p => p.item_name).filter(Boolean))];
+        setProducts(uniqueProductNames.map(name => ({ item_name: name as string })));
+
+        const uniqueManufacturers = [...new Set((manData || []).map(m => m.manufacturer).filter(Boolean))];
+        setManufacturers(uniqueManufacturers.map(name => ({ manufacturer: name as string })));
+
         setCategories(catData || []);
         setStatuses(statData || []);
       } catch (error) {
@@ -195,6 +200,8 @@ export default function AssetReportPage() {
         if (selectedProduct !== 'all') query = query.eq('item_name', selectedProduct);
         if (selectedManufacturer !== 'all') query = query.eq('manufacturer', selectedManufacturer);
         if (selectedStatus !== 'all') query = query.eq('status', selectedStatus);
+        if (selectedCategory !== 'all') query = query.in('group_id', (await supabase.from('groups').select('id').eq('category_id', selectedCategory)).data?.map(g => g.id) || []);
+
 
         const { data, error } = await query;
         if (error) throw error;
