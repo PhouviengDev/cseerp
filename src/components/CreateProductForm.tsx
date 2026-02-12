@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -100,6 +99,24 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
     resolver: zodResolver(formSchema),
     defaultValues: defaultFormValues,
   });
+
+  const locationId = form.watch('location_id');
+  const typeId = form.watch('type_id');
+  const categoryId = form.watch('category_id');
+  const groupId = form.watch('group_id');
+
+  useEffect(() => {
+    if (locationId && typeId && categoryId && groupId) {
+      const locationCode = locations.find(l => l.id === locationId)?.code || 'LOC';
+      const typeCode = types.find(t => t.id === typeId)?.code || 'TYPE';
+      const categoryCode = allCategories.find(c => c.id === categoryId)?.code || 'CAT';
+      const groupCode = allGroups.find(g => g.id === groupId)?.code || 'GRP';
+      const randomNum = Math.floor(1000 + Math.random() * 9000);
+      
+      const newItemCode = `${locationCode}-${typeCode}-${categoryCode}-${groupCode}-${randomNum}`;
+      form.setValue('item_code', newItemCode);
+    }
+  }, [locationId, typeId, categoryId, groupId, locations, types, allCategories, allGroups, form]);
 
   useEffect(() => {
     const fetchFormData = async () => {
@@ -460,8 +477,8 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
                 </div>
             )}
 
-            <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code</FormLabel><FormControl><Input placeholder="e.g. LAP-DELL-XPS-15" {...field} value={field.value ?? ''}/></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name</FormLabel><FormControl><Input placeholder="e.g. Dell XPS 15 Laptop" {...field} value={field.value ?? ''}/></FormControl><FormMessage /></FormItem>)}/>
+            <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code *</FormLabel><FormControl><Input placeholder="Auto-generated based on selections" {...field} value={field.value ?? ''} readOnly/></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input placeholder="e.g. Dell XPS 15 Laptop" {...field} value={field.value ?? ''}/></FormControl><FormMessage /></FormItem>)}/>
             <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem><FormLabel>Image</FormLabel><FormControl><div className="flex items-center gap-2"><Input placeholder="Image URL or upload" {...field} className="flex-grow" value={field.value ?? ''}/><input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" /><Button type="button" size="icon" variant="outline" onClick={handleUploadClick} disabled={isUploading}>{isUploading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Upload className="h-4 w-4"/>}</Button></div></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="manufacturer" render={({ field }) => (<FormItem><FormLabel>Manufacturer</FormLabel><FormControl><Input placeholder="e.g. Dell, Toyota" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="model_number" render={({ field }) => (<FormItem><FormLabel>Model Number</FormLabel><FormControl><Input placeholder="e.g. XPS 15, Corolla" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
