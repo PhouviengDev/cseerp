@@ -45,7 +45,6 @@ const formSchema = z.object({
   end_of_life_date: z.date().optional(),
   purchase_value: z.coerce.number().optional(),
   supplier: z.string().optional().or(z.literal('')),
-  minimum_quantity: z.coerce.number().optional(),
   cpu: z.string().optional().or(z.literal('')),
   gpu: z.string().optional().or(z.literal('')),
   ram: z.string().optional().or(z.literal('')),
@@ -488,7 +487,6 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
                     </FormItem>
                 )}
             />
-            <FormField control={form.control} name="minimum_quantity" render={({ field }) => (<FormItem><FormLabel>Minimum Quantity</FormLabel><FormControl><Input type="number" placeholder="Minimum Quantity" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
           </div>
         </div>
