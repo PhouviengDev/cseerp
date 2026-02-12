@@ -137,6 +137,14 @@ export interface Supplier {
   url?: string;
 }
 
+export interface Model {
+  id: string;
+  created_at: string;
+  user_id?: string;
+  name: string;
+  notes?: string;
+}
+
 export interface Manufacturer {
   id: string;
   created_at: string;
