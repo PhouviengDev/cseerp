@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -18,7 +17,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Search, Calendar as CalendarIcon, X } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Search, Calendar as CalendarIcon, X, FilePlus } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -83,6 +82,17 @@ function OrderPageSkeleton() {
       </div>
     </div>
   );
+}
+
+const formatCurrency = (amount: number, currency?: string) => {
+    if (amount == null) amount = 0;
+    if (currency === 'LAK') {
+        return `${amount.toLocaleString('en-US')} ₭`;
+    }
+    if (currency === 'THB') {
+        return `${amount.toLocaleString('en-US')} ฿`;
+    }
+    return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export default function OrdersPage() {
@@ -359,49 +369,52 @@ export default function OrdersPage() {
               </TableHeader>
               <TableBody>
                 {paginatedOrders.length > 0 ? (
-                  paginatedOrders.map((order) => (
-                    <TableRow key={order.id}>
-                      <TableCell className="font-mono">#{order.id.substring(0, 8)}</TableCell>
-                      <TableCell>{format(new Date(order.order_date), 'PPP')}</TableCell>
-                      <TableCell><Badge variant={getStatusBadgeVariant(order.status)}>{order.status}</Badge></TableCell>
-                      <TableCell>{order.total_items}</TableCell>
-                      <TableCell>${Number(order.total_cost || 0).toFixed(2)}</TableCell>
-                      <TableCell>{order.locations?.name || 'N/A'}</TableCell>
-                      <TableCell>{order.supplier_info || 'N/A'}</TableCell>
-                      <TableCell>
-                         <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button aria-haspopup="true" size="icon" variant="ghost">
-                              <MoreHorizontal className="h-4 w-4" />
-                              <span className="sr-only">Toggle menu</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem 
-                              onClick={() => openReceiveDialog(order)}
-                              disabled={order.status === OrderStatus.Completed || order.status === OrderStatus.Cancelled}
-                            >
-                              Receive Items
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => openViewDialog(order)}>View Details</DropdownMenuItem>
-                            <DropdownMenuItem 
-                              onClick={() => openCancelDialog(order)}
-                              disabled={order.status === OrderStatus.Completed || order.status === OrderStatus.Cancelled}
-                             >
-                              Cancel Order
-                             </DropdownMenuItem>
-                             <DropdownMenuItem 
-                              onClick={() => openDeleteDialog(order)}
-                              className="text-red-600"
-                             >
-                              Delete
-                             </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                  paginatedOrders.map((order) => {
+                    const currency = order.purchase_order_items?.[0]?.currency;
+                    return (
+                        <TableRow key={order.id}>
+                        <TableCell className="font-mono">#{order.id.substring(0, 8)}</TableCell>
+                        <TableCell>{format(new Date(order.order_date), 'PPP')}</TableCell>
+                        <TableCell><Badge variant={getStatusBadgeVariant(order.status)}>{order.status}</Badge></TableCell>
+                        <TableCell>{order.total_items}</TableCell>
+                        <TableCell>{formatCurrency(Number(order.total_cost || 0), currency)}</TableCell>
+                        <TableCell>{order.locations?.name || 'N/A'}</TableCell>
+                        <TableCell>{order.supplier_info || 'N/A'}</TableCell>
+                        <TableCell>
+                            <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button aria-haspopup="true" size="icon" variant="ghost">
+                                <MoreHorizontal className="h-4 w-4" />
+                                <span className="sr-only">Toggle menu</span>
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                <DropdownMenuItem 
+                                onClick={() => openReceiveDialog(order)}
+                                disabled={order.status === OrderStatus.Completed || order.status === OrderStatus.Cancelled}
+                                >
+                                Receive Items
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => openViewDialog(order)}>View Details</DropdownMenuItem>
+                                <DropdownMenuItem 
+                                onClick={() => openCancelDialog(order)}
+                                disabled={order.status === OrderStatus.Completed || order.status === OrderStatus.Cancelled}
+                                >
+                                Cancel Order
+                                </DropdownMenuItem>
+                                <DropdownMenuItem 
+                                onClick={() => openDeleteDialog(order)}
+                                className="text-red-600"
+                                >
+                                Delete
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                            </DropdownMenu>
+                        </TableCell>
+                        </TableRow>
+                    )
+                  })
                 ) : (
                   <TableRow>
                     <TableCell colSpan={8} className="h-24 text-center">

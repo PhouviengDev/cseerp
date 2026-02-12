@@ -43,6 +43,17 @@ interface CreateOrderDialogProps {
     onOrderCreated: () => void;
 }
 
+const formatCurrency = (amount: number, currency?: string) => {
+    if (amount == null) amount = 0;
+    if (currency === 'LAK') {
+        return `${amount.toLocaleString('en-US')} ₭`;
+    }
+    if (currency === 'THB') {
+        return `${amount.toLocaleString('en-US')} ฿`;
+    }
+    return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialogProps) {
   const [loading, setLoading] = useState(true);
   const [confirmedRequests, setConfirmedRequests] = useState<PurchaseRequest[]>(requests || []);
@@ -259,10 +270,10 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
   };
   
   const currentOrderItems = Array.from(orderItems.values());
-  const totalCost = currentOrderItems
-    .filter(oi => selectedItems.has(oi.item.id))
-    .reduce((acc, {item, quantity}) => acc + (Number(item.unit_price || 0) * quantity), 0);
-
+  const itemsForTotal = currentOrderItems.filter(oi => selectedItems.has(oi.item.id));
+  const totalCost = itemsForTotal.reduce((acc, { item, quantity }) => acc + (Number(item.unit_price || 0) * quantity), 0);
+  const currency = itemsForTotal[0]?.item.currency;
+  
   const allItemsInTableSelected = orderItems.size > 0 && selectedItems.size === orderItems.size;
 
   return (
@@ -348,7 +359,7 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
         </div>
 
         <div className="rounded-md border flex-grow overflow-hidden">
-          <div className="relative w-full overflow-auto h-full">
+          <div className="relative w-full overflow-auto max-h-[50vh]">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -386,18 +397,10 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
                         <TableCell className="font-medium">{item.item_name}</TableCell>
                         <TableCell>{quantity}</TableCell>
                         <TableCell>
-                          {item.currency === 'LAK'
-                            ? `${(item.unit_price || 0).toLocaleString()} ₭`
-                            : item.currency === 'THB'
-                            ? `${(item.unit_price || 0).toLocaleString()} ฿`
-                            : `$${(item.unit_price || 0).toFixed(2)}`}
+                          {formatCurrency(item.unit_price || 0, item.currency)}
                         </TableCell>
                         <TableCell>
-                           {item.currency === 'LAK'
-                            ? `${((item.unit_price || 0) * quantity).toLocaleString()} ₭`
-                            : item.currency === 'THB'
-                            ? `${((item.unit_price || 0) * quantity).toLocaleString()} ฿`
-                            : `$${((item.unit_price || 0) * quantity).toFixed(2)}`}
+                           {formatCurrency((item.unit_price || 0) * quantity, item.currency)}
                         </TableCell>
                         <TableCell>{item.notes}</TableCell>
                     </TableRow>
@@ -415,7 +418,7 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
         </div>
          <div className="flex justify-between items-center pt-4">
              <div className="text-lg font-bold">
-                Total Estimated Cost: ${totalCost.toFixed(2)}
+                Total Estimated Cost: {formatCurrency(totalCost, currency)}
             </div>
              <Button onClick={handleCreateOrder} disabled={isSubmitting || !selectedRequest || selectedItems.size === 0}>
                 <Send className="mr-2" />

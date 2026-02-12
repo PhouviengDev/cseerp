@@ -22,6 +22,17 @@ interface ViewOrderDialogProps {
   order: PurchaseOrder;
 }
 
+const formatCurrency = (amount: number, currency?: string) => {
+    if (amount == null) amount = 0;
+    if (currency === 'LAK') {
+        return `${amount.toLocaleString('en-US')} ₭`;
+    }
+    if (currency === 'THB') {
+        return `${amount.toLocaleString('en-US')} ฿`;
+    }
+    return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 export function ViewOrderDialog({ order: initialOrder }: ViewOrderDialogProps) {
   const [loading, setLoading] = useState(true);
   const [order, setOrder] = useState<PurchaseOrder | null>(initialOrder);
@@ -86,6 +97,8 @@ export function ViewOrderDialog({ order: initialOrder }: ViewOrderDialogProps) {
         return 'secondary';
     }
   };
+  
+  const currency = order.purchase_order_items?.[0]?.currency;
 
 
   return (
@@ -120,7 +133,7 @@ export function ViewOrderDialog({ order: initialOrder }: ViewOrderDialogProps) {
           </div>
            <div>
             <p className="text-muted-foreground">Total Cost</p>
-            <p className="font-medium">${Number(order.total_cost || 0).toFixed(2)}</p>
+            <p className="font-medium">{formatCurrency(Number(order.total_cost || 0), currency)}</p>
           </div>
         </CardContent>
       </Card>
@@ -152,18 +165,10 @@ export function ViewOrderDialog({ order: initialOrder }: ViewOrderDialogProps) {
                     <TableCell>{item.quantity}</TableCell>
                     <TableCell>{item.quantity_received || 0}</TableCell>
                     <TableCell>
-                      {item.currency === 'LAK'
-                        ? `${(item.unit_price || 0).toLocaleString()} ₭`
-                        : item.currency === 'THB'
-                        ? `${(item.unit_price || 0).toLocaleString()} ฿`
-                        : `$${(item.unit_price || 0).toFixed(2)}`}
+                      {formatCurrency(item.unit_price || 0, item.currency)}
                     </TableCell>
                     <TableCell>
-                      {item.currency === 'LAK'
-                        ? `${(item.total_price || 0).toLocaleString()} ₭`
-                        : item.currency === 'THB'
-                        ? `${(item.total_price || 0).toLocaleString()} ฿`
-                        : `$${(item.total_price || 0).toFixed(2)}`}
+                      {formatCurrency(item.total_price || 0, item.currency)}
                     </TableCell>
                   </TableRow>
                 ))
