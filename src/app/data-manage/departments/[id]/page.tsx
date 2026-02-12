@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { Department, SparePart, Location } from '@/types';
+import type { Department, SparePart, Location, Accessory } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -20,12 +20,15 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { CheckoutForm } from '@/components/CheckoutForm';
 import { CheckinForm } from '@/components/CheckinForm';
 import { EditPartForm } from '@/components/EditPartForm';
+import { CreateAccessoryForm } from '@/components/CreateAccessoryForm';
+import { EditAccessoryForm } from '@/components/EditAccessoryForm';
+
 
 type DepartmentDetails = Department & {
   assets_count: number;
@@ -36,6 +39,11 @@ type DepartmentDetails = Department & {
   employees_count: number;
   email?: string;
   phone?: string;
+};
+
+type AccessorySummary = Accessory & {
+  total_count: number;
+  available_count: number;
 };
 
 function DepartmentDetailSkeleton() {
@@ -70,6 +78,15 @@ export default function DepartmentDetailPage() {
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
+  const [accessories, setAccessories] = useState<AccessorySummary[]>([]);
+  const [accessoriesSearchQuery, setAccessoriesSearchQuery] = useState('');
+  const [accessoriesPage, setAccessoriesPage] = useState(1);
+  const [accessoriesRowsPerPage, setAccessoriesRowsPerPage] = useState(20);
+  const [isAccessoryFormOpen, setIsAccessoryFormOpen] = useState(false);
+  const [selectedAccessory, setSelectedAccessory] = useState<AccessorySummary | null>(null);
+  const [isAccessoryDeleteDialogOpen, setIsAccessoryDeleteDialogOpen] = useState(false);
+
+
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
@@ -89,27 +106,51 @@ export default function DepartmentDetailPage() {
 
       const [
         { data: assetsData, count: assets_count },
-        { count: accessories_count },
+        { data: accessoriesData, error: accessoriesError },
         { count: components_count },
         { count: licenses_count },
         { count: employees_count },
         { data: locationsData },
       ] = await Promise.all([
         supabase.from('asset_parts').select('*, groups(*, categories(*)), types(*), departments(*), locations(*))', { count: 'exact' }).eq('department_id', departmentId),
-        supabase.from('accessories').select('id', { count: 'exact', head: true }).eq('department_id', departmentId),
+        supabase.from('accessories').select('*, groups(*, categories(*)), departments(name)').eq('department_id', departmentId),
         supabase.from('components').select('id', { count: 'exact', head: true }).eq('department_id', departmentId),
         supabase.from('licenses').select('id', { count: 'exact', head: true }).eq('department_id', departmentId),
         supabase.from('employees').select('id', { count: 'exact', head: true }).eq('department_id', departmentId),
         supabase.from('locations').select('*')
       ]);
       
+      if (accessoriesError) throw accessoriesError;
+      
       setDepartmentAssets(assetsData as any[] || []);
       setAllLocations(locationsData || []);
+
+      const aggregatedAccessories = new Map<string, { representative: SparePart, total_count: number, available_count: number }>();
+      for (const item of (accessoriesData as SparePart[] || [])) {
+          if (!item.item_code) continue;
+          if (aggregatedAccessories.has(item.item_code)) {
+              const entry = aggregatedAccessories.get(item.item_code)!;
+              entry.total_count += 1;
+              if (!item.owner) entry.available_count += 1;
+          } else {
+              aggregatedAccessories.set(item.item_code, {
+                  representative: item,
+                  total_count: 1,
+                  available_count: item.owner ? 0 : 1,
+              });
+          }
+      }
+      setAccessories(Array.from(aggregatedAccessories.values()).map(summary => ({
+          ...summary.representative,
+          total_count: summary.total_count,
+          available_count: summary.available_count,
+      })) as any);
+
 
       setDepartment({
         ...departmentData,
         assets_count: assets_count || 0,
-        accessories_count: accessories_count || 0,
+        accessories_count: accessoriesData?.length || 0,
         components_count: components_count || 0,
         consumables_count: 0, // Placeholder
         licenses_count: licenses_count || 0,
@@ -145,6 +186,44 @@ export default function DepartmentDetailPage() {
     setEditDialogOpen(false);
     setSelectedAsset(null);
   };
+  
+  const handleAccessoryFormSubmitted = () => {
+    fetchDepartmentData();
+    setIsAccessoryFormOpen(false);
+    setSelectedAccessory(null);
+  };
+  
+  const openAccessoryFormDialog = (accessory: AccessorySummary | null) => {
+    setSelectedAccessory(accessory);
+    setIsAccessoryFormOpen(true);
+  };
+
+  const openAccessoryDeleteDialog = (accessory: AccessorySummary) => {
+    setSelectedAccessory(accessory);
+    setIsAccessoryDeleteDialogOpen(true);
+  };
+  
+  const handleAccessoryDeleteConfirm = async () => {
+    if (!selectedAccessory || !selectedAccessory.item_code) return;
+
+    try {
+      const { error } = await supabase
+        .from('accessories')
+        .delete()
+        .eq('item_code', selectedAccessory.item_code);
+
+      if (error) throw error;
+
+      toast({ title: 'Success!', description: `Accessory "${selectedAccessory.item_name}" and all its items have been deleted.` });
+      fetchDepartmentData();
+    } catch (error) {
+      toast({ title: 'Error deleting accessory', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+      setIsAccessoryDeleteDialogOpen(false);
+      setSelectedAccessory(null);
+    }
+  };
+
 
   const openCheckinDialog = (asset: SparePart) => {
     setSelectedAsset(asset);
@@ -195,6 +274,18 @@ export default function DepartmentDetailPage() {
 
   const availableCount = useMemo(() => filteredAssets.filter(a => !a.owner).length, [filteredAssets]);
   const deployedCount = useMemo(() => filteredAssets.filter(a => !!a.owner).length, [filteredAssets]);
+  
+  const filteredAccessories = useMemo(() => {
+    return accessories.filter(acc => acc.item_name?.toLowerCase().includes(accessoriesSearchQuery.toLowerCase()));
+  }, [accessories, accessoriesSearchQuery]);
+
+  const paginatedAccessories = useMemo(() => {
+    const startIndex = (accessoriesPage - 1) * accessoriesRowsPerPage;
+    return filteredAccessories.slice(startIndex, startIndex + accessoriesRowsPerPage);
+  }, [filteredAccessories, accessoriesPage, accessoriesRowsPerPage]);
+
+  const totalAccessoriesPages = Math.ceil(filteredAccessories.length / accessoriesRowsPerPage);
+
 
   if (loading || !session) {
     return <AppLayout session={session}><DepartmentDetailSkeleton /></AppLayout>;
@@ -366,8 +457,105 @@ export default function DepartmentDetailPage() {
               </CardContent>
             </Card>
           </TabsContent>
-           <TabsContent value="accessories" className="mt-4">
-            <Card><CardHeader><CardTitle>Accessories</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Accessories assigned to this department will appear here.</p></CardContent></Card>
+          <TabsContent value="accessories" className="mt-4">
+            <Card>
+                <CardHeader>
+                    <div className="flex flex-wrap justify-between items-center gap-4">
+                        <CardTitle>Accessories ({filteredAccessories.length})</CardTitle>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <div className="relative">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input placeholder="Search..." value={accessoriesSearchQuery} onChange={(e) => setAccessoriesSearchQuery(e.target.value)} className="pl-10 w-full sm:w-auto"/>
+                            </div>
+                            <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
+                            <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
+                            <Dialog open={isAccessoryFormOpen} onOpenChange={setIsAccessoryFormOpen}>
+                              <DialogTrigger asChild>
+                                <Button onClick={() => openAccessoryFormDialog(null)}><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                                <DialogHeader>
+                                    <DialogTitle>Create Accessory</DialogTitle>
+                                    <DialogDescription>Fill out the form below to add a new accessory for this department.</DialogDescription>
+                                </DialogHeader>
+                                <CreateAccessoryForm onAccessoryCreated={handleAccessoryFormSubmitted} />
+                              </DialogContent>
+                            </Dialog>
+                        </div>
+                    </div>
+                </CardHeader>
+                 <CardContent>
+                    <div className="rounded-md border">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Image</TableHead>
+                                    <TableHead>Name</TableHead>
+                                    <TableHead>Available</TableHead>
+                                    <TableHead>Total</TableHead>
+                                    <TableHead>Category</TableHead>
+                                    <TableHead>Manufacturer</TableHead>
+                                    <TableHead>Model No.</TableHead>
+                                    <TableHead>Purchase Cost</TableHead>
+                                    <TableHead>Actions</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {paginatedAccessories.length > 0 ? (
+                                    paginatedAccessories.map((acc) => (
+                                    <TableRow key={acc.id}>
+                                        <TableCell><img src={acc.image_url || 'https://placehold.co/60'} alt={acc.item_name || 'Accessory'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
+                                        <TableCell>
+                                            <Link href={`/asset/accessories/${acc.item_code}`} className="font-medium text-primary hover:underline">
+                                                {acc.item_name}
+                                            </Link>
+                                        </TableCell>
+                                        <TableCell>{acc.available_count}</TableCell>
+                                        <TableCell>{acc.total_count}</TableCell>
+                                        <TableCell>{(acc as any).groups?.categories?.name || '-'}</TableCell>
+                                        <TableCell>{acc.manufacturer || '-'}</TableCell>
+                                        <TableCell>{acc.model_number || '-'}</TableCell>
+                                        <TableCell>{acc.purchase_value ? `$${acc.purchase_value.toFixed(2)}` : '-'}</TableCell>
+                                        <TableCell>
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                                <DropdownMenuContent>
+                                                    <DropdownMenuItem onClick={() => openAccessoryFormDialog(acc)}>Edit</DropdownMenuItem>
+                                                    <DropdownMenuItem onClick={() => openAccessoryDeleteDialog(acc)} className="text-destructive">Delete</DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </TableCell>
+                                    </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={9} className="h-24 text-center">No accessories found.</TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+                     <div className="flex items-center justify-between mt-4">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <span>Show</span>
+                            <Select value={String(accessoriesRowsPerPage)} onValueChange={(value) => { setAccessoriesRowsPerPage(Number(value)); setAccessoriesPage(1); }}>
+                            <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="10">10</SelectItem>
+                                <SelectItem value="20">20</SelectItem>
+                                <SelectItem value="50">50</SelectItem>
+                            </SelectContent>
+                            </Select>
+                            <span>items per page</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" onClick={() => setAccessoriesPage(p => Math.max(1, p - 1))} disabled={accessoriesPage === 1}>&lt; Prev</Button>
+                            <span>{accessoriesPage} of {totalAccessoriesPages || 1}</span>
+                            <Button variant="outline" onClick={() => setAccessoriesPage(p => Math.min(totalAccessoriesPages, p + 1))} disabled={accessoriesPage >= totalAccessoriesPages}>Next &gt;</Button>
+                        </div>
+                    </div>
+                 </CardContent>
+            </Card>
           </TabsContent>
            <TabsContent value="components" className="mt-4">
             <Card><CardHeader><CardTitle>Components</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Components assigned to this department will appear here.</p></CardContent></Card>
@@ -437,6 +625,33 @@ export default function DepartmentDetailPage() {
                 </AlertDialog>
             </>
         )}
+      
+        <Dialog open={isAccessoryFormOpen} onOpenChange={setIsAccessoryFormOpen}>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+                <DialogTitle>{selectedAccessory ? 'Edit Accessory' : 'Create Accessory'}</DialogTitle>
+            </DialogHeader>
+            {selectedAccessory ? (
+                <EditAccessoryForm accessory={selectedAccessory} onAccessoryUpdated={handleAccessoryFormSubmitted} />
+            ) : (
+                <CreateAccessoryForm onAccessoryCreated={handleAccessoryFormSubmitted} />
+            )}
+            </DialogContent>
+        </Dialog>
+        <AlertDialog open={isAccessoryDeleteDialogOpen} onOpenChange={setIsAccessoryDeleteDialogOpen}>
+            <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This action will permanently delete "{selectedAccessory?.item_name}" and all its items.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleAccessoryDeleteConfirm}>Delete</AlertDialogAction>
+            </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
 
     </AppLayout>
   );
