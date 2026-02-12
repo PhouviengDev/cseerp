@@ -141,13 +141,20 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("User is not authenticated.");
       
+      const updateData: any = {
+        owner: ownerName,
+        status: null, // Status is now derived from owner
+      };
+  
+      if (tableName !== 'asset_parts') {
+        updateData.expected_return_date = values.expected_return_date
+          ? values.expected_return_date.toISOString()
+          : null;
+      }
+      
       const { error: updateError } = await supabase
         .from(tableName)
-        .update({
-          owner: ownerName,
-          status: null, // Status is now derived from owner
-          expected_return_date: values.expected_return_date ? values.expected_return_date.toISOString() : null,
-        })
+        .update(updateData)
         .eq('id', part.id);
 
       if (updateError) throw updateError;
