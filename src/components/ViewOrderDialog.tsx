@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -152,8 +151,20 @@ export function ViewOrderDialog({ order: initialOrder }: ViewOrderDialogProps) {
                     </TableCell>
                     <TableCell>{item.quantity}</TableCell>
                     <TableCell>{item.quantity_received || 0}</TableCell>
-                    <TableCell>${Number(item.unit_price || 0).toFixed(2)}</TableCell>
-                    <TableCell>${Number(item.total_price || 0).toFixed(2)}</TableCell>
+                    <TableCell>
+                      {item.currency === 'LAK'
+                        ? `${(item.unit_price || 0).toLocaleString()} ₭`
+                        : item.currency === 'THB'
+                        ? `${(item.unit_price || 0).toLocaleString()} ฿`
+                        : `$${(item.unit_price || 0).toFixed(2)}`}
+                    </TableCell>
+                    <TableCell>
+                      {item.currency === 'LAK'
+                        ? `${(item.total_price || 0).toLocaleString()} ₭`
+                        : item.currency === 'THB'
+                        ? `${(item.total_price || 0).toLocaleString()} ฿`
+                        : `$${(item.total_price || 0).toFixed(2)}`}
+                    </TableCell>
                   </TableRow>
                 ))
               ) : (

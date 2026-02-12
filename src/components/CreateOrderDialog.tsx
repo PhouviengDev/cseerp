@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { PurchaseRequest, PurchaseRequestItem, Supplier, PartType } from '@/types';
 import { RequestStatus, OrderStatus } from '@/types';
@@ -381,12 +381,24 @@ export function CreateOrderDialog({ requests, onOrderCreated }: CreateOrderDialo
                           />
                         </TableCell>
                         <TableCell>
-                            <img src={item.image_url || 'https://placehold.co/60'} alt={item.item_name} className="w-12 h-12 object-cover rounded-md"/>
+                            <img src={item.image_url || 'https://placehold.co/60'} alt={item.item_name || ''} className="w-12 h-12 object-cover rounded-md"/>
                         </TableCell>
                         <TableCell className="font-medium">{item.item_name}</TableCell>
                         <TableCell>{quantity}</TableCell>
-                        <TableCell>${Number(item.unit_price || 0).toFixed(2)}</TableCell>
-                        <TableCell>${(Number(item.unit_price || 0) * quantity).toFixed(2)}</TableCell>
+                        <TableCell>
+                          {item.currency === 'LAK'
+                            ? `${(item.unit_price || 0).toLocaleString()} ₭`
+                            : item.currency === 'THB'
+                            ? `${(item.unit_price || 0).toLocaleString()} ฿`
+                            : `$${(item.unit_price || 0).toFixed(2)}`}
+                        </TableCell>
+                        <TableCell>
+                           {item.currency === 'LAK'
+                            ? `${((item.unit_price || 0) * quantity).toLocaleString()} ₭`
+                            : item.currency === 'THB'
+                            ? `${((item.unit_price || 0) * quantity).toLocaleString()} ฿`
+                            : `$${((item.unit_price || 0) * quantity).toFixed(2)}`}
+                        </TableCell>
                         <TableCell>{item.notes}</TableCell>
                     </TableRow>
                   ))
