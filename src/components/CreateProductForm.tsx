@@ -47,6 +47,7 @@ const formSchema = z.object({
   color_id: z.string().optional(),
   end_of_life_date: z.date().optional(),
   purchase_value: z.coerce.number().optional(),
+  original_currency: z.string().optional(),
   supplier: z.string().optional().or(z.literal('')),
   cpu: z.string().optional().or(z.literal('')),
   gpu: z.string().optional().or(z.literal('')),
@@ -62,6 +63,7 @@ type CreateProductFormValues = z.infer<typeof formSchema>;
 const defaultFormValues: Partial<CreateProductFormValues> = {
   item_code: '',
   item_name: '',
+  original_currency: 'USD',
 };
 
 interface CreateProductFormProps {
@@ -649,22 +651,43 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
                     </FormItem>
                 )}
             />
-            <FormField
-              control={form.control}
-              name="purchase_value"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Default Purchase Cost</FormLabel>
-                  <div className="relative">
-                    <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">USD</span>
+            <div className="grid grid-cols-3 gap-2">
+              <FormField
+                control={form.control}
+                name="original_currency"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Currency</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value || "USD"}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a currency" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="USD">USD</SelectItem>
+                        <SelectItem value="LAK">LAK</SelectItem>
+                        <SelectItem value="THB">THB</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="purchase_value"
+                render={({ field }) => (
+                  <FormItem className="col-span-2">
+                    <FormLabel>Default Purchase Cost</FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.01" placeholder="Default Purchase Cost" {...field} value={field.value ?? ''} className="pl-12" />
+                      <Input type="number" step="0.01" placeholder="Default Purchase Cost" {...field} value={field.value ?? ''} />
                     </FormControl>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
              <FormField
                 control={form.control}
                 name="supplier"
