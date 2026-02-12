@@ -33,7 +33,6 @@ import React, { useEffect, useState } from 'react';
 import type { SparePart, Location, Department, Employee, PartType } from '@/types';
 import { TransactionType } from '@/types';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
-import { Switch } from './ui/switch';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 import { EmployeeForm } from './EmployeeForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
@@ -48,7 +47,6 @@ const formSchema = z.object({
   photos: z.any().optional(),
   notes: z.string().optional(),
   confirmation_email_notes: z.string().optional(),
-  skip_confirmation_email: z.boolean().default(false),
   asset_location_id: z.string().optional(),
   asset_department_id: z.string().optional(),
 }).superRefine((data, ctx) => {
@@ -89,7 +87,6 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
     defaultValues: {
       checkout_to: 'employee',
       checkout_date: new Date(),
-      skip_confirmation_email: false,
       asset_location_id: part.location_id || '',
       asset_department_id: part.department_id || '',
     },
@@ -145,7 +142,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         status: null, // Status is now derived from owner
       };
   
-      if (tableName !== 'asset_parts') {
+      if (tableName === 'asset_parts') {
         updateData.expected_return_date = values.expected_return_date
           ? values.expected_return_date.toISOString()
           : null;
@@ -403,21 +400,6 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         
         <FormField control={form.control} name="confirmation_email_notes" render={({ field }) => (<FormItem><FormLabel>Confirmation Email Notes</FormLabel><FormControl><Textarea placeholder="Confirmation Email Notes" {...field} /></FormControl></FormItem>)} />
         
-        <FormField
-          control={form.control}
-          name="skip_confirmation_email"
-          render={({ field }) => (
-            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-              <div className="space-y-0.5">
-                <FormLabel>Skip Checkout Confirmation Email</FormLabel>
-              </div>
-              <FormControl>
-                <Switch checked={field.value} onCheckedChange={field.onChange} />
-              </FormControl>
-            </FormItem>
-          )}
-        />
-        
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <FormField
             control={form.control}
@@ -473,3 +455,5 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
     </>
   );
 }
+
+    
