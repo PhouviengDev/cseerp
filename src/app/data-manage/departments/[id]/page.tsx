@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { Department, SparePart, Location, Accessory } from '@/types';
+import type { Department, SparePart, Location, Accessory, Component } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -28,6 +28,8 @@ import { CheckinForm } from '@/components/CheckinForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { CreateAccessoryForm } from '@/components/CreateAccessoryForm';
 import { EditAccessoryForm } from '@/components/EditAccessoryForm';
+import { CreateComponentForm } from '@/components/CreateComponentForm';
+import { EditComponentForm } from '@/components/EditComponentForm';
 
 
 type DepartmentDetails = Department & {
@@ -45,6 +47,12 @@ type AccessorySummary = Accessory & {
   total_count: number;
   available_count: number;
 };
+
+type ComponentSummary = Component & {
+  total_count: number;
+  available_count: number;
+};
+
 
 function DepartmentDetailSkeleton() {
   return (
@@ -86,6 +94,14 @@ export default function DepartmentDetailPage() {
   const [selectedAccessory, setSelectedAccessory] = useState<AccessorySummary | null>(null);
   const [isAccessoryDeleteDialogOpen, setIsAccessoryDeleteDialogOpen] = useState(false);
 
+  const [components, setComponents] = useState<ComponentSummary[]>([]);
+  const [componentsSearchQuery, setComponentsSearchQuery] = useState('');
+  const [componentsPage, setComponentsPage] = useState(1);
+  const [componentsRowsPerPage, setComponentsRowsPerPage] = useState(20);
+  const [isComponentFormOpen, setIsComponentFormOpen] = useState(false);
+  const [selectedComponent, setSelectedComponent] = useState<ComponentSummary | null>(null);
+  const [isComponentDeleteDialogOpen, setIsComponentDeleteDialogOpen] = useState(false);
+
 
   const router = useRouter();
   const params = useParams();
@@ -107,20 +123,21 @@ export default function DepartmentDetailPage() {
       const [
         { data: assetsData, count: assets_count },
         { data: accessoriesData, error: accessoriesError },
-        { count: components_count },
+        { data: componentsData, error: componentsError },
         { count: licenses_count },
         { count: employees_count },
         { data: locationsData },
       ] = await Promise.all([
         supabase.from('asset_parts').select('*, groups(*, categories(*)), types(*), departments(*), locations(*))', { count: 'exact' }).eq('department_id', departmentId),
         supabase.from('accessories').select('*, groups(*, categories(*)), departments(name)').eq('department_id', departmentId),
-        supabase.from('components').select('id', { count: 'exact', head: true }).eq('department_id', departmentId),
+        supabase.from('components').select('*, groups(*, categories(*)), departments(name)').eq('department_id', departmentId),
         supabase.from('licenses').select('id', { count: 'exact', head: true }).eq('department_id', departmentId),
         supabase.from('employees').select('id', { count: 'exact', head: true }).eq('department_id', departmentId),
         supabase.from('locations').select('*')
       ]);
       
       if (accessoriesError) throw accessoriesError;
+      if (componentsError) throw componentsError;
       
       setDepartmentAssets(assetsData as any[] || []);
       setAllLocations(locationsData || []);
@@ -146,12 +163,33 @@ export default function DepartmentDetailPage() {
           available_count: summary.available_count,
       })) as any);
 
+      const aggregatedComponents = new Map<string, { representative: SparePart, total_count: number, available_count: number }>();
+      for (const item of (componentsData as SparePart[] || [])) {
+          if (!item.item_code) continue;
+          if (aggregatedComponents.has(item.item_code)) {
+              const entry = aggregatedComponents.get(item.item_code)!;
+              entry.total_count += 1;
+              if (!item.owner) entry.available_count += 1;
+          } else {
+              aggregatedComponents.set(item.item_code, {
+                  representative: item,
+                  total_count: 1,
+                  available_count: item.owner ? 0 : 1,
+              });
+          }
+      }
+      setComponents(Array.from(aggregatedComponents.values()).map(summary => ({
+          ...summary.representative,
+          total_count: summary.total_count,
+          available_count: summary.available_count,
+      })) as any);
+
 
       setDepartment({
         ...departmentData,
         assets_count: assets_count || 0,
         accessories_count: accessoriesData?.length || 0,
-        components_count: components_count || 0,
+        components_count: componentsData?.length || 0,
         consumables_count: 0, // Placeholder
         licenses_count: licenses_count || 0,
         employees_count: employees_count || 0,
@@ -223,6 +261,43 @@ export default function DepartmentDetailPage() {
       setSelectedAccessory(null);
     }
   };
+  
+  const handleComponentFormSubmitted = () => {
+    fetchDepartmentData();
+    setIsComponentFormOpen(false);
+    setSelectedComponent(null);
+  };
+  
+  const openComponentFormDialog = (component: ComponentSummary | null) => {
+    setSelectedComponent(component);
+    setIsComponentFormOpen(true);
+  };
+
+  const openComponentDeleteDialog = (component: ComponentSummary) => {
+    setSelectedComponent(component);
+    setIsComponentDeleteDialogOpen(true);
+  };
+  
+  const handleComponentDeleteConfirm = async () => {
+    if (!selectedComponent || !selectedComponent.item_code) return;
+
+    try {
+      const { error } = await supabase
+        .from('components')
+        .delete()
+        .eq('item_code', selectedComponent.item_code);
+
+      if (error) throw error;
+
+      toast({ title: 'Success!', description: `Component "${selectedComponent.item_name}" and all its items have been deleted.` });
+      fetchDepartmentData();
+    } catch (error) {
+      toast({ title: 'Error deleting component', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+      setIsComponentDeleteDialogOpen(false);
+      setSelectedComponent(null);
+    }
+  };
 
 
   const openCheckinDialog = (asset: SparePart) => {
@@ -285,6 +360,17 @@ export default function DepartmentDetailPage() {
   }, [filteredAccessories, accessoriesPage, accessoriesRowsPerPage]);
 
   const totalAccessoriesPages = Math.ceil(filteredAccessories.length / accessoriesRowsPerPage);
+  
+  const filteredComponents = useMemo(() => {
+    return components.filter(comp => comp.item_name?.toLowerCase().includes(componentsSearchQuery.toLowerCase()));
+  }, [components, componentsSearchQuery]);
+
+  const paginatedComponents = useMemo(() => {
+    const startIndex = (componentsPage - 1) * componentsRowsPerPage;
+    return filteredComponents.slice(startIndex, startIndex + componentsRowsPerPage);
+  }, [filteredComponents, componentsPage, componentsRowsPerPage]);
+
+  const totalComponentsPages = Math.ceil(filteredComponents.length / componentsRowsPerPage);
 
 
   if (loading || !session) {
@@ -558,7 +644,106 @@ export default function DepartmentDetailPage() {
             </Card>
           </TabsContent>
            <TabsContent value="components" className="mt-4">
-            <Card><CardHeader><CardTitle>Components</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Components assigned to this department will appear here.</p></CardContent></Card>
+            <Card>
+                <CardHeader>
+                    <div className="flex flex-wrap justify-between items-center gap-4">
+                        <CardTitle>Components ({filteredComponents.length})</CardTitle>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <div className="relative">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input placeholder="Search..." value={componentsSearchQuery} onChange={(e) => setComponentsSearchQuery(e.target.value)} className="pl-10 w-full sm:w-auto"/>
+                            </div>
+                            <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
+                            <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
+                            <Dialog open={isComponentFormOpen} onOpenChange={setIsComponentFormOpen}>
+                              <DialogTrigger asChild>
+                                <Button onClick={() => openComponentFormDialog(null)}><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                                <DialogHeader>
+                                    <DialogTitle>Create Component</DialogTitle>
+                                    <DialogDescription>Fill out the form below to add a new component for this department.</DialogDescription>
+                                </DialogHeader>
+                                <CreateComponentForm onComponentCreated={handleComponentFormSubmitted} />
+                              </DialogContent>
+                            </Dialog>
+                        </div>
+                    </div>
+                </CardHeader>
+                 <CardContent>
+                    <div className="rounded-md border">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Image</TableHead>
+                                    <TableHead>Name</TableHead>
+                                    <TableHead>Available</TableHead>
+                                    <TableHead>Total</TableHead>
+                                    <TableHead>Category</TableHead>
+                                    <TableHead>Manufacturer</TableHead>
+                                    <TableHead>Model No.</TableHead>
+                                    <TableHead>Purchase Cost</TableHead>
+                                    <TableHead>Read/Write Speed</TableHead>
+                                    <TableHead>Actions</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {paginatedComponents.length > 0 ? (
+                                    paginatedComponents.map((comp) => (
+                                    <TableRow key={comp.id}>
+                                        <TableCell><img src={comp.image_url || 'https://placehold.co/60'} alt={comp.item_name || 'Component'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
+                                        <TableCell>
+                                            <Link href={`/asset/components/${comp.item_code}`} className="font-medium text-primary hover:underline">
+                                                {comp.item_name}
+                                            </Link>
+                                        </TableCell>
+                                        <TableCell>{comp.available_count}</TableCell>
+                                        <TableCell>{comp.total_count}</TableCell>
+                                        <TableCell>{(comp as any).groups?.categories?.name || '-'}</TableCell>
+                                        <TableCell>{comp.manufacturer || '-'}</TableCell>
+                                        <TableCell>{comp.model_number || '-'}</TableCell>
+                                        <TableCell>{comp.purchase_value ? `$${comp.purchase_value.toFixed(2)}` : '-'}</TableCell>
+                                        <TableCell>{(comp as any).read_write_speed || '-'}</TableCell>
+                                        <TableCell>
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                                <DropdownMenuContent>
+                                                    <DropdownMenuItem onClick={() => openComponentFormDialog(comp)}>Edit</DropdownMenuItem>
+                                                    <DropdownMenuItem onClick={() => openComponentDeleteDialog(comp)} className="text-destructive">Delete</DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </TableCell>
+                                    </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={10} className="h-24 text-center">No components found.</TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+                     <div className="flex items-center justify-between mt-4">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <span>Show</span>
+                            <Select value={String(componentsRowsPerPage)} onValueChange={(value) => { setComponentsRowsPerPage(Number(value)); setComponentsPage(1); }}>
+                            <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="10">10</SelectItem>
+                                <SelectItem value="20">20</SelectItem>
+                                <SelectItem value="50">50</SelectItem>
+                            </SelectContent>
+                            </Select>
+                            <span>items per page</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" onClick={() => setComponentsPage(p => Math.max(1, p - 1))} disabled={componentsPage === 1}>&lt; Prev</Button>
+                            <span>{componentsPage} of {totalComponentsPages || 1}</span>
+                            <Button variant="outline" onClick={() => setComponentsPage(p => Math.min(totalComponentsPages, p + 1))} disabled={componentsPage >= totalComponentsPages}>Next &gt;</Button>
+                        </div>
+                    </div>
+                 </CardContent>
+            </Card>
           </TabsContent>
            <TabsContent value="consumables" className="mt-4">
             <Card><CardHeader><CardTitle>Consumables</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Consumables assigned to this department will appear here.</p></CardContent></Card>
@@ -652,6 +837,34 @@ export default function DepartmentDetailPage() {
             </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
+
+        <Dialog open={isComponentFormOpen} onOpenChange={setIsComponentFormOpen}>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                    <DialogTitle>{selectedComponent ? 'Edit Component' : 'Create Component'}</DialogTitle>
+                </DialogHeader>
+                {selectedComponent ? (
+                    <EditComponentForm component={selectedComponent} onComponentUpdated={handleComponentFormSubmitted} />
+                ) : (
+                    <CreateComponentForm onComponentCreated={handleComponentFormSubmitted} />
+                )}
+            </DialogContent>
+        </Dialog>
+        <AlertDialog open={isComponentDeleteDialogOpen} onOpenChange={setIsComponentDeleteDialogOpen}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This action will permanently delete "{selectedComponent?.item_name}" and all its items.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleComponentDeleteConfirm}>Delete</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+
 
     </AppLayout>
   );
