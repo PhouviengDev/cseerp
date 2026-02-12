@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -33,6 +32,17 @@ import { CheckinForm } from '@/components/CheckinForm';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 
+
+const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
+    if (amount == null) amount = 0;
+    if (currency === 'LAK') {
+        return `${amount.toLocaleString('en-US')} ₭`;
+    }
+    if (currency === 'THB') {
+        return `${amount.toLocaleString('en-US')} ฿`;
+    }
+    return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
 
 type Product = SparePart;
 
@@ -243,7 +253,7 @@ export default function ProductDetailPage() {
                             <h4 className="font-semibold mb-2 text-lg">Details</h4>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Model Number</span><span className="font-medium">{product.model_number || 'N/A'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">End of Life</span><span className="font-medium">{product.end_of_life_date ? format(new Date(product.end_of_life_date), 'PPP') : 'N/A'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Default Purchase Cost</span><span className="font-medium">{product.purchase_value ? `$${product.purchase_value.toFixed(2)}` : 'N/A'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Default Purchase Cost</span><span className="font-medium">{formatCurrency(product.purchase_value, product.original_currency)}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Default Supplier</span><span className="font-medium">{product.supplier || 'N/A'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Minimum Quantity</span><span className="font-medium">{product.minimum_quantity || 'N/A'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Notes</span><span className="font-medium">{product.notes || 'N/A'}</span></div>
@@ -345,7 +355,7 @@ export default function ProductDetailPage() {
                                             </TableCell>
                                             <TableCell>{asset.order_number || 'N/A'}</TableCell>
                                             <TableCell>{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : 'N/A'}</TableCell>
-                                            <TableCell>{asset.purchase_value ? `USD ${asset.purchase_value.toFixed(2)}` : 'N/A'}</TableCell>
+                                            <TableCell>{formatCurrency(asset.purchase_value, asset.original_currency)}</TableCell>
                                             <TableCell>{asset.groups?.categories?.name || 'N/A'}</TableCell>
                                             <TableCell>{asset.manufacturer || 'N/A'}</TableCell>
                                             <TableCell>{asset.supplier || 'N/A'}</TableCell>

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -41,7 +40,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
-
 type EmployeeDetails = Employee & {
   locations: Location | null;
   departments: Department | null;
@@ -53,6 +51,17 @@ type CheckedOutItem = SparePart | License;
 interface AssignedLicense {
     license: License;
     assignment: LicenseAssignment;
+}
+
+const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
+    if (amount == null) amount = 0;
+    if (currency === 'LAK') {
+        return `${amount.toLocaleString('en-US')} ₭`;
+    }
+    if (currency === 'THB') {
+        return `${amount.toLocaleString('en-US')} ฿`;
+    }
+    return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function EmployeeDetailSkeleton() {
@@ -421,7 +430,7 @@ export default function EmployeeDetailPage() {
                                         <TableCell>{eolDate ? formatDistanceToNowStrict(eolDate, { addSuffix: true }) : 'N/A'}</TableCell>
                                         <TableCell>{asset.order_number || '-'}</TableCell>
                                         <TableCell>{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : '-'}</TableCell>
-                                        <TableCell>{asset.purchase_value ? `$${asset.purchase_value.toFixed(2)}` : '-'}</TableCell>
+                                        <TableCell>{formatCurrency(asset.purchase_value, asset.original_currency)}</TableCell>
                                         <TableCell>{asset.types?.name || '-'}</TableCell>
                                         <TableCell>{asset.groups?.categories?.name || '-'}</TableCell>
                                         <TableCell>{asset.groups?.name || '-'}</TableCell>
@@ -611,4 +620,3 @@ export default function EmployeeDetailPage() {
     </AppLayout>
   );
 }
-

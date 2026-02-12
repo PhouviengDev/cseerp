@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -33,6 +32,16 @@ import { EditComponentForm } from '@/components/EditComponentForm';
 import { LicenseForm } from '@/components/LicenseForm';
 import { EmployeeForm } from '@/components/EmployeeForm';
 
+const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
+    if (amount == null) amount = 0;
+    if (currency === 'LAK') {
+        return `${amount.toLocaleString('en-US')} ₭`;
+    }
+    if (currency === 'THB') {
+        return `${amount.toLocaleString('en-US')} ฿`;
+    }
+    return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
 
 type DepartmentDetails = Department & {
   assets_count: number;
@@ -668,7 +677,7 @@ export default function DepartmentDetailPage() {
                                 <TableCell>{eolDate ? `${formatDistanceToNowStrict(eolDate, { addSuffix: true })} (${format(eolDate, 'MMM d, yyyy')})` : 'N/A'}</TableCell>
                                 <TableCell>{asset.order_number || 'N/A'}</TableCell>
                                 <TableCell>{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : 'N/A'}</TableCell>
-                                <TableCell>{asset.purchase_value ? `$${asset.purchase_value.toFixed(2)}` : 'N/A'}</TableCell>
+                                <TableCell>{formatCurrency(asset.purchase_value, asset.original_currency)}</TableCell>
                                 <TableCell><Link href={`/data-manage/categories`} className="text-primary hover:underline">{asset.groups?.categories?.name || 'N/A'}</Link></TableCell>
                                 <TableCell><Link href={`/data-manage/manufacturers`} className="text-primary hover:underline">{asset.manufacturer || 'N/A'}</Link></TableCell>
                                 <TableCell><Link href={`/data-manage/suppliers`} className="text-primary hover:underline">{asset.supplier || 'N/A'}</Link></TableCell>
@@ -754,7 +763,7 @@ export default function DepartmentDetailPage() {
                                         <TableCell>{(acc as any).groups?.categories?.name || '-'}</TableCell>
                                         <TableCell>{acc.manufacturer || '-'}</TableCell>
                                         <TableCell>{acc.model_number || '-'}</TableCell>
-                                        <TableCell>{acc.purchase_value ? `$${acc.purchase_value.toFixed(2)}` : '-'}</TableCell>
+                                        <TableCell>{formatCurrency(acc.purchase_value, acc.original_currency)}</TableCell>
                                         <TableCell>
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
@@ -855,7 +864,7 @@ export default function DepartmentDetailPage() {
                                         <TableCell>{(comp as any).groups?.categories?.name || '-'}</TableCell>
                                         <TableCell>{comp.manufacturer || '-'}</TableCell>
                                         <TableCell>{comp.model_number || '-'}</TableCell>
-                                        <TableCell>{comp.purchase_value ? `$${comp.purchase_value.toFixed(2)}` : '-'}</TableCell>
+                                        <TableCell>{formatCurrency(comp.purchase_value, comp.original_currency)}</TableCell>
                                         <TableCell>{(comp as any).read_write_speed || '-'}</TableCell>
                                         <TableCell>
                                             <DropdownMenu>
@@ -1263,4 +1272,3 @@ export default function DepartmentDetailPage() {
     </AppLayout>
   );
 }
-
