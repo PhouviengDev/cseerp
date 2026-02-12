@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -49,7 +48,6 @@ const formSchema = z.object({
   minimum_quantity: z.coerce.number().optional(),
   cpu: z.string().optional().or(z.literal('')),
   gpu: z.string().optional().or(z.literal('')),
-  operating_system: z.string().optional().or(z.literal('')),
   ram: z.string().optional().or(z.literal('')),
   screen_size: z.string().optional().or(z.literal('')),
   storage_size: z.string().optional().or(z.literal('')),
@@ -491,31 +489,6 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
                 )}
             />
             <FormField control={form.control} name="minimum_quantity" render={({ field }) => (<FormItem><FormLabel>Minimum Quantity</FormLabel><FormControl><Input type="number" placeholder="Minimum Quantity" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField
-                control={form.control}
-                name="operating_system"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Operating System</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select an OS" />
-                        </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                            <SelectItem value="iOS">iOS</SelectItem>
-                            <SelectItem value="Android">Android</SelectItem>
-                            <SelectItem value="Windows">Windows</SelectItem>
-                            <SelectItem value="macOS">macOS</SelectItem>
-                            <SelectItem value="Linux">Linux</SelectItem>
-                            <SelectItem value="Other">Other</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <FormMessage />
-                    </FormItem>
-                )}
-            />
             <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
           </div>
         </div>
