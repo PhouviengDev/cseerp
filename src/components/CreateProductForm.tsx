@@ -29,7 +29,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { useEffect, useState, useRef } from 'react';
-import type { Category, Group, Type, Supplier, Location } from '@/types';
+import type { Category, Group, Type, Supplier, Location, Color } from '@/types';
 import { Textarea } from './ui/textarea';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 
@@ -44,6 +44,7 @@ const formSchema = z.object({
   manufacturer: z.string().optional().or(z.literal('')),
   depreciation: z.coerce.number().optional(),
   model_number: z.string().optional().or(z.literal('')),
+  color_id: z.string().optional(),
   end_of_life_date: z.date().optional(),
   purchase_value: z.coerce.number().optional(),
   supplier: z.string().optional().or(z.literal('')),
@@ -74,6 +75,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
   const [types, setTypes] = useState<Type[]>([]);
   const [allSuppliers, setAllSuppliers] = useState<Supplier[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [colors, setColors] = useState<Color[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   
   const [isNewCategory, setIsNewCategory] = useState(false);
@@ -91,6 +93,9 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
   const [isNewLocation, setIsNewLocation] = useState(false);
   const [newLocationName, setNewLocationName] = useState('');
   const [newLocationCode, setNewLocationCode] = useState('');
+
+  const [isNewColor, setIsNewColor] = useState(false);
+  const [newColorName, setNewColorName] = useState('');
 
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -166,16 +171,18 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
           { data: typesData, error: typeError },
           { data: suppliersData, error: supError },
           { data: locationsData, error: locError },
+          { data: colorsData, error: colorError },
         ] = await Promise.all([
           supabase.from('categories').select('*'),
           supabase.from('groups').select('*, categories(id, name, code)'),
           supabase.from('types').select('*').eq('category', 'A-TYPE'),
           supabase.from('suppliers').select('*').order('supplier_company_name'),
           supabase.from('locations').select('*'),
+          supabase.from('colors').select('*'),
         ]);
 
-        if (catError || grpError || typeError || supError || locError) {
-          throw catError || grpError || typeError || supError || locError;
+        if (catError || grpError || typeError || supError || locError || colorError) {
+          throw catError || grpError || typeError || supError || locError || colorError;
         }
         
         setAllCategories(categoriesData || []);
@@ -183,6 +190,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
         setTypes(typesData || []);
         setAllSuppliers(suppliersData || []);
         setLocations(locationsData || []);
+        setColors(colorsData || []);
         
       } catch (error) {
         toast({ title: 'Error fetching form data', description: (error as Error).message, variant: 'destructive' });
@@ -238,6 +246,16 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
     } else {
       setIsNewLocation(false);
       form.setValue('location_id', locationId);
+    }
+  };
+
+  const handleColorChange = (colorId: string) => {
+    if (colorId === 'new') {
+      setIsNewColor(true);
+      form.setValue('color_id', 'new');
+    } else {
+      setIsNewColor(false);
+      form.setValue('color_id', colorId);
     }
   };
 
@@ -332,6 +350,26 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
     form.setValue('location_id', newLocation.id);
     setIsItemCodeManuallyEdited(false);
   }
+
+  const handleAddNewColor = async () => {
+    if (!newColorName) {
+      toast({ title: 'Validation Error', description: 'Please enter a name for the new color.', variant: 'destructive' });
+      return;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const { data: newColor, error } = await supabase.from('colors').insert({ name: newColorName, user_id: user.id }).select().single();
+    if (error) {
+      toast({ title: 'Error creating new color', description: error.message, variant: 'destructive' });
+      return;
+    }
+    setColors((prev) => [...prev, newColor]);
+    toast({ title: 'Success', description: 'New color created.' });
+    setIsNewColor(false);
+    setNewColorName('');
+    form.setValue('color_id', newColor.id);
+  };
   
   const handleUploadClick = () => {
     fileInputRef.current?.click();
@@ -430,7 +468,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
           
           <div className="space-y-4">
-             <div className="flex gap-2 items-end">
+            <div className="flex gap-2 items-end">
                 <FormField control={form.control} name="location_id" render={({ field }) => (
                     <FormItem className="flex-grow">
                         <FormLabel>Location *</FormLabel>
@@ -546,6 +584,41 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
             <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem><FormLabel>Image</FormLabel><FormControl><div className="flex items-center gap-2"><Input placeholder="Image URL or upload" {...field} className="flex-grow" value={field.value ?? ''}/><input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" /><Button type="button" size="icon" variant="outline" onClick={handleUploadClick} disabled={isUploading}>{isUploading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Upload className="h-4 w-4"/>}</Button></div></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="manufacturer" render={({ field }) => (<FormItem><FormLabel>Manufacturer</FormLabel><FormControl><Input placeholder="e.g. Dell, Toyota" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="model_number" render={({ field }) => (<FormItem><FormLabel>Model Number</FormLabel><FormControl><Input placeholder="e.g. XPS 15, Corolla" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField
+              control={form.control}
+              name="color_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Color</FormLabel>
+                  <Select onValueChange={handleColorChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select color" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {colors.map((color) => (
+                        <SelectItem key={color.id} value={color.id}>
+                          {color.name}
+                        </SelectItem>
+                      ))}
+                      <SelectItem value="new">Create New Color...</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            {isNewColor && (
+              <div className="p-4 border rounded-md space-y-4">
+                <h3 className="font-medium">New Color</h3>
+                <Input placeholder="Color Name" value={newColorName} onChange={(e) => setNewColorName(e.target.value)} />
+                <div className="flex justify-end gap-2">
+                  <Button type='button' variant="ghost" onClick={() => setIsNewColor(false)}>Cancel</Button>
+                  <Button type="button" onClick={handleAddNewColor}>Add Color</Button>
+                </div>
+              </div>
+            )}
             <FormField control={form.control} name="depreciation" render={({ field }) => (<FormItem><FormLabel>Depreciation (%)</FormLabel><FormControl><Input type="number" placeholder="e.g. 10" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
           </div>
 
