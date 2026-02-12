@@ -33,7 +33,6 @@ import React, { useEffect, useState } from 'react';
 import type { SparePart, Location, Department, Employee, PartType } from '@/types';
 import { TransactionType } from '@/types';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
-import { Alert, AlertDescription } from './ui/alert';
 import { Switch } from './ui/switch';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 import { EmployeeForm } from './EmployeeForm';
@@ -261,17 +260,8 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                                 </Button>
                                 </FormControl>
                             </PopoverTrigger>
-                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                                <Command>
-                                <CommandInput placeholder="Search employee..." />
-                                <CommandList>
-                                  <CommandEmpty>No employee found.</CommandEmpty>
-                                  <CommandGroup>
-                                      {employees.map((employee) => (
-                                      <CommandItem
-                                          value={employee.label}
-                                          key={employee.value}
-                                          onSelect={() => {
+                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search employee..." /><CommandList><CommandEmpty>No employee found.</CommandEmpty><CommandGroup>
+                                    {employees.map((employee) => (<CommandItem value={employee.label} key={employee.value} onSelect={() => {
                                           form.setValue("employee", employee.value)
                                           }}
                                       >
@@ -286,10 +276,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                                           {employee.label}
                                       </CommandItem>
                                       ))}
-                                  </CommandGroup>
-                                </CommandList>
-                                </Command>
-                            </PopoverContent>
+                                  </CommandGroup></CommandList></Command></PopoverContent>
                         </Popover>
                         <Button type="button" variant="outline" onClick={() => setNewEmployeeDialogOpen(true)}>+ New</Button>
                     </div>
@@ -414,12 +401,6 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
 
         <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} /></FormControl></FormItem>)} />
         
-        <Alert variant="default" className="bg-amber-100 border-amber-200 text-amber-800">
-            <AlertDescription>
-            The employee/location will be emailed a confirmation of the checkout, <Button variant="link" className="p-0 h-auto text-amber-800">please click here to preview</Button>.
-            </AlertDescription>
-        </Alert>
-
         <FormField control={form.control} name="confirmation_email_notes" render={({ field }) => (<FormItem><FormLabel>Confirmation Email Notes</FormLabel><FormControl><Textarea placeholder="Confirmation Email Notes" {...field} /></FormControl></FormItem>)} />
         
         <FormField

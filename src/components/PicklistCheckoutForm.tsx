@@ -16,7 +16,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, ChevronsUpDown, Check, Loader2, X, AlertCircle } from 'lucide-react';
+import { CalendarIcon, ChevronsUpDown, Check, Loader2, X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -35,7 +35,6 @@ import {
 } from '@/components/ui/command';
 import { Card, CardContent } from './ui/card';
 import { Badge } from './ui/badge';
-import { Alert, AlertTitle, AlertDescription } from './ui/alert';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from './ui/select';
 import { EmployeeForm } from './EmployeeForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
@@ -360,13 +359,6 @@ export function PicklistCheckoutForm() {
 
                  <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} /></FormControl><FormMessage /></FormItem>)} />
           
-                  <Alert variant="default" className="bg-amber-100 border-amber-200 text-amber-800">
-                      <AlertCircle className="h-4 w-4 !text-amber-800" />
-                      <AlertDescription>
-                      The employee you're checking out to will receive a checkout confirmation email, unless this has been disabled in the categories of the selected items.
-                      </AlertDescription>
-                  </Alert>
-
                   <FormField control={form.control} name="confirmation_email_notes" render={({ field }) => (<FormItem><FormLabel>Confirmation Email Notes</FormLabel><FormControl><Textarea placeholder="Confirmation Email Notes" {...field} /></FormControl></FormItem>)} />
                   
                 <div className="flex justify-end">
