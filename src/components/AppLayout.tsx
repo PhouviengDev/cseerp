@@ -118,6 +118,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
         { href: '/data-manage/locations', label: 'Locations' },
         { href: '/data-manage/departments', label: 'Departments' },
         { href: '/data-manage/employees', label: 'Employees' },
+        { href: '/data-manage/suppliers', label: 'Suppliers' },
         { href: '/data-manage/manufacturers', label: 'Manufacturers' },
         { href: '/data-manage/statuses', label: 'Statuses' },
         { href: '/data-manage/depreciations', label: 'Depreciations' },
