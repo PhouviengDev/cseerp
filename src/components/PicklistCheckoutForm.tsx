@@ -47,7 +47,6 @@ const formSchema = z.object({
   expected_return_date: z.date().optional(),
   asset_conditions: z.string().optional(),
   notes: z.string().optional(),
-  confirmation_email_notes: z.string().optional(),
 });
 
 type PicklistFormValues = z.infer<typeof formSchema>;
@@ -359,7 +358,6 @@ export function PicklistCheckoutForm() {
 
                  <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} /></FormControl><FormMessage /></FormItem>)} />
           
-                  <FormField control={form.control} name="confirmation_email_notes" render={({ field }) => (<FormItem><FormLabel>Confirmation Email Notes</FormLabel><FormControl><Textarea placeholder="Confirmation Email Notes" {...field} /></FormControl></FormItem>)} />
                   
                 <div className="flex justify-end">
                   <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>

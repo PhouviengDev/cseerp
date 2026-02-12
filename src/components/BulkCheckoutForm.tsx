@@ -56,7 +56,6 @@ const formSchema = z.object({
   expected_return_date: z.date().optional(),
   asset_conditions: z.string().optional(),
   notes: z.string().optional(),
-  confirmation_email_notes: z.string().optional(),
   asset_location_id: z.string().optional(),
   asset_department_id: z.string().optional(),
 }).superRefine((data, ctx) => {

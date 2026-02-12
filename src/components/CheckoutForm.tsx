@@ -46,7 +46,6 @@ const formSchema = z.object({
   condition: z.string().optional(),
   photos: z.any().optional(),
   notes: z.string().optional(),
-  confirmation_email_notes: z.string().optional(),
   asset_location_id: z.string().optional(),
   asset_department_id: z.string().optional(),
 }).superRefine((data, ctx) => {
@@ -142,7 +141,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         status: null, // Status is now derived from owner
       };
   
-      if (tableName === 'asset_parts') {
+      if (tableName === 'asset_parts' && values.expected_return_date) {
         updateData.expected_return_date = values.expected_return_date
           ? values.expected_return_date.toISOString()
           : null;
@@ -396,9 +395,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
           </FormControl>
         </FormItem>
 
-        <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} /></FormControl></FormItem>)} />
-        
-        <FormField control={form.control} name="confirmation_email_notes" render={({ field }) => (<FormItem><FormLabel>Confirmation Email Notes</FormLabel><FormControl><Textarea placeholder="Confirmation Email Notes" {...field} /></FormControl></FormItem>)} />
+        <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} /></FormControl><FormMessage /></FormItem>)} />
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <FormField
