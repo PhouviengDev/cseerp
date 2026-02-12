@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { Department, SparePart, Location, Accessory, Component } from '@/types';
+import type { Department, SparePart, Location, Accessory, Component, License } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -21,7 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { CheckoutForm } from '@/components/CheckoutForm';
 import { CheckinForm } from '@/components/CheckinForm';
@@ -30,6 +30,7 @@ import { CreateAccessoryForm } from '@/components/CreateAccessoryForm';
 import { EditAccessoryForm } from '@/components/EditAccessoryForm';
 import { CreateComponentForm } from '@/components/CreateComponentForm';
 import { EditComponentForm } from '@/components/EditComponentForm';
+import { LicenseForm } from '@/components/LicenseForm';
 
 
 type DepartmentDetails = Department & {
@@ -101,6 +102,14 @@ export default function DepartmentDetailPage() {
   const [isComponentFormOpen, setIsComponentFormOpen] = useState(false);
   const [selectedComponent, setSelectedComponent] = useState<ComponentSummary | null>(null);
   const [isComponentDeleteDialogOpen, setIsComponentDeleteDialogOpen] = useState(false);
+  
+  const [licenses, setLicenses] = useState<License[]>([]);
+  const [licensesSearchQuery, setLicensesSearchQuery] = useState('');
+  const [licensesPage, setLicensesPage] = useState(1);
+  const [licensesRowsPerPage, setLicensesRowsPerPage] = useState(20);
+  const [isLicenseFormOpen, setIsLicenseFormOpen] = useState(false);
+  const [selectedLicense, setSelectedLicense] = useState<License | null>(null);
+  const [isLicenseDeleteDialogOpen, setIsLicenseDeleteDialogOpen] = useState(false);
 
 
   const router = useRouter();
@@ -124,23 +133,26 @@ export default function DepartmentDetailPage() {
         { data: assetsData, count: assets_count },
         { data: accessoriesData, error: accessoriesError },
         { data: componentsData, error: componentsError },
-        { count: licenses_count },
+        { data: licensesData, error: licensesError },
         { count: employees_count },
         { data: locationsData },
       ] = await Promise.all([
-        supabase.from('asset_parts').select('*, groups(*, categories(*)), types(*), departments(*), locations(*))', { count: 'exact' }).eq('department_id', departmentId),
+        supabase.from('asset_parts').select('*, groups(*, categories(*)), types(*), departments(*), locations(*)').eq('department_id', departmentId),
         supabase.from('accessories').select('*, groups(*, categories(*)), departments(name)').eq('department_id', departmentId),
         supabase.from('components').select('*, groups(*, categories(*)), departments(name)').eq('department_id', departmentId),
-        supabase.from('licenses').select('id', { count: 'exact', head: true }).eq('department_id', departmentId),
+        supabase.from('licenses').select('*, categories(*), departments(*), assignments:license_assignments(*)').eq('department_id', departmentId),
         supabase.from('employees').select('id', { count: 'exact', head: true }).eq('department_id', departmentId),
         supabase.from('locations').select('*')
       ]);
       
       if (accessoriesError) throw accessoriesError;
       if (componentsError) throw componentsError;
+      if (licensesError) throw licensesError;
       
       setDepartmentAssets(assetsData as any[] || []);
       setAllLocations(locationsData || []);
+      setLicenses(licensesData as any || []);
+
 
       const aggregatedAccessories = new Map<string, { representative: SparePart, total_count: number, available_count: number }>();
       for (const item of (accessoriesData as SparePart[] || [])) {
@@ -191,7 +203,7 @@ export default function DepartmentDetailPage() {
         accessories_count: accessoriesData?.length || 0,
         components_count: componentsData?.length || 0,
         consumables_count: 0, // Placeholder
-        licenses_count: licenses_count || 0,
+        licenses_count: licensesData?.length || 0,
         employees_count: employees_count || 0,
       });
 
@@ -299,6 +311,36 @@ export default function DepartmentDetailPage() {
     }
   };
 
+  const handleLicenseFormSubmitted = () => {
+    fetchDepartmentData();
+    setIsLicenseFormOpen(false);
+    setSelectedLicense(null);
+  }
+  
+  const openLicenseFormDialog = (license: License | null) => {
+    setSelectedLicense(license);
+    setIsLicenseFormOpen(true);
+  }
+
+  const openLicenseDeleteDialog = (license: License) => {
+    setSelectedLicense(license);
+    setIsLicenseDeleteDialogOpen(true);
+  }
+
+  const handleLicenseDeleteConfirm = async () => {
+    if (!selectedLicense) return;
+    try {
+      await supabase.from('license_assignments').delete().eq('license_id', selectedLicense.id);
+      await supabase.from('licenses').delete().eq('id', selectedLicense.id);
+      toast({ title: 'Success!', description: 'License deleted successfully.' });
+      fetchDepartmentData();
+    } catch (error) {
+      toast({ title: 'Error deleting license', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+        setIsLicenseDeleteDialogOpen(false);
+        setSelectedLicense(null);
+    }
+  };
 
   const openCheckinDialog = (asset: SparePart) => {
     setSelectedAsset(asset);
@@ -371,6 +413,17 @@ export default function DepartmentDetailPage() {
   }, [filteredComponents, componentsPage, componentsRowsPerPage]);
 
   const totalComponentsPages = Math.ceil(filteredComponents.length / componentsRowsPerPage);
+  
+  const filteredLicenses = useMemo(() => {
+    return licenses.filter(lic => lic.name?.toLowerCase().includes(licensesSearchQuery.toLowerCase()));
+  }, [licenses, licensesSearchQuery]);
+
+  const paginatedLicenses = useMemo(() => {
+    const startIndex = (licensesPage - 1) * licensesRowsPerPage;
+    return filteredLicenses.slice(startIndex, startIndex + licensesRowsPerPage);
+  }, [filteredLicenses, licensesPage, licensesRowsPerPage]);
+
+  const totalLicensesPages = Math.ceil(filteredLicenses.length / licensesRowsPerPage);
 
 
   if (loading || !session) {
@@ -517,15 +570,15 @@ export default function DepartmentDetailPage() {
                                 <TableCell>{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : 'N/A'}</TableCell>
                                 <TableCell>{asset.purchase_value ? `$${asset.purchase_value.toFixed(2)}` : 'N/A'}</TableCell>
                                 <TableCell><Link href={`/data-manage/categories`} className="text-primary hover:underline">{asset.groups?.categories?.name || 'N/A'}</Link></TableCell>
-                                <TableCell>{asset.manufacturer || 'N/A'}</TableCell>
-                                <TableCell>{asset.supplier || 'N/A'}</TableCell>
-                                <TableCell>{asset.depreciation ? `${asset.depreciation}%`: '-'}</TableCell>
+                                <TableCell><Link href={`/data-manage/manufacturers`} className="text-primary hover:underline">{asset.manufacturer || 'N/A'}</Link></TableCell>
+                                <TableCell><Link href={`/data-manage/suppliers`} className="text-primary hover:underline">{asset.supplier || 'N/A'}</Link></TableCell>
+                                <TableCell><Link href={`/data-manage/depreciations`} className="text-primary hover:underline">{asset.depreciation ? `${asset.depreciation}%`: '-'}</Link></TableCell>
                                 <TableCell><Link href={`/data-manage/locations/${asset.location_id}`} className="text-primary hover:underline">{asset.locations?.name || 'N/A'}</Link></TableCell>
                                 <TableCell>{asset.notes || '-'}</TableCell>
                                 <TableCell>
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild><Button aria-haspopup="true" size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /><span className="sr-only">Toggle menu</span></Button></DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end"><DropdownMenuLabel>Actions</DropdownMenuLabel><DropdownMenuItem onClick={() => openEditDialog(asset)}>Edit</DropdownMenuItem><DropdownMenuItem onClick={() => openDeleteDialog(asset)} className="text-destructive">Delete</DropdownMenuItem></DropdownMenuContent>
+                                    <DropdownMenuContent align="end"><DropdownMenuItem onClick={() => openEditDialog(asset)}>Edit</DropdownMenuItem><DropdownMenuItem onClick={() => openDeleteDialog(asset)} className="text-destructive">Delete</DropdownMenuItem></DropdownMenuContent>
                                 </DropdownMenu>
                                 </TableCell>
                             </TableRow>
@@ -749,7 +802,97 @@ export default function DepartmentDetailPage() {
             <Card><CardHeader><CardTitle>Consumables</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Consumables assigned to this department will appear here.</p></CardContent></Card>
           </TabsContent>
            <TabsContent value="licenses" className="mt-4">
-            <Card><CardHeader><CardTitle>Licenses</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Licenses assigned to this department will appear here.</p></CardContent></Card>
+            <Card>
+                <CardHeader>
+                    <div className="flex flex-wrap justify-between items-center gap-4">
+                        <CardTitle>Licenses ({filteredLicenses.length})</CardTitle>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <div className="relative">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input placeholder="Search..." value={licensesSearchQuery} onChange={(e) => setLicensesSearchQuery(e.target.value)} className="pl-10 w-full sm:w-auto"/>
+                            </div>
+                            <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
+                            <Button variant="outline" disabled><Columns className="mr-2 h-4 w-4"/>Columns</Button>
+                            <Button variant="outline" disabled><Filter className="mr-2 h-4 w-4"/>Filter</Button>
+                            <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
+                            <Button onClick={() => openLicenseFormDialog(null)}><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <div className="rounded-md border">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="px-4"><Checkbox /></TableHead>
+                                    <TableHead>NAME</TableHead>
+                                    <TableHead>PRODUCT</TableHead>
+                                    <TableHead>SEATS</TableHead>
+                                    <TableHead>EXPIRATION</TableHead>
+                                    <TableHead>MANUFACTURER</TableHead>
+                                    <TableHead>CATEGORY</TableHead>
+                                    <TableHead>ACTIONS</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {paginatedLicenses.length > 0 ? (
+                                    paginatedLicenses.map((license) => {
+                                        const assignedSeats = license.assignments?.length || 0;
+                                        return (
+                                        <TableRow key={license.id}>
+                                            <TableCell className="px-4"><Checkbox /></TableCell>
+                                            <TableCell>
+                                                <Link href={`/asset/licenses/${license.id}`} className="font-medium text-primary hover:underline">{license.name}</Link>
+                                            </TableCell>
+                                            <TableCell>{license.product}</TableCell>
+                                            <TableCell>{assignedSeats} / {license.total_seats}</TableCell>
+                                            <TableCell>{license.expiration_date ? format(new Date(license.expiration_date), 'PPP') : '-'}</TableCell>
+                                            <TableCell>{license.manufacturer || '-'}</TableCell>
+                                            <TableCell>{(license as any).categories?.name || '-'}</TableCell>
+                                            <TableCell>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                                                    <DropdownMenuContent>
+                                                        <DropdownMenuItem onClick={() => openLicenseFormDialog(license)}>Edit</DropdownMenuItem>
+                                                        <DropdownMenuItem onClick={() => openLicenseDeleteDialog(license)} className="text-destructive">Delete</DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </TableCell>
+                                        </TableRow>
+                                        )
+                                    })
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={8} className="h-24 text-center">
+                                            <p className="mb-4">No Licenses Found</p>
+                                            <Button onClick={() => openLicenseFormDialog(null)}>+ New License</Button>
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+                    <div className="flex items-center justify-between mt-4">
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <span>Show</span>
+                            <Select value={String(licensesRowsPerPage)} onValueChange={(value) => { setLicensesRowsPerPage(Number(value)); setLicensesPage(1); }}>
+                            <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="10">10</SelectItem>
+                                <SelectItem value="20">20</SelectItem>
+                                <SelectItem value="50">50</SelectItem>
+                            </SelectContent>
+                            </Select>
+                            <span>items per page</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" onClick={() => setLicensesPage(p => Math.max(1, p - 1))} disabled={licensesPage === 1}>&lt; Prev</Button>
+                            <span>{licensesPage} of {totalLicensesPages || 1}</span>
+                            <Button variant="outline" onClick={() => setLicensesPage(p => Math.min(totalLicensesPages, p + 1))} disabled={licensesPage >= totalLicensesPages}>Next &gt;</Button>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
           </TabsContent>
            <TabsContent value="employees" className="mt-4">
             <Card><CardHeader><CardTitle>Employees</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">Employees in this department will appear here.</p></CardContent></Card>
@@ -861,6 +1004,28 @@ export default function DepartmentDetailPage() {
                 <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction onClick={handleComponentDeleteConfirm}>Delete</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+        <Dialog open={isLicenseFormOpen} onOpenChange={setIsLicenseFormOpen}>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                    <DialogTitle>{selectedLicense ? 'Edit License' : 'Create New License'}</DialogTitle>
+                </DialogHeader>
+                <LicenseForm license={selectedLicense} onFormSubmitted={handleLicenseFormSubmitted} />
+            </DialogContent>
+        </Dialog>
+        <AlertDialog open={isLicenseDeleteDialogOpen} onOpenChange={setIsLicenseDeleteDialogOpen}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                    This action will permanently delete the license "{selectedLicense?.name}".
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleLicenseDeleteConfirm}>Delete</AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
