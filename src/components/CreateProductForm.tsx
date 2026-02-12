@@ -113,11 +113,11 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
 
       if (locationId && typeId && groupId && locationId !== 'new' && typeId !== 'new' && groupId !== 'new') {
         const locationCode = locations.find(l => l.id === locationId)?.code;
-        const typeCode = types.find(t => t.id === typeId)?.code;
+        const typeName = types.find(t => t.id === typeId)?.name;
         const groupCode = allGroups.find(g => g.id === groupId)?.code;
 
-        if (locationCode && typeCode && groupCode) {
-            const prefix = `${locationCode}-${typeCode}-${groupCode}-`;
+        if (locationCode && typeName && groupCode) {
+            const prefix = `${locationCode}-${typeName}-${groupCode}-`;
             
             const { data, error } = await supabase
                 .from('asset_parts')
@@ -453,7 +453,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
                 {!isNewLocation && <Button type="button" onClick={() => setIsNewLocation(true)}>+ New</Button>}
             </div>
             {isNewLocation && <div className='p-4 border rounded-md space-y-4 md:col-span-2'><h3 className='font-medium'>New Location</h3><div className="grid grid-cols-2 gap-4"><Input placeholder='Location Code' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} /><Input placeholder='Location Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} /></div><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewLocation(false)}>Cancel</Button><Button type='button' onClick={handleAddNewLocation}>Add Location</Button></div></div>}
-            
+
             <FormField control={form.control} name="type_id" render={({ field }) => (<FormItem><FormLabel>Type</FormLabel><Select onValueChange={handleTypeChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a component type" /></SelectTrigger></FormControl><SelectContent>{types.map((t) => (<SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>))}<SelectItem value="new">Create New Type...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
             {isNewType && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Type</h3><Input placeholder='Type Code' value={newTypeCode} onChange={e => setNewTypeCode(e.target.value)} /><Input placeholder='Type Name' value={newTypeName} onChange={e => setNewTypeName(e.target.value)} /><Button type='button' onClick={handleAddNewType}>Add Type</Button></div>)}
             
@@ -583,7 +583,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
                 <FormItem>
                   <FormLabel>Default Purchase Cost</FormLabel>
                   <div className="relative">
-                    <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-muted-foreground">USD</span>
+                    <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">USD</span>
                     <FormControl>
                       <Input type="number" step="0.01" placeholder="Default Purchase Cost" {...field} value={field.value ?? ''} className="pl-12" />
                     </FormControl>
