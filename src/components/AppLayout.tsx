@@ -82,7 +82,6 @@ export function AppLayout({ session, children }: AppLayoutProps) {
         { href: '/asset/components', label: 'Components' },
         { href: '/asset/licenses', label: 'Licenses' },
         { href: '/asset/maintenances', label: 'Maintenances' },
-        { href: '/asset/bulk-checkout', label: 'Bulk Checkout' },
         { href: '/asset/bulk-checkin', label: 'Bulk Checkin' },
       ],
     },
