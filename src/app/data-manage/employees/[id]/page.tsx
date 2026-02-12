@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -338,6 +339,12 @@ export default function EmployeeDetailPage() {
                            <div className="text-sm text-muted-foreground space-y-1">
                                 <p>Checkout Date: {entry.issue_date ? format(new Date(entry.issue_date), 'PPP') : 'N/A'}</p>
                                 <p>Notes: {entry.remarks || '-'}</p>
+                                {entry.condition && <p>Condition: {entry.condition}</p>}
+                                {entry.photo_url && (
+                                  <a href={entry.photo_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block">
+                                    <img src={entry.photo_url} alt="Transaction attachment" className="h-20 w-20 rounded-md border object-cover transition-transform hover:scale-105" />
+                                  </a>
+                                )}
                                 <p>User: {entry.issued_by || 'N/A'}</p>
                             </div>
                         </div>
@@ -387,7 +394,7 @@ export default function EmployeeDetailPage() {
                                     <TableHead>Item Code</TableHead>
                                     <TableHead>Item Name</TableHead>
                                     <TableHead>Status</TableHead>
-                                    <TableHead>Checkout/In</TableHead>
+                                    <TableHead>Checkout/in</TableHead>
                                     <TableHead>Asset Name</TableHead>
                                     <TableHead>Serial</TableHead>
                                     <TableHead>Warranty</TableHead>

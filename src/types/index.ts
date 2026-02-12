@@ -1,5 +1,4 @@
 
-
 export enum ApprovalStatus {
   Pending = 'Pending',
   Approved = 'Approved',
@@ -283,6 +282,8 @@ export interface Transaction {
   approver_email?: string;
   approval_date?: string;
   remarks?: string;
+  condition?: string;
+  photo_url?: string;
   
   // Receive-specific fields
   pr_code?: string;

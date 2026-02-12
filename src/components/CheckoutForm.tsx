@@ -165,6 +165,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         requested_by: ownerName, // This is the employee/location
         issue_date: new Date().toISOString(),
         remarks: values.notes,
+        condition: values.condition,
         location_id: part.location_id,
         location_name: part.locations?.name
       });
@@ -391,7 +392,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         <FormItem>
           <FormLabel>Photos</FormLabel>
           <FormControl>
-            <Input type="file" />
+            <Input type="file" {...form.register('photos')} />
           </FormControl>
         </FormItem>
 
@@ -452,5 +453,3 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
     </>
   );
 }
-
-    

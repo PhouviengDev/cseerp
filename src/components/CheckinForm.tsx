@@ -109,6 +109,7 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
         requested_by: part.owner, // Person who had it
         receiving_datetime: new Date().toISOString(),
         remarks: values.notes,
+        condition: values.condition,
         location_id: values.asset_location_id,
         location_name: locations.find(l => l.id === values.asset_location_id)?.name
       });
