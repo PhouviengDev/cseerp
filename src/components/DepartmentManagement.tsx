@@ -43,6 +43,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Skeleton } from './ui/skeleton';
+import Link from 'next/link';
 
 export function DepartmentManagement() {
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -173,7 +174,11 @@ export function DepartmentManagement() {
               departments.map((department) => (
                 <TableRow key={department.id}>
                   <TableCell className="font-mono">{department.code}</TableCell>
-                  <TableCell>{department.name}</TableCell>
+                  <TableCell>
+                    <Link href={`/data-manage/departments/${department.id}`} className="font-medium text-primary hover:underline">
+                      {department.name}
+                    </Link>
+                  </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
                         <Button variant="ghost" size="icon" onClick={() => openFormDialog(department)}>
