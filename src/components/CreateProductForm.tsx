@@ -29,7 +29,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { useEffect, useState, useRef } from 'react';
-import type { Category, Group, Type, Supplier } from '@/types';
+import type { Category, Group, Type, Supplier, Location } from '@/types';
 import { Textarea } from './ui/textarea';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 
@@ -40,6 +40,7 @@ const formSchema = z.object({
   category_id: z.string().optional(),
   group_id: z.string().optional(),
   type_id: z.string().optional(),
+  location_id: z.string().min(1, 'Location is required.'),
   manufacturer: z.string().optional().or(z.literal('')),
   depreciation: z.coerce.number().optional(),
   model_number: z.string().optional().or(z.literal('')),
@@ -72,6 +73,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
   const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [types, setTypes] = useState<Type[]>([]);
   const [allSuppliers, setAllSuppliers] = useState<Supplier[]>([]);
+  const [locations, setLocations] = useState<Location[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   
   const [isNewCategory, setIsNewCategory] = useState(false);
@@ -85,6 +87,10 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
   const [isNewType, setIsNewType] = useState(false);
   const [newTypeName, setNewTypeName] = useState('');
   const [newTypeCode, setNewTypeCode] = useState('');
+
+  const [isNewLocation, setIsNewLocation] = useState(false);
+  const [newLocationName, setNewLocationName] = useState('');
+  const [newLocationCode, setNewLocationCode] = useState('');
 
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -103,21 +109,24 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
           { data: groupsData, error: grpError },
           { data: typesData, error: typeError },
           { data: suppliersData, error: supError },
+          { data: locationsData, error: locError },
         ] = await Promise.all([
           supabase.from('categories').select('*'),
           supabase.from('groups').select('*, categories(id, name, code)'),
           supabase.from('types').select('*').eq('category', 'A-TYPE'),
           supabase.from('suppliers').select('*').order('supplier_company_name'),
+          supabase.from('locations').select('*'),
         ]);
 
-        if (catError || grpError || typeError || supError) {
-          throw catError || grpError || typeError || supError;
+        if (catError || grpError || typeError || supError || locError) {
+          throw catError || grpError || typeError || supError || locError;
         }
         
         setAllCategories(categoriesData || []);
         setAllGroups(groupsData as any || []);
         setTypes(typesData || []);
         setAllSuppliers(suppliersData || []);
+        setLocations(locationsData || []);
         
       } catch (error) {
         toast({ title: 'Error fetching form data', description: (error as Error).message, variant: 'destructive' });
@@ -161,6 +170,16 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
       form.setValue('type_id', typeId);
     }
   }
+
+  const handleLocationChange = (locationId: string) => {
+    if (locationId === 'new') {
+      setIsNewLocation(true);
+      form.setValue('location_id', 'new');
+    } else {
+      setIsNewLocation(false);
+      form.setValue('location_id', locationId);
+    }
+  };
 
   const handleAddNewCategory = async () => {
     if (!newCategoryCode || !newCategoryName) {
@@ -227,6 +246,27 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
     setNewTypeCode('');
     setNewTypeName('');
     form.setValue('type_id', newType.id);
+  }
+
+  const handleAddNewLocation = async () => {
+    if (!newLocationCode || !newLocationName) {
+        toast({title: "Validation Error", description: "Please enter both a code and name for the new location.", variant: "destructive"});
+        return;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    
+    const {data: newLocation, error} = await supabase.from('locations').insert({code: newLocationCode, name: newLocationName, user_id: user.id}).select().single();
+    if (error) {
+        toast({title: "Error", description: error.message, variant: "destructive"});
+        return;
+    }
+    setLocations(prev => [...prev, newLocation]);
+    toast({title: "Success", description: "New location created."});
+    setIsNewLocation(false);
+    setNewLocationCode('');
+    setNewLocationName('');
+    form.setValue('location_id', newLocation.id);
   }
   
   const handleUploadClick = () => {
@@ -326,7 +366,31 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
           
           <div className="space-y-4">
-            <FormField control={form.control} name="type_id" render={({ field }) => (<FormItem><FormLabel>Type</FormLabel><Select onValueChange={handleTypeChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl><SelectContent>{types.map((type) => (<SelectItem key={type.id} value={type.id}>{type.name} ({type.code})</SelectItem>))}<SelectItem value="new">Create New Type...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+            <div className="flex gap-2 items-end">
+                <FormField control={form.control} name="location_id" render={({ field }) => (
+                    <FormItem className="flex-grow">
+                        <FormLabel>Location *</FormLabel>
+                        <Select onValueChange={handleLocationChange} value={field.value}>
+                            <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Search for Location" />
+                                </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                {locations.map((l) => (
+                                    <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
+                                ))}
+                                <SelectItem value="new">+ New</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                    </FormItem>
+                )} />
+                {!isNewLocation && <Button type="button" onClick={() => setIsNewLocation(true)}>+ New</Button>}
+            </div>
+            {isNewLocation && <div className='p-4 border rounded-md space-y-4 md:col-span-2'><h3 className='font-medium'>New Location</h3><div className="grid grid-cols-2 gap-4"><Input placeholder='Location Code' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} /><Input placeholder='Location Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} /></div><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewLocation(false)}>Cancel</Button><Button type='button' onClick={handleAddNewLocation}>Add Location</Button></div></div>}
+            
+            <FormField control={form.control} name="type_id" render={({ field }) => (<FormItem><FormLabel>Type</FormLabel><Select onValueChange={handleTypeChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a component type" /></SelectTrigger></FormControl><SelectContent>{types.map((t) => (<SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>))}<SelectItem value="new">Create New Type...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
             {isNewType && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Type</h3><Input placeholder='Type Code' value={newTypeCode} onChange={e => setNewTypeCode(e.target.value)} /><Input placeholder='Type Name' value={newTypeName} onChange={e => setNewTypeName(e.target.value)} /><Button type='button' onClick={handleAddNewType}>Add Type</Button></div>)}
             <FormField
               control={form.control}
