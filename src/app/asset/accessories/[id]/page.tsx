@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -37,6 +36,16 @@ import { TransactionType } from '@/types';
 import { Progress } from '@/components/ui/progress';
 import { Input } from '@/components/ui/input';
 
+const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
+    if (amount == null) amount = 0;
+    if (currency === 'LAK') {
+        return `${amount.toLocaleString('en-US')} ₭`;
+    }
+    if (currency === 'THB') {
+        return `${amount.toLocaleString('en-US')} ฿`;
+    }
+    return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
 
 type AccessoryTypeDetails = SparePart & {
   accessories: SparePart[];
@@ -311,7 +320,7 @@ export default function AccessoryDetailPage() {
                             <h4 className="font-semibold mb-2 text-lg">Details</h4>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Model Number</span><span className="font-medium">{accessoryType.model_number || '-'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Date</span><span className="font-medium">{accessoryType.purchase_date ? format(new Date(accessoryType.purchase_date), 'PPP') : '-'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{accessoryType.purchase_value ? `USD ${accessoryType.purchase_value.toFixed(2)}` : '-'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{accessoryType.purchase_value ? formatCurrency(accessoryType.purchase_value, accessoryType.original_currency) : '-'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Order Number</span><span className="font-medium">{accessoryType.order_number || '-'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Minimum Quantity</span><span className="font-medium">{accessoryType.minimum_quantity || '-'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Notes</span><span className="font-medium">{accessoryType.notes || '-'}</span></div>

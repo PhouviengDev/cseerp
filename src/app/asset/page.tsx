@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -136,6 +135,17 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
     </TableHead>
   );
 };
+
+const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
+    if (amount == null) amount = 0;
+    if (currency === 'LAK') {
+        return `${amount.toLocaleString('en-US')} ₭`;
+    }
+    if (currency === 'THB') {
+        return `${amount.toLocaleString('en-US')} ฿`;
+    }
+    return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
 
 
 export default function AssetPage() {
@@ -572,7 +582,7 @@ export default function AssetPage() {
       case 'recorded_by': return part.recorded_by || 'N/A';
       case 'record_date': return part.record_date ? new Date(part.record_date).toLocaleDateString() : 'N/A';
       case 'asset_po_number': return part.asset_po_number || 'N/A';
-      case 'purchase_value': return part.purchase_value ? `$${part.purchase_value.toFixed(2)}` : 'N/A';
+      case 'purchase_value': return part.purchase_value ? formatCurrency(part.purchase_value, part.original_currency) : 'N/A';
       case 'purchase_date': return part.purchase_date ? new Date(part.purchase_date).toLocaleDateString() : 'N/A';
       case 'receive_date': return part.receive_date ? new Date(part.receive_date).toLocaleDateString() : 'N/A';
       case 'expire_date': return part.expire_date ? new Date(part.expire_date).toLocaleDateString() : 'N/A';
@@ -932,5 +942,3 @@ export default function AssetPage() {
     </AppLayout>
   );
 }
-
-

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -48,6 +47,17 @@ import { CheckinForm } from '@/components/CheckinForm';
 import Link from 'next/link';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+
+const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
+    if (amount == null) amount = 0;
+    if (currency === 'LAK') {
+        return `${amount.toLocaleString('en-US')} ₭`;
+    }
+    if (currency === 'THB') {
+        return `${amount.toLocaleString('en-US')} ฿`;
+    }
+    return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
 
 type Accessory = SparePart;
 
@@ -371,7 +381,7 @@ export default function AccessoriesPage() {
                   </TableCell>
                   <TableCell>{summary.model_number || '-'}</TableCell>
                   <TableCell>{summary.purchase_date ? format(new Date(summary.purchase_date), 'PP') : '-'}</TableCell>
-                  <TableCell>{summary.purchase_value ? `USD ${summary.purchase_value.toFixed(2)}` : '-'}</TableCell>
+                  <TableCell>{summary.purchase_value ? formatCurrency(summary.purchase_value, summary.original_currency) : '-'}</TableCell>
                   <TableCell>{summary.order_number || '-'}</TableCell>
                   <TableCell>{summary.minimum_quantity || '-'}</TableCell>
                   <TableCell><Link href="#" className="text-primary hover:underline">{summary.groups?.categories?.name || '-'}</Link></TableCell>

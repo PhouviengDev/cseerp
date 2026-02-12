@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -70,6 +69,18 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
+
+const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
+    if (amount == null) amount = 0;
+    if (currency === 'LAK') {
+        return `${amount.toLocaleString('en-US')} ₭`;
+    }
+    if (currency === 'THB') {
+        return `${amount.toLocaleString('en-US')} ฿`;
+    }
+    return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
 
 function ProductsSkeleton() {
   return (
@@ -418,7 +429,7 @@ export default function ProductsPage() {
       case 'depreciation': return part.depreciation ? `${part.depreciation}%` : na;
       case 'model_number': return part.model_number || na;
       case 'end_of_life_date': return part.end_of_life_date ? new Date(part.end_of_life_date).toLocaleDateString() : na;
-      case 'purchase_value': return part.purchase_value ? `$${part.purchase_value.toFixed(2)}` : na;
+      case 'purchase_value': return part.purchase_value ? formatCurrency(part.purchase_value, part.original_currency) : na;
       case 'supplier': return part.supplier || na;
       case 'minimum_quantity': return part.minimum_quantity ?? na;
       case 'cpu': return part.cpu || na;
@@ -698,5 +709,3 @@ export default function ProductsPage() {
     </AppLayout>
   );
 }
-
-    

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -37,6 +36,16 @@ import { TransactionType } from '@/types';
 import { Progress } from '@/components/ui/progress';
 import { Input } from '@/components/ui/input';
 
+const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
+    if (amount == null) amount = 0;
+    if (currency === 'LAK') {
+        return `${amount.toLocaleString('en-US')} ₭`;
+    }
+    if (currency === 'THB') {
+        return `${amount.toLocaleString('en-US')} ฿`;
+    }
+    return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
 
 type Component = SparePart & {
   read_write_speed?: string;
@@ -316,7 +325,7 @@ export default function ComponentDetailPage() {
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Model Number</span><span className="font-medium">{componentType.model_number || '-'}</span></div>
                              <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Read/Write Speed</span><span className="font-medium">{componentType.read_write_speed || '-'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Date</span><span className="font-medium">{componentType.purchase_date ? format(new Date(componentType.purchase_date), 'PPP') : '-'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{componentType.purchase_value ? `USD ${componentType.purchase_value.toFixed(2)}` : '-'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{componentType.purchase_value ? formatCurrency(componentType.purchase_value, componentType.original_currency) : '-'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Order Number</span><span className="font-medium">{componentType.order_number || '-'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Minimum Quantity</span><span className="font-medium">{componentType.minimum_quantity || '-'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Notes</span><span className="font-medium">{componentType.notes || '-'}</span></div>
