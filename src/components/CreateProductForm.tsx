@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -94,6 +95,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [isItemCodeManuallyEdited, setIsItemCodeManuallyEdited] = useState(false);
 
   const form = useForm<CreateProductFormValues>({
     resolver: zodResolver(formSchema),
@@ -106,17 +108,54 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
   const groupId = form.watch('group_id');
 
   useEffect(() => {
-    if (locationId && typeId && categoryId && groupId) {
-      const locationCode = locations.find(l => l.id === locationId)?.code || 'LOC';
-      const typeCode = types.find(t => t.id === typeId)?.code || 'TYPE';
-      const categoryCode = allCategories.find(c => c.id === categoryId)?.code || 'CAT';
-      const groupCode = allGroups.find(g => g.id === groupId)?.code || 'GRP';
-      const randomNum = Math.floor(1000 + Math.random() * 9000);
-      
-      const newItemCode = `${locationCode}-${typeCode}-${categoryCode}-${groupCode}-${randomNum}`;
-      form.setValue('item_code', newItemCode);
-    }
-  }, [locationId, typeId, categoryId, groupId, locations, types, allCategories, allGroups, form]);
+    const generateItemCode = async () => {
+      if (isItemCodeManuallyEdited) return;
+
+      if (locationId && typeId && groupId && locationId !== 'new' && typeId !== 'new' && groupId !== 'new') {
+        const locationCode = locations.find(l => l.id === locationId)?.code;
+        const typeCode = types.find(t => t.id === typeId)?.code;
+        const groupCode = allGroups.find(g => g.id === groupId)?.code;
+
+        if (locationCode && typeCode && groupCode) {
+            const prefix = `${locationCode}-${typeCode}-${groupCode}-`;
+            
+            const { data, error } = await supabase
+                .from('asset_parts')
+                .select('item_code')
+                .like('item_code', `${prefix}%`);
+
+            if (error) {
+                console.error("Error fetching running number", error);
+                const randomNum = Math.floor(1000 + Math.random() * 9000);
+                form.setValue('item_code', `${prefix}${randomNum}`);
+                return;
+            }
+
+            let maxNumber = 0;
+            if (data) {
+                for (const item of data) {
+                    if (item.item_code) {
+                        const parts = item.item_code.split('-');
+                        const numPart = parts[parts.length - 1];
+                        const number = parseInt(numPart, 10);
+                        if (!isNaN(number) && number > maxNumber) {
+                            maxNumber = number;
+                        }
+                    }
+                }
+            }
+            
+            const runningNumber = maxNumber + 1;
+            const paddedNumber = String(runningNumber).padStart(4, '0');
+            const newItemCode = `${prefix}${paddedNumber}`;
+            form.setValue('item_code', newItemCode);
+        }
+      }
+    };
+    
+    generateItemCode();
+
+  }, [locationId, typeId, groupId, locations, types, allGroups, form, isItemCodeManuallyEdited]);
 
   useEffect(() => {
     const fetchFormData = async () => {
@@ -154,6 +193,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
   
 
   const handleCategoryChange = (categoryId: string) => {
+    setIsItemCodeManuallyEdited(false);
     if(categoryId === 'new') {
       setIsNewCategory(true);
       form.setValue('category_id', 'new');
@@ -169,6 +209,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
   };
 
   const handleGroupChange = (groupId: string) => {
+    setIsItemCodeManuallyEdited(false);
     if(groupId === 'new') {
       setIsNewGroup(true);
       form.setValue('group_id', 'new');
@@ -179,6 +220,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
   }
 
   const handleTypeChange = (typeId: string) => {
+    setIsItemCodeManuallyEdited(false);
     if(typeId === 'new') {
       setIsNewType(true);
       form.setValue('type_id', 'new');
@@ -189,6 +231,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
   }
 
   const handleLocationChange = (locationId: string) => {
+    setIsItemCodeManuallyEdited(false);
     if (locationId === 'new') {
       setIsNewLocation(true);
       form.setValue('location_id', 'new');
@@ -218,6 +261,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
     setNewCategoryName('');
     form.setValue('category_id', newCategory.id);
     handleCategoryChange(newCategory.id);
+    setIsItemCodeManuallyEdited(false);
   }
 
   const handleAddNewGroup = async () => {
@@ -242,6 +286,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
     const groupsForCategory = [...allGroups, newGroup].filter(g => g.category_id === categoryId);
     setFilteredGroups(groupsForCategory);
     form.setValue('group_id', newGroup.id);
+    setIsItemCodeManuallyEdited(false);
   }
 
   const handleAddNewType = async () => {
@@ -263,6 +308,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
     setNewTypeCode('');
     setNewTypeName('');
     form.setValue('type_id', newType.id);
+    setIsItemCodeManuallyEdited(false);
   }
 
   const handleAddNewLocation = async () => {
@@ -284,6 +330,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
     setNewLocationCode('');
     setNewLocationName('');
     form.setValue('location_id', newLocation.id);
+    setIsItemCodeManuallyEdited(false);
   }
   
   const handleUploadClick = () => {
@@ -383,7 +430,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
           
           <div className="space-y-4">
-            <div className="flex gap-2 items-end">
+             <div className="flex gap-2 items-end">
                 <FormField control={form.control} name="location_id" render={({ field }) => (
                     <FormItem className="flex-grow">
                         <FormLabel>Location *</FormLabel>
@@ -409,6 +456,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
             
             <FormField control={form.control} name="type_id" render={({ field }) => (<FormItem><FormLabel>Type</FormLabel><Select onValueChange={handleTypeChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a component type" /></SelectTrigger></FormControl><SelectContent>{types.map((t) => (<SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>))}<SelectItem value="new">Create New Type...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
             {isNewType && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Type</h3><Input placeholder='Type Code' value={newTypeCode} onChange={e => setNewTypeCode(e.target.value)} /><Input placeholder='Type Name' value={newTypeName} onChange={e => setNewTypeName(e.target.value)} /><Button type='button' onClick={handleAddNewType}>Add Type</Button></div>)}
+            
             <FormField
               control={form.control}
               name="category_id"
@@ -477,26 +525,28 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
                 </div>
             )}
 
-            <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code *</FormLabel><FormControl><Input placeholder="Auto-generated based on selections" {...field} value={field.value ?? ''} readOnly/></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="item_code" render={({ field }) => (
+              <FormItem>
+                <FormLabel>Item Code *</FormLabel>
+                <FormControl>
+                  <Input
+                    placeholder="Auto-generated based on selections"
+                    {...field}
+                    value={field.value ?? ''}
+                    onChange={(e) => {
+                      field.onChange(e);
+                      setIsItemCodeManuallyEdited(true);
+                    }}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )} />
             <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input placeholder="e.g. Dell XPS 15 Laptop" {...field} value={field.value ?? ''}/></FormControl><FormMessage /></FormItem>)}/>
             <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem><FormLabel>Image</FormLabel><FormControl><div className="flex items-center gap-2"><Input placeholder="Image URL or upload" {...field} className="flex-grow" value={field.value ?? ''}/><input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" /><Button type="button" size="icon" variant="outline" onClick={handleUploadClick} disabled={isUploading}>{isUploading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Upload className="h-4 w-4"/>}</Button></div></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="manufacturer" render={({ field }) => (<FormItem><FormLabel>Manufacturer</FormLabel><FormControl><Input placeholder="e.g. Dell, Toyota" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="model_number" render={({ field }) => (<FormItem><FormLabel>Model Number</FormLabel><FormControl><Input placeholder="e.g. XPS 15, Corolla" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="depreciation" render={({ field }) => (<FormItem><FormLabel>Depreciation (%)</FormLabel><FormControl><Input type="number" placeholder="e.g. 10" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-            
-            <Collapsible className="space-y-2 pt-4">
-              <CollapsibleTrigger className="flex w-full items-center justify-between rounded-lg bg-slate-100 px-4 py-3 text-left text-base font-semibold shadow-sm hover:bg-slate-200/80 data-[state=open]:rounded-b-none dark:bg-slate-800 dark:hover:bg-slate-700/80">
-                Specification
-                <ChevronDown className="h-4 w-4 transition-transform data-[state=open]:rotate-180" />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="space-y-4 border px-4 pt-4 pb-6 rounded-b-lg">
-                <FormField control={form.control} name="cpu" render={({ field }) => (<FormItem><FormLabel>CPU</FormLabel><FormControl><Input placeholder="e.g. Intel Core i7" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-                <FormField control={form.control} name="gpu" render={({ field }) => (<FormItem><FormLabel>GPU</FormLabel><FormControl><Input placeholder="e.g. NVIDIA RTX 3050" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-                <FormField control={form.control} name="ram" render={({ field }) => (<FormItem><FormLabel>RAM</FormLabel><FormControl><Input placeholder="e.g. 16GB" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-                <FormField control={form.control} name="screen_size" render={({ field }) => (<FormItem><FormLabel>Screen Size</FormLabel><FormControl><Input placeholder="e.g. 15.6 inches" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-                <FormField control={form.control} name="storage_size" render={({ field }) => (<FormItem><FormLabel>Storage</FormLabel><FormControl><Input placeholder="e.g. 512GB SSD" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-              </CollapsibleContent>
-            </Collapsible>
           </div>
 
           <div className="space-y-4">
@@ -533,7 +583,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
                 <FormItem>
                   <FormLabel>Default Purchase Cost</FormLabel>
                   <div className="relative">
-                    <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">USD</span>
+                    <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-muted-foreground">USD</span>
                     <FormControl>
                       <Input type="number" step="0.01" placeholder="Default Purchase Cost" {...field} value={field.value ?? ''} className="pl-12" />
                     </FormControl>
@@ -570,6 +620,20 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
                 )}
             />
             <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+
+             <Collapsible className="space-y-2 pt-4">
+              <CollapsibleTrigger className="flex w-full items-center justify-between rounded-lg bg-slate-100 px-4 py-3 text-left text-base font-semibold shadow-sm hover:bg-slate-200/80 data-[state=open]:rounded-b-none dark:bg-slate-800 dark:hover:bg-slate-700/80">
+                Specification
+                <ChevronDown className="h-4 w-4 transition-transform data-[state=open]:rotate-180" />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="space-y-4 border px-4 pt-4 pb-6 rounded-b-lg">
+                <FormField control={form.control} name="cpu" render={({ field }) => (<FormItem><FormLabel>CPU</FormLabel><FormControl><Input placeholder="e.g. Intel Core i7" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="gpu" render={({ field }) => (<FormItem><FormLabel>GPU</FormLabel><FormControl><Input placeholder="e.g. NVIDIA RTX 3050" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="ram" render={({ field }) => (<FormItem><FormLabel>RAM</FormLabel><FormControl><Input placeholder="e.g. 16GB" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="screen_size" render={({ field }) => (<FormItem><FormLabel>Screen Size</FormLabel><FormControl><Input placeholder="e.g. 15.6 inches" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="storage_size" render={({ field }) => (<FormItem><FormLabel>Storage</FormLabel><FormControl><Input placeholder="e.g. 512GB SSD" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+              </CollapsibleContent>
+            </Collapsible>
           </div>
         </div>
 
