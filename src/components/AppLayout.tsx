@@ -77,7 +77,6 @@ export function AppLayout({ session, children }: AppLayoutProps) {
       subItems: [
         { href: '/asset', label: 'All Assets', exact: true },
         { href: '/asset/products', label: 'Products' },
-        { href: '/asset/accessories', label: 'Accessories' },
         { href: '/asset/consumables', label: 'Consumables' },
         { href: '/asset/components', label: 'Components' },
         { href: '/asset/licenses', label: 'Licenses' },
