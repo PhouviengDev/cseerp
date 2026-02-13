@@ -46,7 +46,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { CreatePartForm } from '@/components/CreatePartForm';
+import { CreateProductForm } from '@/components/CreateProductForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
 import Papa from 'papaparse';
@@ -202,7 +202,7 @@ export default function InventoryPage() {
   // Pagination state
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
-  
+
   // Sorting state
   const [sortColumn, setSortColumn] = useState<string | null>('created_at');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
@@ -533,12 +533,12 @@ export default function InventoryPage() {
               </DialogTrigger>
               <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle>Create New Inventory Part</DialogTitle>
+                  <DialogTitle>Create New Product</DialogTitle>
                   <DialogDescription>
-                    Fill out the form below to add a new inventory part.
+                    Fill out the form below to add a new product definition.
                   </DialogDescription>
                 </DialogHeader>
-                <CreatePartForm onPartCreated={handlePartCreated} tableName="inventory_parts" />
+                <CreateProductForm onProductCreated={handlePartCreated} />
               </DialogContent>
             </Dialog>
             <Button variant="outline" onClick={() => setImportDialogOpen(true)}>
