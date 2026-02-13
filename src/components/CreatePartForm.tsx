@@ -213,17 +213,16 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     const generateItemCode = async () => {
       if (isItemCodeManuallyEdited) return;
 
-      if (!projectId || !typeId || !categoryId || !groupId || projectId === 'new' || typeId === 'new' || categoryId === 'new' || groupId === 'new') {
+      if (!projectId || !typeId || !groupId || projectId === 'new' || typeId === 'new' || groupId === 'new') {
         form.setValue('item_code', '');
         return;
       }
       const projectCode = projects.find(p => p.id === projectId)?.code;
       const typeCode = types.find(t => t.id === typeId)?.code;
-      const categoryCode = allCategories.find(c => c.id === categoryId)?.code;
       const groupCode = allGroups.find(g => g.id === groupId)?.code;
 
-      if (projectCode && typeCode && categoryCode && groupCode) {
-          const prefix = `${projectCode}-${typeCode}-${categoryCode}-${groupCode}-`;
+      if (projectCode && typeCode && groupCode) {
+          const prefix = `${projectCode}-${typeCode}-${groupCode}-`;
           
           const { data, error } = await supabase
               .from(tableName)
@@ -260,7 +259,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     
     generateItemCode();
 
-  }, [projectId, typeId, categoryId, groupId, projects, types, allCategories, allGroups, form, isItemCodeManuallyEdited, tableName]);
+  }, [projectId, typeId, groupId, projects, types, allGroups, form, isItemCodeManuallyEdited, tableName]);
 
   useEffect(() => {
     const fetchFormData = async () => {
