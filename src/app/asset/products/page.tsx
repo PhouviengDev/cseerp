@@ -151,6 +151,37 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
   );
 };
 
+const initialColumns = [
+    { id: 'image', label: 'Image', visible: true, sortable: false },
+    { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
+    { id: 'status', label: 'Status', visible: true, sortable: false },
+    { id: 'checkout_in', label: 'Checkout/In', visible: true, sortable: false },
+    { id: 'location_name', label: 'Location', visible: true, sortable: true },
+    { id: 'color_name', label: 'Color', visible: true, sortable: true },
+    { id: 'serial_number', label: 'Serial', visible: true, sortable: true },
+    { id: 'warranty_expiry', label: 'Warranty', visible: true, sortable: true },
+    { id: 'asset_po_number', label: 'Asset PO Number', visible: true, sortable: true },
+    { id: 'receive_date', label: 'Receive Date', visible: true, sortable: true },
+    { id: 'type_name', label: 'Type', visible: true, sortable: true },
+    { id: 'category_name', label: 'Category', visible: true, sortable: true },
+    { id: 'group_name', label: 'Group', visible: true, sortable: true },
+    { id: 'manufacturer', label: 'Manufacturer', visible: true, sortable: true },
+    { id: 'depreciation', label: 'Depreciation', visible: true, sortable: true },
+    { id: 'department_name', label: 'Department', visible: true, sortable: true },
+    { id: 'model_number', label: 'Model Number', visible: true, sortable: true },
+    { id: 'end_of_life_date', label: 'End of Life Date', visible: true, sortable: true },
+    { id: 'purchase_value', label: 'Purchase Cost', visible: true, sortable: true },
+    { id: 'supplier', label: 'Supplier', visible: true, sortable: true },
+    { id: 'minimum_quantity', label: 'Min. Quantity', visible: true, sortable: true },
+    { id: 'cpu', label: 'CPU', visible: true, sortable: true },
+    { id: 'gpu', label: 'GPU', visible: true, sortable: true },
+    { id: 'operating_system', label: 'OS', visible: true, sortable: true },
+    { id: 'ram', label: 'RAM', visible: true, sortable: true },
+    { id: 'screen_size', label: 'Screen Size', visible: true, sortable: true },
+    { id: 'storage_size', label: 'Storage', visible: true, sortable: true },
+    { id: 'amount', label: 'Amount', visible: true, sortable: true },
+    { id: 'notes', label: 'Notes', visible: true, sortable: true },
+  ];
 
 export default function ProductsPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -170,38 +201,51 @@ export default function ProductsPage() {
   const [isCheckinDialogOpen, setCheckinDialogOpen] = useState(false);
   const [selectedAsset, setSelectedAsset] = useState<SparePart | null>(null);
 
+  const COLUMN_STORAGE_KEY = 'productColumnsOrder_v2';
+  const [columns, setColumns] = useState(initialColumns);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
 
-  const [columns, setColumns] = useState([
-    { id: 'image', label: 'Image', visible: true, sortable: false },
-    { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
-    { id: 'status', label: 'Status', visible: true, sortable: false },
-    { id: 'checkout_in', label: 'Checkout/In', visible: true, sortable: false },
-    { id: 'location_name', label: 'Location', visible: true, sortable: true },
-    { id: 'color_name', label: 'Color', visible: true, sortable: true },
-    { id: 'serial_number', label: 'Serial', visible: true, sortable: true },
-    { id: 'warranty_expiry', label: 'Warranty', visible: true, sortable: true },
-    { id: 'asset_po_number', label: 'Asset PO Number', visible: true, sortable: true },
-    { id: 'receive_date', label: 'Receive Date', visible: true, sortable: true },
-    { id: 'type_name', label: 'Type', visible: true, sortable: true },
-    { id: 'category_name', label: 'Category', visible: true, sortable: true },
-    { id: 'group_name', label: 'Group', visible: true, sortable: true },
-    { id: 'manufacturer', label: 'Manufacturer', visible: true, sortable: true },
-    { id: 'depreciation', label: 'Depreciation', visible: true, sortable: true },
-    { id: 'model_number', label: 'Model Number', visible: true, sortable: true },
-    { id: 'end_of_life_date', label: 'End of Life Date', visible: true, sortable: true },
-    { id: 'purchase_value', label: 'Purchase Cost', visible: true, sortable: true },
-    { id: 'department_name', label: 'Department', visible: true, sortable: true },
-    { id: 'supplier', label: 'Supplier', visible: true, sortable: true },
-    { id: 'minimum_quantity', label: 'Min. Quantity', visible: true, sortable: true },
-    { id: 'cpu', label: 'CPU', visible: true, sortable: true },
-    { id: 'gpu', label: 'GPU', visible: true, sortable: true },
-    { id: 'operating_system', label: 'OS', visible: true, sortable: true },
-    { id: 'ram', label: 'RAM', visible: true, sortable: true },
-    { id: 'screen_size', label: 'Screen Size', visible: true, sortable: true },
-    { id: 'storage_size', label: 'Storage', visible: true, sortable: true },
-    { id: 'amount', label: 'Amount', visible: true, sortable: true },
-    { id: 'notes', label: 'Notes', visible: true, sortable: true },
-  ]);
+  useEffect(() => {
+    setIsInitialLoad(true);
+    try {
+      const saved = localStorage.getItem(COLUMN_STORAGE_KEY);
+      if (saved) {
+        const savedColumns = JSON.parse(saved);
+        if (Array.isArray(savedColumns) && savedColumns.length > 0) {
+            const defaultColumnMap = new Map(initialColumns.map(c => [c.id, c]));
+            const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
+            
+            const newColumns = savedColumns.map((savedCol: any) => {
+                const defaultCol = defaultColumnMap.get(savedCol.id);
+                return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
+            }).filter(Boolean);
+
+            initialColumns.forEach(initialCol => {
+                if (!savedColumnIds.has(initialCol.id)) {
+                    newColumns.push(initialCol);
+                }
+            });
+
+            setColumns(newColumns as typeof initialColumns);
+        }
+      }
+    } catch (e) {
+      console.error("Failed to load columns config from localStorage", e);
+    }
+    setIsInitialLoad(false);
+  }, []);
+
+  useEffect(() => {
+    if (!isInitialLoad) {
+      try {
+        const columnsToSave = columns.map(({ id, visible }) => ({ id, visible }));
+        localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columnsToSave));
+      } catch(e) {
+        console.error("Failed to save columns config to localStorage", e);
+      }
+    }
+  }, [columns, isInitialLoad]);
+
 
   const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
     setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
@@ -871,5 +915,7 @@ export default function ProductsPage() {
 }
 
 
+
+    
 
     
