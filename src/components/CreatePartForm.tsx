@@ -257,25 +257,8 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
             const data = assetFieldsResponse.data as { owner: string | null }[];
             setExistingOwners(Array.from(new Set(data.map(d => d.owner).filter(Boolean) as string[])));
         }
-
-        // Filter categories based on the current table context
-        const { data: relevantPartsData, error: partsError } = await supabase
-            .from(tableName)
-            .select('group_id')
-            .not('group_id', 'is', null);
-
-        if (partsError) throw partsError;
-
-        if (relevantPartsData && groupsData && categoriesData) {
-            const relevantGroupIds = new Set(relevantPartsData.map(p => p.group_id));
-            const relevantCategoryIds = new Set(
-                groupsData.filter(g => relevantGroupIds.has(g.id)).map(g => g.category_id)
-            );
-            const filteredCategories = categoriesData.filter(c => relevantCategoryIds.has(c.id));
-            setRelevantCategories(filteredCategories);
-        } else {
-            setRelevantCategories(categoriesData || []);
-        }
+        
+        setRelevantCategories(categoriesData || []);
         
       } catch (error) {
         toast({ title: 'Error fetching form data', description: (error as Error).message, variant: 'destructive' });
