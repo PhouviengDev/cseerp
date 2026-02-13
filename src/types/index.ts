@@ -1,4 +1,5 @@
 
+
 export enum ApprovalStatus {
   Pending = 'Pending',
   Approved = 'Approved',
@@ -51,6 +52,15 @@ export interface Group {
   user_id: string;
   created_at: string;
   categories?: { id: string, name: string, code: string };
+}
+
+export interface Subgroup {
+  id: string;
+  code: string;
+  name: string;
+  group_id: string;
+  user_id: string;
+  created_at: string;
 }
 
 export interface Location {
@@ -182,6 +192,7 @@ export interface SparePart {
   image_url?: string;
   
   group_id?: string;
+  subgroup_id?: string;
   location_id?: string;
   stock_id?: string;
   uom_id?: string;
@@ -246,6 +257,7 @@ export interface SparePart {
       code: string;
     }
   } | null;
+  subgroups?: Subgroup | null;
   locations?: { id: string, name: string; code: string; } | null;
   stocks?: { id: string, name: string, code: string } | null;
   types?: { id: string, name: string, code: string } | null;
