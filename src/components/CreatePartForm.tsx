@@ -245,8 +245,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
             setExistingOwners(Array.from(new Set(data.map(d => d.owner).filter(Boolean) as string[])));
         }
         
-        setRelevantCategories(categoriesData || []);
-        
       } catch (error) {
         toast({ title: 'Error fetching form data', description: (error as Error).message, variant: 'destructive' });
       }
@@ -410,7 +408,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         return;
     }
     setAllCategories(prev => [...prev, newCategory]);
-    setRelevantCategories(prev => [...prev, newCategory]);
     toast({title: "Success", description: "New category created."});
     setIsNewCategory(false);
     setNewCategoryCode('');
@@ -696,7 +693,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {relevantCategories.map((cat) => (
+                      {allCategories.map((cat) => (
                         <SelectItem key={cat.id} value={cat.id}>
                           {cat.name} ({cat.code})
                         </SelectItem>
