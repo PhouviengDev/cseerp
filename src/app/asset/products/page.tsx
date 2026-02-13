@@ -157,6 +157,7 @@ const initialColumns = [
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: false },
     { id: 'checkout_in', label: 'Checkout/In', visible: true, sortable: false },
+    { id: 'project_name', label: 'Project', visible: true, sortable: true },
     { id: 'location_name', label: 'Location', visible: true, sortable: true },
     { id: 'color_name', label: 'Color', visible: true, sortable: true },
     { id: 'serial_number', label: 'Serial', visible: true, sortable: true },
@@ -296,7 +297,8 @@ export default function ProductsPage() {
           types (name),
           locations (name),
           departments(name),
-          colors(name)
+          colors(name),
+          projects(name)
         `);
 
       if (error) throw error;
@@ -484,6 +486,7 @@ export default function ProductsPage() {
             case 'location_name': return part.locations?.name;
             case 'department_name': return part.departments?.name;
             case 'color_name': return (part as any).colors?.name;
+            case 'project_name': return part.projects?.name;
             default: return (part as any)[column];
           }
         }
@@ -588,6 +591,7 @@ export default function ProductsPage() {
       }
       case 'location_name': return part.locations?.name || na;
       case 'color_name': return (part as any).colors?.name || na;
+      case 'project_name': return part.projects?.name || na;
       case 'serial_number': {
         if ((part as any).totalAmount > 1) {
           return forExport ? 'Multiple Values' : <Link href={`/asset/products/${part.item_code}`} className="text-primary hover:underline">Multiple Values</Link>;
@@ -928,4 +932,5 @@ export default function ProductsPage() {
     
 
     
+
 
