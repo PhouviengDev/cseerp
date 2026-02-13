@@ -189,6 +189,7 @@ export default function ProductsPage() {
     { id: 'model_number', label: 'Model Number', visible: true, sortable: true },
     { id: 'end_of_life_date', label: 'End of Life Date', visible: true, sortable: true },
     { id: 'purchase_value', label: 'Purchase Cost', visible: true, sortable: true },
+    { id: 'department_name', label: 'Department', visible: true, sortable: true },
     { id: 'supplier', label: 'Supplier', visible: true, sortable: true },
     { id: 'minimum_quantity', label: 'Min. Quantity', visible: true, sortable: true },
     { id: 'cpu', label: 'CPU', visible: true, sortable: true },
@@ -246,7 +247,8 @@ export default function ProductsPage() {
             category_id
           ),
           types (name),
-          locations (name)
+          locations (name),
+          departments(name)
         `);
 
       if (error) throw error;
@@ -432,6 +434,7 @@ export default function ProductsPage() {
             case 'type_name': return part.types?.name;
             case 'amount': return (part as any).totalAmount;
             case 'location_name': return part.locations?.name;
+            case 'department_name': return part.departments?.name;
             default: return (part as any)[column];
           }
         }
@@ -567,6 +570,7 @@ export default function ProductsPage() {
       case 'model_number': return part.model_number || na;
       case 'end_of_life_date': return part.end_of_life_date ? new Date(part.end_of_life_date).toLocaleDateString() : na;
       case 'purchase_value': return part.purchase_value ? formatCurrency(part.purchase_value, part.original_currency) : na;
+      case 'department_name': return part.departments?.name || na;
       case 'supplier': return part.supplier || na;
       case 'minimum_quantity': return part.minimum_quantity ?? na;
       case 'cpu': return part.cpu || na;
@@ -862,3 +866,6 @@ export default function ProductsPage() {
   );
 }
 
+
+
+    
