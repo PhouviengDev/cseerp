@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, Upload, ChevronsUpDown, Check, Loader2 } from 'lucide-react';
+import { CalendarIcon, Upload, ChevronsUpDown, Check, Loader2, PlusCircle } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -176,6 +176,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [newColorName, setNewColorName] = useState('');
 
   const [isItemSelectorOpen, setItemSelectorOpen] = useState(false);
+  const [isLocationSelectorOpen, setIsLocationSelectorOpen] = useState(false);
   const [isOwnerSelectorOpen, setOwnerSelectorOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -849,7 +850,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Column 1 */}
           <div className="space-y-4">
-             <FormField
+            <FormField
               control={form.control}
               name="project_id"
               render={({ field }) => (
@@ -1042,6 +1043,57 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                 </FormItem>
               )}
             />
+            <FormField
+                control={form.control}
+                name="location_id"
+                render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                        <FormLabel>Location</FormLabel>
+                        <Popover open={isLocationSelectorOpen} onOpenChange={setIsLocationSelectorOpen}>
+                            <PopoverTrigger asChild>
+                                <FormControl>
+                                    <Button variant="outline" role="combobox" className={cn("w-full justify-between", !field.value && "text-muted-foreground")}>
+                                        {field.value ? locations.find(loc => loc.id === field.value)?.name : "Select location"}
+                                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                    </Button>
+                                </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                <Command>
+                                    <CommandInput placeholder="Search location..." />
+                                    <CommandList>
+                                        <CommandEmpty>No location found.</CommandEmpty>
+                                        <CommandGroup>
+                                            {locations.map(loc => (
+                                                <CommandItem value={loc.name} key={loc.id} onSelect={() => { handleLocationChange(loc.id); setIsLocationSelectorOpen(false); }}>
+                                                    <Check className={cn("mr-2 h-4 w-4", loc.id === field.value ? "opacity-100" : "opacity-0")} />
+                                                    {loc.name} ({loc.code})
+                                                </CommandItem>
+                                            ))}
+                                            <CommandItem onSelect={() => { handleLocationChange('new'); setIsLocationSelectorOpen(false); }}>
+                                                <PlusCircle className="mr-2 h-4 w-4" />
+                                                Create New Location...
+                                            </CommandItem>
+                                        </CommandGroup>
+                                    </CommandList>
+                                </Command>
+                            </PopoverContent>
+                        </Popover>
+                        <FormMessage />
+                    </FormItem>
+                )}
+            />
+            {isNewLocation && (
+                <div className='p-4 border rounded-md space-y-4'>
+                    <h3 className='font-medium'>New Location</h3>
+                    <Input placeholder='Location Code' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} />
+                    <Input placeholder='Location Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} />
+                    <div className="flex justify-end gap-2">
+                        <Button type='button' variant="ghost" onClick={() => setIsNewLocation(false)}>Cancel</Button>
+                        <Button type='button' onClick={handleAddNewLocation}>Add Location</Button>
+                    </div>
+                </div>
+            )}
              <FormField
               control={form.control}
               name="stock_id"
@@ -1073,39 +1125,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                     <Input placeholder='Stock Code' value={newStockCode} onChange={e => setNewStockCode(e.target.value)} />
                     <Input placeholder='Stock Name' value={newStockName} onChange={e => setNewStockName(e.target.value)} />
                     <Button type='button' onClick={handleAddNewStock}>Add Stock</Button>
-                </div>
-            )}
-             <FormField
-              control={form.control}
-              name="location_id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Location</FormLabel>
-                  <Select onValueChange={handleLocationChange} value={field.value}>
-                    <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select location" />
-                        </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {locations.map((loc) => (
-                          <SelectItem key={loc.id} value={loc.id}>
-                            {loc.name} ({loc.code})
-                          </SelectItem>
-                      ))}
-                      <SelectItem value="new">Create New Location...</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            {isNewLocation && (
-                <div className='p-4 border rounded-md space-y-4'>
-                    <h3 className='font-medium'>New Location</h3>
-                    <Input placeholder='Location Code' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} />
-                    <Input placeholder='Location Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} />
-                    <Button type='button' onClick={handleAddNewLocation}>Add Location</Button>
                 </div>
             )}
           </div>
@@ -1449,4 +1468,5 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     </Form>
   );
 }
+
 
