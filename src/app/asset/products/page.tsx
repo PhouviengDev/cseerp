@@ -165,6 +165,7 @@ const initialColumns = [
     { id: 'asset_po_number', label: 'Asset PO Number', visible: true, sortable: true },
     { id: 'receive_date', label: 'Receive Date', visible: true, sortable: true },
     { id: 'owner', label: 'Owner', visible: true, sortable: true },
+    { id: 'floor_name', label: 'Floor', visible: true, sortable: true },
     { id: 'type_name', label: 'Type', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
@@ -298,7 +299,8 @@ export default function ProductsPage() {
           locations (name),
           departments(name),
           colors(name),
-          projects(name)
+          projects(name),
+          floors(name)
         `);
 
       if (error) throw error;
@@ -487,6 +489,7 @@ export default function ProductsPage() {
             case 'department_name': return part.departments?.name;
             case 'color_name': return (part as any).colors?.name;
             case 'project_name': return part.projects?.name;
+            case 'floor_name': return part.floors?.name;
             default: return (part as any)[column];
           }
         }
@@ -589,9 +592,9 @@ export default function ProductsPage() {
           </div>
         );
       }
+      case 'project_name': return part.projects?.name || na;
       case 'location_name': return part.locations?.name || na;
       case 'color_name': return (part as any).colors?.name || na;
-      case 'project_name': return part.projects?.name || na;
       case 'serial_number': {
         if ((part as any).totalAmount > 1) {
           return forExport ? 'Multiple Values' : <Link href={`/asset/products/${part.item_code}`} className="text-primary hover:underline">Multiple Values</Link>;
@@ -622,6 +625,7 @@ export default function ProductsPage() {
         }
         return part.owner || na;
       }
+      case 'floor_name': return part.floors?.name || na;
       case 'type_name': return part.types?.name || na;
       case 'category_name': return part.groups?.categories?.name || na;
       case 'group_name': return part.groups?.name || na;
@@ -932,5 +936,6 @@ export default function ProductsPage() {
     
 
     
+
 
 
