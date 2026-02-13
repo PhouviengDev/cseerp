@@ -121,6 +121,22 @@ export interface Color {
   name: string;
 }
 
+export interface Project {
+  id: string;
+  created_at: string;
+  user_id?: string;
+  name: string;
+  code?: string;
+}
+
+export interface Floor {
+  id: string;
+  created_at: string;
+  user_id?: string;
+  name: string;
+  code?: string;
+}
+
 export interface Supplier {
   id: string;
   created_at: string;
@@ -196,6 +212,8 @@ export interface SparePart {
   location_id?: string;
   stock_id?: string;
   uom_id?: string;
+  project_id?: string;
+  floor_id?: string;
   
   opening_balance_quantity?: number;
   opening_balance_value?: number;
@@ -264,6 +282,8 @@ export interface SparePart {
   uom?: { id: string, name: string, code: string } | null;
   departments?: { id: string, name: string, code: string } | null;
   colors?: { id: string, name: string } | null;
+  projects?: { name: string } | null;
+  floors?: { name: string } | null;
 }
 
 
