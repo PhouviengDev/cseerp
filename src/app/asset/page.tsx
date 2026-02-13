@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -173,6 +174,7 @@ export default function AssetPage() {
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
     { id: 'checkout_in', label: 'Checkout/In', visible: true, sortable: false },
+    { id: 'project_name', label: 'Project', visible: true, sortable: true },
     { id: 'asset_name', label: 'Asset Name', visible: true, sortable: true },
     { id: 'serial_number', label: 'Serial', visible: true, sortable: true },
     { id: 'warranty_expiry', label: 'Warranty', visible: true, sortable: true },
@@ -276,6 +278,7 @@ export default function AssetPage() {
           types (name),
           departments (name),
           colors (name),
+          projects(name),
           uom (name)
         `)
         .order('created_at', { ascending: false });
@@ -500,6 +503,7 @@ export default function AssetPage() {
             case 'uom_name': return part.uom?.name;
             case 'color_name': return (part as any).colors?.name;
             case 'department_name': return part.departments?.name;
+            case 'project_name': return part.projects?.name;
             case 'status': return getPartStatus(part);
             default: return (part as any)[column];
           }
@@ -604,6 +608,7 @@ export default function AssetPage() {
       case 'serial_number': return part.serial_number || 'N/A';
       case 'warranty_expiry': return part.warranty_expiry ? new Date(part.warranty_expiry).toLocaleDateString() : 'N/A';
       case 'order_number': return part.order_number || 'N/A';
+      case 'project_name': return part.projects?.name || 'N/A';
       case 'checkout_in': {
         if (part.owner) {
           return <Button variant="secondary" size="sm" onClick={() => openCheckinDialog(part)}>Check in</Button>;
@@ -943,3 +948,4 @@ export default function AssetPage() {
     </AppLayout>
   );
 }
+
