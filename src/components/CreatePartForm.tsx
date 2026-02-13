@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { z } from 'zod';
@@ -65,7 +64,6 @@ const formSchema = z.object({
   notes: z.string().optional().or(z.literal('')),
   serial_number: z.string().optional().or(z.literal('')),
   warranty_expiry: z.date().optional(),
-  order_number: z.string().optional().or(z.literal('')),
   project_id: z.string().optional(),
   location_id: z.string().optional(),
   original_currency: z.string().optional(),
@@ -516,15 +514,14 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   };
 
    const handleLocationChange = (locationId: string) => {
-    setIsItemCodeManuallyEdited(false);
-    if (locationId === 'new') {
+    if(locationId === 'new') {
       setIsNewLocation(true);
       form.setValue('location_id', 'new');
     } else {
       setIsNewLocation(false);
       form.setValue('location_id', locationId);
     }
-  };
+  }
 
   const handleAddNewLocation = async () => {
     if (!newLocationCode || !newLocationName) {
@@ -572,7 +569,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           'supplier',
           'cpu', 'gpu', 'operating_system', 
           'ram', 'screen_size', 'storage_size', 'notes',
-          'serial_number', 'warranty_expiry', 'order_number'
+          'serial_number', 'warranty_expiry'
         ];
         assetFields.forEach(field => delete finalValues[field]);
       }
@@ -805,43 +802,41 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                     <FormField control={form.control} name="owner" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Owner</FormLabel><Popover open={isOwnerSelectorOpen} onOpenChange={setOwnerSelectorOpen}><PopoverTrigger asChild><FormControl><Button variant="outline" role="combobox" className={cn("w-full justify-between", !field.value && "text-muted-foreground")}>{field.value || "Select or type owner..."}<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search owner..." onValueChange={field.onChange} /><CommandList><CommandEmpty>No owners found. Type to add new.</CommandEmpty><CommandGroup>{existingOwners.map((owner) => (<CommandItem key={owner} value={owner} onSelect={() => { form.setValue("owner", owner); setOwnerSelectorOpen(false); }}><Check className={cn("mr-2 h-4 w-4", owner === field.value ? "opacity-100" : "opacity-0")} />{owner}</CommandItem>))}</CommandGroup></CommandList></Command></PopoverContent></Popover><FormMessage /></FormItem>)} />
                   </div>
                   <FormField control={form.control} name="asset_po_number" render={({ field }) => (<FormItem><FormLabel>Asset PO Number</FormLabel><FormControl><Input placeholder="e.g. PO12345" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-                  <div className="grid grid-cols-3 gap-2">
-                    <FormField
-                    control={form.control}
-                    name="original_currency"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Currency</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select a currency" />
-                            </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                                <SelectItem value="USD">USD</SelectItem>
-                                <SelectItem value="LAK">LAK</SelectItem>
-                                <SelectItem value="THB">THB</SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
-                    <FormField
+                  <FormField
                     control={form.control}
                     name="purchase_value"
                     render={({ field }) => (
-                        <FormItem className="col-span-2">
+                      <FormItem>
                         <FormLabel>Purchase Cost</FormLabel>
-                        <FormControl>
-                            <Input type="number" step="0.01" placeholder="e.g. 1200.50" {...field} value={field.value ?? ''} />
-                        </FormControl>
+                        <div className="relative">
+                          <Select
+                            defaultValue={form.getValues('original_currency') || 'USD'}
+                            onValueChange={(value) => form.setValue('original_currency', value)}
+                          >
+                            <SelectTrigger className="absolute left-0 w-[80px] rounded-r-none">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="USD">USD</SelectItem>
+                              <SelectItem value="LAK">LAK</SelectItem>
+                              <SelectItem value="THB">THB</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              placeholder="e.g. 1200.50"
+                              {...field}
+                              value={field.value ?? ''}
+                              className="pl-24"
+                            />
+                          </FormControl>
+                        </div>
                         <FormMessage />
-                        </FormItem>
+                      </FormItem>
                     )}
-                    />
-                </div>
+                  />
                   <div className="grid grid-cols-2 gap-4">
                     <FormField control={form.control} name="purchase_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Purchase Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? (format(new Date(field.value), 'PPP')) : (<span>Pick a date</span>)}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="receive_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Receive Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? (format(new Date(field.value), 'PPP')) : (<span>Pick a date</span>)}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
@@ -854,7 +849,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                   <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Any additional notes..." {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                   <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input placeholder="Serial Number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                   <FormField control={form.control} name="warranty_expiry" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Warranty Expiry</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? format(new Date(field.value), 'PPP') : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
-                  <FormField control={form.control} name="order_number" render={({ field }) => (<FormItem><FormLabel>Order Number</FormLabel><FormControl><Input placeholder="Order Number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                 </>
                 )}
             </div>
