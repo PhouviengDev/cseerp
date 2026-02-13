@@ -30,14 +30,15 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { useEffect, useState, useRef } from 'react';
-import type { SparePart, Category, Group, Location, Stock, Type, Uom, Currency, Department, Color, Subgroup } from '@/types';
+import type { SparePart, Category, Group, Location, Stock, Type, Uom, Currency, Department, Color, Subgroup, Project } from '@/types';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 import { Textarea } from './ui/textarea';
 
 const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
   subgroup_id: z.string().optional(),
-  location_id: z.string().min(1, 'Location is required.'),
+  location_id: z.string().optional(),
+  project_id: z.string().min(1, 'Project is required.'),
   stock_id: z.string().optional(),
   uom_id: z.string().optional(),
   item_code: z.string().min(1, 'Item code is required.').optional().or(z.literal('')),
@@ -123,6 +124,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [allSubgroups, setAllSubgroups] = useState<Subgroup[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [stocks, setStocks] = useState<Stock[]>([]);
   const [types, setTypes] = useState<Type[]>([]);
   const [uoms, setUoms] = useState<Uom[]>([]);
@@ -149,6 +151,10 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [isNewLocation, setIsNewLocation] = useState(false);
   const [newLocationName, setNewLocationName] = useState('');
   const [newLocationCode, setNewLocationCode] = useState('');
+
+  const [isNewProject, setIsNewProject] = useState(false);
+  const [newProjectName, setNewProjectName] = useState('');
+  const [newProjectCode, setNewProjectCode] = useState('');
 
   const [isNewStock, setIsNewStock] = useState(false);
   const [newStockName, setNewStockName] = useState('');
@@ -212,6 +218,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           supabase.from('groups').select('*'),
           supabase.from('subgroups').select('*'),
           supabase.from('locations').select('*'),
+          supabase.from('projects').select('*'),
           supabase.from('stocks').select('*'),
           supabase.from('types').select('*'),
           supabase.from('uom').select('*'),
@@ -229,6 +236,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           { data: groupsData, error: grpError },
           { data: subgroupsData, error: subGrpError },
           { data: locationsData, error: locError },
+          { data: projectsData, error: projError },
           { data: stocksData, error: stkError },
           { data: typesData, error: typeError },
           { data: uomsData, error: uomError },
@@ -238,14 +246,15 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           assetFieldsResponse
         ] = await Promise.all(promises);
 
-        if (catError || grpError || subGrpError || locError || stkError || typeError || uomError || currError || deptError || colorError) {
-          throw catError || grpError || subGrpError || locError || stkError || typeError || uomError || currError || deptError || colorError;
+        if (catError || grpError || subGrpError || locError || stkError || typeError || uomError || currError || deptError || colorError || projError) {
+          throw catError || grpError || subGrpError || locError || stkError || typeError || uomError || currError || deptError || colorError || projError;
         }
         
         setAllCategories(categoriesData || []);
         setAllGroups(groupsData || []);
         setAllSubgroups(subgroupsData || []);
         setLocations(locationsData || []);
+        setProjects(projectsData || []);
         setStocks(stocksData || []);
         setTypes(typesData || []);
         setUoms(uomsData || []);
@@ -340,6 +349,16 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     } else {
       setIsNewLocation(false);
       form.setValue('location_id', locationId);
+    }
+  }
+
+  const handleProjectChange = (projectId: string) => {
+    if(projectId === 'new') {
+      setIsNewProject(true);
+      form.setValue('project_id', 'new');
+    } else {
+      setIsNewProject(false);
+      form.setValue('project_id', projectId);
     }
   }
 
@@ -527,6 +546,27 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     form.setValue('location_id', newLocation.id);
   }
 
+  const handleAddNewProject = async () => {
+    if (!newProjectCode || !newProjectName) {
+        toast({title: "Validation Error", description: "Please enter both a code and name for the new project.", variant: "destructive"});
+        return;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    
+    const {data: newProject, error} = await supabase.from('projects').insert({code: newProjectCode, name: newProjectName, user_id: user.id}).select().single();
+    if (error) {
+        toast({title: "Error", description: error.message, variant: "destructive"});
+        return;
+    }
+    setProjects(prev => [...prev, newProject]);
+    toast({title: "Success", description: "New project created."});
+    setIsNewProject(false);
+    setNewProjectCode('');
+    setNewProjectName('');
+    form.setValue('project_id', newProject.id);
+  }
+
   const handleAddNewStock = async () => {
     if (!newStockCode || !newStockName) {
         toast({title: "Validation Error", description: "Please enter both a code and name for the new stock.", variant: "destructive"});
@@ -706,7 +746,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         .from(tableName)
         .select('id')
         .eq('item_code', values.item_code!)
-        .eq('location_id', values.location_id!)
+        .limit(1)
         .single();
       
       if (findError && findError.code !== 'PGRST116') { // PGRST116 means no rows found
@@ -750,35 +790,35 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           <div className="space-y-4">
              <FormField
               control={form.control}
-              name="location_id"
+              name="project_id"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Location</FormLabel>
-                  <Select onValueChange={handleLocationChange} value={field.value}>
+                  <FormLabel>Project</FormLabel>
+                  <Select onValueChange={handleProjectChange} value={field.value}>
                     <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select location" />
+                          <SelectValue placeholder="Select project" />
                         </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {locations.map((loc) => (
-                          <SelectItem key={loc.id} value={loc.id}>
-                            {loc.name} ({loc.code})
+                      {projects.map((proj) => (
+                          <SelectItem key={proj.id} value={proj.id}>
+                            {proj.name} ({proj.code})
                           </SelectItem>
                       ))}
-                      <SelectItem value="new">Create New Location...</SelectItem>
+                      <SelectItem value="new">Create New Project...</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            {isNewLocation && (
+            {isNewProject && (
                 <div className='p-4 border rounded-md space-y-4'>
-                    <h3 className='font-medium'>New Location</h3>
-                    <Input placeholder='Location Code' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} />
-                    <Input placeholder='Location Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} />
-                    <Button type='button' onClick={handleAddNewLocation}>Add Location</Button>
+                    <h3 className='font-medium'>New Project</h3>
+                    <Input placeholder='Project Code' value={newProjectCode} onChange={e => setNewProjectCode(e.target.value)} />
+                    <Input placeholder='Project Name' value={newProjectName} onChange={e => setNewProjectName(e.target.value)} />
+                    <Button type='button' onClick={handleAddNewProject}>Add Project</Button>
                 </div>
             )}
              {isAsset && (
