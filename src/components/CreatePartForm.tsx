@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { useEffect, useState, useRef } from 'react';
-import type { SparePart, Category, Group, Location, Stock, Type, Uom, Currency, Department, Color, Subgroup, Project } from '@/types';
+import type { SparePart, Category, Group, Location, Stock, Type, Department, Color, Subgroup, Project } from '@/types';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 import { Textarea } from './ui/textarea';
 
@@ -38,25 +38,9 @@ const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
   subgroup_id: z.string().optional(),
   project_id: z.string().min(1, 'Project is required.'),
-  uom_id: z.string().optional(),
   item_code: z.string().min(1, 'Item code is required.').optional().or(z.literal('')),
   item_name: z.string().min(2, 'Item Name must be at least 2 characters.'),
   image_url: z.string().url().optional().or(z.literal('')),
-  opening_balance_quantity: z.coerce.number().optional(),
-  opening_balance_value: z.coerce.number().optional(),
-  received_quantity: z.coerce.number().optional(),
-  total_quantity: z.coerce.number().optional(),
-  original_currency: z.string().optional().or(z.literal('')),
-  monthly_received_value: z.coerce.number().optional(),
-  cumulative_received_value: z.coerce.number().optional(),
-  exchange_rate: z.coerce.number().optional(),
-  equivalent_in_usd: z.coerce.number().optional(),
-  unit_price_usd: z.coerce.number().optional(),
-  issued_quantity: z.coerce.number().optional(),
-  issued_value_usd: z.coerce.number().optional(),
-  remaining_quantity: z.coerce.number().optional(),
-  remaining_value_usd: z.coerce.number().optional(),
-  item_barcode: z.string().optional().or(z.literal('')),
   recorded_by: z.string().optional().or(z.literal('')),
   record_date: z.date().optional(),
   // Helper fields for the form, not in the DB
@@ -64,7 +48,6 @@ const formSchema = z.object({
   // Asset specific fields
   type_id: z.string().optional(),
   color_id: z.string().optional(),
-  department_id: z.string().optional(),
   owner: z.string().optional().or(z.literal('')),
   asset_po_number: z.string().optional().or(z.literal('')),
   purchase_value: z.coerce.number().optional(),
@@ -96,19 +79,6 @@ type CreatePartFormValues = z.infer<typeof formSchema>;
 
 const defaultFormValues: Partial<CreatePartFormValues> = {
   item_name: '',
-  opening_balance_quantity: 0,
-  opening_balance_value: 0,
-  received_quantity: 0,
-  total_quantity: 0,
-  monthly_received_value: 0,
-  cumulative_received_value: 0,
-  exchange_rate: 0,
-  equivalent_in_usd: 0,
-  unit_price_usd: 0,
-  issued_quantity: 0,
-  issued_value_usd: 0,
-  remaining_quantity: 0,
-  remaining_value_usd: 0,
 };
 
 interface CreatePartFormProps {
@@ -125,8 +95,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [locations, setLocations] = useState<Location[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [types, setTypes] = useState<Type[]>([]);
-  const [uoms, setUoms] = useState<Uom[]>([]);
-  const [currencies, setCurrencies] = useState<Currency[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [colors, setColors] = useState<Color[]>([]);
   const [existingOwners, setExistingOwners] = useState<string[]>([]);
@@ -157,14 +125,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [isNewType, setIsNewType] = useState(false);
   const [newTypeName, setNewTypeName] = useState('');
   const [newTypeCode, setNewTypeCode] = useState('');
-
-  const [isNewUom, setIsNewUom] = useState(false);
-  const [newUomName, setNewUomName] = useState('');
-  const [newUomCode, setNewUomCode] = useState('');
-
-  const [isNewDepartment, setIsNewDepartment] = useState(false);
-  const [newDepartmentName, setNewDepartmentName] = useState('');
-  const [newDepartmentCode, setNewDepartmentCode] = useState('');
   
   const [isNewColor, setIsNewColor] = useState(false);
   const [newColorName, setNewColorName] = useState('');
@@ -181,27 +141,10 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     defaultValues: defaultFormValues,
   });
 
-  const opening_balance_quantity = form.watch('opening_balance_quantity');
-  const received_quantity = form.watch('received_quantity');
-  const total_quantity = form.watch('total_quantity');
-  const issued_quantity = form.watch('issued_quantity');
-
   const projectId = form.watch('project_id');
   const typeId = form.watch('type_id');
   const groupId = form.watch('group_id');
   const categoryId = form.watch('category_id');
-
-  useEffect(() => {
-    const obq = Number(opening_balance_quantity) || 0;
-    const rq = Number(received_quantity) || 0;
-    form.setValue('total_quantity', obq + rq);
-  }, [opening_balance_quantity, received_quantity, form]);
-
-  useEffect(() => {
-    const tq = Number(total_quantity) || 0;
-    const iq = Number(issued_quantity) || 0;
-    form.setValue('remaining_quantity', tq - iq);
-  }, [total_quantity, issued_quantity, form]);
 
   useEffect(() => {
     const generateItemCode = async () => {
@@ -272,8 +215,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           supabase.from('locations').select('*'),
           supabase.from('projects').select('*'),
           supabase.from('types').select('*'),
-          supabase.from('uom').select('*'),
-          supabase.from('currencies').select('*'),
           supabase.from('departments').select('*'),
           supabase.from('colors').select('*'),
         ];
@@ -289,15 +230,13 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           { data: locationsData, error: locError },
           { data: projectsData, error: projError },
           { data: typesData, error: typeError },
-          { data: uomsData, error: uomError },
-          { data: currenciesData, error: currError },
           { data: departmentsData, error: deptError },
           { data: colorsData, error: colorError },
           assetFieldsResponse
         ] = await Promise.all(promises);
 
-        if (catError || grpError || subGrpError || locError || typeError || uomError || currError || deptError || colorError || projError) {
-          throw catError || grpError || subGrpError || locError || typeError || uomError || currError || deptError || colorError || projError;
+        if (catError || grpError || subGrpError || locError || typeError || deptError || colorError || projError) {
+          throw catError || grpError || subGrpError || locError || typeError || deptError || colorError || projError;
         }
         
         setAllCategories(categoriesData || []);
@@ -306,8 +245,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         setLocations(locationsData || []);
         setProjects(projectsData || []);
         setTypes(typesData || []);
-        setUoms(uomsData || []);
-        setCurrencies(currenciesData || []);
         setDepartments(departmentsData || []);
         setColors(colorsData || []);
 
@@ -412,26 +349,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     } else {
       setIsNewType(false);
       form.setValue('type_id', typeId);
-    }
-  }
-
-  const handleUomChange = (uomId: string) => {
-    if(uomId === 'new') {
-      setIsNewUom(true);
-      form.setValue('uom_id', 'new');
-    } else {
-      setIsNewUom(false);
-      form.setValue('uom_id', uomId);
-    }
-  }
-
-  const handleDepartmentChange = (departmentId: string) => {
-    if(departmentId === 'new') {
-      setIsNewDepartment(true);
-      form.setValue('department_id', 'new');
-    } else {
-      setIsNewDepartment(false);
-      form.setValue('department_id', departmentId);
     }
   }
 
@@ -600,27 +517,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     form.setValue('type_id', newType.id);
   }
 
-  const handleAddNewUom = async () => {
-    if (!newUomCode || !newUomName) {
-        toast({title: "Validation Error", description: "Please enter both a code and name for the new Unit of Measure.", variant: "destructive"});
-        return;
-    }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    
-    const {data: newUom, error} = await supabase.from('uom').insert({code: newUomCode, name: newUomName, user_id: user.id}).select().single();
-    if (error) {
-        toast({title: "Error creating new UoM", description: error.message, variant: "destructive"});
-        return;
-    }
-    setUoms(prev => [...prev, newUom]);
-    toast({title: "Success", description: "New Unit of Measure created."});
-    setIsNewUom(false);
-    setNewUomCode('');
-    setNewUomName('');
-    form.setValue('uom_id', newUom.id);
-  }
-
   const handleAddNewDepartment = async () => {
     if (!newDepartmentCode || !newDepartmentName) {
         toast({title: "Validation Error", description: "Please enter both a code and name for the new department.", variant: "destructive"});
@@ -720,9 +616,8 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
       };
 
       if (tableName !== 'asset_parts') {
-        // Remove all asset-specific fields
         const assetFields = [
-          'type_id', 'color_id', 'department_id', 'owner', 'asset_po_number', 
+          'type_id', 'color_id', 'owner', 'asset_po_number', 
           'purchase_value', 'purchase_date', 'receive_date', 'expire_date', 
           'manufacturer', 'depreciation', 'model_number', 'end_of_life_date', 
           'supplier', 'minimum_quantity', 'cpu', 'gpu', 'operating_system', 
@@ -783,7 +678,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                 name="location_id"
                 render={({ field }) => (
                     <FormItem className="flex flex-col">
-                        <FormLabel>Location *</FormLabel>
+                        <FormLabel>Location</FormLabel>
                         <Popover>
                             <PopoverTrigger asChild>
                                 <FormControl>
@@ -818,11 +713,34 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                     </FormItem>
                 )}
             />
+            {isNewLocation && (
+                <div className='p-4 border rounded-md space-y-4'>
+                    <h3 className='font-medium'>New Location</h3>
+                    <Input placeholder='Location Code' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} />
+                    <Input placeholder='Location Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} />
+                    <div className="flex justify-end gap-2">
+                      <Button type='button' variant="ghost" onClick={() => setIsNewLocation(false)}>Cancel</Button>
+                      <Button type='button' onClick={handleAddNewLocation}>Add Location</Button>
+                    </div>
+                </div>
+            )}
 
-             {isAsset && (
+            <FormField control={form.control} name="project_id" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Project *</FormLabel>
+                  <Select onValueChange={handleProjectChange} value={field.value}>
+                    <FormControl><SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger></FormControl>
+                    <SelectContent>{projects.map((p) => (<SelectItem key={p.id} value={p.id}>{p.name} ({p.code})</SelectItem>))}<SelectItem value="new">Create New Project...</SelectItem></SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+            )} />
+            {isNewProject && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Project</h3><Input placeholder='Project Code' value={newProjectCode} onChange={e => setNewProjectCode(e.target.value)} /><Input placeholder='Project Name' value={newProjectName} onChange={e => setNewProjectName(e.target.value)} /><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewProject(false)}>Cancel</Button><Button type='button' onClick={handleAddNewProject}>Add Project</Button></div></div>)}
+            
+            {isAsset && (
               <>
                 <FormField control={form.control} name="type_id" render={({ field }) => (<FormItem><FormLabel>Type</FormLabel><Select onValueChange={handleTypeChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl><SelectContent>{types.filter(t => t.category === 'A-TYPE').map((type) => (<SelectItem key={type.id} value={type.id}>{type.name} ({type.code})</SelectItem>))}<SelectItem value="new">Create New Type...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-                {isNewType && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Type</h3><Input placeholder='Type Code' value={newTypeCode} onChange={e => setNewTypeCode(e.target.value)} /><Input placeholder='Type Name' value={newTypeName} onChange={e => setNewTypeName(e.target.value)} /><Button type='button' onClick={handleAddNewType}>Add Type</Button></div>)}
+                {isNewType && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Type</h3><Input placeholder='Type Code' value={newTypeCode} onChange={e => setNewTypeCode(e.target.value)} /><Input placeholder='Type Name' value={newTypeName} onChange={e => setNewTypeName(e.target.value)} /><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewType(false)}>Cancel</Button><Button type='button' onClick={handleAddNewType}>Add Type</Button></div></div>)}
               </>
             )}
             <FormField
@@ -855,7 +773,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                     <h3 className='font-medium'>New Category</h3>
                     <Input placeholder='Category Code' value={newCategoryCode} onChange={e => setNewCategoryCode(e.target.value)} />
                     <Input placeholder='Category Name' value={newCategoryName} onChange={e => setNewCategoryName(e.target.value)} />
-                    <Button type='button' onClick={handleAddNewCategory}>Add Category</Button>
+                    <div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewCategory(false)}>Cancel</Button><Button type='button' onClick={handleAddNewCategory}>Add Category</Button></div>
                 </div>
             )}
             
@@ -889,7 +807,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                     <h3 className='font-medium'>New Group</h3>
                     <Input placeholder='Group Code' value={newGroupCode} onChange={e => setNewGroupCode(e.target.value)} />
                     <Input placeholder='Group Name' value={newGroupName} onChange={e => setNewGroupName(e.target.value)} />
-                    <Button type='button' onClick={handleAddNewGroup}>Add Group</Button>
+                    <div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewGroup(false)}>Cancel</Button><Button type='button' onClick={handleAddNewGroup}>Add Group</Button></div>
                 </div>
             )}
 
@@ -923,7 +841,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                     <h3 className='font-medium'>New Subgroup</h3>
                     <Input placeholder='Subgroup Code' value={newSubgroupCode} onChange={e => setNewSubgroupCode(e.target.value)} />
                     <Input placeholder='Subgroup Name' value={newSubgroupName} onChange={e => setNewSubgroupName(e.target.value)} />
-                    <Button type='button' onClick={handleAddNewSubgroup}>Add Subgroup</Button>
+                    <div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewSubgroup(false)}>Cancel</Button><Button type='button' onClick={handleAddNewSubgroup}>Add Subgroup</Button></div>
                 </div>
             )}
             <FormField
@@ -983,308 +901,16 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
 
           {/* Column 2 */}
           <div className="space-y-4">
-             <FormField
-              control={form.control}
-              name="opening_balance_quantity"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Opening Balance Quantity</FormLabel>
-                  <FormControl>
-                    <Input type="number" placeholder="e.g. 50" {...field} value={field.value ?? ''}/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="opening_balance_value"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Opening Balance Value</FormLabel>
-                  <FormControl>
-                    <Input type="number" step="0.01" placeholder="e.g. 500.00" {...field} value={field.value ?? ''}/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="received_quantity"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Received Quantity</FormLabel>
-                  <FormControl>
-                    <Input type="number" placeholder="e.g. 10" {...field} value={field.value ?? ''}/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="total_quantity"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Total Quantity</FormLabel>
-                  <FormControl>
-                    <Input type="number" placeholder="e.g. 60" {...field} value={field.value ?? ''} readOnly />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="uom_id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Unit of Measure</FormLabel>
-                  <Select onValueChange={handleUomChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a UoM" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {uoms.map((uom) => (
-                        <SelectItem key={uom.id} value={uom.id}>
-                          {uom.name} ({uom.code})
-                        </SelectItem>
-                      ))}
-                      <SelectItem value="new">Create New UoM...</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            {isNewUom && (
-                <div className='p-4 border rounded-md space-y-4'>
-                    <h3 className='font-medium'>New Unit of Measure</h3>
-                    <Input placeholder='UoM Code (e.g. PCS)' value={newUomCode} onChange={e => setNewUomCode(e.target.value)} />
-                    <Input placeholder='UoM Name (e.g. Pieces)' value={newUomName} onChange={e => setNewUomName(e.target.value)} />
-                    <Button type='button' onClick={handleAddNewUom}>Add UoM</Button>
-                </div>
-            )}
-            <FormField
-              control={form.control}
-              name="original_currency"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Original Currency</FormLabel>
-                   <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a currency" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {currencies.map(c => (
-                        <SelectItem key={c.code} value={c.code}>
-                          {c.name} ({c.code})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="monthly_received_value"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Monthly Received Value</FormLabel>
-                  <FormControl>
-                    <Input type="number" step="0.01" placeholder="e.g. 100.00" {...field} value={field.value ?? ''}/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="cumulative_received_value"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Cumulative Received Value</FormLabel>
-                  <FormControl>
-                    <Input type="number" step="0.01" placeholder="e.g. 600.00" {...field} value={field.value ?? ''}/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-              <FormField
-              control={form.control}
-              name="exchange_rate"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Exchange Rate</FormLabel>
-                  <FormControl>
-                    <Input type="number" step="0.0001" placeholder="e.g. 21500" {...field} value={field.value ?? ''}/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="equivalent_in_usd"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Equivalent in USD</FormLabel>
-                  <FormControl>
-                    <Input type="number" step="0.01" placeholder="e.g. 600.00" {...field} value={field.value ?? ''}/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+             <FormField control={form.control} name="recorded_by" render={({ field }) => (<FormItem><FormLabel>Recorded By</FormLabel><FormControl><Input placeholder="e.g. John Doe" {...field} value={field.value ?? ''}/></FormControl><FormMessage /></FormItem>)} />
+             <FormField control={form.control} name="record_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Record Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? (format(field.value, 'PPP')) : (<span>Pick a date</span>)}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date > new Date() || date < new Date('1900-01-01')} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
           </div>
 
           {/* Column 3 */}
           <div className="space-y-4">
-             <FormField
-              control={form.control}
-              name="unit_price_usd"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Unit Price (USD)</FormLabel>
-                  <FormControl>
-                    <Input type="number" step="0.01" placeholder="e.g. 10.00" {...field} value={field.value ?? ''}/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="issued_quantity"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Issued Quantity</FormLabel>
-                  <FormControl>
-                    <Input type="number" placeholder="e.g. 5" {...field} value={field.value ?? ''}/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="issued_value_usd"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Issued Value (USD)</FormLabel>                  <FormControl>
-                    <Input type="number" step="0.01" placeholder="e.g. 50.00" {...field} value={field.value ?? ''}/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="remaining_quantity"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Remaining Quantity</FormLabel>
-                  <FormControl>
-                    <Input type="number" placeholder="e.g. 55" {...field} value={field.value ?? ''} readOnly/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="remaining_value_usd"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Remaining Value (USD)</FormLabel>
-                  <FormControl>
-                    <Input type="number" step="0.01" placeholder="e.g. 550.00" {...field} value={field.value ?? ''}/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="item_barcode"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Item Barcode</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. 123456789012" {...field} value={field.value ?? ''}/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="recorded_by"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Recorded By</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. John Doe" {...field} value={field.value ?? ''}/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="record_date"
-              render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel>Record Date</FormLabel>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant={'outline'}
-                          className={cn(
-                            'w-full pl-3 text-left font-normal',
-                            !field.value && 'text-muted-foreground'
-                          )}
-                        >
-                          {field.value ? (
-                            format(field.value, 'PPP')
-                          ) : (
-                            <span>Pick a date</span>
-                          )}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={field.value}
-                        onSelect={field.onChange}
-                        disabled={(date) =>
-                          date > new Date() || date < new Date('1900-01-01')
-                        }
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
              {isAsset && (
               <>
-                <FormField control={form.control} name="department_id" render={({ field }) => (<FormItem><FormLabel>Department/Section</FormLabel><Select onValueChange={handleDepartmentChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger></FormControl><SelectContent>{departments.map((dept) => (<SelectItem key={dept.id} value={dept.id}>{dept.name} ({dept.code})</SelectItem>))}<SelectItem value="new">Create New Department...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-                {isNewDepartment && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Department</h3><Input placeholder='Department Code' value={newDepartmentCode} onChange={e => setNewDepartmentCode(e.target.value)} /><Input placeholder='Department Name' value={newDepartmentName} onChange={e => setNewDepartmentName(e.target.value)} /><Button type='button' onClick={handleAddNewDepartment}>Add Department</Button></div>)}
                 <FormField control={form.control} name="color_id" render={({ field }) => (<FormItem><FormLabel>Color</FormLabel><Select onValueChange={handleColorChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select color" /></SelectTrigger></FormControl><SelectContent>{colors.map((color) => (<SelectItem key={color.id} value={color.id}>{color.name}</SelectItem>))}<SelectItem value="new">Create New Color...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-                {isNewColor && (<div className="p-4 border rounded-md space-y-4"><h3 className="font-medium">New Color</h3><Input placeholder="Color Name" value={newColorName} onChange={(e) => setNewColorName(e.target.value)} /><Button type="button" onClick={handleAddNewColor}>Add Color</Button></div>)}
+                {isNewColor && (<div className="p-4 border rounded-md space-y-4"><h3 className="font-medium">New Color</h3><Input placeholder="Color Name" value={newColorName} onChange={(e) => setNewColorName(e.target.value)} /><div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setIsNewColor(false)}>Cancel</Button><Button type="button" onClick={handleAddNewColor}>Add Color</Button></div></div>)}
                 <FormField control={form.control} name="owner" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Owner</FormLabel><Popover open={isOwnerSelectorOpen} onOpenChange={setOwnerSelectorOpen}><PopoverTrigger asChild><FormControl><Button variant="outline" role="combobox" className={cn("w-full justify-between", !field.value && "text-muted-foreground")}>{field.value || "Select or type owner..."}<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search owner..." onValueChange={field.onChange} /><CommandList><CommandEmpty>No owners found. Type to add new.</CommandEmpty><CommandGroup>{existingOwners.map((owner) => (<CommandItem key={owner} value={owner} onSelect={() => { form.setValue("owner", owner); setOwnerSelectorOpen(false); }}><Check className={cn("mr-2 h-4 w-4", owner === field.value ? "opacity-100" : "opacity-0")} />{owner}</CommandItem>))}</CommandGroup></CommandList></Command></PopoverContent></Popover><FormMessage /></FormItem>)} />
                 <FormField control={form.control} name="asset_po_number" render={({ field }) => (<FormItem><FormLabel>Asset PO Number</FormLabel><FormControl><Input placeholder="e.g. PO12345" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                 <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem><FormLabel>Purchase Cost</FormLabel><FormControl><Input type="number" step="0.01" placeholder="e.g. 1200.50" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
