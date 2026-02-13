@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { z } from 'zod';
@@ -29,7 +30,7 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
-import type { SparePart, Category, Group, Location, Stock, Type, Uom, Currency, Department, Color } from '@/types';
+import type { SparePart, Category, Group, Location, Stock, Type, Uom, Currency, Department, Color, Subgroup } from '@/types';
 import { useEffect, useState, useRef } from 'react';
 import { Textarea } from './ui/textarea';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
@@ -37,6 +38,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 
 const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
+  subgroup_id: z.string().optional(),
   location_id: z.string().optional(),
   stock_id: z.string().optional(),
   uom_id: z.string().optional(),
@@ -105,6 +107,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const { toast } = useToast();
   const [allCategories, setAllCategories] = useState<Category[]>([]);
   const [allGroups, setAllGroups] = useState<Group[]>([]);
+  const [allSubgroups, setAllSubgroups] = useState<Subgroup[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [stocks, setStocks] = useState<Stock[]>([]);
   const [types, setTypes] = useState<Type[]>([]);
@@ -114,6 +117,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [colors, setColors] = useState<Color[]>([]);
   const [existingOwners, setExistingOwners] = useState<string[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
+  const [filteredSubgroups, setFilteredSubgroups] = useState<Subgroup[]>([]);
   
   const [isNewCategory, setIsNewCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -122,6 +126,10 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [isNewGroup, setIsNewGroup] = useState(false);
   const [newGroupName, setNewGroupName] = useState('');
   const [newGroupCode, setNewGroupCode] = useState('');
+  
+  const [isNewSubgroup, setIsNewSubgroup] = useState(false);
+  const [newSubgroupName, setNewSubgroupName] = useState('');
+  const [newSubgroupCode, setNewSubgroupCode] = useState('');
 
   const [isNewLocation, setIsNewLocation] = useState(false);
   const [newLocationName, setNewLocationName] = useState('');
@@ -209,6 +217,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         const promises: any[] = [
           supabase.from('categories').select('*'),
           supabase.from('groups').select('*'),
+          supabase.from('subgroups').select('*'),
           supabase.from('locations').select('*'),
           supabase.from('stocks').select('*'),
           supabase.from('types').select('*'),
@@ -225,6 +234,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         const [
           { data: categoriesData, error: catError },
           { data: groupsData, error: grpError },
+          { data: subgroupsData, error: subGrpError },
           { data: locationsData, error: locError },
           { data: stocksData, error: stkError },
           { data: typesData, error: typeError },
@@ -235,12 +245,13 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           assetFieldsResponse
         ] = await Promise.all(promises);
 
-        if (catError || grpError || locError || stkError || typeError || uomError || currError || deptError || colorError) {
-          throw catError || grpError || locError || stkError || typeError || uomError || currError || deptError || colorError;
+        if (catError || grpError || subGrpError || locError || stkError || typeError || uomError || currError || deptError || colorError) {
+          throw catError || grpError || subGrpError || locError || stkError || typeError || uomError || currError || deptError || colorError;
         }
         
         setAllCategories(categoriesData || []);
         setAllGroups(groupsData || []);
+        setAllSubgroups(subgroupsData || []);
         setLocations(locationsData || []);
         setStocks(stocksData || []);
         setTypes(typesData || []);
@@ -263,6 +274,12 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           const groupsForCategory = groupsData.filter(g => g.category_id === defaultVals.category_id);
           setFilteredGroups(groupsForCategory);
         }
+
+        // Pre-populate subgroups if a group is already selected
+        if (defaultVals.group_id && subgroupsData) {
+          const subgroupsForGroup = subgroupsData.filter(sg => sg.group_id === defaultVals.group_id);
+          setFilteredSubgroups(subgroupsForGroup);
+        }
         
       } catch (error) {
         toast({ title: 'Error fetching form data', description: (error as Error).message, variant: 'destructive' });
@@ -276,13 +293,17 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       setIsNewCategory(true);
       form.setValue('category_id', 'new');
       setFilteredGroups([]);
+      setFilteredSubgroups([]);
       form.setValue('group_id', '');
+      form.setValue('subgroup_id', '');
     } else {
       setIsNewCategory(false);
       form.setValue('category_id', categoryId);
       const groupsForCategory = allGroups.filter(g => g.category_id === categoryId);
       setFilteredGroups(groupsForCategory);
+      setFilteredSubgroups([]);
       form.setValue('group_id', '');
+      form.setValue('subgroup_id', '');
     }
   }
 
@@ -290,9 +311,24 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     if(groupId === 'new') {
       setIsNewGroup(true);
       form.setValue('group_id', 'new');
+      setFilteredSubgroups([]);
+      form.setValue('subgroup_id', '');
     } else {
       setIsNewGroup(false);
       form.setValue('group_id', groupId);
+      const subgroupsForGroup = allSubgroups.filter(sg => sg.group_id === groupId);
+      setFilteredSubgroups(subgroupsForGroup);
+      form.setValue('subgroup_id', '');
+    }
+  }
+
+  const handleSubgroupChange = (subgroupId: string) => {
+    if(subgroupId === 'new') {
+      setIsNewSubgroup(true);
+      form.setValue('subgroup_id', 'new');
+    } else {
+      setIsNewSubgroup(false);
+      form.setValue('subgroup_id', subgroupId);
     }
   }
 
@@ -401,6 +437,30 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     setFilteredGroups(groupsForCategory);
     form.setValue('group_id', newGroup.id);
   }
+
+  const handleAddNewSubgroup = async () => {
+    const groupId = form.getValues('group_id');
+    if (!newSubgroupCode || !newSubgroupName || !groupId || groupId === 'new') {
+      toast({ title: 'Validation Error', description: 'Please select a group and enter a code and name for the new subgroup.', variant: 'destructive' });
+      return;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const { data: newSubgroup, error } = await supabase.from('subgroups').insert({ code: newSubgroupCode, name: newSubgroupName, group_id: groupId, user_id: user.id }).select().single();
+    if (error) {
+      toast({ title: 'Error creating new subgroup', description: error.message, variant: 'destructive' });
+      return;
+    }
+    setAllSubgroups(prev => [...prev, newSubgroup]);
+    toast({ title: 'Success', description: 'New subgroup created.' });
+    setIsNewSubgroup(false);
+    setNewSubgroupCode('');
+    setNewSubgroupName('');
+    const subgroupsForGroup = [...allSubgroups, newSubgroup].filter(sg => sg.group_id === groupId);
+    setFilteredSubgroups(subgroupsForGroup);
+    form.setValue('subgroup_id', newSubgroup.id);
+  };
 
   const handleAddNewLocation = async () => {
     if (!newLocationCode || !newLocationName) {
@@ -581,7 +641,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       };
 
       // Convert empty strings to null for UUID fields
-      const uuidFields = ['location_id', 'stock_id', 'uom_id', 'type_id', 'color_id', 'department_id', 'group_id'];
+      const uuidFields = ['location_id', 'stock_id', 'uom_id', 'type_id', 'color_id', 'department_id', 'group_id', 'subgroup_id'];
       for (const field of uuidFields) {
           if (finalValues[field] === '') {
               finalValues[field] = null;
@@ -695,6 +755,40 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                     <Input placeholder='Group Code' value={newGroupCode} onChange={e => setNewGroupCode(e.target.value)} />
                     <Input placeholder='Group Name' value={newGroupName} onChange={e => setNewGroupName(e.target.value)} />
                     <Button type='button' onClick={handleAddNewGroup}>Add Group</Button>
+                </div>
+            )}
+
+            <FormField
+              control={form.control}
+              name="subgroup_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Subgroup</FormLabel>
+                   <Select onValueChange={handleSubgroupChange} value={field.value} disabled={!form.getValues('group_id') || form.getValues('group_id') === 'new'}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a subgroup" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {filteredSubgroups.map((subgroup) => (
+                        <SelectItem key={subgroup.id} value={subgroup.id}>
+                          {subgroup.name} ({subgroup.code})
+                        </SelectItem>
+                      ))}
+                       <SelectItem value="new">Create New Subgroup...</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            {isNewSubgroup && (
+                <div className='p-4 border rounded-md space-y-4'>
+                    <h3 className='font-medium'>New Subgroup</h3>
+                    <Input placeholder='Subgroup Code' value={newSubgroupCode} onChange={e => setNewSubgroupCode(e.target.value)} />
+                    <Input placeholder='Subgroup Name' value={newSubgroupName} onChange={e => setNewSubgroupName(e.target.value)} />
+                    <Button type='button' onClick={handleAddNewSubgroup}>Add Subgroup</Button>
                 </div>
             )}
 
