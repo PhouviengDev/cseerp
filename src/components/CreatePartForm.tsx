@@ -40,8 +40,6 @@ const formSchema = z.object({
   item_code: z.string().min(1, 'Item code is required.').optional().or(z.literal('')),
   item_name: z.string().min(2, 'Item Name must be at least 2 characters.'),
   image_url: z.string().url().optional().or(z.literal('')),
-  recorded_by: z.string().optional().or(z.literal('')),
-  record_date: z.date().optional(),
   // Helper fields for the form, not in the DB
   category_id: z.string().optional(),
   // Asset specific fields
@@ -371,9 +369,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                 if (key in formData) {
                     const partKey = key as keyof typeof formData;
                     const value = formData[partKey];
-                    if (key === 'record_date' && typeof value === 'string') {
-                        (values as any)[key] = new Date(value);
-                    } else if(value !== null && value !== undefined) {
+                    if (value !== null && value !== undefined) {
                         (values as any)[key] = value;
                     }
                 }
@@ -596,7 +592,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
       const finalValues: any = {
         ...submissionValues,
         user_id: user.id,
-        record_date: values.record_date ? values.record_date.toISOString() : null,
         purchase_date: values.purchase_date ? values.purchase_date.toISOString() : null,
         receive_date: values.receive_date ? values.receive_date.toISOString() : null,
         expire_date: values.expire_date ? values.expire_date.toISOString() : null,
@@ -838,8 +833,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
 
           {/* Column 2 */}
           <div className="space-y-4">
-             <FormField control={form.control} name="recorded_by" render={({ field }) => (<FormItem><FormLabel>Recorded By</FormLabel><FormControl><Input placeholder="e.g. John Doe" {...field} value={field.value ?? ''}/></FormControl><FormMessage /></FormItem>)} />
-             <FormField control={form.control} name="record_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Record Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? (format(field.value, 'PPP')) : (<span>Pick a date</span>)}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date > new Date() || date < new Date('1900-01-01')} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
           </div>
 
           {/* Column 3 */}
