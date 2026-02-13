@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -71,6 +72,9 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
+import { CheckoutForm } from '@/components/CheckoutForm';
+import { CheckinForm } from '@/components/CheckinForm';
+
 
 const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
     if (amount == null) amount = 0;
@@ -162,10 +166,16 @@ export default function ProductsPage() {
   const router = useRouter();
   const { toast } = useToast();
 
+  const [isCheckoutDialogOpen, setCheckoutDialogOpen] = useState(false);
+  const [isCheckinDialogOpen, setCheckinDialogOpen] = useState(false);
+  const [selectedAsset, setSelectedAsset] = useState<SparePart | null>(null);
+
+
   const [columns, setColumns] = useState([
     { id: 'image', label: 'Image', visible: true, sortable: false },
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: false },
+    { id: 'checkout_in', label: 'Checkout/In', visible: true, sortable: false },
     { id: 'type_name', label: 'Type', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
@@ -288,6 +298,33 @@ export default function ProductsPage() {
     fetchAssetParts();
     setEditDialogOpen(false);
   }
+
+  const handleActionComplete = () => {
+    fetchAssetParts();
+    setCheckoutDialogOpen(false);
+    setCheckinDialogOpen(false);
+    setSelectedAsset(null);
+  };
+  
+  const openCheckoutDialog = (summaryItem: SparePart) => {
+    const itemToCheckOut = allAssetParts.find(asset => asset.item_code === summaryItem.item_code && !asset.owner);
+    if (itemToCheckOut) {
+      setSelectedAsset(itemToCheckOut);
+      setCheckoutDialogOpen(true);
+    } else {
+      toast({ title: 'No available assets', description: 'All assets of this product are currently checked out.', variant: 'destructive' });
+    }
+  };
+
+  const openCheckinDialog = (summaryItem: SparePart) => {
+    const itemToCheckIn = allAssetParts.find(asset => asset.item_code === summaryItem.item_code && !!asset.owner);
+     if (itemToCheckIn) {
+      setSelectedAsset(itemToCheckIn);
+      setCheckinDialogOpen(true);
+    } else {
+      toast({ title: 'No assets to check in', description: 'No assets of this product are currently checked out.', variant: 'destructive' });
+    }
+  };
 
   const openEditDialog = (product: SparePart) => {
     setSelectedProduct(product);
@@ -459,6 +496,34 @@ export default function ProductsPage() {
                 {status}: {count}
               </Badge>
             ))}
+          </div>
+        );
+      }
+      case 'checkout_in': {
+        const statusCounts = (part as any).statusCounts || {};
+        const availableCount = statusCounts['Ready to Deploy'] || 0;
+        const deployedCount = (part as any).totalAmount - availableCount;
+        
+        return (
+          <div className="flex items-center justify-center gap-1">
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-8 w-8 bg-green-100 hover:bg-green-200 text-green-700"
+              onClick={() => openCheckoutDialog(part)}
+              disabled={availableCount === 0}
+            >
+              &gt;
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-8 w-8 bg-blue-100 hover:bg-blue-200 text-blue-700"
+              onClick={() => openCheckinDialog(part)}
+              disabled={deployedCount === 0}
+            >
+              &lt;
+            </Button>
           </div>
         );
       }
@@ -746,6 +811,24 @@ export default function ProductsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {selectedAsset && (
+        <>
+            <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
+                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                    <DialogHeader><DialogTitle>Checkout: {selectedAsset.item_name}</DialogTitle><DialogDescription>Fill out the form to checkout this asset.</DialogDescription></DialogHeader>
+                    <CheckoutForm part={selectedAsset} onCheckout={handleActionComplete} tableName="asset_parts" />
+                </DialogContent>
+            </Dialog>
+            <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
+                <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+                    <DialogHeader><DialogTitle>Check-in: {selectedAsset.item_name}</DialogTitle><DialogDescription>Check this asset back into inventory.</DialogDescription></DialogHeader>
+                    <CheckinForm part={selectedAsset} onCheckin={handleActionComplete} tableName="asset_parts" />
+                </DialogContent>
+            </Dialog>
+        </>
+      )}
     </AppLayout>
   );
 }
+
