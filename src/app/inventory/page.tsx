@@ -1,4 +1,6 @@
 
+      
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -570,6 +572,7 @@ export default function InventoryPage() {
                       key={col.id}
                       checked={col.visible}
                       onCheckedChange={(value) => handleColumnVisibilityChange(col.id, value)}
+                      onSelect={(e) => e.preventDefault()}
                     >
                       {col.label}
                     </DropdownMenuCheckboxItem>
@@ -760,5 +763,7 @@ export default function InventoryPage() {
     </AppLayout>
   );
 }
+
+    
 
     

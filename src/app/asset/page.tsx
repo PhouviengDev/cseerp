@@ -1,4 +1,5 @@
 
+      
 
 'use client';
 
@@ -175,21 +176,18 @@ export default function AssetPage() {
     { id: 'status', label: 'Status', visible: true, sortable: true },
     { id: 'checkout_in', label: 'Checkout/In', visible: true, sortable: false },
     { id: 'project_name', label: 'Project', visible: true, sortable: true },
-    { id: 'asset_name', label: 'Asset Name', visible: true, sortable: true },
     { id: 'serial_number', label: 'Serial', visible: true, sortable: true },
     { id: 'warranty_expiry', label: 'Warranty', visible: true, sortable: true },
     { id: 'end_of_life_date', label: 'End of Life Date', visible: true, sortable: true },
-    { id: 'order_number', label: 'Order Number', visible: true, sortable: true },
     { id: 'purchase_date', label: 'Purchase Date', visible: true, sortable: true },
     { id: 'purchase_value', label: 'Purchase Cost', visible: true, sortable: true },
     { id: 'type_name', label: 'Type', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
     { id: 'manufacturer', label: 'Manufacturer', visible: true, sortable: true },
-    { id: 'supplier', label: 'Supplier', visible: true, sortable: true },
+    { id: 'supplier', label: 'Supplier', visible: false, sortable: true },
     { id: 'depreciation', label: 'Depreciation', visible: true, sortable: true },
     { id: 'location_name', label: 'Location', visible: true, sortable: true },
-    { id: 'department_name', label: 'Department', visible: true, sortable: true },
     { id: 'notes', label: 'Notes', visible: true, sortable: true },
     { id: 'cpu', label: 'CPU', visible: true, sortable: true },
     { id: 'gpu', label: 'GPU', visible: true, sortable: true },
@@ -202,7 +200,6 @@ export default function AssetPage() {
     { id: 'remaining_quantity', label: 'Remaining Qty', visible: false, sortable: true },
     { id: 'asset_po_number', label: 'Asset PO Number', visible: false, sortable: true },
     { id: 'receive_date', label: 'Receive Date', visible: false, sortable: true },
-    { id: 'expire_date', label: 'Expire Date', visible: false, sortable: true },
     { id: 'stock_name', label: 'Stock', visible: false, sortable: true },
     { id: 'opening_balance_quantity', label: 'Opening Balance', visible: false, sortable: true },
     { id: 'opening_balance_value', label: 'Opening Balance Value', visible: false, sortable: true },
@@ -219,10 +216,7 @@ export default function AssetPage() {
     { id: 'issued_value_usd', label: 'Issued Value (USD)', visible: false, sortable: true },
     { id: 'remaining_value_usd', label: 'Remaining Value (USD)', visible: false, sortable: true },
     { id: 'item_barcode', label: 'Barcode', visible: false, sortable: true },
-    { id: 'recorded_by', label: 'Recorded By', visible: false, sortable: true },
-    { id: 'record_date', label: 'Record Date', visible: false, sortable: true },
     { id: 'model_number', label: 'Model Number', visible: false, sortable: true },
-    { id: 'minimum_quantity', label: 'Min. Quantity', visible: false, sortable: true },
   ]);
 
   const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
@@ -728,6 +722,7 @@ export default function AssetPage() {
                     key={col.id}
                     checked={col.visible} 
                     onCheckedChange={(value) => handleColumnVisibilityChange(col.id, value)}
+                    onSelect={(e) => e.preventDefault()}
                   >
                     {col.label}
                   </DropdownMenuCheckboxItem>
@@ -949,3 +944,4 @@ export default function AssetPage() {
   );
 }
 
+    
