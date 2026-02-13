@@ -179,6 +179,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [isOwnerSelectorOpen, setOwnerSelectorOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isItemCodeManuallyEdited, setIsItemCodeManuallyEdited] = useState(false);
 
 
   const form = useForm<CreatePartFormValues>({
@@ -191,6 +192,11 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const total_quantity = form.watch('total_quantity');
   const issued_quantity = form.watch('issued_quantity');
 
+  const projectId = form.watch('project_id');
+  const typeId = form.watch('type_id');
+  const groupId = form.watch('group_id');
+  const categoryId = form.watch('category_id');
+
   useEffect(() => {
     const obq = Number(opening_balance_quantity) || 0;
     const rq = Number(received_quantity) || 0;
@@ -202,6 +208,59 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     const iq = Number(issued_quantity) || 0;
     form.setValue('remaining_quantity', tq - iq);
   }, [total_quantity, issued_quantity, form]);
+
+  useEffect(() => {
+    const generateItemCode = async () => {
+      if (isItemCodeManuallyEdited) return;
+
+      if (!projectId || !typeId || !categoryId || !groupId || projectId === 'new' || typeId === 'new' || categoryId === 'new' || groupId === 'new') {
+        form.setValue('item_code', '');
+        return;
+      }
+      const projectCode = projects.find(p => p.id === projectId)?.code;
+      const typeCode = types.find(t => t.id === typeId)?.code;
+      const categoryCode = allCategories.find(c => c.id === categoryId)?.code;
+      const groupCode = allGroups.find(g => g.id === groupId)?.code;
+
+      if (projectCode && typeCode && categoryCode && groupCode) {
+          const prefix = `${projectCode}-${typeCode}-${categoryCode}-${groupCode}-`;
+          
+          const { data, error } = await supabase
+              .from(tableName)
+              .select('item_code')
+              .like('item_code', `${prefix}%`);
+
+          if (error) {
+              console.error("Error fetching running number", error);
+              const randomNum = Math.floor(1000 + Math.random() * 9000);
+              form.setValue('item_code', `${prefix}${randomNum}`);
+              return;
+          }
+
+          let maxNumber = 0;
+          if (data) {
+              for (const item of data) {
+                  if (item.item_code) {
+                      const parts = item.item_code.split('-');
+                      const numPart = parts[parts.length - 1];
+                      const number = parseInt(numPart, 10);
+                      if (!isNaN(number) && number > maxNumber) {
+                          maxNumber = number;
+                      }
+                  }
+              }
+          }
+          
+          const runningNumber = maxNumber + 1;
+          const paddedNumber = String(runningNumber).padStart(4, '0');
+          const newItemCode = `${prefix}${paddedNumber}`;
+          form.setValue('item_code', newItemCode);
+      }
+    };
+    
+    generateItemCode();
+
+  }, [projectId, typeId, categoryId, groupId, projects, types, allCategories, allGroups, form, isItemCodeManuallyEdited, tableName]);
 
   useEffect(() => {
     const fetchFormData = async () => {
@@ -297,6 +356,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   };
 
   const handleCategoryChange = (categoryId: string) => {
+    setIsItemCodeManuallyEdited(false);
     if(categoryId === 'new') {
       setIsNewCategory(true);
       form.setValue('category_id', 'new');
@@ -317,6 +377,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   };
 
   const handleGroupChange = (groupId: string) => {
+    setIsItemCodeManuallyEdited(false);
     if(groupId === 'new') {
       setIsNewGroup(true);
       form.setValue('group_id', 'new');
@@ -353,6 +414,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   }
 
   const handleProjectChange = (projectId: string) => {
+    setIsItemCodeManuallyEdited(false);
     if(projectId === 'new') {
       setIsNewProject(true);
       form.setValue('project_id', 'new');
@@ -373,6 +435,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   }
   
   const handleTypeChange = (typeId: string) => {
+    setIsItemCodeManuallyEdited(false);
     if(typeId === 'new') {
       setIsNewType(true);
       form.setValue('type_id', 'new');
@@ -705,7 +768,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
       toast({ title: 'Upload Error', description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsUploading(false);
-      // Reset file input
       if(fileInputRef.current) fileInputRef.current.value = "";
     }
   };
@@ -928,63 +990,23 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                     <Button type='button' onClick={handleAddNewSubgroup}>Add Subgroup</Button>
                 </div>
             )}
-
             <FormField
               control={form.control}
               name="item_code"
               render={({ field }) => (
-                <FormItem className="flex flex-col">
+                <FormItem>
                   <FormLabel>Item Code</FormLabel>
-                  <Popover open={isItemSelectorOpen} onOpenChange={setItemSelectorOpen}>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant="outline"
-                          role="combobox"
-                          className={cn(
-                            'w-full justify-between',
-                            !field.value && 'text-muted-foreground'
-                          )}
-                          disabled={!form.getValues('group_id') || form.getValues('group_id') === 'new'}
-                        >
-                          {field.value || "Select item or type new code"}
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                      <Command>
-                        <CommandInput 
-                            placeholder="Search or create new item code..." 
-                            value={field.value}
-                            onValueChange={(search) => {
-                                form.setValue('item_code', search, { shouldValidate: true });
-                            }}
-                        />
-                        <CommandList>
-                           <CommandItem onSelect={() => {
-                                setItemSelectorOpen(false);
-                                form.reset({ ...defaultFormValues, item_code: form.getValues('item_code'), group_id: form.getValues('group_id'), category_id: form.getValues('category_id') });
-                            }}>
-                                Create new item "{form.getValues('item_code')}"
-                            </CommandItem>
-                          <CommandGroup>
-                            {partsInGroup.map((part) => (
-                              <CommandItem
-                                key={part.id}
-                                value={part.item_code!}
-                                onSelect={() => handlePartSelect(part.item_code!)}
-                              >
-                                <Check className={cn('mr-2 h-4 w-4', part.item_code === field.value ? 'opacity-100' : 'opacity-0')} />
-                                {part.item_code} - {part.item_name}
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                           <CommandEmpty>No parts found. Select "Create new" to add this code.</CommandEmpty>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
+                  <FormControl>
+                    <Input
+                      placeholder="Auto-generated based on selections"
+                      {...field}
+                      value={field.value ?? ''}
+                      onChange={(e) => {
+                        field.onChange(e);
+                        setIsItemCodeManuallyEdited(true);
+                      }}
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -1396,4 +1418,3 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   );
 }
 
-    
