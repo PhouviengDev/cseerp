@@ -176,6 +176,8 @@ export default function ProductsPage() {
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: false },
     { id: 'checkout_in', label: 'Checkout/In', visible: true, sortable: false },
+    { id: 'serial_number', label: 'Serial', visible: true, sortable: true },
+    { id: 'warranty_expiry', label: 'Warranty', visible: true, sortable: true },
     { id: 'type_name', label: 'Type', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
@@ -443,7 +445,7 @@ export default function ProductsPage() {
           return sortDirection === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
         }
         
-        if (['end_of_life_date', 'purchase_date'].includes(sortColumn)) {
+        if (['end_of_life_date', 'purchase_date', 'warranty_expiry'].includes(sortColumn)) {
             const dateA = aValue ? new Date(aValue).getTime() : 0;
             const dateB = bValue ? new Date(bValue).getTime() : 0;
             return sortDirection === 'asc' ? dateA - dateB : dateB - dateA;
@@ -526,6 +528,18 @@ export default function ProductsPage() {
             </Button>
           </div>
         );
+      }
+      case 'serial_number': {
+        if ((part as any).totalAmount > 1) {
+          return forExport ? 'Multiple Values' : <Link href={`/asset/products/${part.item_code}`} className="text-primary hover:underline">Multiple Values</Link>;
+        }
+        return part.serial_number || na;
+      }
+      case 'warranty_expiry': {
+        if ((part as any).totalAmount > 1) {
+          return forExport ? 'Multiple Values' : <Link href={`/asset/products/${part.item_code}`} className="text-primary hover:underline">Multiple Values</Link>;
+        }
+        return part.warranty_expiry ? (forExport ? new Date(part.warranty_expiry).toLocaleDateString() : format(new Date(part.warranty_expiry), 'PPP')) : na;
       }
       case 'type_name': return part.types?.name || na;
       case 'category_name': return part.groups?.categories?.name || na;
