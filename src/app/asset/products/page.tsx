@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -162,6 +163,7 @@ const initialColumns = [
     { id: 'warranty_expiry', label: 'Warranty', visible: true, sortable: true },
     { id: 'asset_po_number', label: 'Asset PO Number', visible: true, sortable: true },
     { id: 'receive_date', label: 'Receive Date', visible: true, sortable: true },
+    { id: 'owner', label: 'Owner', visible: true, sortable: true },
     { id: 'type_name', label: 'Type', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
@@ -610,6 +612,12 @@ export default function ProductsPage() {
         }
         return part.receive_date ? (forExport ? new Date(part.receive_date).toLocaleDateString() : format(new Date(part.receive_date), 'PPP')) : na;
       }
+       case 'owner': {
+        if ((part as any).totalAmount > 1) {
+            return forExport ? 'Multiple Values' : <Link href={`/asset/products/${part.item_code}`} className="text-primary hover:underline">Multiple Values</Link>;
+        }
+        return part.owner || na;
+      }
       case 'type_name': return part.types?.name || na;
       case 'category_name': return part.groups?.categories?.name || na;
       case 'group_name': return part.groups?.name || na;
@@ -920,3 +928,4 @@ export default function ProductsPage() {
     
 
     
+
