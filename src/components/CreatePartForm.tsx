@@ -87,7 +87,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [allCategories, setAllCategories] = useState<Category[]>([]);
   const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [allSubgroups, setAllSubgroups] = useState<Subgroup[]>([]);
-  const [locations, setLocations] = useState<Location[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [types, setTypes] = useState<Type[]>([]);
   const [colors, setColors] = useState<Color[]>([]);
@@ -191,13 +190,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   useEffect(() => {
     const fetchFormData = async () => {
       try {
-        let selectQuery = '*, groups(*, categories(*)), locations(*)';
-        if (tableName === 'asset_parts') {
-          selectQuery += ', stocks(*), types(*)';
-        } else {
-          selectQuery += ', stocks(*)';
-        }
-        
         const promises: any[] = [
           supabase.from('categories').select('*'),
           supabase.from('groups').select('*'),
@@ -205,7 +197,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           supabase.from('locations').select('*'),
           supabase.from('projects').select('*'),
           supabase.from('types').select('*'),
-          supabase.from('departments').select('*'),
           supabase.from('colors').select('*'),
         ];
         
@@ -220,22 +211,19 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           { data: locationsData, error: locError },
           { data: projectsData, error: projError },
           { data: typesData, error: typeError },
-          { data: departmentsData, error: deptError },
           { data: colorsData, error: colorError },
           assetFieldsResponse
         ] = await Promise.all(promises);
 
-        if (catError || grpError || subGrpError || locError || typeError || deptError || colorError || projError) {
-          throw catError || grpError || subGrpError || locError || typeError || deptError || colorError || projError;
+        if (catError || grpError || subGrpError || locError || typeError || colorError || projError) {
+          throw catError || grpError || subGrpError || locError || typeError || colorError || projError;
         }
         
         setAllCategories(categoriesData || []);
         setAllGroups(groupsData || []);
         setAllSubgroups(subgroupsData || []);
-        setLocations(locationsData || []);
         setProjects(projectsData || []);
         setTypes(typesData || []);
-        setDepartments(departmentsData || []);
         setColors(colorsData || []);
 
         if (assetFieldsResponse && assetFieldsResponse.data) {
@@ -500,27 +488,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     setNewTypeCode('');
     setNewTypeName('');
     form.setValue('type_id', newType.id);
-  }
-
-  const handleAddNewDepartment = async () => {
-    if (!newDepartmentCode || !newDepartmentName) {
-        toast({title: "Validation Error", description: "Please enter both a code and name for the new department.", variant: "destructive"});
-        return;
-    }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    
-    const {data: newDepartment, error} = await supabase.from('departments').insert({code: newDepartmentCode, name: newDepartmentName, user_id: user.id}).select().single();
-    if (error) {
-        toast({title: "Error creating new department", description: error.message, variant: "destructive"});
-        return;
-    }
-    setDepartments(prev => [...prev, newDepartment]);
-    toast({title: "Success", description: "New department created."});
-    setIsNewDepartment(false);
-    setNewDepartmentCode('');
-    setNewDepartmentName('');
-    form.setValue('department_id', newDepartment.id);
   }
 
   const handleAddNewColor = async () => {
