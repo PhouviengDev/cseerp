@@ -177,7 +177,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
 
   const form = useForm<CreatePartFormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues,
+    defaultValues: defaultFormValues,
   });
 
   const opening_balance_quantity = form.watch('opening_balance_quantity');
@@ -1225,8 +1225,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
               name="issued_value_usd"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Issued Value (USD)</FormLabel>
-                  <FormControl>
+                  <FormLabel>Issued Value (USD)</FormLabel>                  <FormControl>
                     <Input type="number" step="0.01" placeholder="e.g. 50.00" {...field} value={field.value ?? ''}/>
                   </FormControl>
                   <FormMessage />
