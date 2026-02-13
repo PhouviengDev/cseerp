@@ -1,4 +1,5 @@
 
+
       
 
 'use client';
@@ -150,26 +151,7 @@ const formatCurrency = (amount: number | null | undefined, currency?: string | n
     return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-
-export default function AssetPage() {
-  const [session, setSession] = useState<AuthSession | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [parts, setParts] = useState<SparePart[]>([]);
-  const [allLocations, setAllLocations] = useState<Location[]>([]);
-  const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
-  const [isImportDialogOpen, setImportDialogOpen] = useState(false);
-  const [isEditDialogOpen, setEditDialogOpen] = useState(false);
-  const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [isCheckoutDialogOpen, setCheckoutDialogOpen] = useState(false);
-  const [isCheckinDialogOpen, setCheckinDialogOpen] = useState(false);
-  const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [locationFilter, setLocationFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const router = useRouter();
-  const { toast } = useToast();
-
-  const [columns, setColumns] = useState([
+const initialColumns = [
     { id: 'image', label: 'Image', visible: true, sortable: false },
     { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
@@ -217,7 +199,72 @@ export default function AssetPage() {
     { id: 'remaining_value_usd', label: 'Remaining Value (USD)', visible: false, sortable: true },
     { id: 'item_barcode', label: 'Barcode', visible: false, sortable: true },
     { id: 'model_number', label: 'Model Number', visible: false, sortable: true },
-  ]);
+  ];
+
+
+export default function AssetPage() {
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [parts, setParts] = useState<SparePart[]>([]);
+  const [allLocations, setAllLocations] = useState<Location[]>([]);
+  const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
+  const [isImportDialogOpen, setImportDialogOpen] = useState(false);
+  const [isEditDialogOpen, setEditDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isCheckoutDialogOpen, setCheckoutDialogOpen] = useState(false);
+  const [isCheckinDialogOpen, setCheckinDialogOpen] = useState(false);
+  const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [locationFilter, setLocationFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v1';
+  const [columns, setColumns] = useState(initialColumns);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
+
+  useEffect(() => {
+    setIsInitialLoad(true);
+    try {
+      const saved = localStorage.getItem(COLUMN_STORAGE_KEY);
+      if (saved) {
+        const savedColumns = JSON.parse(saved);
+        if (Array.isArray(savedColumns) && savedColumns.length > 0) {
+            const defaultColumnMap = new Map(initialColumns.map(c => [c.id, c]));
+            const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
+            
+            const newColumns = savedColumns.map((savedCol: any) => {
+                const defaultCol = defaultColumnMap.get(savedCol.id);
+                return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
+            }).filter(Boolean);
+
+            initialColumns.forEach(initialCol => {
+                if (!savedColumnIds.has(initialCol.id)) {
+                    newColumns.push(initialCol);
+                }
+            });
+
+            setColumns(newColumns as typeof initialColumns);
+        }
+      }
+    } catch (e) {
+      console.error("Failed to load columns config from localStorage", e);
+    }
+    setIsInitialLoad(false);
+  }, []);
+
+  useEffect(() => {
+    if (!isInitialLoad) {
+      try {
+        const columnsToSave = columns.map(({ id, visible }) => ({ id, visible }));
+        localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columnsToSave));
+      } catch(e) {
+        console.error("Failed to save columns config to localStorage", e);
+      }
+    }
+  }, [columns, isInitialLoad]);
+
 
   const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
     setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
@@ -943,5 +990,7 @@ export default function AssetPage() {
     </AppLayout>
   );
 }
+
+    
 
     
