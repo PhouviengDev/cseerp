@@ -178,6 +178,8 @@ export default function ProductsPage() {
     { id: 'checkout_in', label: 'Checkout/In', visible: true, sortable: false },
     { id: 'serial_number', label: 'Serial', visible: true, sortable: true },
     { id: 'warranty_expiry', label: 'Warranty', visible: true, sortable: true },
+    { id: 'asset_po_number', label: 'Asset PO Number', visible: true, sortable: true },
+    { id: 'receive_date', label: 'Receive Date', visible: true, sortable: true },
     { id: 'type_name', label: 'Type', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
@@ -445,7 +447,7 @@ export default function ProductsPage() {
           return sortDirection === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
         }
         
-        if (['end_of_life_date', 'purchase_date', 'warranty_expiry'].includes(sortColumn)) {
+        if (['end_of_life_date', 'purchase_date', 'warranty_expiry', 'receive_date'].includes(sortColumn)) {
             const dateA = aValue ? new Date(aValue).getTime() : 0;
             const dateB = bValue ? new Date(bValue).getTime() : 0;
             return sortDirection === 'asc' ? dateA - dateB : dateB - dateA;
@@ -540,6 +542,18 @@ export default function ProductsPage() {
           return forExport ? 'Multiple Values' : <Link href={`/asset/products/${part.item_code}`} className="text-primary hover:underline">Multiple Values</Link>;
         }
         return part.warranty_expiry ? (forExport ? new Date(part.warranty_expiry).toLocaleDateString() : format(new Date(part.warranty_expiry), 'PPP')) : na;
+      }
+      case 'asset_po_number': {
+        if ((part as any).totalAmount > 1) {
+            return forExport ? 'Multiple Values' : <Link href={`/asset/products/${part.item_code}`} className="text-primary hover:underline">Multiple Values</Link>;
+        }
+        return part.asset_po_number || na;
+      }
+      case 'receive_date': {
+        if ((part as any).totalAmount > 1) {
+            return forExport ? 'Multiple Values' : <Link href={`/asset/products/${part.item_code}`} className="text-primary hover:underline">Multiple Values</Link>;
+        }
+        return part.receive_date ? (forExport ? new Date(part.receive_date).toLocaleDateString() : format(new Date(part.receive_date), 'PPP')) : na;
       }
       case 'type_name': return part.types?.name || na;
       case 'category_name': return part.groups?.categories?.name || na;
@@ -761,9 +775,7 @@ export default function ProductsPage() {
                         setPage(1);
                     }}
                 >
-                    <SelectTrigger className="w-20">
-                        <SelectValue />
-                    </SelectTrigger>
+                    <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
                     <SelectContent>
                         <SelectItem value="10">10</SelectItem>
                         <SelectItem value="25">25</SelectItem>
