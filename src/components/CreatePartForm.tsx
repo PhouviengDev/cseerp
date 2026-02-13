@@ -37,9 +37,7 @@ import { Textarea } from './ui/textarea';
 const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
   subgroup_id: z.string().optional(),
-  location_id: z.string().optional(),
   project_id: z.string().min(1, 'Project is required.'),
-  stock_id: z.string().optional(),
   uom_id: z.string().optional(),
   item_code: z.string().min(1, 'Item code is required.').optional().or(z.literal('')),
   item_name: z.string().min(2, 'Item Name must be at least 2 characters.'),
@@ -90,6 +88,7 @@ const formSchema = z.object({
   serial_number: z.string().optional().or(z.literal('')),
   warranty_expiry: z.date().optional(),
   order_number: z.string().optional().or(z.literal('')),
+  location_id: z.string().min(1, "A location must be selected"),
 });
 
 
@@ -125,7 +124,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [allSubgroups, setAllSubgroups] = useState<Subgroup[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [stocks, setStocks] = useState<Stock[]>([]);
   const [types, setTypes] = useState<Type[]>([]);
   const [uoms, setUoms] = useState<Uom[]>([]);
   const [currencies, setCurrencies] = useState<Currency[]>([]);
@@ -156,10 +154,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [newProjectName, setNewProjectName] = useState('');
   const [newProjectCode, setNewProjectCode] = useState('');
 
-  const [isNewStock, setIsNewStock] = useState(false);
-  const [newStockName, setNewStockName] = useState('');
-  const [newStockCode, setNewStockCode] = useState('');
-  
   const [isNewType, setIsNewType] = useState(false);
   const [newTypeName, setNewTypeName] = useState('');
   const [newTypeCode, setNewTypeCode] = useState('');
@@ -176,7 +170,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [newColorName, setNewColorName] = useState('');
 
   const [isItemSelectorOpen, setItemSelectorOpen] = useState(false);
-  const [isLocationSelectorOpen, setIsLocationSelectorOpen] = useState(false);
   const [isOwnerSelectorOpen, setOwnerSelectorOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -278,7 +271,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           supabase.from('subgroups').select('*'),
           supabase.from('locations').select('*'),
           supabase.from('projects').select('*'),
-          supabase.from('stocks').select('*'),
           supabase.from('types').select('*'),
           supabase.from('uom').select('*'),
           supabase.from('currencies').select('*'),
@@ -296,7 +288,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           { data: subgroupsData, error: subGrpError },
           { data: locationsData, error: locError },
           { data: projectsData, error: projError },
-          { data: stocksData, error: stkError },
           { data: typesData, error: typeError },
           { data: uomsData, error: uomError },
           { data: currenciesData, error: currError },
@@ -305,8 +296,8 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           assetFieldsResponse
         ] = await Promise.all(promises);
 
-        if (catError || grpError || subGrpError || locError || stkError || typeError || uomError || currError || deptError || colorError || projError) {
-          throw catError || grpError || subGrpError || locError || stkError || typeError || uomError || currError || deptError || colorError || projError;
+        if (catError || grpError || subGrpError || locError || typeError || uomError || currError || deptError || colorError || projError) {
+          throw catError || grpError || subGrpError || locError || typeError || uomError || currError || deptError || colorError || projError;
         }
         
         setAllCategories(categoriesData || []);
@@ -314,7 +305,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         setAllSubgroups(subgroupsData || []);
         setLocations(locationsData || []);
         setProjects(projectsData || []);
-        setStocks(stocksData || []);
         setTypes(typesData || []);
         setUoms(uomsData || []);
         setCurrencies(currenciesData || []);
@@ -403,16 +393,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     }
   }
 
-  const handleLocationChange = (locationId: string) => {
-    if(locationId === 'new') {
-      setIsNewLocation(true);
-      form.setValue('location_id', 'new');
-    } else {
-      setIsNewLocation(false);
-      form.setValue('location_id', locationId);
-    }
-  }
-
   const handleProjectChange = (projectId: string) => {
     setIsItemCodeManuallyEdited(false);
     if(projectId === 'new') {
@@ -424,16 +404,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     }
   }
 
-  const handleStockChange = (stockId: string) => {
-    if(stockId === 'new') {
-      setIsNewStock(true);
-      form.setValue('stock_id', 'new');
-    } else {
-      setIsNewStock(false);
-      form.setValue('stock_id', stockId);
-    }
-  }
-  
   const handleTypeChange = (typeId: string) => {
     setIsItemCodeManuallyEdited(false);
     if(typeId === 'new') {
@@ -504,7 +474,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
              form.reset({
                 ...defaultFormValues, // Start with defaults
                 ...values,
-                location_id: '', // Clear location so user has to select a new one
+                project_id: '', // Clear project so user has to select a new one
             });
             form.setValue('item_code', selectedPart.item_code || ''); // Ensure item code is set
         }
@@ -588,27 +558,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     form.setValue('subgroup_id', newSubgroup.id);
   };
 
-  const handleAddNewLocation = async () => {
-    if (!newLocationCode || !newLocationName) {
-        toast({title: "Validation Error", description: "Please enter both a code and name for the new location.", variant: "destructive"});
-        return;
-    }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    
-    const {data: newLocation, error} = await supabase.from('locations').insert({code: newLocationCode, name: newLocationName, user_id: user.id}).select().single();
-    if (error) {
-        toast({title: "Error", description: error.message, variant: "destructive"});
-        return;
-    }
-    setLocations(prev => [...prev, newLocation]);
-    toast({title: "Success", description: "New location created."});
-    setIsNewLocation(false);
-    setNewLocationCode('');
-    setNewLocationName('');
-    form.setValue('location_id', newLocation.id);
-  }
-
   const handleAddNewProject = async () => {
     if (!newProjectCode || !newProjectName) {
         toast({title: "Validation Error", description: "Please enter both a code and name for the new project.", variant: "destructive"});
@@ -630,27 +579,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     form.setValue('project_id', newProject.id);
   }
 
-  const handleAddNewStock = async () => {
-    if (!newStockCode || !newStockName) {
-        toast({title: "Validation Error", description: "Please enter both a code and name for the new stock.", variant: "destructive"});
-        return;
-    }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    
-    const {data: newStock, error} = await supabase.from('stocks').insert({code: newStockCode, name: newStockName, user_id: user.id}).select().single();
-    if (error) {
-        toast({title: "Error", description: error.message, variant: "destructive"});
-        return;
-    }
-    setStocks(prev => [...prev, newStock]);
-    toast({title: "Success", description: "New stock created."});
-    setIsNewStock(false);
-    setNewStockCode('');
-    setNewStockName('');
-    form.setValue('stock_id', newStock.id);
-  }
-  
   const handleAddNewType = async () => {
     if (!newTypeCode || !newTypeName) {
         toast({title: "Validation Error", description: "Please enter both a code and name for the new type.", variant: "destructive"});
@@ -850,39 +778,47 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Column 1 */}
           <div className="space-y-4">
-            <FormField
-              control={form.control}
-              name="project_id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Project</FormLabel>
-                  <Select onValueChange={handleProjectChange} value={field.value}>
-                    <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select project" />
-                        </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {projects.map((proj) => (
-                          <SelectItem key={proj.id} value={proj.id}>
-                            {proj.name} ({proj.code})
-                          </SelectItem>
-                      ))}
-                      <SelectItem value="new">Create New Project...</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
+             <FormField
+                control={form.control}
+                name="location_id"
+                render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                        <FormLabel>Location *</FormLabel>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <FormControl>
+                                    <Button variant="outline" role="combobox" className={cn("w-full justify-between", !field.value && "text-muted-foreground")}>
+                                        {field.value ? locations.find(loc => loc.id === field.value)?.name : "Select or type new location"}
+                                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                    </Button>
+                                </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                <Command>
+                                    <CommandInput placeholder="Search location..." onValueChange={(value) => setNewLocationName(value)}/>
+                                    <CommandList>
+                                        <CommandEmpty>
+                                            <Button variant="ghost" className="w-full" onClick={() => handleAddNewLocation()}>
+                                                <PlusCircle className="mr-2 h-4 w-4" /> Add "{newLocationName}"
+                                            </Button>
+                                        </CommandEmpty>
+                                        <CommandGroup>
+                                            {locations.map(loc => (
+                                                <CommandItem value={loc.name} key={loc.id} onSelect={() => { form.setValue("location_id", loc.id);}}>
+                                                    <Check className={cn("mr-2 h-4 w-4", loc.id === field.value ? "opacity-100" : "opacity-0")} />
+                                                    {loc.name} ({loc.code})
+                                                </CommandItem>
+                                            ))}
+                                        </CommandGroup>
+                                    </CommandList>
+                                </Command>
+                            </PopoverContent>
+                        </Popover>
+                        <FormMessage />
+                    </FormItem>
+                )}
             />
-            {isNewProject && (
-                <div className='p-4 border rounded-md space-y-4'>
-                    <h3 className='font-medium'>New Project</h3>
-                    <Input placeholder='Project Code' value={newProjectCode} onChange={e => setNewProjectCode(e.target.value)} />
-                    <Input placeholder='Project Name' value={newProjectName} onChange={e => setNewProjectName(e.target.value)} />
-                    <Button type='button' onClick={handleAddNewProject}>Add Project</Button>
-                </div>
-            )}
+
              {isAsset && (
               <>
                 <FormField control={form.control} name="type_id" render={({ field }) => (<FormItem><FormLabel>Type</FormLabel><Select onValueChange={handleTypeChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl><SelectContent>{types.filter(t => t.category === 'A-TYPE').map((type) => (<SelectItem key={type.id} value={type.id}>{type.name} ({type.code})</SelectItem>))}<SelectItem value="new">Create New Type...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
@@ -1043,90 +979,6 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                 </FormItem>
               )}
             />
-            <FormField
-                control={form.control}
-                name="location_id"
-                render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                        <FormLabel>Location</FormLabel>
-                        <Popover open={isLocationSelectorOpen} onOpenChange={setIsLocationSelectorOpen}>
-                            <PopoverTrigger asChild>
-                                <FormControl>
-                                    <Button variant="outline" role="combobox" className={cn("w-full justify-between", !field.value && "text-muted-foreground")}>
-                                        {field.value ? locations.find(loc => loc.id === field.value)?.name : "Select location"}
-                                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                    </Button>
-                                </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                                <Command>
-                                    <CommandInput placeholder="Search location..." />
-                                    <CommandList>
-                                        <CommandEmpty>No location found.</CommandEmpty>
-                                        <CommandGroup>
-                                            {locations.map(loc => (
-                                                <CommandItem value={loc.name} key={loc.id} onSelect={() => { handleLocationChange(loc.id); setIsLocationSelectorOpen(false); }}>
-                                                    <Check className={cn("mr-2 h-4 w-4", loc.id === field.value ? "opacity-100" : "opacity-0")} />
-                                                    {loc.name} ({loc.code})
-                                                </CommandItem>
-                                            ))}
-                                            <CommandItem onSelect={() => { handleLocationChange('new'); setIsLocationSelectorOpen(false); }}>
-                                                <PlusCircle className="mr-2 h-4 w-4" />
-                                                Create New Location...
-                                            </CommandItem>
-                                        </CommandGroup>
-                                    </CommandList>
-                                </Command>
-                            </PopoverContent>
-                        </Popover>
-                        <FormMessage />
-                    </FormItem>
-                )}
-            />
-            {isNewLocation && (
-                <div className='p-4 border rounded-md space-y-4'>
-                    <h3 className='font-medium'>New Location</h3>
-                    <Input placeholder='Location Code' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} />
-                    <Input placeholder='Location Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} />
-                    <div className="flex justify-end gap-2">
-                        <Button type='button' variant="ghost" onClick={() => setIsNewLocation(false)}>Cancel</Button>
-                        <Button type='button' onClick={handleAddNewLocation}>Add Location</Button>
-                    </div>
-                </div>
-            )}
-             <FormField
-              control={form.control}
-              name="stock_id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Stock</FormLabel>
-                  <Select onValueChange={handleStockChange} value={field.value}>
-                    <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select stock" />
-                        </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {stocks.map((stock) => (
-                          <SelectItem key={stock.id} value={stock.id}>
-                            {stock.name} ({stock.code})
-                          </SelectItem>
-                      ))}
-                      <SelectItem value="new">Create New Stock...</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            {isNewStock && (
-                <div className='p-4 border rounded-md space-y-4'>
-                    <h3 className='font-medium'>New Stock</h3>
-                    <Input placeholder='Stock Code' value={newStockCode} onChange={e => setNewStockCode(e.target.value)} />
-                    <Input placeholder='Stock Name' value={newStockName} onChange={e => setNewStockName(e.target.value)} />
-                    <Button type='button' onClick={handleAddNewStock}>Add Stock</Button>
-                </div>
-            )}
           </div>
 
           {/* Column 2 */}
@@ -1468,5 +1320,3 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     </Form>
   );
 }
-
-
