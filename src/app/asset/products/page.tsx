@@ -70,6 +70,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { Badge } from '@/components/ui/badge';
 
 const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
     if (amount == null) amount = 0;
@@ -164,6 +165,7 @@ export default function ProductsPage() {
   const [columns, setColumns] = useState([
     { id: 'image', label: 'Image', visible: true, sortable: false },
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
+    { id: 'status', label: 'Status', visible: true, sortable: false },
     { id: 'type_name', label: 'Type', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
@@ -326,18 +328,26 @@ export default function ProductsPage() {
   };
 
   const filteredProducts = useMemo(() => {
-    // 1. Group parts by item_code and calculate total amount
-    const productsSummary = new Map<string, { product: SparePart, totalAmount: number }>();
+    // 1. Group parts by item_code and calculate total amount and status breakdown
+    const productsSummary = new Map<string, {
+      product: SparePart,
+      totalAmount: number,
+      statusCounts: { [key: string]: number }
+    }>();
+    
     allAssetParts.forEach(part => {
         if (!part.item_code) return;
+        const status = part.owner ? 'Deployed' : (part.status || 'Ready to Deploy');
 
         if (productsSummary.has(part.item_code)) {
             const entry = productsSummary.get(part.item_code)!;
             entry.totalAmount += 1;
+            entry.statusCounts[status] = (entry.statusCounts[status] || 0) + 1;
         } else {
             productsSummary.set(part.item_code, {
                 product: part, // Use first part as representative
                 totalAmount: 1,
+                statusCounts: { [status]: 1 },
             });
         }
     });
@@ -345,6 +355,7 @@ export default function ProductsPage() {
     const uniqueProducts = Array.from(productsSummary.values()).map(summary => ({
       ...summary.product,
       totalAmount: summary.totalAmount,
+      statusCounts: summary.statusCounts,
     }));
     
     // 2. Filter these unique products
@@ -422,6 +433,35 @@ export default function ProductsPage() {
     switch (columnId) {
       case 'image': return forExport ? part.image_url || '' : <Link href={`/asset/products/${part.item_code}`}><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" /></Link>;
       case 'item_name': return forExport ? part.item_name || '' : <Link href={`/asset/products/${part.item_code}`} className="font-medium text-primary hover:underline">{part.item_name || na}</Link>;
+      case 'status': {
+        const statusCounts = (part as any).statusCounts;
+        if (!statusCounts) return 'N/A';
+
+        const statusEntries = Object.entries(statusCounts);
+        if (statusEntries.length === 0) return 'N/A';
+
+        const statusColors: { [key: string]: string } = {
+          'Deployed': 'bg-primary/10 text-primary',
+          'Ready to Deploy': 'bg-success/10 text-success',
+          'Being Repaired': 'bg-warning/10 text-warning',
+          'Broken': 'bg-destructive/10 text-destructive',
+          'Lost or Stolen': 'bg-destructive/10 text-destructive',
+        };
+        
+        if (forExport) {
+          return statusEntries.map(([status, count]) => `${status}: ${count}`).join(', ');
+        }
+        
+        return (
+          <div className="flex flex-wrap gap-1">
+            {statusEntries.map(([status, count]) => (
+              <Badge key={status} variant="outline" className={cn("border-transparent font-normal", statusColors[status] || 'bg-secondary text-secondary-foreground')}>
+                {status}: {count}
+              </Badge>
+            ))}
+          </div>
+        );
+      }
       case 'type_name': return part.types?.name || na;
       case 'category_name': return part.groups?.categories?.name || na;
       case 'group_name': return part.groups?.name || na;
