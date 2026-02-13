@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { z } from 'zod';
@@ -177,7 +176,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
 
   const form = useForm<CreatePartFormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues,
+    defaultValues: defaultFormValues,
   });
 
   const opening_balance_quantity = form.watch('opening_balance_quantity');
@@ -258,7 +257,12 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
             setExistingOwners(Array.from(new Set(data.map(d => d.owner).filter(Boolean) as string[])));
         }
         
-        setRelevantCategories(categoriesData || []);
+        setRelevantCategories(categoriesData.filter(c => {
+          if (tableName === 'asset_parts') return c.code === 'A';
+          if (tableName === 'inventory_parts') return c.code === 'I';
+          if (tableName === 'spare_parts') return c.code === 'S';
+          return false;
+        }));
         
       } catch (error) {
         toast({ title: 'Error fetching form data', description: (error as Error).message, variant: 'destructive' });
@@ -748,7 +752,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Column 1 */}
           <div className="space-y-4">
-            <FormField
+             <FormField
               control={form.control}
               name="location_id"
               render={({ field }) => (
@@ -1351,3 +1355,5 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     </Form>
   );
 }
+
+    
