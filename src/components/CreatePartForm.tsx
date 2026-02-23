@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { z } from 'zod';
@@ -31,7 +30,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { useEffect, useState, useRef } from 'react';
-import type { SparePart, Category, Group, Location, Stock, Type, Uom, Currency, Department, Color, Subgroup, Project, Condition } from '@/types';
+import type { SparePart, Category, Group, Location, Stock, Type, Uom, Currency, Department, Color, Subgroup, Project, Condition, Floor } from '@/types';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 import { Textarea } from './ui/textarea';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -67,6 +66,7 @@ const formSchema = z.object({
   project_id: z.string().optional(),
   location_id: z.string().optional(),
   department_id: z.string().optional(),
+  floor_id: z.string().optional(),
   status: z.string().optional().or(z.literal('')),
   condition: z.string().optional(),
   original_currency: z.string().optional(),
@@ -100,6 +100,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [partsInGroup, setPartsInGroup] = useState<SparePart[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [conditions, setConditions] = useState<Condition[]>([]);
+  const [floors, setFloors] = useState<Floor[]>([]);
   
   const [isNewCategory, setIsNewCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -137,6 +138,10 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   const [isNewDepartment, setIsNewDepartment] = useState(false);
   const [newDepartmentName, setNewDepartmentName] = useState('');
   const [newDepartmentCode, setNewDepartmentCode] = useState('');
+  
+  const [isNewFloor, setIsNewFloor] = useState(false);
+  const [newFloorName, setNewFloorName] = useState('');
+  const [newFloorCode, setNewFloorCode] = useState('');
 
 
   const form = useForm<CreatePartFormValues>({
@@ -214,6 +219,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           supabase.from('locations').select('*'),
           supabase.from('departments').select('*'),
           supabase.from('conditions').select('*'),
+          supabase.from('floors').select('*'),
         ];
         
         if (tableName === 'asset_parts') {
@@ -230,11 +236,12 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           { data: locationsData, error: locError },
           { data: departmentsData, error: deptError },
           { data: conditionsData, error: condError },
+          { data: floorsData, error: floorError },
           assetFieldsResponse
         ] = await Promise.all(promises);
 
-        if (catError || grpError || subGrpError || projError || typeError || colorError || locError || deptError || condError) {
-          throw catError || grpError || subGrpError || projError || typeError || colorError || locError || deptError || condError;
+        if (catError || grpError || subGrpError || projError || typeError || colorError || locError || deptError || condError || floorError) {
+          throw catError || grpError || subGrpError || projError || typeError || colorError || locError || deptError || condError || floorError;
         }
         
         setAllCategories(categoriesData || []);
@@ -246,6 +253,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
         setLocations(locationsData || []);
         setDepartments(departmentsData || []);
         setConditions(conditionsData || []);
+        setFloors(floorsData || []);
 
         if (assetFieldsResponse && assetFieldsResponse.data) {
             const data = assetFieldsResponse.data as { owner: string | null }[];
@@ -358,6 +366,16 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
       form.setValue('color_id', colorId);
     }
   }
+  
+  const handleFloorChange = (floorId: string) => {
+    if (floorId === 'new') {
+      setIsNewFloor(true);
+      form.setValue('floor_id', 'new');
+    } else {
+      setIsNewFloor(false);
+      form.setValue('floor_id', floorId);
+    }
+  };
 
   const handleAddNewCategory = async () => {
     if (!newCategoryCode || !newCategoryName) {
@@ -569,6 +587,27 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
       form.setValue('department_id', departmentId);
     }
   }
+  
+  const handleAddNewFloor = async () => {
+    if (!newFloorCode || !newFloorName) {
+        toast({title: "Validation Error", description: "Please enter both a code and name for the new floor.", variant: "destructive"});
+        return;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    
+    const {data: newFloor, error} = await supabase.from('floors').insert({code: newFloorCode, name: newFloorName, user_id: user.id}).select().single();
+    if (error) {
+        toast({title: "Error creating new floor", description: error.message, variant: "destructive"});
+        return;
+    }
+    setFloors(prev => [...prev, newFloor]);
+    toast({title: "Success", description: "New floor created."});
+    setIsNewFloor(false);
+    setNewFloorCode('');
+    setNewFloorName('');
+    form.setValue('floor_id', newFloor.id);
+  };
 
   const handleAddNewDepartment = async () => {
     if (!newDepartmentCode || !newDepartmentName) {
@@ -615,7 +654,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
           'supplier', 'minimum_quantity', 'cpu', 'gpu', 'operating_system', 
           'ram', 'screen_size', 'storage_size', 'notes',
           'asset_name', 'serial_number', 'warranty_expiry', 'order_number',
-          'status', 'condition'
+          'status', 'condition', 'floor_id'
         ];
         assetFields.forEach(field => delete finalValues[field]);
       }
@@ -858,6 +897,24 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                 </div>
                 {isNewDepartment && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Department</h3><Input placeholder='Department Code' value={newDepartmentCode} onChange={e => setNewDepartmentCode(e.target.value)} /><Input placeholder='Department Name' value={newDepartmentName} onChange={e => setNewDepartmentName(e.target.value)} /><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewDepartment(false)}>Cancel</Button><Button type='button' onClick={handleAddNewDepartment}>Add Department</Button></div></div>)}
                 
+                 <div className="flex gap-2 items-end">
+                  <FormField control={form.control} name="floor_id" render={({ field }) => (
+                    <FormItem className="flex-grow">
+                      <FormLabel>Floor</FormLabel>
+                      <Select onValueChange={handleFloorChange} value={field.value}>
+                          <FormControl>
+                              <SelectTrigger><SelectValue placeholder="Select floor" /></SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                              {floors.map((floor) => (<SelectItem key={floor.id} value={floor.id}>{floor.name} ({floor.code})</SelectItem>))}<SelectItem value="new">Create New Floor...</SelectItem>
+                          </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </div>
+                {isNewFloor && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Floor</h3><Input placeholder='Floor Code' value={newFloorCode} onChange={e => setNewFloorCode(e.target.value)} /><Input placeholder='Floor Name' value={newFloorName} onChange={e => setNewFloorName(e.target.value)} /><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewFloor(false)}>Cancel</Button><Button type='button' onClick={handleAddNewFloor}>Add Floor</Button></div></div>)}
+
                 <div className="flex gap-2 items-end">
                   <FormField control={form.control} name="location_id" render={({ field }) => (
                     <FormItem className="flex-grow">
@@ -939,3 +996,5 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
 
     
 
+
+    
