@@ -1,6 +1,5 @@
 
 
-
 'use client';
 
 import { z } from 'zod';
@@ -704,140 +703,61 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+
+        <Collapsible className="space-y-2" defaultOpen={true}>
+          <CollapsibleTrigger className="flex w-full items-center justify-between rounded-lg bg-slate-100 px-4 py-3 text-left text-base font-semibold shadow-sm hover:bg-slate-200/80 data-[state=open]:rounded-b-none dark:bg-slate-800 dark:hover:bg-slate-700/80">
+            Asset Information
+            <ChevronDown className="h-4 w-4 transition-transform data-[state=open]:rotate-180" />
+          </CollapsibleTrigger>
+          <CollapsibleContent className="space-y-4 border px-4 pt-4 pb-6 rounded-b-lg">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="space-y-4">
+                <FormField control={form.control} name="project_id" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Project</FormLabel>
+                    <Select onValueChange={handleProjectChange} value={field.value}>
+                      <FormControl><SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger></FormControl>
+                      <SelectContent>{projects.map((p) => (<SelectItem key={p.id} value={p.id}>{p.name} ({p.code})</SelectItem>))}<SelectItem value="new">Create New Project...</SelectItem></SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+                {isNewProject && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Project</h3><Input placeholder='Project Code' value={newProjectCode} onChange={e => setNewProjectCode(e.target.value)} /><Input placeholder='Project Name' value={newProjectName} onChange={e => setNewProjectName(e.target.value)} /><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewProject(false)}>Cancel</Button><Button type='button' onClick={handleAddNewProject}>Add Project</Button></div></div>)}
+                
+                {isAsset && (
+                <>
+                    <FormField control={form.control} name="type_id" render={({ field }) => (<FormItem><FormLabel>Type</FormLabel><Select onValueChange={handleTypeChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl><SelectContent>{types.filter(t => t.category === 'A-TYPE').map((type) => (<SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>))}<SelectItem value="new">Create New Type...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+                    {isNewType && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Type</h3><Input placeholder='Type Code' value={newTypeCode} onChange={e => setNewTypeCode(e.target.value)} /><Input placeholder='Type Name' value={newTypeName} onChange={e => setNewTypeName(e.target.value)} /><Button type='button' onClick={handleAddNewType}>Add Type</Button></div>)}
+                </>
+                )}
+                <FormField control={form.control} name="category_id" render={({ field }) => ( <FormItem><FormLabel>Category</FormLabel><Select onValueChange={handleCategoryChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger></FormControl><SelectContent>{allCategories.map((cat) => (<SelectItem key={cat.id} value={cat.id}>{cat.name} ({cat.code})</SelectItem>))}<SelectItem value="new">Create New Category...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+                {isNewCategory && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Category</h3><Input placeholder='Category Code' value={newCategoryCode} onChange={e => setNewCategoryCode(e.target.value)} /><Input placeholder='Category Name' value={newCategoryName} onChange={e => setNewCategoryName(e.target.value)} /><Button type='button' onClick={handleAddNewCategory}>Add Category</Button></div>)}
+                
+                <FormField control={form.control} name="group_id" render={({ field }) => (<FormItem><FormLabel>Group</FormLabel><Select onValueChange={handleGroupChange} value={field.value} disabled={!form.getValues('category_id') || form.getValues('category_id') === 'new'}><FormControl><SelectTrigger><SelectValue placeholder="Select a group" /></SelectTrigger></FormControl><SelectContent>{filteredGroups.map((group) => (<SelectItem key={group.id} value={group.id}>{group.name} ({group.code})</SelectItem>))}<SelectItem value="new">Create New Group...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+                {isNewGroup && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Group</h3><Input placeholder='Group Code' value={newGroupCode} onChange={e => setNewGroupCode(e.target.value)} /><Input placeholder='Group Name' value={newGroupName} onChange={e => setNewGroupName(e.target.value)} /><Button type='button' onClick={handleAddNewGroup}>Add Group</Button></div>)}
+
+                <FormField control={form.control} name="subgroup_id" render={({ field }) => (<FormItem><FormLabel>Subgroup</FormLabel><Select onValueChange={handleSubgroupChange} value={field.value} disabled={!form.getValues('group_id') || form.getValues('group_id') === 'new'}><FormControl><SelectTrigger><SelectValue placeholder="Select a subgroup" /></SelectTrigger></FormControl><SelectContent>{filteredSubgroups.map((subgroup) => (<SelectItem key={subgroup.id} value={subgroup.id}>{subgroup.name} ({subgroup.code})</SelectItem>))}<SelectItem value="new">Create New Subgroup...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+                {isNewSubgroup && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Subgroup</h3><Input placeholder='Subgroup Code' value={newSubgroupCode} onChange={e => setNewSubgroupCode(e.target.value)} /><Input placeholder='Subgroup Name' value={newSubgroupName} onChange={e => setNewSubgroupName(e.target.value)} /><Button type='button' onClick={handleAddNewSubgroup}>Add Subgroup</Button></div>)}
+              </div>
+
+              <div className="space-y-4">
+                <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code</FormLabel><FormControl><Input placeholder="Auto-generated based on selections" {...field} value={field.value ?? ''} onChange={(e) => { field.onChange(e); setIsItemCodeManuallyEdited(true); }}/></FormControl><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input placeholder="e.g. Engine Oil Filter" {...field} value={field.value ?? ''}/></FormControl><FormMessage /></FormItem>)}/>
+                <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem><FormLabel>Image</FormLabel><FormControl><div className="flex items-center gap-2"><Input placeholder="Image URL or upload" {...field} className="flex-grow" value={field.value ?? ''}/><input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" /><Button type="button" size="icon" variant="outline" onClick={handleUploadClick} disabled={isUploading}>{isUploading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Upload className="h-4 w-4"/>}</Button></div></FormControl><FormMessage /></FormItem>)}/>
+              </div>
+
+              <div className="space-y-4">
+                <FormField control={form.control} name="manufacturer" render={({ field }) => (<FormItem><FormLabel>Manufacturer</FormLabel><FormControl><Input placeholder="e.g. Dell, Toyota" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="model_number" render={({ field }) => (<FormItem><FormLabel>Model Number</FormLabel><FormControl><Input placeholder="e.g. XPS 15, Corolla" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input placeholder="Serial Number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+              </div>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+        
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Column 1 */}
           <div className="space-y-4">
-            <FormField control={form.control} name="project_id" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Project</FormLabel>
-                  <Select onValueChange={handleProjectChange} value={field.value}>
-                    <FormControl><SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger></FormControl>
-                    <SelectContent>{projects.map((p) => (<SelectItem key={p.id} value={p.id}>{p.name} ({p.code})</SelectItem>))}<SelectItem value="new">Create New Project...</SelectItem></SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-            )} />
-            {isNewProject && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Project</h3><Input placeholder='Project Code' value={newProjectCode} onChange={e => setNewProjectCode(e.target.value)} /><Input placeholder='Project Name' value={newProjectName} onChange={e => setNewProjectName(e.target.value)} /><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewProject(false)}>Cancel</Button><Button type='button' onClick={handleAddNewProject}>Add Project</Button></div></div>)}
-            
-            {isAsset && (
-            <>
-                <FormField control={form.control} name="type_id" render={({ field }) => (<FormItem><FormLabel>Type</FormLabel><Select onValueChange={handleTypeChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl><SelectContent>{types.filter(t => t.category === 'A-TYPE').map((type) => (<SelectItem key={type.id} value={type.id}>{type.name}</SelectItem>))}<SelectItem value="new">Create New Type...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-                {isNewType && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Type</h3><Input placeholder='Type Code' value={newTypeCode} onChange={e => setNewTypeCode(e.target.value)} /><Input placeholder='Type Name' value={newTypeName} onChange={e => setNewTypeName(e.target.value)} /><Button type='button' onClick={handleAddNewType}>Add Type</Button></div>)}
-            </>
-            )}
-            <FormField
-              control={form.control}
-              name="category_id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Category</FormLabel>
-                   <Select onValueChange={handleCategoryChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a category" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {allCategories.map((cat) => (
-                        <SelectItem key={cat.id} value={cat.id}>
-                          {cat.name} ({cat.code})
-                        </SelectItem>
-                      ))}
-                      <SelectItem value="new">Create New Category...</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            {isNewCategory && (
-                <div className='p-4 border rounded-md space-y-4'>
-                    <h3 className='font-medium'>New Category</h3>
-                    <Input placeholder='Category Code' value={newCategoryCode} onChange={e => setNewCategoryCode(e.target.value)} />
-                    <Input placeholder='Category Name' value={newCategoryName} onChange={e => setNewCategoryName(e.target.value)} /><Button type='button' onClick={handleAddNewCategory}>Add Category</Button></div>
-            )}
-            
-            <FormField
-              control={form.control}
-              name="group_id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Group</FormLabel>
-                   <Select onValueChange={handleGroupChange} value={field.value} disabled={!form.getValues('category_id') || form.getValues('category_id') === 'new'}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a group" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {filteredGroups.map((group) => (
-                        <SelectItem key={group.id} value={group.id}>
-                          {group.name} ({group.code})
-                        </SelectItem>
-                      ))}
-                       <SelectItem value="new">Create New Group...</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            {isNewGroup && (
-                 <div className='p-4 border rounded-md space-y-4'>
-                    <h3 className='font-medium'>New Group</h3>
-                    <Input placeholder='Group Code' value={newGroupCode} onChange={e => setNewGroupCode(e.target.value)} />
-                    <Input placeholder='Group Name' value={newGroupName} onChange={e => setNewGroupName(e.target.value)} />
-                    <Button type='button' onClick={handleAddNewGroup}>Add Group</Button>
-                </div>
-            )}
-
-            <FormField
-              control={form.control}
-              name="subgroup_id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Subgroup</FormLabel>
-                   <Select onValueChange={handleSubgroupChange} value={field.value} disabled={!form.getValues('group_id') || form.getValues('group_id') === 'new'}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a subgroup" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {filteredSubgroups.map((subgroup) => (
-                        <SelectItem key={subgroup.id} value={subgroup.id}>
-                          {subgroup.name} ({subgroup.code})
-                        </SelectItem>
-                      ))}
-                       <SelectItem value="new">Create New Subgroup...</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            {isNewSubgroup && (
-                <div className='p-4 border rounded-md space-y-4'>
-                    <h3 className='font-medium'>New Subgroup</h3>
-                    <Input placeholder='Subgroup Code' value={newSubgroupCode} onChange={e => setNewSubgroupCode(e.target.value)} />
-                    <Input placeholder='Subgroup Name' value={newSubgroupName} onChange={e => setNewSubgroupName(e.target.value)} />
-                    <Button type='button' onClick={handleAddNewSubgroup}>Add Subgroup</Button>
-                </div>
-            )}
-            <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code</FormLabel><FormControl><Input placeholder="Auto-generated based on selections" {...field} value={field.value ?? ''} onChange={(e) => { field.onChange(e); setIsItemCodeManuallyEdited(true); }}/></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input placeholder="e.g. Engine Oil Filter" {...field} value={field.value ?? ''}/></FormControl><FormMessage /></FormItem>)}/>
-            <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem><FormLabel>Image</FormLabel><FormControl><div className="flex items-center gap-2"><Input placeholder="Image URL or upload" {...field} className="flex-grow" value={field.value ?? ''}/><input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" /><Button type="button" size="icon" variant="outline" onClick={handleUploadClick} disabled={isUploading}>{isUploading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Upload className="h-4 w-4"/>}</Button></div></FormControl><FormMessage /></FormItem>)}/>
-            
-          </div>
-          
-          {/* Column 2 */}
-          <div className="space-y-4">
-             <FormField control={form.control} name="manufacturer" render={({ field }) => (<FormItem><FormLabel>Manufacturer</FormLabel><FormControl><Input placeholder="e.g. Dell, Toyota" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="depreciation" render={({ field }) => (<FormItem><FormLabel>Depreciation (%)</FormLabel><FormControl><Input type="number" placeholder="e.g. 10" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="model_number" render={({ field }) => (<FormItem><FormLabel>Model Number</FormLabel><FormControl><Input placeholder="e.g. XPS 15, Corolla" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="end_of_life_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>End of Life</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? format(new Date(field.value), 'PPP') : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input placeholder="Serial Number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="asset_po_number" render={({ field }) => (<FormItem><FormLabel>Asset PO Number</FormLabel><FormControl><Input placeholder="e.g. PO12345" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField
               control={form.control}
               name="purchase_value"
@@ -873,16 +793,17 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                 </FormItem>
               )}
             />
+            <FormField control={form.control} name="asset_po_number" render={({ field }) => (<FormItem><FormLabel>Asset PO Number</FormLabel><FormControl><Input placeholder="e.g. PO12345" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="depreciation" render={({ field }) => (<FormItem><FormLabel>Depreciation (%)</FormLabel><FormControl><Input type="number" placeholder="e.g. 10" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="end_of_life_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>End of Life</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? format(new Date(field.value), 'PPP') : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="warranty_expiry" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Warranty Expiry</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? (format(new Date(field.value), 'PPP')) : (<span>Pick a date</span>)}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
           </div>
 
-          {/* Column 3 */}
+          {/* Column 2 */}
           <div className="space-y-4">
              {isAsset && (
               <>
-                <FormField
-                  control={form.control}
-                  name="owner"
-                  render={({ field }) => (
+                 <FormField control={form.control} name="owner" render={({ field }) => (
                     <FormItem className="flex flex-col">
                       <FormLabel>Owner</FormLabel>
                       <Popover
@@ -944,44 +865,59 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                     </FormItem>
                   )}
                 />
-                <FormField control={form.control} name="department_id" render={({ field }) => (
-                    <FormItem>
+                 <FormField control={form.control} name="department_id" render={({ field }) => (
+                    <FormItem className="flex-grow">
                       <FormLabel>Department/Section</FormLabel>
-                      <Select onValueChange={handleDepartmentChange} value={field.value}>
-                          <FormControl>
-                              <SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                              {departments.map((dept) => (<SelectItem key={dept.id} value={dept.id}>{dept.name} ({dept.code})</SelectItem>))}<SelectItem value="new">Create New Department...</SelectItem>
-                          </SelectContent>
-                      </Select>
+                      <div className="flex gap-2 items-end">
+                        <Select onValueChange={handleDepartmentChange} value={field.value}>
+                            <FormControl>
+                                <SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger>
+                            </FormControl>
+                            <SelectContent>{departments.map((dept) => (<SelectItem key={dept.id} value={dept.id}>{dept.name} ({dept.code})</SelectItem>))}<SelectItem value="new">Create New Department...</SelectItem></SelectContent>
+                        </Select>
+                        {!isNewDepartment && <Button type="button" onClick={() => setIsNewDepartment(true)}>+ New</Button>}
+                      </div>
                       <FormMessage />
                     </FormItem>
                   )} />
                 {isNewDepartment && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Department</h3><Input placeholder='Department Code' value={newDepartmentCode} onChange={e => setNewDepartmentCode(e.target.value)} /><Input placeholder='Department Name' value={newDepartmentName} onChange={e => setNewDepartmentName(e.target.value)} /><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewDepartment(false)}>Cancel</Button><Button type='button' onClick={handleAddNewDepartment}>Add Department</Button></div></div>)}
                 
-                 <div className="flex gap-2 items-end">
-                  <FormField control={form.control} name="floor_id" render={({ field }) => (
-                    <FormItem className="flex-grow">
-                      <FormLabel>Floor</FormLabel>
+                 <FormField control={form.control} name="floor_id" render={({ field }) => (
+                  <FormItem className="flex-grow">
+                    <FormLabel>Floor</FormLabel>
+                    <div className="flex gap-2 items-end">
                       <Select onValueChange={handleFloorChange} value={field.value}>
-                          <FormControl>
-                              <SelectTrigger><SelectValue placeholder="Select floor" /></SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                              {floors.map((floor) => (<SelectItem key={floor.id} value={floor.id}>{floor.name} ({floor.code})</SelectItem>))}<SelectItem value="new">Create New Floor...</SelectItem>
-                          </SelectContent>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select floor" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {floors.map((floor) => (
+                            <SelectItem key={floor.id} value={floor.id}>
+                              {floor.name} ({floor.code})
+                            </SelectItem>
+                          ))}
+                          <SelectItem value="new">Create New Floor...</SelectItem>
+                        </SelectContent>
                       </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                </div>
+                      {!isNewFloor && (
+                        <Button
+                          type="button"
+                          onClick={() => setIsNewFloor(true)}
+                        >
+                          + New
+                        </Button>
+                      )}
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )} />
                 {isNewFloor && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Floor</h3><Input placeholder='Floor Code' value={newFloorCode} onChange={e => setNewFloorCode(e.target.value)} /><Input placeholder='Floor Name' value={newFloorName} onChange={e => setNewFloorName(e.target.value)} /><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewFloor(false)}>Cancel</Button><Button type='button' onClick={handleAddNewFloor}>Add Floor</Button></div></div>)}
-
-                <div className="flex gap-2 items-end">
-                  <FormField control={form.control} name="location_id" render={({ field }) => (
-                    <FormItem className="flex-grow">
-                      <FormLabel>Location</FormLabel>
+                 <FormField control={form.control} name="location_id" render={({ field }) => (
+                  <FormItem className="flex-grow">
+                    <FormLabel>Location</FormLabel>
+                    <div className="flex gap-2 items-end">
                       <Select onValueChange={handleLocationChange} value={field.value}>
                           <FormControl>
                               <SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger>
@@ -990,15 +926,21 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                               {locations.map((loc) => (<SelectItem key={loc.id} value={loc.id}>{loc.name} ({loc.code})</SelectItem>))}<SelectItem value="new">Create New Location...</SelectItem>
                           </SelectContent>
                       </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                </div>
-                {isNewLocation && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Location</h3><Input placeholder='Location Code' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} /><Input placeholder='Location Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} /><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewLocation(false)}>Cancel</Button><Button type='button' onClick={handleAddNewLocation}>Add Location</Button></div></div>)}
+                       {!isNewLocation && <Button type="button" onClick={() => setIsNewLocation(true)}>+ New</Button>}
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+                 {isNewLocation && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Location</h3><Input placeholder='Location Code' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} /><Input placeholder='Location Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} /><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewLocation(false)}>Cancel</Button><Button type='button' onClick={handleAddNewLocation}>Add Location</Button></div></div>)}
                 <FormField control={form.control} name="color_id" render={({ field }) => (<FormItem><FormLabel>Color</FormLabel><Select onValueChange={handleColorChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select color" /></SelectTrigger></FormControl><SelectContent>{colors.map((color) => (<SelectItem key={color.id} value={color.id}>{color.name}</SelectItem>))}<SelectItem value="new">Create New Color...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-                {isNewColor && (<div className="p-4 border rounded-md space-y-4"><h3 className="font-medium">New Color</h3><Input placeholder="Color Name" value={newColorName} onChange={(e) => setNewColorName(e.target.value)} /><Button type="button" onClick={handleAddNewColor}>Add Color</Button></div>)}
-                
-                <FormField
+                {isNewColor && (<div className="p-4 border rounded-md space-y-4"><h3 className="font-medium">New Color</h3><Input placeholder="Color Name" value={newColorName} onChange={(e) => setNewColorName(e.target.value)} /><div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setIsNewColor(false)}>Cancel</Button><Button type="button" onClick={handleAddNewColor}>Add Color</Button></div></div>)}
+              </>
+            )}
+          </div>
+          <div className="space-y-4">
+             {isAsset && (
+              <>
+                 <FormField
                   control={form.control}
                   name="condition"
                   render={({ field }) => (
@@ -1022,7 +964,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                     </FormItem>
                   )}
                 />
-                <FormField control={form.control} name="warranty_expiry" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Warranty Expiry</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? (format(new Date(field.value), 'PPP')) : (<span>Pick a date</span>)}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="receive_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Receive Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? (format(new Date(field.value), 'PPP')) : (<span>Pick a date</span>)}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} /></PopoverContent></Popover><FormMessage /></FormItem>)} />
                 <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Any additional notes..." {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
               </>
             )}
@@ -1076,15 +1018,3 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
     </Form>
   );
 }
-
-    
-
-
-
-    
-
-
-    
-
-
-
