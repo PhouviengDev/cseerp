@@ -176,8 +176,10 @@ const initialColumns = [
     { id: 'screen_size', label: 'Screen Size', visible: true, sortable: true },
     { id: 'storage_size', label: 'Storage', visible: true, sortable: true },
     { id: 'floor_name', label: 'Floor', visible: true, sortable: true },
+    { id: 'department_name', label: 'Department', visible: true, sortable: true },
+    { id: 'condition', label: 'Condition', visible: true, sortable: true },
+    { id: 'owner', label: 'Owner', visible: true, sortable: true },
     { id: 'color_name', label: 'Color', visible: false, sortable: true },
-    { id: 'owner', label: 'Owner', visible: false, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining Qty', visible: false, sortable: true },
     { id: 'asset_po_number', label: 'Asset PO Number', visible: false, sortable: true },
     { id: 'receive_date', label: 'Receive Date', visible: false, sortable: true },
@@ -646,6 +648,7 @@ export default function AssetPage() {
       case 'screen_size': return part.screen_size || 'N/A';
       case 'storage_size': return part.storage_size || 'N/A';
       case 'floor_name': return part.floors?.name || 'N/A';
+      case 'condition': return part.condition || 'N/A';
       case 'notes': return part.notes || 'N/A';
       case 'asset_name': return part.asset_name || 'N/A';
       case 'serial_number': return part.serial_number || 'N/A';
