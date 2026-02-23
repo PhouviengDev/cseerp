@@ -171,6 +171,7 @@ const initialColumns = [
     { id: 'depreciation', label: 'Depreciation', visible: true, sortable: true },
     { id: 'location_name', label: 'Location', visible: true, sortable: true },
     { id: 'notes', label: 'Notes', visible: true, sortable: true },
+    { id: 'model_number', label: 'Model Number', visible: true, sortable: true },
     { id: 'cpu', label: 'CPU', visible: true, sortable: true },
     { id: 'gpu', label: 'GPU', visible: true, sortable: true },
     { id: 'operating_system', label: 'OS', visible: true, sortable: true },
@@ -201,7 +202,6 @@ const initialColumns = [
     { id: 'issued_value_usd', label: 'Issued Value (USD)', visible: false, sortable: true },
     { id: 'remaining_value_usd', label: 'Remaining Value (USD)', visible: false, sortable: true },
     { id: 'item_barcode', label: 'Barcode', visible: false, sortable: true },
-    { id: 'model_number', label: 'Model Number', visible: false, sortable: true },
   ];
 
 
@@ -921,7 +921,7 @@ export default function AssetPage() {
                 <Button
                   variant="outline"
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  disabled={page === totalPages}
+                  disabled={page >= totalPages}
                 >
                   Next
                 </Button>
@@ -1001,4 +1001,5 @@ export default function AssetPage() {
     
 
     
+
 
