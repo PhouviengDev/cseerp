@@ -230,6 +230,7 @@ export interface SparePart {
   remaining_quantity?: number;
   remaining_value_usd?: number;
   status?: string;
+  condition?: string;
   item_barcode?: string;
   recorded_by?: string;
   record_date?: string;
@@ -286,6 +287,12 @@ export interface SparePart {
   floors?: { name: string } | null;
 }
 
+export interface Condition {
+  id: string;
+  name: string;
+  user_id?: string;
+  created_at?: string;
+}
 
 export interface Transaction {
   id: string;
