@@ -78,6 +78,7 @@ type CreatePartFormValues = z.infer<typeof formSchema>;
 const defaultFormValues: Partial<CreatePartFormValues> = {
   item_name: '',
   original_currency: 'USD',
+  receive_date: new Date(),
 };
 
 interface CreatePartFormProps {
@@ -842,7 +843,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                 <div className="flex gap-2 items-end">
                   <FormField control={form.control} name="department_id" render={({ field }) => (
                     <FormItem className="flex-grow">
-                      <FormLabel>Department/Section</FormLabel>
+                      <FormLabel>Department</FormLabel>
                       <Select onValueChange={handleDepartmentChange} value={field.value}>
                           <FormControl>
                               <SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger>
@@ -937,3 +938,4 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
 
 
     
+
