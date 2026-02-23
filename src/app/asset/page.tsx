@@ -52,6 +52,8 @@ import {
 import { CreatePartForm } from '@/components/CreatePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
+import { CheckoutForm } from '@/components/CheckoutForm';
+import { CheckinForm } from '@/components/CheckinForm';
 import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -999,3 +1001,4 @@ export default function AssetPage() {
     
 
     
+
