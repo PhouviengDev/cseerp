@@ -1,3 +1,4 @@
+
 'use client';
 
 import { AuthSession } from '@supabase/supabase-js';
@@ -75,7 +76,6 @@ export function AppLayout({ session, children }: AppLayoutProps) {
       color: 'text-chart-4',
       subItems: [
         { href: '/asset', label: 'All Assets', exact: true },
-        { href: '/asset/products', label: 'Products' },
         { href: '/asset/licenses', label: 'Licenses' },
       ],
     },
