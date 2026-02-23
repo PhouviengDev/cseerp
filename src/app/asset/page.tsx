@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, PartType } from '@/types';
+import type { SparePart, Location, PartType, Project } from '@/types';
 import {
   Table,
   TableBody,
@@ -210,6 +210,7 @@ export default function AssetPage() {
   const [loading, setLoading] = useState(true);
   const [parts, setParts] = useState<SparePart[]>([]);
   const [allLocations, setAllLocations] = useState<Location[]>([]);
+  const [allProjects, setAllProjects] = useState<Project[]>([]);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const [isImportDialogOpen, setImportDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
@@ -218,7 +219,7 @@ export default function AssetPage() {
   const [isCheckinDialogOpen, setCheckinDialogOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [locationFilter, setLocationFilter] = useState('all');
+  const [projectFilter, setProjectFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const router = useRouter();
   const { toast } = useToast();
@@ -349,6 +350,16 @@ export default function AssetPage() {
     }
   }
 
+  const fetchProjects = async () => {
+    try {
+      const { data, error } = await supabase.from('projects').select('*').order('name', { ascending: true });
+      if (error) throw error;
+      setAllProjects(data || []);
+    } catch (error) {
+      toast({ title: 'Error fetching projects', description: (error as Error).message, variant: 'destructive' });
+    }
+  }
+
 
   useEffect(() => {
     const getSessionAndData = async () => {
@@ -363,7 +374,8 @@ export default function AssetPage() {
 
       await Promise.all([
         fetchParts(),
-        fetchLocations()
+        fetchLocations(),
+        fetchProjects(),
       ]);
 
       setLoading(false);
@@ -525,12 +537,12 @@ export default function AssetPage() {
         part.departments?.name?.toLowerCase().includes(query)
       );
 
-      const locationMatch = locationFilter === 'all' || part.location_id === locationFilter;
+      const projectMatch = projectFilter === 'all' || part.project_id === projectFilter;
       
       const partStatus = getPartStatus(part);
       const statusMatch = statusFilter === 'all' || partStatus === statusFilter;
 
-      return searchMatch && locationMatch && statusMatch;
+      return searchMatch && projectMatch && statusMatch;
     });
 
     if (sortColumn) {
@@ -581,7 +593,7 @@ export default function AssetPage() {
     }
 
     return filtered;
-  }, [parts, searchQuery, locationFilter, statusFilter, sortColumn, sortDirection]);
+  }, [parts, searchQuery, projectFilter, statusFilter, sortColumn, sortDirection]);
   
   const availableCount = useMemo(() => {
     return filteredAndSortedParts.filter(part => !part.owner).length;
@@ -797,15 +809,15 @@ export default function AssetPage() {
                 />
             </div>
             <div className="w-full max-w-xs">
-              <Select value={locationFilter} onValueChange={setLocationFilter}>
+              <Select value={projectFilter} onValueChange={setProjectFilter}>
                   <SelectTrigger>
-                      <SelectValue placeholder="Filter by Location" />
+                      <SelectValue placeholder="Filter by Project" />
                   </SelectTrigger>
                   <SelectContent>
-                      <SelectItem value="all">All Locations</SelectItem>
-                      {allLocations.map(loc => (
-                          <SelectItem key={loc.id} value={loc.id}>
-                              {loc.name}
+                      <SelectItem value="all">All Projects</SelectItem>
+                      {allProjects.map(proj => (
+                          <SelectItem key={proj.id} value={proj.id}>
+                              {proj.name}
                           </SelectItem>
                       ))}
                   </SelectContent>
@@ -1003,3 +1015,6 @@ export default function AssetPage() {
     
 
 
+
+
+    

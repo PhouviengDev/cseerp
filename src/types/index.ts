@@ -529,3 +529,5 @@ export interface AssetMaintenance {
   asset_parts?: { id: string; asset_name: string; item_code: string; } | null;
   suppliers?: { id: string; supplier_company_name: string; } | null;
 }
+
+    
