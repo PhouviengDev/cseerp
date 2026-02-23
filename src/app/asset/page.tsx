@@ -167,7 +167,6 @@ const initialColumns = [
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
     { id: 'manufacturer', label: 'Manufacturer', visible: true, sortable: true },
-    { id: 'supplier', label: 'Supplier', visible: false, sortable: true },
     { id: 'depreciation', label: 'Depreciation', visible: true, sortable: true },
     { id: 'location_name', label: 'Location', visible: true, sortable: true },
     { id: 'notes', label: 'Notes', visible: true, sortable: true },
@@ -182,26 +181,6 @@ const initialColumns = [
     { id: 'department_name', label: 'Department', visible: true, sortable: true },
     { id: 'condition', label: 'Condition', visible: true, sortable: true },
     { id: 'owner', label: 'Owner', visible: true, sortable: true },
-    { id: 'color_name', label: 'Color', visible: false, sortable: true },
-    { id: 'remaining_quantity', label: 'Remaining Qty', visible: false, sortable: true },
-    { id: 'asset_po_number', label: 'Asset PO Number', visible: false, sortable: true },
-    { id: 'receive_date', label: 'Receive Date', visible: false, sortable: true },
-    { id: 'stock_name', label: 'Stock', visible: false, sortable: true },
-    { id: 'opening_balance_quantity', label: 'Opening Balance', visible: false, sortable: true },
-    { id: 'opening_balance_value', label: 'Opening Balance Value', visible: false, sortable: true },
-    { id: 'received_quantity', label: 'Received', visible: false, sortable: true },
-    { id: 'total_quantity', label: 'Total', visible: false, sortable: true },
-    { id: 'unit_of_measure', label: 'UoM', visible: false, sortable: true },
-    { id: 'original_currency', label: 'Currency', visible: false, sortable: true },
-    { id: 'monthly_received_value', label: 'Monthly Received Value', visible: false, sortable: true },
-    { id: 'cumulative_received_value', label: 'Cumulative Received Value', visible: false, sortable: true },
-    { id: 'exchange_rate', label: 'Exchange Rate', visible: false, sortable: true },
-    { id: 'equivalent_in_usd', label: 'Equivalent in USD', visible: false, sortable: true },
-    { id: 'unit_price_usd', label: 'Unit Price (USD)', visible: false, sortable: true },
-    { id: 'issued_quantity', label: 'Issued', visible: false, sortable: true },
-    { id: 'issued_value_usd', label: 'Issued Value (USD)', visible: false, sortable: true },
-    { id: 'remaining_value_usd', label: 'Remaining Value (USD)', visible: false, sortable: true },
-    { id: 'item_barcode', label: 'Barcode', visible: false, sortable: true },
   ];
 
 
@@ -1016,5 +995,7 @@ export default function AssetPage() {
 
 
 
+
+    
 
     
