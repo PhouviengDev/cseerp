@@ -65,7 +65,7 @@ const formSchema = z.object({
   serial_number: z.string().optional().or(z.literal('')),
   warranty_expiry: z.date().optional(),
   project_id: z.string().optional(),
-  location_id: z.string().min(1, "Location is required."),
+  location_id: z.string().optional(),
   department_id: z.string().optional(),
   status: z.string().optional().or(z.literal('')),
   condition: z.string().optional(),
@@ -848,8 +848,7 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                               <SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                              {departments.map((dept) => (<SelectItem key={dept.id} value={dept.id}>{dept.name} ({dept.code})</SelectItem>))}
-                              <SelectItem value="new">Create New Department...</SelectItem>
+                              {departments.map((dept) => (<SelectItem key={dept.id} value={dept.id}>{dept.name} ({dept.code})</SelectItem>))}<SelectItem value="new">Create New Department...</SelectItem>
                           </SelectContent>
                       </Select>
                       <FormMessage />
@@ -861,14 +860,13 @@ export function CreatePartForm({ onPartCreated, tableName }: CreatePartFormProps
                 <div className="flex gap-2 items-end">
                   <FormField control={form.control} name="location_id" render={({ field }) => (
                     <FormItem className="flex-grow">
-                      <FormLabel>Location *</FormLabel>
+                      <FormLabel>Location</FormLabel>
                       <Select onValueChange={handleLocationChange} value={field.value}>
                           <FormControl>
                               <SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                              {locations.map((loc) => (<SelectItem key={loc.id} value={loc.id}>{loc.name} ({loc.code})</SelectItem>))}
-                              <SelectItem value="new">Create New Location...</SelectItem>
+                              {locations.map((loc) => (<SelectItem key={loc.id} value={loc.id}>{loc.name} ({loc.code})</SelectItem>))}<SelectItem value="new">Create New Location...</SelectItem>
                           </SelectContent>
                       </Select>
                       <FormMessage />
