@@ -310,7 +310,6 @@ export default function AssetDetailPage() {
                 <TabsTrigger value="about">About</TabsTrigger>
                 <TabsTrigger value="checkout">Checkout Log</TabsTrigger>
                 <TabsTrigger value="changelog">Change Log</TabsTrigger>
-                <TabsTrigger value="components">Components (0)</TabsTrigger>
                 <TabsTrigger value="licenses">Licenses (0)</TabsTrigger>
                 <TabsTrigger value="maintenances">Maintenances (0)</TabsTrigger>
                 <TabsTrigger value="attachments">Attachments (0)</TabsTrigger>
@@ -524,16 +523,6 @@ export default function AssetDetailPage() {
                   </CardContent>
                 </Card>
               </TabsContent>
-              <TabsContent value="components" className="mt-4">
-                 <Card>
-                    <CardHeader>
-                        <CardTitle>Components</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="text-muted-foreground">No components associated with this asset.</p>
-                    </CardContent>
-                 </Card>
-              </TabsContent>
               <TabsContent value="licenses" className="mt-4">
                  <Card>
                     <CardHeader>
@@ -617,3 +606,5 @@ export default function AssetDetailPage() {
     </AppLayout>
   );
 }
+
+    
