@@ -170,6 +170,13 @@ const initialColumns = [
     { id: 'asset_po_number', label: 'Asset PO Number', visible: true, sortable: true },
     { id: 'receive_date', label: 'Receive Date', visible: true, sortable: true },
     { id: 'color_name', label: 'Color', visible: true, sortable: true },
+    { id: 'license_plate', label: 'License Plate', visible: true, sortable: true },
+    { id: 'engine_no', label: 'Engine No', visible: true, sortable: true },
+    { id: 'vin', label: 'VIN', visible: true, sortable: true },
+    { id: 'brand', label: 'Brand', visible: true, sortable: true },
+    { id: 'vehicle_model', label: 'Model', visible: true, sortable: true },
+    { id: 'year', label: 'Year', visible: true, sortable: true },
+    { id: 'mileage', label: 'Mileage', visible: true, sortable: true },
     { id: 'depreciation', label: 'Depreciation', visible: true, sortable: true },
     { id: 'location_name', label: 'Location', visible: true, sortable: true },
     { id: 'notes', label: 'Notes', visible: true, sortable: true },
@@ -440,6 +447,13 @@ export default function AssetPage() {
             case 'end_of_life_date': value = part.end_of_life_date ? new Date(part.end_of_life_date).toLocaleDateString() : ''; break;
             case 'warranty_expiry': value = part.warranty_expiry ? new Date(part.warranty_expiry).toLocaleDateString() : ''; break;
             case 'depreciation': value = part.depreciation ? `${part.depreciation}%` : ''; break;
+            case 'license_plate': value = part.license_plate; break;
+            case 'engine_no': value = part.engine_no; break;
+            case 'vin': value = part.vin; break;
+            case 'brand': value = part.brand; break;
+            case 'vehicle_model': value = part.vehicle_model; break;
+            case 'year': value = part.year; break;
+            case 'mileage': value = part.mileage ? `${part.mileage.toLocaleString()} km` : ''; break;
             default: value = (part as any)[col.id];
         }
         row[col.label] = value ?? '';
@@ -662,6 +676,13 @@ export default function AssetPage() {
       case 'warranty_expiry': return part.warranty_expiry ? new Date(part.warranty_expiry).toLocaleDateString() : 'N/A';
       case 'order_number': return part.order_number || 'N/A';
       case 'project_name': return part.projects?.name || 'N/A';
+      case 'license_plate': return part.license_plate || 'N/A';
+      case 'engine_no': return part.engine_no || 'N/A';
+      case 'vin': return part.vin || 'N/A';
+      case 'brand': return part.brand || 'N/A';
+      case 'vehicle_model': return part.vehicle_model || 'N/A';
+      case 'year': return part.year || 'N/A';
+      case 'mileage': return part.mileage ? `${part.mileage.toLocaleString()} km` : 'N/A';
       case 'checkout_in': {
         if (part.owner) {
           return <Button variant="secondary" size="sm" onClick={() => openCheckinDialog(part)}>Check in</Button>;
@@ -1006,5 +1027,6 @@ export default function AssetPage() {
 
 
     
+
 
 
