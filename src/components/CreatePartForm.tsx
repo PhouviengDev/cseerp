@@ -76,12 +76,6 @@ const formSchema = z.object({
 
 type CreatePartFormValues = z.infer<typeof formSchema>;
 
-const defaultFormValues: Partial<CreatePartFormValues> = {
-  item_name: '',
-  original_currency: 'USD',
-  receive_date: new Date(),
-};
-
 interface CreatePartFormProps {
   onPartCreated: () => void;
   tableName: 'spare_parts' | 'inventory_parts' | 'asset_parts';
@@ -164,8 +158,9 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
             const value = part[partKey];
             const isDateField = ['record_date', 'purchase_date', 'receive_date', 'expire_date', 'end_of_life_date', 'warranty_expiry'].includes(key);
 
-            if (key === 'asset_name' || key === 'serial_number' || key === 'item_code') {
-                continue; // Don't clone these unique fields
+            // Don't clone fields that should be unique or are related to checkout
+            if (['asset_name', 'serial_number', 'item_code', 'owner', 'department_id', 'floor_id', 'location_id'].includes(key)) {
+                continue;
             }
 
             if (isDateField && value) {
@@ -206,17 +201,17 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
       const groupCode = allGroups.find(g => g.id === groupId)?.code;
 
       if (projectCode && typeName && groupCode) {
-          const prefix = `${projectCode}-${typeName}-${groupCode}-`;
+          const prefix = `${''''''}${projectCode}-${typeName}-${groupCode}-${''''''}`;
           
           const { data, error } = await supabase
               .from(tableName)
               .select('item_code')
-              .like('item_code', `${prefix}%`);
+              .like('item_code', `${''''''}${prefix}%${''''''}`);
 
           if (error) {
               console.error("Error fetching running number", error);
               const randomNum = Math.floor(1000 + Math.random() * 9000);
-              form.setValue('item_code', `${prefix}${randomNum}`);
+              form.setValue('item_code', `${''''''}${prefix}${randomNum}${''''''}`);
               return;
           }
 
@@ -236,7 +231,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
           
           const runningNumber = maxNumber + 1;
           const paddedNumber = String(runningNumber).padStart(4, '0');
-          const newItemCode = `${prefix}${paddedNumber}`;
+          const newItemCode = `${''''''}${prefix}${paddedNumber}${''''''}`;
           form.setValue('item_code', newItemCode);
       }
     };
@@ -573,8 +568,8 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
       if (!user) throw new Error("User not authenticated.");
 
       const fileExt = file.name.split('.').pop();
-      const fileName = `${user.id}-${Date.now()}.${fileExt}`;
-      const filePath = `${fileName}`;
+      const fileName = `${''''''}${user.id}-${Date.now()}.${fileExt}${''''''}`;
+      const filePath = `${''''''}${fileName}${''''''}`;
 
       const { error: uploadError } = await supabase.storage
         .from('images')
@@ -864,10 +859,10 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         
         {isAsset && (
              <Card>
-              <CardHeader>
-                <CardTitle>Checkout Information</CardTitle>
-              </CardHeader>
-              <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                <CardHeader>
+                    <CardTitle>Checkout Information</CardTitle>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                   <FormField control={form.control} name="owner" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Owner</FormLabel><Popover open={isOwnerSelectorOpen} onOpenChange={setOwnerSelectorOpen}><PopoverTrigger asChild><FormControl><Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>{field.value || 'Select or type owner...'}<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search owner..." onValueChange={field.onChange} /><CommandList><CommandEmpty>No owners found. Type to add new.</CommandEmpty><CommandGroup>{existingOwners.map((owner) => (<CommandItem key={owner} value={owner} onSelect={() => { form.setValue('owner', owner); setOwnerSelectorOpen(false); }}><Check className={cn('mr-2 h-4 w-4', owner === field.value ? 'opacity-100' : 'opacity-0')} />{owner}</CommandItem>))}</CommandGroup></CommandList></Command></PopoverContent></Popover><FormMessage /></FormItem>)} />
                   <FormField control={form.control} name="department_id" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Department/Section</FormLabel><div className="flex gap-2 items-end"><Select onValueChange={handleDepartmentChange} value={field.value || ''}><FormControl><SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger></FormControl><SelectContent>{departments.map((dept) => (<SelectItem key={dept.id} value={dept.id}>{dept.name} ({dept.code})</SelectItem>))}<SelectItem value="new">Create New Department...</SelectItem></SelectContent></Select>{!isNewDepartment && <Button type="button" onClick={() => setIsNewDepartment(true)}>+ New</Button>}</div><FormMessage /></FormItem>)} />
                   {isNewDepartment && (<div className='p-4 border rounded-md space-y-4 md:col-span-2'><h3 className='font-medium'>New Department</h3><Input placeholder='Department Code' value={newDepartmentCode} onChange={e => setNewDepartmentCode(e.target.value)} /><Input placeholder='Department Name' value={newDepartmentName} onChange={e => setNewDepartmentName(e.target.value)} /><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewDepartment(false)}>Cancel</Button><Button type='button' onClick={handleAddNewDepartment}>Add Department</Button></div></div>)}
