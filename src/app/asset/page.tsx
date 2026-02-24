@@ -167,6 +167,8 @@ const initialColumns = [
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
     { id: 'manufacturer', label: 'Manufacturer', visible: true, sortable: true },
+    { id: 'asset_po_number', label: 'Asset PO Number', visible: true, sortable: true },
+    { id: 'receive_date', label: 'Receive Date', visible: true, sortable: true },
     { id: 'depreciation', label: 'Depreciation', visible: true, sortable: true },
     { id: 'location_name', label: 'Location', visible: true, sortable: true },
     { id: 'notes', label: 'Notes', visible: true, sortable: true },
@@ -1003,3 +1005,4 @@ export default function AssetPage() {
 
 
     
+
