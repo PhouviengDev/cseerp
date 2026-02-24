@@ -65,8 +65,8 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
       checkin_date: new Date(),
       status: 'Ready to Deploy',
       asset_location_id: part.location_id || '',
-      asset_department_id: part.department_id || '',
-      floor_id: part.floor_id || '',
+      asset_department_id: '',
+      floor_id: '',
     },
   });
 
@@ -100,7 +100,8 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
           location_id: values.asset_location_id,
           department_id: values.asset_department_id || null,
           floor_id: values.floor_id || null,
-          notes: values.notes // Assuming we update notes field
+          notes: values.notes, // Assuming we update notes field
+          condition: values.condition || null,
         })
         .eq('id', part.id);
 
@@ -259,7 +260,7 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
             render={({ field }) => (
               <FormItem>
                 <FormLabel>New Asset Department</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value || ''}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Search for Department" /></SelectTrigger></FormControl>
                         <SelectContent>{departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
                     </Select>
@@ -273,7 +274,7 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Floor</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
+                <Select onValueChange={field.onChange} value={field.value || ''}>
                     <FormControl><SelectTrigger><SelectValue placeholder="Select floor" /></SelectTrigger></FormControl>
                     <SelectContent>{floors.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent>
                 </Select>
