@@ -30,7 +30,7 @@ import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
 import React, { useEffect, useState } from 'react';
-import type { SparePart, Location, Department, Employee, PartType } from '@/types';
+import type { SparePart, Location, Department, Employee, PartType, Floor } from '@/types';
 import { TransactionType } from '@/types';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
@@ -48,6 +48,7 @@ const formSchema = z.object({
   notes: z.string().optional(),
   asset_location_id: z.string().optional(),
   asset_department_id: z.string().optional(),
+  floor_id: z.string().optional(),
 }).superRefine((data, ctx) => {
     if (data.checkout_to === 'employee' && !data.employee) {
         ctx.addIssue({
@@ -79,6 +80,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
   const [employees, setEmployees] = useState<{label: string, value: string}[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [floors, setFloors] = useState<Floor[]>([]);
   const [isNewEmployeeDialogOpen, setNewEmployeeDialogOpen] = useState(false);
 
   const form = useForm<CheckoutFormValues>({
@@ -88,6 +90,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
       checkout_date: new Date(),
       asset_location_id: part.location_id || '',
       asset_department_id: part.department_id || '',
+      floor_id: part.floor_id || '',
     },
   });
   
@@ -109,6 +112,10 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         const { data: departmentsData, error: deptError } = await supabase.from('departments').select('*');
         if (deptError) toast({ title: 'Error fetching departments', description: deptError.message, variant: 'destructive'});
         else setDepartments(departmentsData || []);
+
+        const { data: floorsData, error: floorError } = await supabase.from('floors').select('*');
+        if (floorError) toast({ title: 'Error fetching floors', description: floorError.message, variant: 'destructive' });
+        else setFloors(floorsData || []);
     }
     fetchData();
   }, [toast]);
@@ -139,6 +146,9 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
       const updateData: any = {
         owner: ownerName,
         status: null, // Status is now derived from owner
+        location_id: values.asset_location_id || part.location_id,
+        department_id: values.asset_department_id || part.department_id,
+        floor_id: values.floor_id || part.floor_id,
       };
   
       if (tableName === 'asset_parts' && values.expected_return_date) {
@@ -429,6 +439,20 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                     </Select>
                     <Button type="button" variant="outline">+ New</Button>
                 </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+           <FormField
+            control={form.control}
+            name="floor_id"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Floor</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value ?? ''}>
+                    <FormControl><SelectTrigger><SelectValue placeholder="Select floor" /></SelectTrigger></FormControl>
+                    <SelectContent>{floors.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent>
+                </Select>
                 <FormMessage />
               </FormItem>
             )}
