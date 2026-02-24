@@ -258,6 +258,7 @@ export interface SparePart {
   ram?: string;
   screen_size?: string;
   storage_size?: string;
+  size?: string;
   notes?: string;
   asset_name?: string;
   serial_number?: string;
