@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -576,7 +577,7 @@ export default function AssetDetailPage() {
                               <TableCell>{maint.title}</TableCell>
                               <TableCell>{maint.start_date ? format(new Date(maint.start_date), 'PPP') : '-'}</TableCell>
                               <TableCell>{maint.completion_date ? format(new Date(maint.completion_date), 'PPP') : '-'}</TableCell>
-                              <TableCell>{maint.cost ? formatCurrency(maint.cost, 'USD') : '-'}</TableCell>
+                              <TableCell>{maint.cost ? formatCurrency(maint.cost, maint.currency) : '-'}</TableCell>
                               <TableCell>
                                 {maint.suppliers ? (
                                   <Link href={`/data-manage/suppliers`} className="text-primary hover:underline">
