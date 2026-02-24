@@ -222,7 +222,6 @@ export default function AssetDashboardPage() {
             });
 
         // Note: These values are placeholders as the corresponding tables/logic do not exist yet.
-        const upcomingAudits = 5;
         const overdueAudits = 2;
         const pendingOffboarding = 3;
         
@@ -277,7 +276,7 @@ export default function AssetDashboardPage() {
         
         setDashboardData({
           dueForReturn, overdueForReturn, upcomingEol, reachedEol, expiringWarranties, expiredWarranties,
-          expiringLicenses, expiredLicenses, upcomingAudits, overdueAudits, lowStock: allLowStockItems.length, lowStockItems: allLowStockItems, pendingOffboarding,
+          expiringLicenses, expiredLicenses, overdueAudits, lowStock: allLowStockItems.length, lowStockItems: allLowStockItems, pendingOffboarding,
           activityLog, totalAssetValueByCurrency, assetUtilization, categoryData, statusData
         });
 
@@ -316,7 +315,6 @@ export default function AssetDashboardPage() {
 
   const bottomRowStats: StatCardProps[] = [
     { icon: Undo2, title: 'Overdue for Return', value: dashboardData?.overdueForReturn || 0, color: 'red' as const, endIcon: ChevronRight },
-    { hasCheckbox: true, title: 'Overdue Audits', value: dashboardData?.overdueAudits || 0, color: 'red' as const },
     { icon: CalendarClock, title: 'Reached EoL', value: dashboardData?.reachedEol || 0, color: 'red' as const, endIcon: RefreshCw },
     { icon: ShieldAlert, title: 'Expired Warranties', value: dashboardData?.expiredWarranties || 0, color: 'red' as const, endIcon: RefreshCw },
     { href: '/asset/licenses?filter=expired', icon: KeyRound, title: 'Expired Licenses', value: dashboardData?.expiredLicenses || 0, color: 'red' as const, endIcon: RefreshCw },
