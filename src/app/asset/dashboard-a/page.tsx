@@ -53,6 +53,15 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recha
 import { useToast } from '@/hooks/use-toast';
 import { isPast, addDays, startOfToday, format } from 'date-fns';
 
+const formatCurrency = (amount: number, currency: string) => {
+    const options: Intl.NumberFormatOptions = {};
+    if (currency !== 'LAK' && currency !== 'THB') {
+        options.minimumFractionDigits = 2;
+        options.maximumFractionDigits = 2;
+    }
+    return `${currency} ${amount.toLocaleString('en-US', options)}`;
+};
+
 interface StatCardProps {
   href?: string;
   onClick?: () => void;
@@ -214,7 +223,11 @@ export default function AssetDashboardPage() {
         const overdueAudits = 2;
         const pendingOffboarding = 3;
         
-        const totalAssetValue = assets.reduce((acc, asset) => acc + (asset.purchase_value || 0), 0);
+        const totalAssetValueByCurrency = assets.reduce((acc, asset) => {
+            const currency = asset.original_currency || 'USD';
+            acc[currency] = (acc[currency] || 0) + (asset.purchase_value || 0);
+            return acc;
+        }, {} as Record<string, number>);
 
         const deployedAssetsCount = assets.filter(a => !!a.owner).length;
         const totalAssetsCount = assets.length;
@@ -262,7 +275,7 @@ export default function AssetDashboardPage() {
         setDashboardData({
           dueForReturn, overdueForReturn, upcomingEol, reachedEol, expiringWarranties, expiredWarranties,
           expiringLicenses, expiredLicenses, upcomingAudits, overdueAudits, lowStock: allLowStockItems.length, lowStockItems: allLowStockItems, pendingOffboarding,
-          activityLog, totalAssetValue, assetUtilization, categoryData, statusData
+          activityLog, totalAssetValueByCurrency, assetUtilization, categoryData, statusData
         });
 
       } catch (error) {
@@ -394,7 +407,17 @@ export default function AssetDashboardPage() {
                         <CardTitle className="text-sm font-medium text-muted-foreground">TOTAL ASSET VALUE</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <p className="text-3xl font-bold">USD {dashboardData?.totalAssetValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                         {dashboardData?.totalAssetValueByCurrency && Object.keys(dashboardData.totalAssetValueByCurrency).length > 0 ? (
+                            <div className="space-y-1">
+                                {Object.entries(dashboardData.totalAssetValueByCurrency).map(([currency, value]: [string, any]) => (
+                                    <p key={currency} className="text-2xl font-bold">
+                                        {formatCurrency(value, currency)}
+                                    </p>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="text-3xl font-bold">{formatCurrency(0, 'USD')}</p>
+                        )}
                     </CardContent>
                 </Card>
              )}
