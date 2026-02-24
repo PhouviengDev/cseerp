@@ -145,6 +145,10 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         item_name: '',
         original_currency: 'USD',
         receive_date: new Date(),
+        owner: '',
+        department_id: '',
+        floor_id: '',
+        location_id: '',
     };
 
     if (!part) {
@@ -201,17 +205,17 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
       const groupCode = allGroups.find(g => g.id === groupId)?.code;
 
       if (projectCode && typeName && groupCode) {
-          const prefix = `${''''''}${projectCode}-${typeName}-${groupCode}-${''''''}`;
+          const prefix = `${projectCode}-${typeName}-${groupCode}-`;
           
           const { data, error } = await supabase
               .from(tableName)
               .select('item_code')
-              .like('item_code', `${''''''}${prefix}%${''''''}`);
+              .like('item_code', `${prefix}%`);
 
           if (error) {
               console.error("Error fetching running number", error);
               const randomNum = Math.floor(1000 + Math.random() * 9000);
-              form.setValue('item_code', `${''''''}${prefix}${randomNum}${''''''}`);
+              form.setValue('item_code', `${prefix}${randomNum}`);
               return;
           }
 
@@ -231,7 +235,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
           
           const runningNumber = maxNumber + 1;
           const paddedNumber = String(runningNumber).padStart(4, '0');
-          const newItemCode = `${''''''}${prefix}${paddedNumber}${''''''}`;
+          const newItemCode = `${prefix}${paddedNumber}`;
           form.setValue('item_code', newItemCode);
       }
     };
@@ -568,8 +572,8 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
       if (!user) throw new Error("User not authenticated.");
 
       const fileExt = file.name.split('.').pop();
-      const fileName = `${''''''}${user.id}-${Date.now()}.${fileExt}${''''''}`;
-      const filePath = `${''''''}${fileName}${''''''}`;
+      const fileName = `${user.id}-${Date.now()}.${fileExt}`;
+      const filePath = `${fileName}`;
 
       const { error: uploadError } = await supabase.storage
         .from('images')
