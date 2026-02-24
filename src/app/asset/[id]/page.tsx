@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Copy, Printer, User, MapPin, RefreshCw, Calendar as CalendarIcon, Save } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Copy, Printer, User, MapPin, RefreshCw, Calendar as CalendarIcon, Save, Search, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { CheckinForm } from '@/components/CheckinForm';
@@ -544,14 +544,58 @@ export default function AssetDetailPage() {
                  </Card>
               </TabsContent>
               <TabsContent value="attachments" className="mt-4">
-                 <Card>
-                    <CardHeader>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between gap-4">
                         <CardTitle>Attachments</CardTitle>
+                        <div className="flex items-center gap-2">
+                            <div className="relative">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input placeholder="Search..." className="pl-10 w-full sm:w-auto" />
+                            </div>
+                            <Button>
+                                <Upload className="mr-2 h-4 w-4" />
+                                Upload
+                            </Button>
+                        </div>
                     </CardHeader>
                     <CardContent>
-                        <p className="text-muted-foreground">No attachments for this asset.</p>
+                        <div className="rounded-md border">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>UPLOADED</TableHead>
+                                        <TableHead>FILE</TableHead>
+                                        <TableHead>NOTES</TableHead>
+                                        <TableHead className="text-right">DELETE</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    <TableRow>
+                                        <TableCell colSpan={4} className="h-48 text-center text-muted-foreground">
+                                            <div className="flex flex-col items-center justify-center gap-4">
+                                                 <svg
+                                                    className="w-16 h-16 text-muted-foreground/30"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                    xmlns="http://www.w3.org/2000/svg"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        strokeWidth="1.5"
+                                                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                                                    ></path>
+                                                </svg>
+                                                <span className="text-sm">No data to show</span>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                </TableBody>
+                            </Table>
+                        </div>
                     </CardContent>
-                 </Card>
+                </Card>
               </TabsContent>
             </Tabs>
           </div>
