@@ -55,7 +55,10 @@ import { isPast, addDays, startOfToday, format } from 'date-fns';
 
 const formatCurrency = (amount: number, currency: string) => {
     const options: Intl.NumberFormatOptions = {};
-    if (currency !== 'LAK' && currency !== 'THB') {
+    if (currency === 'LAK' || currency === 'THB') {
+        options.minimumFractionDigits = 0;
+        options.maximumFractionDigits = 0;
+    } else {
         options.minimumFractionDigits = 2;
         options.maximumFractionDigits = 2;
     }
@@ -410,7 +413,7 @@ export default function AssetDashboardPage() {
                          {dashboardData?.totalAssetValueByCurrency && Object.keys(dashboardData.totalAssetValueByCurrency).length > 0 ? (
                             <div className="space-y-1">
                                 {Object.entries(dashboardData.totalAssetValueByCurrency).map(([currency, value]: [string, any]) => (
-                                    <p key={currency} className="text-2xl font-bold">
+                                    <p key={currency} className="text-3xl font-bold">
                                         {formatCurrency(value, currency)}
                                     </p>
                                 ))}
