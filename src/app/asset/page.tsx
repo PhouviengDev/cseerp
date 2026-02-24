@@ -1,4 +1,5 @@
 
+      
 
 'use client';
 
@@ -402,13 +403,15 @@ export default function AssetPage() {
     setImportDialogOpen(false);
   };
   
+  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
+  
   const handleExport = () => {
     if (filteredAndSortedParts.length === 0) {
       toast({ title: 'No data to export', description: 'There are no assets matching the current filters.' });
       return;
     }
     
-    const columnsToExport = initialColumns.filter(c => c.id !== 'checkout_in');
+    const columnsToExport = visibleColumns.filter(c => c.id !== 'checkout_in');
     const headers = columnsToExport.map(col => col.label);
 
     const csvData = filteredAndSortedParts.map(part => {
@@ -599,8 +602,6 @@ export default function AssetPage() {
 
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
   
-  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
-
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
       case 'image': return <Link href={`/asset/${part.id}`}><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md transition-opacity hover:opacity-80" /></Link>;
@@ -998,13 +999,5 @@ export default function AssetPage() {
   );
 }
 
-    
-
-    
-
-
-
-
-    
 
     
