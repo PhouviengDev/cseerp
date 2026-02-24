@@ -54,7 +54,6 @@ const formSchema = z.object({
   receive_date: z.date().optional(),
   manufacturer: z.string().optional().or(z.literal('')),
   depreciation: z.coerce.number().optional(),
-  model_number: z.string().optional().or(z.literal('')),
   end_of_life_date: z.date().optional(),
   cpu: z.string().optional().or(z.literal('')),
   gpu: z.string().optional().or(z.literal('')),
@@ -63,8 +62,10 @@ const formSchema = z.object({
   screen_size: z.string().optional().or(z.literal('')),
   storage_size: z.string().optional().or(z.literal('')),
   notes: z.string().optional().or(z.literal('')),
+  asset_name: z.string().optional().or(z.literal('')),
   serial_number: z.string().optional().or(z.literal('')),
   warranty_expiry: z.date().optional(),
+  order_number: z.string().optional().or(z.literal('')),
   project_id: z.string().optional(),
   location_id: z.string().optional(),
   department_id: z.string().optional(),
@@ -717,7 +718,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         const assetFields = [
           'type_id', 'color_id', 'department_id', 'owner', 'asset_po_number', 
           'purchase_value', 'purchase_date', 'receive_date', 'expire_date',
-          'manufacturer', 'depreciation', 'model_number', 'end_of_life_date', 
+          'manufacturer', 'depreciation', 'end_of_life_date', 
           'supplier', 'minimum_quantity', 'cpu', 'gpu', 'operating_system', 
           'ram', 'screen_size', 'storage_size', 'notes',
           'asset_name', 'serial_number', 'warranty_expiry', 'order_number',
@@ -789,8 +790,8 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
               <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code</FormLabel><FormControl><Input placeholder="Auto-generated based on selections" {...field} value={field.value ?? ''} onChange={(e) => { field.onChange(e); setIsItemCodeManuallyEdited(true); }}/></FormControl><FormMessage /></FormItem>)} />
               <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input placeholder="e.g. Engine Oil Filter" {...field} value={field.value ?? ''}/></FormControl><FormMessage /></FormItem>)}/>
               
+              <FormField control={form.control} name="manufacturer" render={({ field }) => (<FormItem><FormLabel>Manufacturer</FormLabel><FormControl><Input placeholder="e.g. Dell, Toyota" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
               <FormField control={form.control} name="brand" render={({ field }) => (<FormItem><FormLabel>Brand</FormLabel><FormControl><Input placeholder="e.g. Toyota" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="model_number" render={({ field }) => (<FormItem><FormLabel>Model Number</FormLabel><FormControl><Input placeholder="e.g. XPS 15, Corolla" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
               <FormField control={form.control} name="vehicle_model" render={({ field }) => (<FormItem><FormLabel>Model</FormLabel><FormControl><Input placeholder="e.g. Hilux" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
               <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Image</FormLabel><FormControl><div className="flex items-center gap-2"><Input placeholder="Image URL or upload" {...field} className="flex-grow" value={field.value ?? ''}/><input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" /><Button type="button" size="icon" variant="outline" onClick={handleUploadClick} disabled={isUploading}>{isUploading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Upload className="h-4 w-4"/>}</Button></div></FormControl><FormMessage /></FormItem>)} />
               <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input placeholder="Serial Number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
@@ -886,6 +887,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                     <CardTitle>Specification</CardTitle>
                 </CardHeader>
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                  
                   <FormField
                       control={form.control}
                       name="cpu"
@@ -939,8 +941,3 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
     </Form>
   );
 }
-
-
-
-
-
