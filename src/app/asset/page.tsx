@@ -1,7 +1,5 @@
 
 
-      
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -405,37 +403,47 @@ export default function AssetPage() {
   };
   
   const handleExport = () => {
-    if (parts.length === 0) {
-      toast({ title: 'No data to export', description: 'There are no asset parts in the list.' });
+    if (filteredAndSortedParts.length === 0) {
+      toast({ title: 'No data to export', description: 'There are no assets matching the current filters.' });
       return;
     }
-    const baseHeaders = [
-      "category_code", "category_name", "group_code", "group_name", "item_code", "item_name",
-      "image_url", "location_code", "location_name", "stock_name", "stock_code",
-      "opening_balance_quantity", "opening_balance_value", "received_quantity", "total_quantity",
-      "unit_of_measure", "original_currency", "monthly_received_value", "cumulative_received_value",
-      "exchange_rate", "equivalent_in_usd", "unit_price_usd", "issued_quantity", "issued_value_usd",
-      "remaining_quantity", "remaining_value_usd", "status", "item_barcode", "recorded_by", "record_date"
-    ];
-    const assetHeaders = ["type", "color", "department", "owner", "asset_po_number", "purchase_value", "purchase_date", "receive_date", "expire_date"];
-    const orderedHeaders = [...baseHeaders, ...assetHeaders];
+    
+    const columnsToExport = initialColumns.filter(c => c.id !== 'checkout_in' && c.id !== 'image');
+    const headers = columnsToExport.map(col => col.label);
 
-    const csvData = parts.map(part => {
-        const row: any = {};
-        orderedHeaders.forEach(header => {
-            if (header === 'type') {
-                 row[header] = part.types?.name;
-            } else if (header === 'color') {
-                 row[header] = (part as any).colors?.name;
-            } else {
-                row[header] = (part as any)[header];
-            }
-        });
-        return row;
+    const csvData = filteredAndSortedParts.map(part => {
+      const row: { [key: string]: any } = {};
+      columnsToExport.forEach(col => {
+        let value: any;
+         switch(col.id) {
+            case 'category_name': value = part.groups?.categories?.name; break;
+            case 'group_name': value = part.groups?.name; break;
+            case 'type_name': value = part.types?.name; break;
+            case 'color_name': value = (part as any).colors?.name; break;
+            case 'department_name': value = part.departments?.name; break;
+            case 'location_name': value = part.locations?.name; break;
+            case 'stock_name': value = part.stocks ? `${part.stocks.name} (${part.stocks.code})` : ''; break;
+            case 'project_name': value = part.projects?.name; break;
+            case 'floor_name': value = part.floors?.name; break;
+            case 'status': value = getPartStatus(part); break;
+            case 'purchase_value': value = part.purchase_value ? formatCurrency(part.purchase_value, part.original_currency) : ''; break;
+            case 'purchase_date': value = part.purchase_date ? new Date(part.purchase_date).toLocaleDateString() : ''; break;
+            case 'receive_date': value = part.receive_date ? new Date(part.receive_date).toLocaleDateString() : ''; break;
+            case 'end_of_life_date': value = part.end_of_life_date ? new Date(part.end_of_life_date).toLocaleDateString() : ''; break;
+            case 'warranty_expiry': value = part.warranty_expiry ? new Date(part.warranty_expiry).toLocaleDateString() : ''; break;
+            case 'depreciation': value = part.depreciation ? `${part.depreciation}%` : ''; break;
+            default: value = (part as any)[col.id];
+        }
+        row[col.label] = value ?? '';
+      });
+      return row;
     });
 
-    const csv = Papa.unparse(csvData, { columns: orderedHeaders });
-    // Add BOM for UTF-8 compatibility with Excel
+    const csv = Papa.unparse({
+      fields: headers,
+      data: csvData
+    });
+
     const bom = '\uFEFF';
     const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
@@ -445,7 +453,7 @@ export default function AssetPage() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast({ title: 'Export Successful', description: 'Asset parts data has been exported.' });
+    toast({ title: 'Export Successful', description: `${filteredAndSortedParts.length} asset parts have been exported.` });
   };
 
   const openEditDialog = (part: SparePart) => {
