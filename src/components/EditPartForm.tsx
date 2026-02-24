@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { z } from 'zod';
@@ -24,12 +25,12 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, Upload, Loader2, ChevronsUpDown, Check, ChevronDown } from 'lucide-react';
+import { CalendarIcon, Upload, ChevronsUpDown, Check, Loader2, PlusCircle, ChevronDown } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
-import type { SparePart, Category, Group, Location, Stock, Type, Uom, Currency, Department, Color, Subgroup } from '@/types';
+import type { SparePart, Category, Group, Location, Stock, Type, Uom, Currency, Department, Color, Subgroup, Project, Condition, Floor } from '@/types';
 import { useEffect, useState, useRef } from 'react';
 import { Textarea } from './ui/textarea';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
@@ -38,30 +39,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/
 const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
   subgroup_id: z.string().optional(),
-  location_id: z.string().optional(),
-  stock_id: z.string().optional(),
-  uom_id: z.string().optional(),
   item_code: z.string().optional().or(z.literal('')),
   item_name: z.string().min(2, 'Item Name must be at least 2 characters.'),
   image_url: z.string().url().optional().or(z.literal('')),
-  opening_balance_quantity: z.coerce.number().optional(),
-  opening_balance_value: z.coerce.number().optional(),
-  received_quantity: z.coerce.number().optional(),
-  total_quantity: z.coerce.number().optional(),
-  original_currency: z.string().optional().or(z.literal('')),
-  monthly_received_value: z.coerce.number().optional(),
-  cumulative_received_value: z.coerce.number().optional(),
-  exchange_rate: z.coerce.number().optional(),
-  equivalent_in_usd: z.coerce.number().optional(),
-  unit_price_usd: z.coerce.number().optional(),
-  issued_quantity: z.coerce.number().optional(),
-  issued_value_usd: z.coerce.number().optional(),
-  remaining_quantity: z.coerce.number().optional(),
-  remaining_value_usd: z.coerce.number().optional(),
-  item_barcode: z.string().optional().or(z.literal('')),
-  recorded_by: z.string().optional().or(z.literal('')),
-  record_date: z.date().optional(),
-   // Helper fields for the form, not in the DB
+  // Helper fields for the form, not in the DB
   category_id: z.string().optional(),
   // Asset specific fields
   type_id: z.string().optional(),
@@ -73,13 +54,10 @@ const formSchema = z.object({
   purchase_value: z.coerce.number().optional(),
   purchase_date: z.date().optional(),
   receive_date: z.date().optional(),
-  expire_date: z.date().optional(),
   manufacturer: z.string().optional().or(z.literal('')),
   depreciation: z.coerce.number().optional(),
   model_number: z.string().optional().or(z.literal('')),
   end_of_life_date: z.date().optional(),
-  supplier: z.string().optional().or(z.literal('')),
-  minimum_quantity: z.coerce.number().optional(),
   cpu: z.string().optional().or(z.literal('')),
   gpu: z.string().optional().or(z.literal('')),
   operating_system: z.string().optional().or(z.literal('')),
@@ -91,6 +69,11 @@ const formSchema = z.object({
   serial_number: z.string().optional().or(z.literal('')),
   warranty_expiry: z.date().optional(),
   order_number: z.string().optional().or(z.literal('')),
+  project_id: z.string().optional(),
+  location_id: z.string().optional(),
+  floor_id: z.string().optional(),
+  condition: z.string().optional(),
+  original_currency: z.string().optional(),
 });
 
 
@@ -99,7 +82,7 @@ type EditPartFormValues = z.infer<typeof formSchema>;
 interface EditPartFormProps {
   part: SparePart;
   onPartUpdated: () => void;
-  tableName: 'spare_parts' | 'consumable_parts' | 'asset_parts';
+  tableName: 'spare_parts' | 'inventory_parts' | 'asset_parts';
 }
 
 export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormProps) {
@@ -107,108 +90,52 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [allCategories, setAllCategories] = useState<Category[]>([]);
   const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [allSubgroups, setAllSubgroups] = useState<Subgroup[]>([]);
-  const [locations, setLocations] = useState<Location[]>([]);
-  const [stocks, setStocks] = useState<Stock[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [types, setTypes] = useState<Type[]>([]);
-  const [uoms, setUoms] = useState<Uom[]>([]);
-  const [currencies, setCurrencies] = useState<Currency[]>([]);
-  const [departments, setDepartments] = useState<Department[]>([]);
   const [colors, setColors] = useState<Color[]>([]);
   const [existingOwners, setExistingOwners] = useState<string[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   const [filteredSubgroups, setFilteredSubgroups] = useState<Subgroup[]>([]);
-  
-  const [isNewCategory, setIsNewCategory] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState('');
-  const [newCategoryCode, setNewCategoryCode] = useState('');
-  
-  const [isNewGroup, setIsNewGroup] = useState(false);
-  const [newGroupName, setNewGroupName] = useState('');
-  const [newGroupCode, setNewGroupCode] = useState('');
-  
-  const [isNewSubgroup, setIsNewSubgroup] = useState(false);
-  const [newSubgroupName, setNewSubgroupName] = useState('');
-  const [newSubgroupCode, setNewSubgroupCode] = useState('');
-
-  const [isNewLocation, setIsNewLocation] = useState(false);
-  const [newLocationName, setNewLocationName] = useState('');
-  const [newLocationCode, setNewLocationCode] = useState('');
-
-  const [isNewStock, setIsNewStock] = useState(false);
-  const [newStockName, setNewStockName] = useState('');
-  const [newStockCode, setNewStockCode] = useState('');
-  
-  const [isNewType, setIsNewType] = useState(false);
-  const [newTypeName, setNewTypeName] = useState('');
-  const [newTypeCode, setNewTypeCode] = useState('');
-
-  const [isNewUom, setIsNewUom] = useState(false);
-  const [newUomName, setNewUomName] = useState('');
-  const [newUomCode, setNewUomCode] = useState('');
-
-  const [isNewDepartment, setIsNewDepartment] = useState(false);
-  const [newDepartmentName, setNewDepartmentName] = useState('');
-  const [newDepartmentCode, setNewDepartmentCode] = useState('');
-  
-  const [isNewColor, setIsNewColor] = useState(false);
-  const [newColorName, setNewColorName] = useState('');
-
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [conditions, setConditions] = useState<Condition[]>([]);
+  const [floors, setFloors] = useState<Floor[]>([]);
+  const [locations, setLocations] = useState<Location[]>([]);
   const [isOwnerSelectorOpen, setOwnerSelectorOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const getDefaultValues = (partToEdit: SparePart | null) => {
-    if (!partToEdit) {
-      return {};
-    }
-    const values: Partial<EditPartFormValues> = {};
-    for (const key in formSchema.shape) {
-      if (key in partToEdit) {
-        const partKey = key as keyof SparePart;
-        const value = partToEdit[partKey];
-        const isDateField = ['record_date', 'purchase_date', 'receive_date', 'expire_date', 'end_of_life_date', 'warranty_expiry'].includes(key);
-        
-        if (isDateField) {
-            // If value is a valid date string, convert to Date object.
-            // Otherwise, set to undefined so the placeholder shows.
-            (values as any)[key] = value ? new Date(value as string) : undefined;
-        } else if (value !== null && value !== undefined) {
-          (values as any)[key] = value;
-        } else {
-          // For non-date fields, empty string is fine.
-          (values as any)[key] = '';
-        }
-      }
-    }
-    // Set helper category_id
-    if(partToEdit.groups) {
-      (values as any)['category_id'] = partToEdit.groups.category_id;
-    }
-
-    return values;
-  };
 
   const form = useForm<EditPartFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: getDefaultValues(part),
   });
-  
-  const opening_balance_quantity = form.watch('opening_balance_quantity');
-  const received_quantity = form.watch('received_quantity');
-  const total_quantity = form.watch('total_quantity');
-  const issued_quantity = form.watch('issued_quantity');
+
+  function getDefaultValues(partToEdit: SparePart | null): Partial<EditPartFormValues> {
+    if (!partToEdit) return {};
+    const values: Partial<EditPartFormValues> = {};
+    for (const key in formSchema.shape) {
+        if (key in partToEdit) {
+            const partKey = key as keyof SparePart;
+            const value = partToEdit[partKey];
+            const isDateField = ['record_date', 'purchase_date', 'receive_date', 'expire_date', 'end_of_life_date', 'warranty_expiry'].includes(key);
+            
+            if (isDateField) {
+                (values as any)[key] = value ? new Date(value as string) : undefined;
+            } else if (value !== null && value !== undefined) {
+              (values as any)[key] = value;
+            } else {
+              (values as any)[key] = '';
+            }
+        }
+    }
+    if (partToEdit.groups) {
+      (values as any)['category_id'] = partToEdit.groups.category_id;
+    }
+    return values;
+  }
 
   useEffect(() => {
-    const obq = Number(opening_balance_quantity) || 0;
-    const rq = Number(received_quantity) || 0;
-    form.setValue('total_quantity', obq + rq);
-  }, [opening_balance_quantity, received_quantity, form]);
-  
-  useEffect(() => {
-    const tq = Number(total_quantity) || 0;
-    const iq = Number(issued_quantity) || 0;
-    form.setValue('remaining_quantity', tq - iq);
-  }, [total_quantity, issued_quantity, form]);
+    form.reset(getDefaultValues(part));
+  }, [part, form]);
 
   useEffect(() => {
     const fetchFormData = async () => {
@@ -217,13 +144,13 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           supabase.from('categories').select('*'),
           supabase.from('groups').select('*'),
           supabase.from('subgroups').select('*'),
-          supabase.from('locations').select('*'),
-          supabase.from('stocks').select('*'),
+          supabase.from('projects').select('*'),
           supabase.from('types').select('*'),
-          supabase.from('uom').select('*'),
-          supabase.from('currencies').select('*'),
-          supabase.from('departments').select('*'),
           supabase.from('colors').select('*'),
+          supabase.from('locations').select('*'),
+          supabase.from('departments').select('*'),
+          supabase.from('conditions').select('*'),
+          supabase.from('floors').select('*'),
         ];
         
         if (tableName === 'asset_parts') {
@@ -234,47 +161,44 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           { data: categoriesData, error: catError },
           { data: groupsData, error: grpError },
           { data: subgroupsData, error: subGrpError },
-          { data: locationsData, error: locError },
-          { data: stocksData, error: stkError },
+          { data: projectsData, error: projError },
           { data: typesData, error: typeError },
-          { data: uomsData, error: uomError },
-          { data: currenciesData, error: currError },
-          { data: departmentsData, error: deptError },
           { data: colorsData, error: colorError },
+          { data: locationsData, error: locError },
+          { data: departmentsData, error: deptError },
+          { data: conditionsData, error: condError },
+          { data: floorsData, error: floorError },
           assetFieldsResponse
         ] = await Promise.all(promises);
 
-        if (catError || grpError || subGrpError || locError || stkError || typeError || uomError || currError || deptError || colorError) {
-          throw catError || grpError || subGrpError || locError || stkError || typeError || uomError || currError || deptError || colorError;
+        if (catError || grpError || subGrpError || projError || typeError || colorError || locError || deptError || condError || floorError) {
+          throw catError || grpError || subGrpError || projError || typeError || colorError || locError || deptError || condError || floorError;
         }
         
         setAllCategories(categoriesData || []);
         setAllGroups(groupsData || []);
         setAllSubgroups(subgroupsData || []);
-        setLocations(locationsData || []);
-        setStocks(stocksData || []);
+        setProjects(projectsData || []);
         setTypes(typesData || []);
-        setUoms(uomsData || []);
-        setCurrencies(currenciesData || []);
-        setDepartments(departmentsData || []);
         setColors(colorsData || []);
+        setLocations(locationsData || []);
+        setDepartments(departmentsData || []);
+        setConditions(conditionsData || []);
+        setFloors(floorsData || []);
 
         if (assetFieldsResponse && assetFieldsResponse.data) {
             const data = assetFieldsResponse.data as { owner: string | null }[];
             setExistingOwners(Array.from(new Set(data.map(d => d.owner).filter(Boolean) as string[])));
         }
-
-        // Reset form with part data AFTER all dropdown data is fetched
+        
         const defaultVals = getDefaultValues(part);
         form.reset(defaultVals);
         
-        // Pre-populate groups if a category is already selected
         if (defaultVals.category_id && groupsData) {
           const groupsForCategory = groupsData.filter(g => g.category_id === defaultVals.category_id);
           setFilteredGroups(groupsForCategory);
         }
 
-        // Pre-populate subgroups if a group is already selected
         if (defaultVals.group_id && subgroupsData) {
           const subgroupsForGroup = subgroupsData.filter(sg => sg.group_id === defaultVals.group_id);
           setFilteredSubgroups(subgroupsForGroup);
@@ -288,302 +212,22 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   }, [part, tableName, toast]);
 
   const handleCategoryChange = (categoryId: string) => {
-    if(categoryId === 'new') {
-      setIsNewCategory(true);
-      form.setValue('category_id', 'new');
-      setFilteredGroups([]);
-      setFilteredSubgroups([]);
-      form.setValue('group_id', '');
-      form.setValue('subgroup_id', '');
-    } else {
-      setIsNewCategory(false);
-      form.setValue('category_id', categoryId);
-      const groupsForCategory = allGroups.filter(g => g.category_id === categoryId);
-      setFilteredGroups(groupsForCategory);
-      setFilteredSubgroups([]);
-      form.setValue('group_id', '');
-      form.setValue('subgroup_id', '');
+    if (categoryId !== 'new') {
+        form.setValue('category_id', categoryId);
+        const groupsForCategory = allGroups.filter(g => g.category_id === categoryId);
+        setFilteredGroups(groupsForCategory);
+        form.setValue('group_id', '');
+        form.setValue('subgroup_id', '');
     }
-  }
+  };
 
   const handleGroupChange = (groupId: string) => {
-    if(groupId === 'new') {
-      setIsNewGroup(true);
-      form.setValue('group_id', 'new');
-      setFilteredSubgroups([]);
-      form.setValue('subgroup_id', '');
-    } else {
-      setIsNewGroup(false);
-      form.setValue('group_id', groupId);
-      const subgroupsForGroup = allSubgroups.filter(sg => sg.group_id === groupId);
-      setFilteredSubgroups(subgroupsForGroup);
-      form.setValue('subgroup_id', '');
+    if (groupId !== 'new') {
+        form.setValue('group_id', groupId);
+        const subgroupsForGroup = allSubgroups.filter(sg => sg.group_id === groupId);
+        setFilteredSubgroups(subgroupsForGroup);
+        form.setValue('subgroup_id', '');
     }
-  }
-
-  const handleSubgroupChange = (subgroupId: string) => {
-    if(subgroupId === 'new') {
-      setIsNewSubgroup(true);
-      form.setValue('subgroup_id', 'new');
-    } else {
-      setIsNewSubgroup(false);
-      form.setValue('subgroup_id', subgroupId);
-    }
-  }
-
-  const handleLocationChange = (locationId: string) => {
-    if(locationId === 'new') {
-      setIsNewLocation(true);
-      form.setValue('location_id', 'new');
-    } else {
-      setIsNewLocation(false);
-      form.setValue('location_id', locationId);
-    }
-  }
-
-  const handleStockChange = (stockId: string) => {
-    if(stockId === 'new') {
-      setIsNewStock(true);
-      form.setValue('stock_id', 'new');
-    } else {
-      setIsNewStock(false);
-      form.setValue('stock_id', stockId);
-    }
-  }
-
-  const handleTypeChange = (typeId: string) => {
-    if(typeId === 'new') {
-      setIsNewType(true);
-      form.setValue('type_id', 'new');
-    } else {
-      setIsNewType(false);
-      form.setValue('type_id', typeId);
-    }
-  }
-
-  const handleUomChange = (uomId: string) => {
-    if(uomId === 'new') {
-      setIsNewUom(true);
-      form.setValue('uom_id', 'new');
-    } else {
-      setIsNewUom(false);
-      form.setValue('uom_id', uomId);
-    }
-  }
-
-    const handleDepartmentChange = (departmentId: string) => {
-    if(departmentId === 'new') {
-      setIsNewDepartment(true);
-      form.setValue('department_id', 'new');
-    } else {
-      setIsNewDepartment(false);
-      form.setValue('department_id', departmentId);
-    }
-  }
-  
-    const handleColorChange = (colorId: string) => {
-    if (colorId === 'new') {
-      setIsNewColor(true);
-      form.setValue('color_id', 'new');
-    } else {
-      setIsNewColor(false);
-      form.setValue('color_id', colorId);
-    }
-  };
-
-  const handleAddNewCategory = async () => {
-    if (!newCategoryCode || !newCategoryName) {
-        toast({title: "Validation Error", description: "Please enter both a code and name for the new category.", variant: "destructive"});
-        return;
-    }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    
-    const {data: newCategory, error} = await supabase.from('categories').insert({code: newCategoryCode, name: newCategoryName, user_id: user.id}).select().single();
-    if (error) {
-        toast({title: "Error", description: error.message, variant: "destructive"});
-        return;
-    }
-    setAllCategories(prev => [...prev, newCategory]);
-    toast({title: "Success", description: "New category created."});
-    setIsNewCategory(false);
-    setNewCategoryCode('');
-    setNewCategoryName('');
-    form.setValue('category_id', newCategory.id);
-    handleCategoryChange(newCategory.id);
-  }
-
-  const handleAddNewGroup = async () => {
-    const categoryId = form.getValues('category_id');
-    if (!newGroupCode || !newGroupName || !categoryId || categoryId === 'new') {
-        toast({title: "Validation Error", description: "Please select a category and enter a code and name for the new group.", variant: "destructive"});
-        return;
-    }
-     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
-    const {data: newGroup, error} = await supabase.from('groups').insert({code: newGroupCode, name: newGroupName, category_id: categoryId, user_id: user.id }).select().single();
-    if (error) {
-        toast({title: "Error", description: error.message, variant: "destructive"});
-        return;
-    }
-    setAllGroups(prev => [...prev, newGroup]);
-    toast({title: "Success", description: "New group created."});
-    setIsNewGroup(false);
-    setNewGroupCode('');
-    setNewGroupName('');
-    const groupsForCategory = [...allGroups, newGroup].filter(g => g.category_id === categoryId);
-    setFilteredGroups(groupsForCategory);
-    form.setValue('group_id', newGroup.id);
-  }
-
-  const handleAddNewSubgroup = async () => {
-    const groupId = form.getValues('group_id');
-    if (!newSubgroupCode || !newSubgroupName || !groupId || groupId === 'new') {
-      toast({ title: 'Validation Error', description: 'Please select a group and enter a code and name for the new subgroup.', variant: 'destructive' });
-      return;
-    }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
-    const { data: newSubgroup, error } = await supabase.from('subgroups').insert({ code: newSubgroupCode, name: newSubgroupName, group_id: groupId, user_id: user.id }).select().single();
-    if (error) {
-      toast({ title: 'Error creating new subgroup', description: error.message, variant: 'destructive' });
-      return;
-    }
-    setAllSubgroups(prev => [...prev, newSubgroup]);
-    toast({ title: 'Success', description: 'New subgroup created.' });
-    setIsNewSubgroup(false);
-    setNewSubgroupCode('');
-    setNewSubgroupName('');
-    const subgroupsForGroup = [...allSubgroups, newSubgroup].filter(sg => sg.group_id === groupId);
-    setFilteredSubgroups(subgroupsForGroup);
-    form.setValue('subgroup_id', newSubgroup.id);
-  };
-
-  const handleAddNewLocation = async () => {
-    if (!newLocationCode || !newLocationName) {
-        toast({title: "Validation Error", description: "Please enter both a code and name for the new location.", variant: "destructive"});
-        return;
-    }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    
-    const {data: newLocation, error} = await supabase.from('locations').insert({code: newLocationCode, name: newLocationName, user_id: user.id}).select().single();
-    if (error) {
-        toast({title: "Error", description: error.message, variant: "destructive"});
-        return;
-    }
-    setLocations(prev => [...prev, newLocation]);
-    toast({title: "Success", description: "New location created."});
-    setIsNewLocation(false);
-    setNewLocationCode('');
-    setNewLocationName('');
-    form.setValue('location_id', newLocation.id);
-  }
-
-  const handleAddNewStock = async () => {
-    if (!newStockCode || !newStockName) {
-        toast({title: "Validation Error", description: "Please enter both a code and name for the new stock.", variant: "destructive"});
-        return;
-    }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    
-    const {data: newStock, error} = await supabase.from('stocks').insert({code: newStockCode, name: newStockName, user_id: user.id}).select().single();
-    if (error) {
-        toast({title: "Error", description: error.message, variant: "destructive"});
-        return;
-    }
-    setStocks(prev => [...prev, newStock]);
-    toast({title: "Success", description: "New stock created."});
-    setIsNewStock(false);
-    setNewStockCode('');
-    setNewStockName('');
-    form.setValue('stock_id', newStock.id);
-  }
-  
-  const handleAddNewType = async () => {
-    if (!newTypeCode || !newTypeName) {
-        toast({title: "Validation Error", description: "Please enter both a code and name for the new type.", variant: "destructive"});
-        return;
-    }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    
-    const {data: newType, error} = await supabase.from('types').insert({code: newTypeCode, name: newTypeName, user_id: user.id, category: 'A-TYPE'}).select().single();
-    if (error) {
-        toast({title: "Error creating new type", description: error.message, variant: "destructive"});
-        return;
-    }
-    setTypes(prev => [...prev, newType]);
-    toast({title: "Success", description: "New type created."});
-    setIsNewType(false);
-    setNewTypeCode('');
-    setNewTypeName('');
-    form.setValue('type_id', newType.id);
-  }
-
-  const handleAddNewUom = async () => {
-    if (!newUomCode || !newUomName) {
-        toast({title: "Validation Error", description: "Please enter both a code and name for the new Unit of Measure.", variant: "destructive"});
-        return;
-    }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    
-    const {data: newUom, error} = await supabase.from('uom').insert({code: newUomCode, name: newUomName, user_id: user.id}).select().single();
-    if (error) {
-        toast({title: "Error creating new UoM", description: error.message, variant: "destructive"});
-        return;
-    }
-    setUoms(prev => [...prev, newUom]);
-    toast({title: "Success", description: "New Unit of Measure created."});
-    setIsNewUom(false);
-    setNewUomCode('');
-    setNewUomName('');
-    form.setValue('uom_id', newUom.id);
-  }
-
-  const handleAddNewDepartment = async () => {
-    if (!newDepartmentCode || !newDepartmentName) {
-        toast({title: "Validation Error", description: "Please enter both a code and name for the new department.", variant: "destructive"});
-        return;
-    }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    
-    const {data: newDepartment, error} = await supabase.from('departments').insert({code: newDepartmentCode, name: newDepartmentName, user_id: user.id}).select().single();
-    if (error) {
-        toast({title: "Error creating new department", description: error.message, variant: "destructive"});
-        return;
-    }
-    setDepartments(prev => [...prev, newDepartment]);
-    toast({title: "Success", description: "New department created."});
-    setIsNewDepartment(false);
-    setNewDepartmentCode('');
-    setNewDepartmentName('');
-    form.setValue('department_id', newDepartment.id);
-  }
-
-  const handleAddNewColor = async () => {
-    if (!newColorName) {
-      toast({ title: 'Validation Error', description: 'Please enter a name for the new color.', variant: 'destructive' });
-      return;
-    }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
-    const { data: newColor, error } = await supabase.from('colors').insert({ name: newColorName, user_id: user.id }).select().single();
-    if (error) {
-      toast({ title: 'Error creating new color', description: error.message, variant: 'destructive' });
-      return;
-    }
-    setColors((prev) => [...prev, newColor]);
-    toast({ title: 'Success', description: 'New color created.' });
-    setIsNewColor(false);
-    setNewColorName('');
-    form.setValue('color_id', newColor.id);
   };
   
   const handleUploadClick = () => {
@@ -631,16 +275,13 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
 
       const finalValues: { [key: string]: any } = {
         ...submissionValues,
-        record_date: values.record_date ? values.record_date.toISOString() : null,
         purchase_date: values.purchase_date ? values.purchase_date.toISOString() : null,
         receive_date: values.receive_date ? values.receive_date.toISOString() : null,
-        expire_date: values.expire_date ? values.expire_date.toISOString() : null,
         end_of_life_date: values.end_of_life_date ? values.end_of_life_date.toISOString() : null,
         warranty_expiry: values.warranty_expiry ? values.warranty_expiry.toISOString() : null,
       };
 
-      // Convert empty strings to null for UUID fields
-      const uuidFields = ['location_id', 'stock_id', 'uom_id', 'type_id', 'color_id', 'department_id', 'group_id', 'subgroup_id'];
+      const uuidFields = ['location_id', 'stock_id', 'uom_id', 'type_id', 'color_id', 'department_id', 'group_id', 'subgroup_id', 'project_id', 'floor_id'];
       for (const field of uuidFields) {
           if (finalValues[field] === '') {
               finalValues[field] = null;
@@ -667,10 +308,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
 
       if (error) throw error;
 
-      toast({
-        title: 'Success!',
-        description: 'Part has been updated.',
-      });
+      toast({ title: 'Success!', description: 'Part has been updated.' });
       onPartUpdated();
     } catch (error) {
       toast({
@@ -685,7 +323,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
         <Card>
           <CardHeader>
             <CardTitle>Asset Information</CardTitle>
@@ -694,22 +332,66 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
             </CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-              <FormField control={form.control} name="category_id" render={({ field }) => ( <FormItem><FormLabel>Category</FormLabel><Select onValueChange={handleCategoryChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger></FormControl><SelectContent>{allCategories.map((cat) => (<SelectItem key={cat.id} value={cat.id}>{cat.name} ({cat.code})</SelectItem>))}<SelectItem value="new">Create New Category...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-              {isNewCategory && (<div className='p-4 border rounded-md space-y-4 md:col-span-2'><h3 className='font-medium'>New Category</h3><Input placeholder='Category Code' value={newCategoryCode} onChange={e => setNewCategoryCode(e.target.value)} /><Input placeholder='Category Name' value={newCategoryName} onChange={e => setNewCategoryName(e.target.value)} /><Button type='button' onClick={handleAddNewCategory}>Add Category</Button></div>)}
-              <FormField control={form.control} name="group_id" render={({ field }) => (<FormItem><FormLabel>Group</FormLabel><Select onValueChange={handleGroupChange} value={field.value} disabled={!form.getValues('category_id') || form.getValues('category_id') === 'new'}><FormControl><SelectTrigger><SelectValue placeholder="Select a group" /></SelectTrigger></FormControl><SelectContent>{filteredGroups.map((group) => (<SelectItem key={group.id} value={group.id}>{group.name} ({group.code})</SelectItem>))}<SelectItem value="new">Create New Group...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-              {isNewGroup && (<div className='p-4 border rounded-md space-y-4 md:col-span-2'><h3 className='font-medium'>New Group</h3><Input placeholder='Group Code' value={newGroupCode} onChange={e => setNewGroupCode(e.target.value)} /><Input placeholder='Group Name' value={newGroupName} onChange={e => setNewGroupName(e.target.value)} /><Button type='button' onClick={handleAddNewGroup}>Add Group</Button></div>)}
-              <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input placeholder="e.g. Engine Oil Filter" {...field} value={field.value ?? ''}/></FormControl><FormMessage /></FormItem>)}/>
-              <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem><FormLabel>Image</FormLabel><FormControl><div className="flex items-center gap-2"><Input placeholder="Image URL or upload" {...field} className="flex-grow" value={field.value ?? ''}/><input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" /><Button type="button" size="icon" variant="outline" onClick={handleUploadClick} disabled={isUploading}>{isUploading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Upload className="h-4 w-4"/>}</Button></div></FormControl><FormMessage /></FormItem>)} />
+              <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code</FormLabel><FormControl><Input {...field} value={field.value ?? ''} disabled/></FormControl><FormMessage /></FormItem>)} />
+              <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input placeholder="e.g. Dell XPS 15 Laptop" {...field} value={field.value ?? ''}/></FormControl><FormMessage /></FormItem>)}/>
+              <FormField control={form.control} name="asset_name" render={({ field }) => (<FormItem><FormLabel>Asset Name</FormLabel><FormControl><Input placeholder="e.g. IT-LAP-001" {...field} value={field.value ?? ''}/></FormControl><FormMessage /></FormItem>)}/>
+              <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Image</FormLabel><FormControl><div className="flex items-center gap-2"><Input placeholder="Image URL or upload" {...field} className="flex-grow" value={field.value ?? ''}/><input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" /><Button type="button" size="icon" variant="outline" onClick={handleUploadClick} disabled={isUploading}>{isUploading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Upload className="h-4 w-4"/>}</Button></div></FormControl><FormMessage /></FormItem>)} />
+              <FormField control={form.control} name="category_id" render={({ field }) => ( <FormItem><FormLabel>Category</FormLabel><Select onValueChange={handleCategoryChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger></FormControl><SelectContent>{allCategories.map((cat) => (<SelectItem key={cat.id} value={cat.id}>{cat.name} ({cat.code})</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
+              <FormField control={form.control} name="group_id" render={({ field }) => (<FormItem><FormLabel>Group</FormLabel><Select onValueChange={handleGroupChange} value={field.value} disabled={!form.getValues('category_id')}><FormControl><SelectTrigger><SelectValue placeholder="Select a group" /></SelectTrigger></FormControl><SelectContent>{filteredGroups.map((group) => (<SelectItem key={group.id} value={group.id}>{group.name} ({group.code})</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
+              <FormField control={form.control} name="manufacturer" render={({ field }) => (<FormItem><FormLabel>Manufacturer</FormLabel><FormControl><Input placeholder="e.g. Dell, Toyota" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+              <FormField control={form.control} name="model_number" render={({ field }) => (<FormItem><FormLabel>Model Number</FormLabel><FormControl><Input placeholder="e.g. XPS 15, Corolla" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+              <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input placeholder="Serial Number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+              <FormField control={form.control} name="color_id" render={({ field }) => (<FormItem><FormLabel>Color</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select color" /></SelectTrigger></FormControl><SelectContent>{colors.map((color) => (<SelectItem key={color.id} value={color.id}>{color.name}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
+              <FormField control={form.control} name="condition" render={({ field }) => (<FormItem><FormLabel>Condition</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select Condition" /></SelectTrigger></FormControl><SelectContent>{conditions.map((c) => (<SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)}/>
           </CardContent>
         </Card>
         
+        {isAsset && (
+             <Card>
+                <CardHeader><CardTitle>Finance Information</CardTitle></CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                  <div className="space-y-2"><FormLabel>Purchase Cost</FormLabel><div className="flex items-start"><FormField control={form.control} name="original_currency" render={({ field }) => (<FormItem className="w-[100px]"><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="rounded-r-none"><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="USD">USD</SelectItem><SelectItem value="LAK">LAK</SelectItem><SelectItem value="THB">THB</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} /><FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem className="flex-1"><FormControl><Input type="number" step="0.01" placeholder="e.g. 1200.50" className="rounded-l-none" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} /></div></div>
+                  <FormField control={form.control} name="asset_po_number" render={({ field }) => (<FormItem><FormLabel>Asset PO Number</FormLabel><FormControl><Input placeholder="e.g. PO12345" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                  <FormField control={form.control} name="depreciation" render={({ field }) => (<FormItem><FormLabel>Depreciation (%)</FormLabel><FormControl><Input type="number" placeholder="e.g. 10" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                  <FormField control={form.control} name="end_of_life_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>End of Life</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? format(new Date(field.value), 'PPP') : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
+                  <FormField control={form.control} name="warranty_expiry" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Warranty Expiry</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? (format(new Date(field.value), 'PPP')) : (<span>Pick a date</span>)}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} /></PopoverContent></Popover><FormMessage /></FormItem>)} />
+                  <FormField control={form.control} name="receive_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Receive Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? (format(new Date(field.value), 'PPP')) : (<span>Pick a date</span>)}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} /></PopoverContent></Popover><FormMessage /></FormItem>)} />
+                </CardContent>
+            </Card>
+        )}
+        
+        {isAsset && (
+             <Card>
+                <CardHeader><CardTitle>Location Information</CardTitle></CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                  <FormField control={form.control} name="owner" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Owner</FormLabel><Popover open={isOwnerSelectorOpen} onOpenChange={setOwnerSelectorOpen}><PopoverTrigger asChild><FormControl><Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>{field.value || 'Select or type owner...'}<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search owner..." onValueChange={field.onChange} value={field.value || ''}/><CommandList><CommandEmpty>No owners found. Type to add new.</CommandEmpty><CommandGroup>{existingOwners.map((owner) => (<CommandItem key={owner} value={owner} onSelect={() => { form.setValue('owner', owner); setOwnerSelectorOpen(false); }}><Check className={cn('mr-2 h-4 w-4', owner === field.value ? 'opacity-100' : 'opacity-0')} />{owner}</CommandItem>))}</CommandGroup></CommandList></Command></PopoverContent></Popover><FormMessage /></FormItem>)} />
+                  <FormField control={form.control} name="department_id" render={({ field }) => (<FormItem><FormLabel>Department/Section</FormLabel><Select onValueChange={field.onChange} value={field.value || ''}><FormControl><SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger></FormControl><SelectContent>{departments.map((dept) => (<SelectItem key={dept.id} value={dept.id}>{dept.name} ({dept.code})</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
+                  <FormField control={form.control} name="floor_id" render={({ field }) => (<FormItem><FormLabel>Floor</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select floor" /></SelectTrigger></FormControl><SelectContent>{floors.map((floor) => (<SelectItem key={floor.id} value={floor.id}>{floor.name} ({floor.code})</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
+                  <FormField control={form.control} name="location_id" render={({ field }) => (<FormItem><FormLabel>Location</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger></FormControl><SelectContent>{locations.map((loc) => (<SelectItem key={loc.id} value={loc.id}>{loc.name} ({loc.code})</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
+                  <FormField control={form.control} name="notes" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Any additional notes..." {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+              </CardContent>
+            </Card>
+        )}
+
+        {isAsset && (
+            <Card>
+                <CardHeader><CardTitle>Specification</CardTitle></CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                  <FormField control={form.control} name="cpu" render={({ field }) => (<FormItem><FormLabel>CPU</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a CPU" /></SelectTrigger></FormControl><SelectContent><SelectItem value="Core i3">Core i3</SelectItem><SelectItem value="Core i5">Core i5</SelectItem><SelectItem value="Core i7">Core i7</SelectItem><SelectItem value="Core i9">Core i9</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+                  <FormField control={form.control} name="gpu" render={({ field }) => (<FormItem><FormLabel>GPU</FormLabel><FormControl><Input placeholder="e.g. NVIDIA RTX 3050" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                  <FormField control={form.control} name="ram" render={({ field }) => (<FormItem><FormLabel>RAM</FormLabel><FormControl><Input placeholder="e.g. 16GB" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                  <FormField control={form.control} name="screen_size" render={({ field }) => (<FormItem><FormLabel>Screen Size</FormLabel><FormControl><Input placeholder="e.g. 15.6 inches" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                  <FormField control={form.control} name="storage_size" render={({ field }) => (<FormItem><FormLabel>Storage</FormLabel><FormControl><Input placeholder="e.g. 512GB SSD" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                  <FormField control={form.control} name="operating_system" render={({ field }) => (<FormItem><FormLabel>OS</FormLabel><FormControl><Input placeholder="e.g. Windows 11" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                </CardContent>
+            </Card>
+        )}
         <div className="flex justify-end">
-            <Button type="submit" disabled={form.formState.isSubmitting}>
+          <Button type="submit" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? 'Updating...' : 'Update Part'}
-            </Button>
+          </Button>
         </div>
       </form>
     </Form>
   );
 }
-

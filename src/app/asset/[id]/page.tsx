@@ -27,6 +27,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { CreatePartForm } from '@/components/CreatePartForm';
+import { EditPartForm } from '@/components/EditPartForm';
 
 const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
     if (amount == null) amount = 0;
@@ -85,6 +86,7 @@ export default function AssetDetailPage() {
   const [isReturnDateDialogOpen, setReturnDateDialogOpen] = useState(false);
   const [newReturnDate, setNewReturnDate] = useState<Date | undefined>(undefined);
   const [isCloneDialogOpen, setCloneDialogOpen] = useState(false);
+  const [isEditDialogOpen, setEditDialogOpen] = useState(false);
 
 
   const assetId = params.id as string;
@@ -173,6 +175,15 @@ export default function AssetDetailPage() {
     })
   };
   
+  const handleAssetUpdated = () => {
+    setEditDialogOpen(false);
+    fetchAssetData();
+    toast({
+        title: 'Asset Updated Successfully!',
+        description: 'The asset details have been updated.'
+    });
+  };
+
   const handleUpdateReturnDate = async () => {
     if (!asset) return;
     try {
@@ -273,7 +284,7 @@ export default function AssetDetailPage() {
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={() => setCloneDialogOpen(true)}><Copy className="mr-2 h-4 w-4" /> Clone</Button>
-            <Button variant="outline"><Edit className="mr-2 h-4 w-4" /> Edit</Button>
+            <Button variant="outline" onClick={() => setEditDialogOpen(true)}><Edit className="mr-2 h-4 w-4" /> Edit</Button>
             <Button variant="destructive"><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
           </div>
         </div>
@@ -701,6 +712,22 @@ export default function AssetDetailPage() {
           <CreatePartForm onPartCreated={handleCloneSuccess} tableName="asset_parts" partToClone={asset} />
         </DialogContent>
       </Dialog>
+      {/* Edit Dialog */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Asset: {asset.item_name}</DialogTitle>
+            <DialogDescription>
+              Update the details for this asset.
+            </DialogDescription>
+          </DialogHeader>
+          <EditPartForm
+            part={asset}
+            onPartUpdated={handleAssetUpdated}
+            tableName="asset_parts"
+          />
+        </DialogContent>
+      </Dialog>
       {/* Return Date Dialog */}
        <Dialog open={isReturnDateDialogOpen} onOpenChange={setReturnDateDialogOpen}>
         <DialogContent>
@@ -740,5 +767,3 @@ export default function AssetDetailPage() {
     </AppLayout>
   );
 }
-
-    
