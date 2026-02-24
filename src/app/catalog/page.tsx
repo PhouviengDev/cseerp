@@ -1,4 +1,6 @@
 
+
+      
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -552,6 +554,7 @@ export default function CatalogPage() {
                 onImported={handlePartsImported}
                 tableName="spare_parts"
                 templateFileName="spare_parts_template.csv"
+                columns={visibleColumns}
             />
             <Button variant="outline" onClick={handleExport}>
               <Download className="mr-2" />
@@ -571,6 +574,7 @@ export default function CatalogPage() {
                       key={col.id}
                       checked={col.visible}
                       onCheckedChange={(value) => handleColumnVisibilityChange(col.id, value)}
+                      onSelect={(e) => e.preventDefault()}
                     >
                       {col.label}
                     </DropdownMenuCheckboxItem>
@@ -761,5 +765,7 @@ export default function CatalogPage() {
     </AppLayout>
   );
 }
+
+    
 
     

@@ -26,31 +26,13 @@ interface ImportDialogProps {
   onImported: () => void;
   tableName: 'spare_parts' | 'inventory_parts' | 'asset_parts';
   templateFileName: string;
+  columns: { id: string; label: string }[];
 }
 
-export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName }: ImportDialogProps) {
+export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {
   const [file, setFile] = useState<File | null>(null);
   const [isImporting, setIsImporting] = useState(false);
   const { toast } = useToast();
-  
-  const baseHeaders = [
-    "item_code", "item_name", "image_url",
-    "category_code", "category_name", 
-    "group_code", "group_name", 
-    "location_code", "location_name", 
-    "stock_code", "stock_name",
-    "uom_code", "uom_name",
-    "opening_balance_quantity", "opening_balance_value", 
-    "received_quantity", "issued_quantity",
-    "original_currency", "monthly_received_value", "cumulative_received_value",
-    "exchange_rate", "equivalent_in_usd", "unit_price_usd", "issued_value_usd",
-    "remaining_value_usd", "status", "item_barcode", "recorded_by", "record_date"
-  ];
-
-  const assetHeaders = ["type_code", "type_name", "color", "department", "owner"];
-
-  const orderedHeaders = tableName === 'asset_parts' ? [...baseHeaders, ...assetHeaders] : baseHeaders;
-
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files) {
@@ -59,7 +41,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
   };
   
   const handleDownloadTemplate = () => {
-    const csvHeader = Papa.unparse([orderedHeaders]);
+    const headers = columns.map(c => c.id);
+    const csvHeader = Papa.unparse([headers]);
     const bom = '\uFEFF';
     const blob = new Blob([bom + csvHeader], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
@@ -195,7 +178,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 } else {
                     // If part is new, create a new entry
                     const partData: any = { user_id: user.id };
-                    for (const key of orderedHeaders) {
+                    const headersFromCsv = Object.keys(row);
+                    for (const key of headersFromCsv) {
                         if (row[key] !== null && row[key] !== undefined && row[key] !== '') {
                             const numValue = Number(row[key]);
                             partData[key] = isNaN(numValue) || key === 'item_code' || key === 'item_barcode' ? row[key] : numValue;
@@ -267,7 +251,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
           <Alert>
             <AlertTitle>Download Template</AlertTitle>
             <AlertDescription>
-                Download the CSV template to ensure your data is in the correct format for import.
+                Download the CSV template to ensure your data is in the correct format for import. The template will be based on your currently visible columns.
             </AlertDescription>
             <Button variant="link" onClick={handleDownloadTemplate} className="p-0 h-auto mt-2">Download Template</Button>
           </Alert>

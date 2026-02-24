@@ -1,4 +1,5 @@
 
+
       
 
 'use client';
@@ -553,6 +554,7 @@ export default function InventoryPage() {
                 onImported={handlePartsImported}
                 tableName="inventory_parts"
                 templateFileName="inventory_parts_template.csv"
+                columns={visibleColumns}
             />
             <Button variant="outline" onClick={handleExport}>
               <Download className="mr-2" />
@@ -715,7 +717,7 @@ export default function InventoryPage() {
                 <Button
                   variant="outline"
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  disabled={page === totalPages}
+                  disabled={page >= totalPages}
                 >
                   Next
                 </Button>

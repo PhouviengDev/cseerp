@@ -1,4 +1,5 @@
 
+
       
 
 'use client';
@@ -151,7 +152,7 @@ const formatCurrency = (amount: number | null | undefined, currency?: string | n
 }
 
 const initialColumns = [
-    { id: 'image', label: 'Image', visible: true, sortable: false },
+    { id: 'image_url', label: 'Image', visible: true, sortable: false },
     { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
@@ -419,7 +420,7 @@ export default function AssetPage() {
       columnsToExport.forEach(col => {
         let value: any;
          switch(col.id) {
-            case 'image': value = part.image_url || ''; break;
+            case 'image_url': value = part.image_url || ''; break;
             case 'category_name': value = part.groups?.categories?.name; break;
             case 'group_name': value = part.groups?.name; break;
             case 'type_name': value = part.types?.name; break;
@@ -604,7 +605,7 @@ export default function AssetPage() {
   
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
-      case 'image': return <Link href={`/asset/${part.id}`}><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md transition-opacity hover:opacity-80" /></Link>;
+      case 'image_url': return <Link href={`/asset/${part.id}`}><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md transition-opacity hover:opacity-80" /></Link>;
       case 'item_code': return <Link href={`/asset/${part.id}`} className="font-medium text-primary hover:underline">{part.item_code || 'N/A'}</Link>;
       case 'item_name': return <span className="font-medium">{part.item_name || 'N/A'}</span>;
       case 'category_name': return part.groups?.categories?.name || 'N/A';
@@ -758,6 +759,7 @@ export default function AssetPage() {
                 onImported={handlePartsImported}
                 tableName="asset_parts"
                 templateFileName="asset_parts_template.csv"
+                columns={visibleColumns}
             />
             <Button variant="outline" onClick={handleExport}>
               <Download className="mr-2" />
