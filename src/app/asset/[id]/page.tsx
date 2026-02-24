@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -240,6 +238,8 @@ export default function AssetDetailPage() {
   
   const warrantyExpiryDate = asset.warranty_expiry ? new Date(asset.warranty_expiry) : null;
   const isWarrantyExpired = warrantyExpiryDate ? isPast(warrantyExpiryDate) : false;
+  
+  const isITCategory = asset.groups?.categories?.name === 'ເຄື່ອງຄອມພິວເຕີ ແລະ ອຸປະກອນໄອທີ';
 
   // Depreciation Calculation
   const purchaseDateForDep = asset.purchase_date ? new Date(asset.purchase_date) : null;
@@ -340,9 +340,13 @@ export default function AssetDetailPage() {
                 <TabsTrigger value="about">About</TabsTrigger>
                 <TabsTrigger value="checkout">Checkout Log</TabsTrigger>
                 <TabsTrigger value="changelog">Change Log</TabsTrigger>
-                <TabsTrigger value="licenses">Licenses (0)</TabsTrigger>
-                <TabsTrigger value="maintenances">Maintenances</TabsTrigger>
-                <TabsTrigger value="attachments">Attachments</TabsTrigger>
+                {isITCategory && (
+                  <>
+                    <TabsTrigger value="licenses">Licenses (0)</TabsTrigger>
+                    <TabsTrigger value="maintenances">Maintenances</TabsTrigger>
+                    <TabsTrigger value="attachments">Attachments</TabsTrigger>
+                  </>
+                )}
               </TabsList>
               <TabsContent value="about" className="mt-4">
                 <Card>
@@ -560,139 +564,143 @@ export default function AssetDetailPage() {
                   </CardContent>
                 </Card>
               </TabsContent>
-              <TabsContent value="licenses" className="mt-4">
-                 <Card>
-                    <CardHeader>
-                        <CardTitle>Licenses</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="text-muted-foreground">No licenses associated with this asset.</p>
-                    </CardContent>
-                 </Card>
-              </TabsContent>
-              <TabsContent value="maintenances" className="mt-4">
-                <Card>
-                  <CardHeader className="flex flex-row items-center justify-between">
-                    <CardTitle>Maintenances</CardTitle>
-                    <Button asChild>
-                      <Link href={`/asset/maintenances/new?assetId=${asset.id}`}>
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        New Maintenance
-                      </Link>
-                    </Button>
-                  </CardHeader>
-                  <CardContent>
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>TYPE</TableHead>
-                          <TableHead>NAME</TableHead>
-                          <TableHead>START DATE</TableHead>
-                          <TableHead>COMPLETION DATE</TableHead>
-                          <TableHead>COST</TableHead>
-                          <TableHead>SUPPLIER</TableHead>
-                          <TableHead>NOTES</TableHead>
-                          <TableHead>ATTACHMENTS</TableHead>
-                          <TableHead>EDIT</TableHead>
-                          <TableHead>DELETE</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {maintenances.length > 0 ? (
-                          maintenances.map((maint: any) => (
-                            <TableRow key={maint.id}>
-                              <TableCell>{maint.maintenance_type}</TableCell>
-                              <TableCell>{maint.title}</TableCell>
-                              <TableCell>{maint.start_date ? format(new Date(maint.start_date), 'PPP') : '-'}</TableCell>
-                              <TableCell>{maint.completion_date ? format(new Date(maint.completion_date), 'PPP') : '-'}</TableCell>
-                              <TableCell>{maint.cost ? formatCurrency(maint.cost, maint.currency) : '-'}</TableCell>
-                              <TableCell>
-                                {maint.suppliers ? (
-                                  <Link href={`/data-manage/suppliers`} className="text-primary hover:underline">
-                                    {maint.suppliers.supplier_company_name}
-                                  </Link>
-                                ) : '-'}
-                              </TableCell>
-                              <TableCell>{maint.notes || '-'}</TableCell>
-                              <TableCell>-</TableCell>
-                              <TableCell>
-                                <Button variant="ghost" size="icon">
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                              </TableCell>
-                              <TableCell>
-                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </TableCell>
+              {isITCategory && (
+                <>
+                  <TabsContent value="licenses" className="mt-4">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Licenses</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <p className="text-muted-foreground">No licenses associated with this asset.</p>
+                        </CardContent>
+                    </Card>
+                  </TabsContent>
+                  <TabsContent value="maintenances" className="mt-4">
+                    <Card>
+                      <CardHeader className="flex flex-row items-center justify-between">
+                        <CardTitle>Maintenances</CardTitle>
+                        <Button asChild>
+                          <Link href={`/asset/maintenances/new?assetId=${asset.id}`}>
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            New Maintenance
+                          </Link>
+                        </Button>
+                      </CardHeader>
+                      <CardContent>
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>TYPE</TableHead>
+                              <TableHead>NAME</TableHead>
+                              <TableHead>START DATE</TableHead>
+                              <TableHead>COMPLETION DATE</TableHead>
+                              <TableHead>COST</TableHead>
+                              <TableHead>SUPPLIER</TableHead>
+                              <TableHead>NOTES</TableHead>
+                              <TableHead>ATTACHMENTS</TableHead>
+                              <TableHead>EDIT</TableHead>
+                              <TableHead>DELETE</TableHead>
                             </TableRow>
-                          ))
-                        ) : (
-                          <TableRow>
-                            <TableCell colSpan={10} className="h-24 text-center">
-                              No maintenance history for this asset.
-                            </TableCell>
-                          </TableRow>
-                        )}
-                      </TableBody>
-                    </Table>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-              <TabsContent value="attachments" className="mt-4">
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between gap-4">
-                        <CardTitle>Attachments</CardTitle>
-                        <div className="flex items-center gap-2">
-                            <div className="relative">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                <Input placeholder="Search..." className="pl-10 w-full sm:w-auto" />
+                          </TableHeader>
+                          <TableBody>
+                            {maintenances.length > 0 ? (
+                              maintenances.map((maint: any) => (
+                                <TableRow key={maint.id}>
+                                  <TableCell>{maint.maintenance_type}</TableCell>
+                                  <TableCell>{maint.title}</TableCell>
+                                  <TableCell>{maint.start_date ? format(new Date(maint.start_date), 'PPP') : '-'}</TableCell>
+                                  <TableCell>{maint.completion_date ? format(new Date(maint.completion_date), 'PPP') : '-'}</TableCell>
+                                  <TableCell>{maint.cost ? formatCurrency(maint.cost, maint.currency) : '-'}</TableCell>
+                                  <TableCell>
+                                    {maint.suppliers ? (
+                                      <Link href={`/data-manage/suppliers`} className="text-primary hover:underline">
+                                        {maint.suppliers.supplier_company_name}
+                                      </Link>
+                                    ) : '-'}
+                                  </TableCell>
+                                  <TableCell>{maint.notes || '-'}</TableCell>
+                                  <TableCell>-</TableCell>
+                                  <TableCell>
+                                    <Button variant="ghost" size="icon">
+                                      <Edit className="h-4 w-4" />
+                                    </Button>
+                                  </TableCell>
+                                  <TableCell>
+                                    <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                                      <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                  </TableCell>
+                                </TableRow>
+                              ))
+                            ) : (
+                              <TableRow>
+                                <TableCell colSpan={10} className="h-24 text-center">
+                                  No maintenance history for this asset.
+                                </TableCell>
+                              </TableRow>
+                            )}
+                          </TableBody>
+                        </Table>
+                      </CardContent>
+                    </Card>
+                  </TabsContent>
+                  <TabsContent value="attachments" className="mt-4">
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between gap-4">
+                            <CardTitle>Attachments</CardTitle>
+                            <div className="flex items-center gap-2">
+                                <div className="relative">
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                    <Input placeholder="Search..." className="pl-10 w-full sm:w-auto" />
+                                </div>
+                                <Button>
+                                    <Upload className="mr-2 h-4 w-4" />
+                                    Upload
+                                </Button>
                             </div>
-                            <Button>
-                                <Upload className="mr-2 h-4 w-4" />
-                                Upload
-                            </Button>
-                        </div>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="rounded-md border">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>UPLOADED</TableHead>
-                                        <TableHead>FILE</TableHead>
-                                        <TableHead>NOTES</TableHead>
-                                        <TableHead className="text-right">DELETE</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    <TableRow>
-                                        <TableCell colSpan={4} className="h-48 text-center text-muted-foreground">
-                                            <div className="flex flex-col items-center justify-center gap-4">
-                                                 <svg
-                                                    className="w-16 h-16 text-muted-foreground/30"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    viewBox="0 0 24 24"
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                >
-                                                    <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        strokeWidth="1.5"
-                                                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                                                    ></path>
-                                                </svg>
-                                                <span className="text-sm">No data to show</span>
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                </TableBody>
-                            </Table>
-                        </div>
-                    </CardContent>
-                </Card>
-              </TabsContent>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="rounded-md border">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>UPLOADED</TableHead>
+                                            <TableHead>FILE</TableHead>
+                                            <TableHead>NOTES</TableHead>
+                                            <TableHead className="text-right">DELETE</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        <TableRow>
+                                            <TableCell colSpan={4} className="h-48 text-center text-muted-foreground">
+                                                <div className="flex flex-col items-center justify-center gap-4">
+                                                    <svg
+                                                        className="w-16 h-16 text-muted-foreground/30"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        viewBox="0 0 24 24"
+                                                        xmlns="http://www.w3.org/2000/svg"
+                                                    >
+                                                        <path
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                            strokeWidth="1.5"
+                                                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                                                        ></path>
+                                                    </svg>
+                                                    <span className="text-sm">No data to show</span>
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </CardContent>
+                    </Card>
+                  </TabsContent>
+                </>
+              )}
             </Tabs>
           </div>
         </div>
