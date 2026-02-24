@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { z } from 'zod';
@@ -695,6 +696,13 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         warranty_expiry: values.warranty_expiry ? values.warranty_expiry.toISOString() : null,
       };
 
+      const uuidFields = ['subgroup_id', 'type_id', 'color_id', 'project_id', 'location_id', 'department_id', 'floor_id'];
+      for (const field of uuidFields) {
+          if (finalValues[field] === '') {
+              finalValues[field] = null;
+          }
+      }
+
       if (tableName !== 'asset_parts') {
         const assetFields = [
           'type_id', 'color_id', 'department_id', 'owner', 'asset_po_number', 
@@ -708,33 +716,11 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         assetFields.forEach(field => delete finalValues[field]);
       }
       
-      const { data: existingPart, error: findError } = await supabase
-        .from(tableName)
-        .select('id')
-        .eq('item_code', values.item_code!)
-        .limit(1)
-        .single();
-      
-      if (findError && findError.code !== 'PGRST116') { // PGRST116 means no rows found
-          throw findError;
+      const { error: insertError } = await supabase.from(tableName).insert(finalValues);
+      if (insertError) {
+        throw insertError;
       }
-
-      if (existingPart) {
-          const { error: updateError } = await supabase
-            .from(tableName)
-            .update(finalValues)
-            .eq('id', existingPart.id);
-          
-          if (updateError) throw updateError;
-          toast({ title: 'Success!', description: 'Part has been updated for this location.' });
-
-      } else {
-          const { error: insertError } = await supabase.from(tableName).insert(finalValues);
-          if (insertError) {
-            throw insertError;
-          }
-          toast({ title: 'Success!', description: 'New part has been created.' });
-      }
+      toast({ title: 'Success!', description: 'New part has been created.' });
 
       onPartCreated();
     } catch (error) {
