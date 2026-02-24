@@ -343,7 +343,6 @@ export default function AssetDetailPage() {
                                     </div>
                                 ) : <span className="font-medium">N/A</span>}
                             </div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Order Number</span><span className="font-medium">{asset.order_number || 'N/A'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Date</span><span className="font-medium">{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : 'N/A'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{formatCurrency(asset.purchase_value, asset.original_currency)}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">CPU (Product)</span><span className="font-medium">{asset.cpu || 'N/A'}</span></div>
