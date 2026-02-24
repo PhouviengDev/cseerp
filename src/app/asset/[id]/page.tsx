@@ -6,13 +6,13 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, Department, Transaction, PartType } from '@/types';
+import type { SparePart, Location, Department, Transaction, PartType, AssetMaintenance } from '@/types';
 import { TransactionType } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Copy, Printer, User, MapPin, RefreshCw, Calendar as CalendarIcon, Save, Search, Upload } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Copy, Printer, User, MapPin, RefreshCw, Calendar as CalendarIcon, Save, Search, Upload, PlusCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { CheckinForm } from '@/components/CheckinForm';
@@ -73,6 +73,7 @@ export default function AssetDetailPage() {
   const [asset, setAsset] = useState<Asset | null>(null);
   const [locations, setLocations] = useState<Location[]>([]);
   const [history, setHistory] = useState<Transaction[]>([]);
+  const [maintenances, setMaintenances] = useState<AssetMaintenance[]>([]);
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
@@ -89,36 +90,43 @@ export default function AssetDetailPage() {
       if (!assetId) return;
       setLoading(true);
       try {
-          const [assetRes, locationsRes] = await Promise.all([
-              supabase
-                  .from('asset_parts')
-                  .select('*, locations(*), departments(*), types(name), groups(name, categories(name))')
-                  .eq('id', assetId)
-                  .single(),
-              supabase.from('locations').select('*')
-          ]);
-          
-          const { data: assetData, error: assetError } = assetRes;
+          const { data: assetData, error: assetError } = await supabase
+              .from('asset_parts')
+              .select('*, locations(*), departments(*), types(name), groups(name, categories(name))')
+              .eq('id', assetId)
+              .single();
           if (assetError) throw assetError;
-
-          const { data: locationsData, error: locationsError } = locationsRes;
-          if (locationsError) throw locationsError;
           
-          if (assetData) {
-            const { data: historyData, error: historyError } = await supabase
+          if (!assetData) {
+              setAsset(null);
+              setLoading(false);
+              return;
+          }
+
+          const [locationsRes, historyRes, maintenancesRes] = await Promise.all([
+              supabase.from('locations').select('*'),
+              supabase
                 .from('transactions')
                 .select('*')
                 .eq('item_code', assetData.item_code!)
                 .eq('part_type', 'asset_parts')
-                .order('created_at', { ascending: false });
+                .order('created_at', { ascending: false }),
+              supabase.from('asset_maintenances').select('*, suppliers(supplier_company_name)').eq('asset_id', assetId)
+          ]);
 
-            if (historyError) throw historyError;
-            setHistory(historyData || []);
-          }
+          const { data: locationsData, error: locationsError } = locationsRes;
+          if (locationsError) throw locationsError;
+          
+          const { data: historyData, error: historyError } = historyRes;
+          if (historyError) throw historyError;
+          
+          const { data: maintenancesData, error: maintenancesError } = maintenancesRes;
+          if (maintenancesError) throw maintenancesError;
 
-
+          setHistory(historyData || []);
           setAsset(assetData as Asset);
           setLocations(locationsData || []);
+          setMaintenances(maintenancesData || []);
 
       } catch (error) {
         toast({
@@ -311,8 +319,8 @@ export default function AssetDetailPage() {
                 <TabsTrigger value="checkout">Checkout Log</TabsTrigger>
                 <TabsTrigger value="changelog">Change Log</TabsTrigger>
                 <TabsTrigger value="licenses">Licenses (0)</TabsTrigger>
-                <TabsTrigger value="maintenances">Maintenances (0)</TabsTrigger>
-                <TabsTrigger value="attachments">Attachments (0)</TabsTrigger>
+                <TabsTrigger value="maintenances">Maintenances</TabsTrigger>
+                <TabsTrigger value="attachments">Attachments</TabsTrigger>
               </TabsList>
               <TabsContent value="about" className="mt-4">
                 <Card>
@@ -533,15 +541,74 @@ export default function AssetDetailPage() {
                     </CardContent>
                  </Card>
               </TabsContent>
-               <TabsContent value="maintenances" className="mt-4">
-                 <Card>
-                    <CardHeader>
-                        <CardTitle>Maintenances</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="text-muted-foreground">No maintenance history for this asset.</p>
-                    </CardContent>
-                 </Card>
+              <TabsContent value="maintenances" className="mt-4">
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <CardTitle>Maintenances</CardTitle>
+                    <Button asChild>
+                      <Link href={`/asset/maintenances/new?assetId=${asset.id}`}>
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        New Maintenance
+                      </Link>
+                    </Button>
+                  </CardHeader>
+                  <CardContent>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>TYPE</TableHead>
+                          <TableHead>NAME</TableHead>
+                          <TableHead>START DATE</TableHead>
+                          <TableHead>COMPLETION DATE</TableHead>
+                          <TableHead>COST</TableHead>
+                          <TableHead>SUPPLIER</TableHead>
+                          <TableHead>NOTES</TableHead>
+                          <TableHead>ATTACHMENTS</TableHead>
+                          <TableHead>EDIT</TableHead>
+                          <TableHead>DELETE</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {maintenances.length > 0 ? (
+                          maintenances.map((maint: any) => (
+                            <TableRow key={maint.id}>
+                              <TableCell>{maint.maintenance_type}</TableCell>
+                              <TableCell>{maint.title}</TableCell>
+                              <TableCell>{maint.start_date ? format(new Date(maint.start_date), 'PPP') : '-'}</TableCell>
+                              <TableCell>{maint.completion_date ? format(new Date(maint.completion_date), 'PPP') : '-'}</TableCell>
+                              <TableCell>{maint.cost ? formatCurrency(maint.cost, 'USD') : '-'}</TableCell>
+                              <TableCell>
+                                {maint.suppliers ? (
+                                  <Link href={`/data-manage/suppliers`} className="text-primary hover:underline">
+                                    {maint.suppliers.supplier_company_name}
+                                  </Link>
+                                ) : '-'}
+                              </TableCell>
+                              <TableCell>{maint.notes || '-'}</TableCell>
+                              <TableCell>-</TableCell>
+                              <TableCell>
+                                <Button variant="ghost" size="icon">
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                              </TableCell>
+                              <TableCell>
+                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        ) : (
+                          <TableRow>
+                            <TableCell colSpan={10} className="h-24 text-center">
+                              No maintenance history for this asset.
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
               </TabsContent>
               <TabsContent value="attachments" className="mt-4">
                 <Card>
