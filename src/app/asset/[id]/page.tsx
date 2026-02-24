@@ -241,6 +241,7 @@ export default function AssetDetailPage() {
   const isWarrantyExpired = warrantyExpiryDate ? isPast(warrantyExpiryDate) : false;
   
   const isITCategory = asset.groups?.categories?.name === 'ເຄື່ອງຄອມພິວເຕີ ແລະ ອຸປະກອນໄອທີ';
+  const isVehicleCategory = asset.groups?.categories?.name === 'ພາຫະນະ';
 
   // Depreciation Calculation
   const purchaseDateForDep = asset.purchase_date ? new Date(asset.purchase_date) : null;
@@ -378,12 +379,28 @@ export default function AssetDetailPage() {
                             </div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Date</span><span className="font-medium">{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : 'N/A'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{formatCurrency(asset.purchase_value, asset.original_currency)}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">CPU (Product)</span><span className="font-medium">{asset.cpu || 'N/A'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">GPU (Product)</span><span className="font-medium">{asset.gpu || 'N/A'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Operating System (Product)</span><span className="font-medium">{asset.operating_system || 'N/A'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">RAM (Product)</span><span className="font-medium">{asset.ram || 'N/A'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Screen Size (Product)</span><span className="font-medium">{asset.screen_size || 'N/A'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Storage Size (Product)</span><span className="font-medium">{asset.storage_size || 'N/A'}</span></div>
+                            
+                            {isVehicleCategory ? (
+                                <>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Brand</span><span className="font-medium">{asset.brand || 'N/A'}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Model</span><span className="font-medium">{asset.vehicle_model || 'N/A'}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Year</span><span className="font-medium">{asset.year || 'N/A'}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">License Plate</span><span className="font-medium">{asset.license_plate || 'N/A'}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Engine No.</span><span className="font-medium">{asset.engine_no || 'N/A'}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">VIN</span><span className="font-medium">{asset.vin || 'N/A'}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Mileage</span><span className="font-medium">{asset.mileage ? `${asset.mileage.toLocaleString()} km` : 'N/A'}</span></div>
+                                </>
+                            ) : (
+                                <>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">CPU (Product)</span><span className="font-medium">{asset.cpu || 'N/A'}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">GPU (Product)</span><span className="font-medium">{asset.gpu || 'N/A'}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Operating System (Product)</span><span className="font-medium">{asset.operating_system || 'N/A'}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">RAM (Product)</span><span className="font-medium">{asset.ram || 'N/A'}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Screen Size (Product)</span><span className="font-medium">{asset.screen_size || 'N/A'}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Storage Size (Product)</span><span className="font-medium">{asset.storage_size || 'N/A'}</span></div>
+                                </>
+                            )}
+                            
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Notes</span><span className="font-medium">{asset.notes || 'N/A'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Created</span><span className="font-medium">{format(new Date(asset.created_at), 'PPP')}</span></div>
                         </div>
