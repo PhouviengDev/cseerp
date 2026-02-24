@@ -312,7 +312,6 @@ export default function AssetDetailPage() {
                 <TabsTrigger value="changelog">Change Log</TabsTrigger>
                 <TabsTrigger value="components">Components (0)</TabsTrigger>
                 <TabsTrigger value="licenses">Licenses (0)</TabsTrigger>
-                <TabsTrigger value="audits">Audits (0)</TabsTrigger>
                 <TabsTrigger value="maintenances">Maintenances (0)</TabsTrigger>
                 <TabsTrigger value="attachments">Attachments (0)</TabsTrigger>
               </TabsList>
@@ -542,16 +541,6 @@ export default function AssetDetailPage() {
                     </CardHeader>
                     <CardContent>
                         <p className="text-muted-foreground">No licenses associated with this asset.</p>
-                    </CardContent>
-                 </Card>
-              </TabsContent>
-               <TabsContent value="audits" className="mt-4">
-                 <Card>
-                    <CardHeader>
-                        <CardTitle>Audits</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="text-muted-foreground">No audit history for this asset.</p>
                     </CardContent>
                  </Card>
               </TabsContent>
