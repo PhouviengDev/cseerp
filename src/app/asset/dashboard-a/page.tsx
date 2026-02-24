@@ -308,7 +308,6 @@ export default function AssetDashboardPage() {
 
   const topRowStats: StatCardProps[] = [
     { icon: Undo2, title: 'Due for Return', value: dashboardData?.dueForReturn || 0, color: 'blue' as const, endIcon: ChevronRight },
-    { hasCheckbox: true, title: 'Upcoming Audits', value: dashboardData?.upcomingAudits || 0, color: 'blue' as const },
     { icon: CalendarClock, title: 'Upcoming EoL', value: dashboardData?.upcomingEol || 0, color: 'blue' as const, endIcon: RefreshCw },
     { icon: ShieldAlert, title: 'Expiring Warranties', value: dashboardData?.expiringWarranties || 0, color: 'blue' as const, endIcon: RefreshCw },
     { href: '/asset/licenses?filter=expiring_soon', icon: KeyRound, title: 'Expiring Licenses', value: dashboardData?.expiringLicenses || 0, color: 'blue' as const, endIcon: RefreshCw },
