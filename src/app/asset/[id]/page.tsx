@@ -26,6 +26,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
+import { CreatePartForm } from '@/components/CreatePartForm';
 
 const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
     if (amount == null) amount = 0;
@@ -83,6 +84,7 @@ export default function AssetDetailPage() {
   const [changelogRowsPerPage, setChangelogRowsPerPage] = useState(10);
   const [isReturnDateDialogOpen, setReturnDateDialogOpen] = useState(false);
   const [newReturnDate, setNewReturnDate] = useState<Date | undefined>(undefined);
+  const [isCloneDialogOpen, setCloneDialogOpen] = useState(false);
 
 
   const assetId = params.id as string;
@@ -93,7 +95,7 @@ export default function AssetDetailPage() {
       try {
           const { data: assetData, error: assetError } = await supabase
               .from('asset_parts')
-              .select('*, locations(*), departments(*), types(name), groups(name, categories(name))')
+              .select('*, locations(*), departments(*), types(name), groups(*, categories(*))')
               .eq('id', assetId)
               .single();
           if (assetError) throw assetError;
@@ -161,6 +163,14 @@ export default function AssetDetailPage() {
   const handleCheckin = () => {
     fetchAssetData(); // Re-fetch asset data to show updated status
     setCheckinOpen(false);
+  };
+
+  const handleCloneSuccess = () => {
+    setCloneDialogOpen(false);
+    toast({
+        title: 'Asset Cloned Successfully!',
+        description: 'A new asset has been created with the same details.'
+    })
   };
   
   const handleUpdateReturnDate = async () => {
@@ -262,7 +272,7 @@ export default function AssetDetailPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline"><Copy className="mr-2 h-4 w-4" /> Clone</Button>
+            <Button variant="outline" onClick={() => setCloneDialogOpen(true)}><Copy className="mr-2 h-4 w-4" /> Clone</Button>
             <Button variant="outline"><Edit className="mr-2 h-4 w-4" /> Edit</Button>
             <Button variant="destructive"><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
           </div>
@@ -678,6 +688,18 @@ export default function AssetDetailPage() {
             </DialogHeader>
             <CheckinForm part={asset} onCheckin={handleCheckin} tableName="asset_parts" />
           </DialogContent>
+      </Dialog>
+      {/* Clone Dialog */}
+      <Dialog open={isCloneDialogOpen} onOpenChange={setCloneDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Clone Asset: {asset.item_name}</DialogTitle>
+            <DialogDescription>
+              A new asset will be created with the following details. Update as needed. The Asset Name and Serial Number should be unique.
+            </DialogDescription>
+          </DialogHeader>
+          <CreatePartForm onPartCreated={handleCloneSuccess} tableName="asset_parts" partToClone={asset} />
+        </DialogContent>
       </Dialog>
       {/* Return Date Dialog */}
        <Dialog open={isReturnDateDialogOpen} onOpenChange={setReturnDateDialogOpen}>
