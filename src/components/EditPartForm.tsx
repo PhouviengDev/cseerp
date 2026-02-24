@@ -74,6 +74,13 @@ const formSchema = z.object({
   floor_id: z.string().optional(),
   condition: z.string().optional(),
   original_currency: z.string().optional(),
+  license_plate: z.string().optional(),
+  engine_no: z.string().optional(),
+  vin: z.string().optional(),
+  brand: z.string().optional(),
+  vehicle_model: z.string().optional(),
+  year: z.coerce.number().optional(),
+  mileage: z.coerce.number().optional(),
 });
 
 
@@ -296,7 +303,8 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           'supplier', 'minimum_quantity', 'cpu', 'gpu', 'operating_system', 
           'ram', 'screen_size', 'storage_size', 'notes',
           'asset_name', 'serial_number', 'warranty_expiry', 'order_number',
-          'status'
+          'status', 'condition', 'floor_id',
+          'license_plate', 'engine_no', 'vin', 'brand', 'vehicle_model', 'year', 'mileage'
         ];
         assetFields.forEach(field => delete finalValues[field]);
       }
@@ -364,7 +372,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
              <Card>
                 <CardHeader><CardTitle>Location Information</CardTitle></CardHeader>
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-                  <FormField control={form.control} name="owner" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Owner</FormLabel><Popover open={isOwnerSelectorOpen} onOpenChange={setOwnerSelectorOpen}><PopoverTrigger asChild><FormControl><Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>{field.value || 'Select or type owner...'}<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search owner..." onValueChange={field.onChange} value={field.value || ''}/><CommandList><CommandEmpty>No owners found. Type to add new.</CommandEmpty><CommandGroup>{existingOwners.map((owner) => (<CommandItem key={owner} value={owner} onSelect={() => { form.setValue('owner', owner); setOwnerSelectorOpen(false); }}><Check className={cn('mr-2 h-4 w-4', owner === field.value ? 'opacity-100' : 'opacity-0')} />{owner}</CommandItem>))}</CommandGroup></CommandList></Command></PopoverContent></Popover><FormMessage /></FormItem>)} />
+                  <FormField control={form.control} name="owner" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Owner</FormLabel><Popover open={isOwnerSelectorOpen} onOpenChange={setOwnerSelectorOpen}><PopoverTrigger asChild><FormControl><Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>{field.value || 'Select or type owner...'}<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search owner..." onValueChange={field.onChange} /><CommandList><CommandEmpty>No owners found. Type to add new.</CommandEmpty><CommandGroup>{existingOwners.map((owner) => (<CommandItem key={owner} value={owner} onSelect={() => { form.setValue('owner', owner); setOwnerSelectorOpen(false); }}><Check className={cn('mr-2 h-4 w-4', owner === field.value ? 'opacity-100' : 'opacity-0')} />{owner}</CommandItem>))}</CommandGroup></CommandList></Command></PopoverContent></Popover><FormMessage /></FormItem>)} />
                   <FormField control={form.control} name="department_id" render={({ field }) => (<FormItem><FormLabel>Department/Section</FormLabel><Select onValueChange={field.onChange} value={field.value || ''}><FormControl><SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger></FormControl><SelectContent>{departments.map((dept) => (<SelectItem key={dept.id} value={dept.id}>{dept.name} ({dept.code})</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
                   <FormField control={form.control} name="floor_id" render={({ field }) => (<FormItem><FormLabel>Floor</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select floor" /></SelectTrigger></FormControl><SelectContent>{floors.map((floor) => (<SelectItem key={floor.id} value={floor.id}>{floor.name} ({floor.code})</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
                   <FormField control={form.control} name="location_id" render={({ field }) => (<FormItem><FormLabel>Location</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger></FormControl><SelectContent>{locations.map((loc) => (<SelectItem key={loc.id} value={loc.id}>{loc.name} ({loc.code})</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
@@ -374,6 +382,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         )}
 
         {isAsset && (
+          <>
             <Card>
                 <CardHeader><CardTitle>Specification</CardTitle></CardHeader>
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
@@ -385,6 +394,21 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                   <FormField control={form.control} name="operating_system" render={({ field }) => (<FormItem><FormLabel>OS</FormLabel><FormControl><Input placeholder="e.g. Windows 11" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                 </CardContent>
             </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Vehicle Specification</CardTitle>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                    <FormField control={form.control} name="license_plate" render={({ field }) => (<FormItem><FormLabel>License Plate</FormLabel><FormControl><Input placeholder="License Plate" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="engine_no" render={({ field }) => (<FormItem><FormLabel>Engine No</FormLabel><FormControl><Input placeholder="Engine No" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="vin" render={({ field }) => (<FormItem><FormLabel>VIN</FormLabel><FormControl><Input placeholder="VIN" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="brand" render={({ field }) => (<FormItem><FormLabel>Brand</FormLabel><FormControl><Input placeholder="e.g. Toyota" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="vehicle_model" render={({ field }) => (<FormItem><FormLabel>Model</FormLabel><FormControl><Input placeholder="e.g. Hilux" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="year" render={({ field }) => (<FormItem><FormLabel>Year</FormLabel><FormControl><Input type="number" placeholder="e.g. 2023" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="mileage" render={({ field }) => (<FormItem><FormLabel>Mileage</FormLabel><FormControl><Input type="number" placeholder="e.g. 10000" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                </CardContent>
+            </Card>
+          </>
         )}
         <div className="flex justify-end">
           <Button type="submit" disabled={form.formState.isSubmitting}>

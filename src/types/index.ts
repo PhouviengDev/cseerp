@@ -264,6 +264,14 @@ export interface SparePart {
   warranty_expiry?: string;
   order_number?: string;
 
+  license_plate?: string;
+  engine_no?: string;
+  vin?: string;
+  brand?: string;
+  vehicle_model?: string;
+  year?: number;
+  mileage?: number;
+
   // Joined fields
   groups?: {
     id: string;

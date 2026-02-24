@@ -72,6 +72,13 @@ const formSchema = z.object({
   status: z.string().optional().or(z.literal('')),
   condition: z.string().optional(),
   original_currency: z.string().optional(),
+  license_plate: z.string().optional(),
+  engine_no: z.string().optional(),
+  vin: z.string().optional(),
+  brand: z.string().optional(),
+  vehicle_model: z.string().optional(),
+  year: z.coerce.number().optional(),
+  mileage: z.coerce.number().optional(),
 });
 
 
@@ -711,7 +718,8 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
           'supplier', 'minimum_quantity', 'cpu', 'gpu', 'operating_system', 
           'ram', 'screen_size', 'storage_size', 'notes',
           'asset_name', 'serial_number', 'warranty_expiry', 'order_number',
-          'status', 'condition', 'floor_id'
+          'status', 'condition', 'floor_id',
+          'license_plate', 'engine_no', 'vin', 'brand', 'vehicle_model', 'year', 'mileage'
         ];
         assetFields.forEach(field => delete finalValues[field]);
       }
@@ -867,8 +875,9 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
               </CardContent>
             </Card>
         )}
-
+        
         {isAsset && (
+          <>
             <Card>
                 <CardHeader>
                     <CardTitle>Specification</CardTitle>
@@ -904,6 +913,21 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                   <FormField control={form.control} name="operating_system" render={({ field }) => (<FormItem><FormLabel>OS</FormLabel><FormControl><Input placeholder="e.g. Windows 11" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                 </CardContent>
             </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Vehicle Specification</CardTitle>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                    <FormField control={form.control} name="license_plate" render={({ field }) => (<FormItem><FormLabel>License Plate</FormLabel><FormControl><Input placeholder="License Plate" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="engine_no" render={({ field }) => (<FormItem><FormLabel>Engine No</FormLabel><FormControl><Input placeholder="Engine No" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="vin" render={({ field }) => (<FormItem><FormLabel>VIN</FormLabel><FormControl><Input placeholder="VIN" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="brand" render={({ field }) => (<FormItem><FormLabel>Brand</FormLabel><FormControl><Input placeholder="e.g. Toyota" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="vehicle_model" render={({ field }) => (<FormItem><FormLabel>Model</FormLabel><FormControl><Input placeholder="e.g. Hilux" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="year" render={({ field }) => (<FormItem><FormLabel>Year</FormLabel><FormControl><Input type="number" placeholder="e.g. 2023" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="mileage" render={({ field }) => (<FormItem><FormLabel>Mileage</FormLabel><FormControl><Input type="number" placeholder="e.g. 10000" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                </CardContent>
+            </Card>
+          </>
         )}
         <div className="flex justify-end">
           <Button type="submit" disabled={form.formState.isSubmitting}>
