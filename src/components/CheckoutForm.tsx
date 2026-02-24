@@ -142,6 +142,9 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("User is not authenticated.");
+
+      const departmentName = departments.find(d => d.id === (values.asset_department_id || part.department_id))?.name;
+      const floorName = floors.find(f => f.id === (values.floor_id || part.floor_id))?.name;
       
       const updateData: any = {
         owner: ownerName,
@@ -177,7 +180,9 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         remarks: values.notes,
         condition: values.condition,
         location_id: part.location_id,
-        location_name: part.locations?.name
+        location_name: part.locations?.name,
+        department_name: departmentName,
+        floor_name: floorName,
       });
       
       if (transactionError) throw transactionError;

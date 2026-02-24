@@ -106,6 +106,9 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
 
       if (error) throw error;
       
+      const departmentName = departments.find(d => d.id === values.asset_department_id)?.name;
+      const floorName = floors.find(f => f.id === values.floor_id)?.name;
+
       const { error: transactionError } = await supabase.from('transactions').insert({
         transaction_type: TransactionType.Receive,
         part_type: tableName,
@@ -119,7 +122,9 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
         remarks: values.notes,
         condition: values.condition,
         location_id: values.asset_location_id,
-        location_name: locations.find(l => l.id === values.asset_location_id)?.name
+        location_name: locations.find(l => l.id === values.asset_location_id)?.name,
+        department_name: departmentName,
+        floor_name: floorName,
       });
 
       if (transactionError) throw transactionError;

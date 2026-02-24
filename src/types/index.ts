@@ -317,6 +317,8 @@ export interface Transaction {
   equivalent_in_usd?: number;
   location_id?: string;
   location_name?: string;
+  department_name?: string;
+  floor_name?: string;
   approval_status?: ApprovalStatus;
   approver_email?: string;
   approval_date?: string;
@@ -530,5 +532,3 @@ export interface AssetMaintenance {
   asset_parts?: { id: string; asset_name: string; item_code: string; } | null;
   suppliers?: { id: string; supplier_company_name: string; } | null;
 }
-
-    
