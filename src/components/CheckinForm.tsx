@@ -30,7 +30,7 @@ import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
 import React, { useEffect, useState } from 'react';
-import type { SparePart, Location, Department, PartType } from '@/types';
+import type { SparePart, Location, Department, PartType, Floor } from '@/types';
 import { TransactionType } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 
@@ -42,6 +42,7 @@ const formSchema = z.object({
   notes: z.string().optional(),
   asset_location_id: z.string().min(1, 'Asset location is required'),
   asset_department_id: z.string().optional(),
+  floor_id: z.string().optional(),
 });
 
 type CheckinFormValues = z.infer<typeof formSchema>;
@@ -56,6 +57,7 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
   const { toast } = useToast();
   const [locations, setLocations] = useState<Location[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [floors, setFloors] = useState<Floor[]>([]);
 
   const form = useForm<CheckinFormValues>({
     resolver: zodResolver(formSchema),
@@ -64,6 +66,7 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
       status: 'Ready to Deploy',
       asset_location_id: part.location_id || '',
       asset_department_id: part.department_id || '',
+      floor_id: part.floor_id || '',
     },
   });
 
@@ -76,6 +79,10 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
         const { data: departmentsData, error: deptError } = await supabase.from('departments').select('*');
         if (deptError) toast({ title: 'Error fetching departments', description: deptError.message, variant: 'destructive'});
         else setDepartments(departmentsData || []);
+
+        const { data: floorsData, error: floorError } = await supabase.from('floors').select('*');
+        if (floorError) toast({ title: 'Error fetching floors', description: floorError.message, variant: 'destructive' });
+        else setFloors(floorsData || []);
     }
     fetchData();
   }, [toast]);
@@ -92,6 +99,7 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
           status: values.status,
           location_id: values.asset_location_id,
           department_id: values.asset_department_id || null,
+          floor_id: values.floor_id || null,
           notes: values.notes // Assuming we update notes field
         })
         .eq('id', part.id);
@@ -250,6 +258,20 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
                         <FormControl><SelectTrigger><SelectValue placeholder="Search for Department" /></SelectTrigger></FormControl>
                         <SelectContent>{departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
                     </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+           <FormField
+            control={form.control}
+            name="floor_id"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Floor</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl><SelectTrigger><SelectValue placeholder="Select floor" /></SelectTrigger></FormControl>
+                    <SelectContent>{floors.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent>
+                </Select>
                 <FormMessage />
               </FormItem>
             )}
