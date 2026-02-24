@@ -152,6 +152,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         location_id: values.asset_location_id || part.location_id,
         department_id: values.asset_department_id || part.department_id,
         floor_id: values.floor_id || part.floor_id,
+        condition: values.condition || null,
       };
   
       if (tableName === 'asset_parts' && values.expected_return_date) {
