@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -428,13 +429,13 @@ export default function AssetDetailPage() {
                             <div>
                                 <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Depreciation</span><span className="font-medium">{asset.item_name} Depreciation</span></div>
                                 <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Duration</span><span className="font-medium">{depreciationDuration} months</span></div>
-                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Minimum Value</span><span className="font-medium">USD {minimumValue.toFixed(2)}</span></div>
-                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">USD {purchaseCost.toFixed(2)}</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Minimum Value</span><span className="font-medium">{formatCurrency(minimumValue, asset.original_currency)}</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{formatCurrency(purchaseCost, asset.original_currency)}</span></div>
                             </div>
                             <div>
-                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Current Value</span><span className="font-medium">USD {currentValue.toFixed(2)}</span></div>
-                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Depreciated</span><span className="font-medium">USD {totalDepreciated.toFixed(2)}</span></div>
-                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Monthly Depreciation</span><span className="font-medium">USD {monthlyDepreciation.toFixed(2)}</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Current Value</span><span className="font-medium">{formatCurrency(currentValue, asset.original_currency)}</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Depreciated</span><span className="font-medium">{formatCurrency(totalDepreciated, asset.original_currency)}</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Monthly Depreciation</span><span className="font-medium">{formatCurrency(monthlyDepreciation, asset.original_currency)}</span></div>
                                 <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Months Left</span><span className="font-medium">{monthsLeft}</span></div>
                             </div>
                         </div>
