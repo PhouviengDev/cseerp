@@ -408,7 +408,7 @@ export default function AssetPage() {
       return;
     }
     
-    const columnsToExport = initialColumns.filter(c => c.id !== 'checkout_in' && c.id !== 'image');
+    const columnsToExport = initialColumns.filter(c => c.id !== 'checkout_in');
     const headers = columnsToExport.map(col => col.label);
 
     const csvData = filteredAndSortedParts.map(part => {
@@ -416,6 +416,7 @@ export default function AssetPage() {
       columnsToExport.forEach(col => {
         let value: any;
          switch(col.id) {
+            case 'image': value = part.image_url || ''; break;
             case 'category_name': value = part.groups?.categories?.name; break;
             case 'group_name': value = part.groups?.name; break;
             case 'type_name': value = part.types?.name; break;
