@@ -222,7 +222,6 @@ export default function AssetDashboardPage() {
             });
 
         // Note: These values are placeholders as the corresponding tables/logic do not exist yet.
-        const overdueAudits = 2;
         const pendingOffboarding = 3;
         
         const totalAssetValueByCurrency = assets.reduce((acc, asset) => {
@@ -276,7 +275,7 @@ export default function AssetDashboardPage() {
         
         setDashboardData({
           dueForReturn, overdueForReturn, upcomingEol, reachedEol, expiringWarranties, expiredWarranties,
-          expiringLicenses, expiredLicenses, overdueAudits, lowStock: allLowStockItems.length, lowStockItems: allLowStockItems, pendingOffboarding,
+          expiringLicenses, expiredLicenses, lowStock: allLowStockItems.length, lowStockItems: allLowStockItems, pendingOffboarding,
           activityLog, totalAssetValueByCurrency, assetUtilization, categoryData, statusData
         });
 
@@ -443,7 +442,7 @@ export default function AssetDashboardPage() {
                         <div className="w-full h-[250px]">
                             <ResponsiveContainer>
                                 <PieChart>
-                                    <Pie data={dashboardData?.categoryData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
+                                    <Pie data={dashboardData?.categoryData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={60} label>
                                         {dashboardData?.categoryData.map((entry: any, index: number) => (
                                             <Cell key={`cell-${index}`} fill={CATEGORY_COLORS[index % CATEGORY_COLORS.length]} />
                                         ))}
@@ -468,7 +467,7 @@ export default function AssetDashboardPage() {
                         <div className="w-full h-[250px]">
                             <ResponsiveContainer>
                                 <PieChart>
-                                    <Pie data={dashboardData?.statusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
+                                    <Pie data={dashboardData?.statusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={60} label>
                                         {dashboardData?.statusData.map((entry: any, index: number) => (
                                             <Cell key={`cell-${index}`} fill={STATUS_COLORS[index % STATUS_COLORS.length]} />
                                         ))}
