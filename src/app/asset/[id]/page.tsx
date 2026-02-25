@@ -39,8 +39,14 @@ import { Label } from '@/components/ui/label';
 import { CreatePartForm } from '@/components/CreatePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 
-const formatCurrency = (amount: number | null | undefined) => {
+const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
     if (amount == null) amount = 0;
+    if (currency === 'LAK') {
+        return `${amount.toLocaleString('en-US')} ₭`;
+    }
+    if (currency === 'THB') {
+        return `${amount.toLocaleString('en-US')} ฿`;
+    }
     return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
@@ -433,7 +439,7 @@ export default function AssetDetailPage() {
                                 ) : <span className="font-medium">N/A</span>}
                             </div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Date</span><span className="font-medium">{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : 'N/A'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{formatCurrency(asset.purchase_value)}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{formatCurrency(asset.purchase_value, asset.original_currency)}</span></div>
                             
                             {isVehicleCategory ? (
                                 <>
@@ -678,13 +684,13 @@ export default function AssetDetailPage() {
                           </TableHeader>
                           <TableBody>
                             {maintenances.length > 0 ? (
-                              maintenances.map((maint: any) => (
+                              maintenances.map((maint: AssetMaintenance) => (
                                 <TableRow key={maint.id}>
                                   <TableCell>{maint.maintenance_type}</TableCell>
                                   <TableCell>{maint.title}</TableCell>
                                   <TableCell>{maint.start_date ? format(new Date(maint.start_date), 'PPP') : '-'}</TableCell>
                                   <TableCell>{maint.completion_date ? format(new Date(maint.completion_date), 'PPP') : '-'}</TableCell>
-                                  <TableCell>{maint.cost ? formatCurrency(maint.cost) : '-'}</TableCell>
+                                  <TableCell>{maint.cost ? formatCurrency(maint.cost, maint.currency) : '-'}</TableCell>
                                   <TableCell>
                                     {maint.suppliers ? (
                                       <Link href={`/data-manage/suppliers`} className="text-primary hover:underline">

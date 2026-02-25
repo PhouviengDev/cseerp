@@ -45,6 +45,7 @@ const formSchema = z.object({
   start_date: z.date({ required_error: 'Start date is required.' }),
   completion_date: z.date().optional(),
   cost: z.coerce.number().optional(),
+  currency: z.string().optional(),
   supplier_id: z.string().optional(),
   notes: z.string().optional(),
 });
@@ -71,6 +72,7 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
         start_date: maintenance?.start_date ? new Date(maintenance.start_date) : new Date(),
         completion_date: maintenance?.completion_date ? new Date(maintenance.completion_date) : undefined,
         cost: maintenance?.cost || undefined,
+        currency: (maintenance as any)?.currency || 'USD',
         supplier_id: maintenance?.supplier_id || '',
         notes: maintenance?.notes || '',
     },
@@ -208,25 +210,52 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
             <FormField control={form.control} name="title" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Maintenance Name *</FormLabel><FormControl><Input placeholder="Maintenance Name" {...field} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="start_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Start Date *</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !field.value && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}</Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="completion_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>End Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !field.value && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{field.value ? format(field.value, 'PPP') : <span>mm/dd/yyyy</span>}</Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover><FormMessage /></FormItem>)} />
-            <FormField
-              control={form.control}
-              name="cost"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Cost (USD)</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        placeholder="Cost"
-                        {...field}
-                        value={field.value ?? ''}
-                      />
-                    </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            
+            <div className="space-y-2">
+                <FormLabel>Cost</FormLabel>
+                <div className="flex items-start">
+                    <FormField
+                    control={form.control}
+                    name="currency"
+                    render={({ field }) => (
+                        <FormItem className="w-[100px]">
+                        <Select onValueChange={field.onChange} value={field.value || 'USD'}>
+                            <FormControl>
+                            <SelectTrigger className="rounded-r-none">
+                                <SelectValue />
+                            </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                            <SelectItem value="USD">USD</SelectItem>
+                            <SelectItem value="LAK">LAK</SelectItem>
+                            <SelectItem value="THB">THB</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                    <FormField
+                    control={form.control}
+                    name="cost"
+                    render={({ field }) => (
+                        <FormItem className="flex-1">
+                        <FormControl>
+                            <Input
+                            type="number"
+                            step="0.01"
+                            placeholder="e.g. 150.00"
+                            className="rounded-l-none"
+                            {...field}
+                            value={field.value ?? ''}
+                            />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                </div>
+            </div>
             
             <FormItem className="md:col-span-2">
                 <FormLabel>Attachments</FormLabel>
