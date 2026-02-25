@@ -123,7 +123,7 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
 
         setIsUploading(true);
         const { error: uploadError } = await supabase.storage
-            .from('files')
+            .from('images')
             .upload(filePath, file);
         setIsUploading(false);
 
@@ -132,7 +132,7 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
         }
 
         const { data: { publicUrl } } = supabase.storage
-            .from('files')
+            .from('images')
             .getPublicUrl(filePath);
         
         attachmentUrl = publicUrl;
