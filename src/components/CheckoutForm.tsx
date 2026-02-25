@@ -24,13 +24,13 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, User, MapPin, ChevronsUpDown, Check, Loader2 } from 'lucide-react';
+import { CalendarIcon, User, MapPin, ChevronsUpDown, Check, Loader2, Upload } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import type { SparePart, Location, Department, Employee, PartType, Floor } from '@/types';
 import { TransactionType } from '@/types';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
@@ -84,6 +84,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
   const [isNewEmployeeDialogOpen, setNewEmployeeDialogOpen] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(formSchema),
@@ -429,7 +430,20 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         <FormItem>
           <FormLabel>Files/Images</FormLabel>
           <FormControl>
-            <Input type="file" onChange={(e) => setPhotoFile(e.target.files ? e.target.files[0] : null)} disabled={isSubmitting}/>
+             <div className="flex items-center gap-2">
+              <Input
+                type="file"
+                className="hidden"
+                ref={fileInputRef}
+                onChange={(e) => setPhotoFile(e.target.files ? e.target.files[0] : null)}
+                disabled={isSubmitting}
+              />
+              <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isSubmitting}>
+                <Upload className="mr-2 h-4 w-4" />
+                <span>{photoFile ? 'Change File' : 'Upload File'}</span>
+              </Button>
+              {photoFile && <p className="text-sm text-muted-foreground">{photoFile.name}</p>}
+            </div>
           </FormControl>
         </FormItem>
 

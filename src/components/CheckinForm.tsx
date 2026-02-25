@@ -24,13 +24,13 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, User, MapPin, Loader2 } from 'lucide-react';
+import { CalendarIcon, User, MapPin, Loader2, Upload } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import type { SparePart, Location, Department, PartType, Floor } from '@/types';
 import { TransactionType } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -60,6 +60,7 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
   const [floors, setFloors] = useState<Floor[]>([]);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<CheckinFormValues>({
     resolver: zodResolver(formSchema),
@@ -253,7 +254,20 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
         <FormItem>
           <FormLabel>Files/Images</FormLabel>
           <FormControl>
-            <Input type="file" onChange={(e) => setPhotoFile(e.target.files ? e.target.files[0] : null)} disabled={isSubmitting} />
+            <div className="flex items-center gap-2">
+              <Input
+                type="file"
+                className="hidden"
+                ref={fileInputRef}
+                onChange={(e) => setPhotoFile(e.target.files ? e.target.files[0] : null)}
+                disabled={isSubmitting}
+              />
+              <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isSubmitting}>
+                <Upload className="mr-2 h-4 w-4" />
+                <span>{photoFile ? 'Change File' : 'Upload File'}</span>
+              </Button>
+              {photoFile && <p className="text-sm text-muted-foreground">{photoFile.name}</p>}
+            </div>
           </FormControl>
         </FormItem>
 
