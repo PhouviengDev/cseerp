@@ -843,12 +843,19 @@ export default function AssetDetailPage() {
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between">
                     <CardTitle>Maintenances</CardTitle>
-                    <Button asChild disabled={isDisposed}>
-                      <Link href={`/asset/maintenances/new?assetId=${asset.id}`}>
+                     {isDisposed ? (
+                      <Button disabled>
                         <PlusCircle className="mr-2 h-4 w-4" />
                         New Maintenance
-                      </Link>
-                    </Button>
+                      </Button>
+                    ) : (
+                      <Button asChild>
+                        <Link href={`/asset/maintenances/new?assetId=${asset.id}`}>
+                          <PlusCircle className="mr-2 h-4 w-4" />
+                          New Maintenance
+                        </Link>
+                      </Button>
+                    )}
                   </CardHeader>
                   <CardContent>
                     <Table>
