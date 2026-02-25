@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -1296,7 +1297,7 @@ export default function LocationDetailPage() {
         </Tabs>
       </div>
 
-       <Dialog open={isCheckinOpen} onOpenChange={setIsCheckinOpen}>
+       <Dialog open={isCheckinOpen} onOpenChange={setCheckinOpen}>
             <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                 <DialogTitle>Check-in Asset: {selectedAssetForAction?.item_name}</DialogTitle>
@@ -1306,7 +1307,7 @@ export default function LocationDetailPage() {
             </DialogContent>
         </Dialog>
         
-        <Dialog open={isCheckoutOpen} onOpenChange={setIsCheckoutOpen}>
+        <Dialog open={isCheckoutOpen} onOpenChange={setCheckoutOpen}>
             <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader><DialogTitle>Checkout: {selectedAssetForAction?.item_name}</DialogTitle><DialogDescription>Fill out the form below to checkout this asset.</DialogDescription></DialogHeader>
                 {selectedAssetForAction && <CheckoutForm part={selectedAssetForAction} onCheckout={handleActionComplete} tableName="asset_parts"/>}
@@ -1349,52 +1350,7 @@ export default function LocationDetailPage() {
                 </AlertDialog>
             </>
         )}
-        <Dialog open={isEmployeeFormOpen} onOpenChange={setEmployeeFormOpen}>
-            <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
-            <DialogHeader>
-                <DialogTitle>{selectedEmployee ? 'Edit Employee' : 'Create New Employee'}</DialogTitle>
-            </DialogHeader>
-            <div className="flex-grow overflow-y-auto pr-6 -mr-6">
-                <EmployeeForm employee={selectedEmployee} onFormSubmitted={handleEmployeeFormSubmitted} />
-            </div>
-            </DialogContent>
-        </Dialog>
-        <AlertDialog open={isEmployeeDeleteDialogOpen} onOpenChange={setEmployeeDeleteDialogOpen}>
-            <AlertDialogContent>
-            <AlertDialogHeader>
-                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                <AlertDialogDescription>
-                This action cannot be undone. This will permanently delete the employee "{selectedEmployee?.name}".
-                </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleEmployeeDeleteConfirm}>Delete</AlertDialogAction>
-            </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
-        <Dialog open={isLicenseFormOpen} onOpenChange={setIsLicenseFormOpen}>
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                    <DialogTitle>{selectedLicense ? 'Edit License' : 'Create New License'}</DialogTitle>
-                </DialogHeader>
-                <LicenseForm license={selectedLicense} onFormSubmitted={handleLicenseFormSubmitted} />
-            </DialogContent>
-        </Dialog>
-        <AlertDialog open={isLicenseDeleteDialogOpen} onOpenChange={setIsLicenseDeleteDialogOpen}>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                    This action will permanently delete the license "{selectedLicense?.name}".
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleLicenseDeleteConfirm}>Delete</AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+      
         <Dialog open={isAccessoryFormOpen} onOpenChange={setIsAccessoryFormOpen}>
             <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
@@ -1421,6 +1377,7 @@ export default function LocationDetailPage() {
             </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
+
         <Dialog open={isComponentFormOpen} onOpenChange={setIsComponentFormOpen}>
             <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
@@ -1447,8 +1404,58 @@ export default function LocationDetailPage() {
             </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
+        <Dialog open={isLicenseFormOpen} onOpenChange={setIsLicenseFormOpen}>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                    <DialogTitle>{selectedLicense ? 'Edit License' : 'Create New License'}</DialogTitle>
+                </DialogHeader>
+                <LicenseForm license={selectedLicense} onFormSubmitted={handleLicenseFormSubmitted} />
+            </DialogContent>
+        </Dialog>
+        <AlertDialog open={isLicenseDeleteDialogOpen} onOpenChange={setIsLicenseDeleteDialogOpen}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                    This action will permanently delete the license "{selectedLicense?.name}".
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleLicenseDeleteConfirm}>Delete</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+        <Dialog open={isEmployeeFormOpen} onOpenChange={setEmployeeFormOpen}>
+            <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
+            <DialogHeader>
+                <DialogTitle>{selectedEmployee ? 'Edit Employee' : 'Create New Employee'}</DialogTitle>
+            </DialogHeader>
+            <div className="flex-grow overflow-y-auto pr-6 -mr-6">
+                <EmployeeForm employee={selectedEmployee} onFormSubmitted={handleEmployeeFormSubmitted} />
+            </div>
+            </DialogContent>
+        </Dialog>
+        <AlertDialog open={isEmployeeDeleteDialogOpen} onOpenChange={setEmployeeDeleteDialogOpen}>
+            <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                This action cannot be undone. This will permanently delete the employee "{selectedEmployee?.name}".
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleEmployeeDeleteConfirm}>Delete</AlertDialogAction>
+            </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+
+
     </AppLayout>
   );
 }
+
+    
 
     
