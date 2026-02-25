@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import { Barcode as BarcodeIcon, ScanLine } from 'lucide-react';
+import { Barcode as BarcodeIcon, ScanLine, Download } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Barcode from 'react-barcode';
@@ -16,6 +16,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { useToast } from '@/hooks/use-toast';
 import jsQR from 'jsqr';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
 
 
 function BarcodeSkeleton() {
@@ -153,8 +155,43 @@ export default function ScanBarcodePage() {
     setScannerOpen(false);
   };
   
-  const handlePrint = () => {
-    window.print();
+  const handleDownloadPdf = () => {
+    const doc = new jsPDF() as jsPDF & { autoTable: any };
+    doc.text("Asset Barcodes", 14, 15);
+
+    const body = assets.map(asset => ({
+        id: asset.id,
+        name: asset.asset_name || asset.item_name,
+        serial: asset.serial_number || '',
+        item_code: asset.item_code || ''
+    }));
+
+    doc.autoTable({
+        startY: 20,
+        head: [['Name', 'Serial Number', 'Barcode']],
+        body: body.map(b => [b.name, b.serial, '']),
+        didDrawCell: (data: any) => {
+            if (data.section === 'body' && data.column.index === 2) { // Barcode column
+                const assetId = body[data.row.index].id;
+                const container = document.getElementById(`barcode-container-${assetId}`);
+                const canvas = container?.querySelector('canvas');
+                if (canvas) {
+                    const dataUrl = canvas.toDataURL('image/png');
+                    doc.addImage(dataUrl, 'PNG', data.cell.x + 2, data.cell.y + 2, data.cell.width - 4, data.cell.height - 4);
+                }
+            }
+        },
+        styles: {
+            cellPadding: 2,
+        },
+        columnStyles: {
+            2: { cellWidth: 60, minCellHeight: 20 }
+        },
+        rowPageBreak: 'avoid',
+    });
+
+    doc.save('asset-barcodes.pdf');
+    toast({ title: "PDF Generated", description: "Your asset barcodes PDF is downloading." });
   };
 
   useEffect(() => {
@@ -191,7 +228,7 @@ export default function ScanBarcodePage() {
             </h1>
             <div className="flex gap-2">
                 <Button onClick={startScan}><ScanLine className="mr-2 h-4 w-4"/>Scan Barcode</Button>
-                <Button onClick={handlePrint}>Print Barcodes</Button>
+                <Button onClick={handleDownloadPdf}><Download className="mr-2 h-4 w-4"/>Download PDF</Button>
             </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
@@ -203,7 +240,15 @@ export default function ScanBarcodePage() {
                 </CardHeader>
                 <CardContent className="flex justify-center items-center p-4">
                   {asset.item_code && (
-                    <Barcode value={asset.item_code} width={1.5} height={50} fontSize={12} />
+                    <div id={`barcode-container-${asset.id}`}>
+                      <Barcode 
+                        value={asset.item_code} 
+                        width={1.5} 
+                        height={50} 
+                        fontSize={12}
+                        renderer="canvas"
+                      />
+                    </div>
                   )}
                 </CardContent>
             </Card>
