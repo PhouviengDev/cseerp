@@ -14,7 +14,7 @@ import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { BrowserMultiFormatReader, NotFoundException } from '@zxing/browser';
+import { BrowserMultiFormatReader } from '@zxing/browser';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -105,7 +105,7 @@ export default function ScanBarcodePage() {
               if (result) {
                 handleScanSuccess(result.getText());
               }
-              if (err && !(err instanceof NotFoundException)) {
+              if (err && err.name !== 'NotFoundException') {
                 console.error('Decode error:', err);
               }
             });

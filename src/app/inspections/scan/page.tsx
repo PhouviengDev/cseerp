@@ -9,7 +9,7 @@ import { AppLayout } from '@/components/AppLayout';
 import { ScanLine } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { BrowserMultiFormatReader, NotFoundException } from '@zxing/browser';
+import { BrowserMultiFormatReader } from '@zxing/browser';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 function ScannerComponent() {
@@ -44,7 +44,7 @@ function ScannerComponent() {
             if (result) {
               handleScanSuccess(result.getText());
             }
-            if (err && !(err instanceof NotFoundException)) {
+            if (err && err.name !== 'NotFoundException') {
               console.error('Decode error:', err);
             }
           }).controls;
