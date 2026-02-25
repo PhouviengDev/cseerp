@@ -161,10 +161,8 @@ function InspectionFormComponent() {
                                 </Select>
                                 <RadioGroup value={conditionRating} onValueChange={setConditionRating} className="flex flex-wrap gap-2">
                                     {['Excellent', 'Good', 'Fair', 'Poor', 'Critical'].map(rating => (
-                                        <FormItem key={rating}>
-                                            <FormControl>
-                                                 <RadioGroupItem value={rating} id={`rating-${rating}`} className="sr-only" />
-                                            </FormControl>
+                                        <div key={rating}>
+                                            <RadioGroupItem value={rating} id={`rating-${rating}`} className="sr-only" />
                                             <Label htmlFor={`rating-${rating}`} className={cn(
                                                 "cursor-pointer rounded-full px-3 py-1 text-sm border",
                                                 conditionRating === rating
@@ -178,7 +176,7 @@ function InspectionFormComponent() {
                                             )}>
                                                 {rating}
                                             </Label>
-                                        </FormItem>
+                                        </div>
                                     ))}
                                 </RadioGroup>
                             </CardContent>
@@ -278,5 +276,3 @@ export default function AssetInspectionPage() {
         </Suspense>
     )
 }
-
-    
