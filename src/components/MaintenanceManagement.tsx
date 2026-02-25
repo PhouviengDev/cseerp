@@ -72,6 +72,17 @@ function MaintenancesSkeleton() {
   );
 }
 
+const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
+    if (amount == null) amount = 0;
+    if (currency === 'LAK') {
+        return `${amount.toLocaleString('en-US')} ₭`;
+    }
+    if (currency === 'THB') {
+        return `${amount.toLocaleString('en-US')} ฿`;
+    }
+    return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 export function MaintenanceManagement() {
   const [loading, setLoading] = useState(true);
   const [maintenances, setMaintenances] = useState<AssetMaintenance[]>([]);
@@ -253,7 +264,7 @@ export function MaintenanceManagement() {
                     <TableCell>{maintenance.title}</TableCell>
                     <TableCell>{maintenance.start_date ? format(new Date(maintenance.start_date), 'PPP') : '-'}</TableCell>
                     <TableCell>{maintenance.completion_date ? format(new Date(maintenance.completion_date), 'PPP') : '-'}</TableCell>
-                    <TableCell>{maintenance.cost ? `USD ${maintenance.cost.toFixed(2)}` : '-'}</TableCell>
+                    <TableCell>{maintenance.cost ? formatCurrency(maintenance.cost, maintenance.currency) : '-'}</TableCell>
                     <TableCell>{maintenance.suppliers?.supplier_company_name || '-'}</TableCell>
                     <TableCell>{maintenance.notes || '-'}</TableCell>
                     <TableCell>{'-'}</TableCell>
