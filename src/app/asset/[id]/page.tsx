@@ -288,10 +288,10 @@ export default function AssetDetailPage() {
       const fileName = `${user.id}-${Date.now()}-${fileToUpload.name.replace(/\s/g, '_')}`;
       const filePath = `asset-attachments/${fileName}`;
 
-      const { error: uploadError } = await supabase.storage.from('files').upload(filePath, fileToUpload);
+      const { error: uploadError } = await supabase.storage.from('images').upload(filePath, fileToUpload);
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage.from('files').getPublicUrl(filePath);
+      const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(filePath);
 
       const { error: insertError } = await supabase.from('asset_attachments').insert({
         asset_id: asset.id,
@@ -319,10 +319,11 @@ export default function AssetDetailPage() {
 
     try {
       const url = new URL(attachmentToDelete.file_url);
-      const filePath = url.pathname.split('/files/')[1];
+      const bucketName = 'images';
+      const filePath = url.pathname.split(`/${bucketName}/`)[1];
 
       if (filePath) {
-        const { error: storageError } = await supabase.storage.from('files').remove([filePath]);
+        const { error: storageError } = await supabase.storage.from(bucketName).remove([filePath]);
         if (storageError && storageError.message !== 'The resource was not found') {
           throw storageError;
         }
@@ -998,5 +999,6 @@ export default function AssetDetailPage() {
     </AppLayout>
   );
 }
+
 
 
