@@ -10,16 +10,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 import { format, startOfMonth, endOfMonth } from 'date-fns';
 import type { Transaction } from '@/types';
 import { TransactionType } from '@/types';
-
-// Extend jsPDF with autoTable
-interface jsPDFWithAutoTable extends jsPDF {
-  autoTable: (options: any) => jsPDF;
-}
-
 
 export default function MonthlyReportPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -99,7 +93,7 @@ export default function MonthlyReportPage() {
   };
 
   const generatePDF = (receivedData: Transaction[], issuedData: Transaction[], monthName: string) => {
-    const doc = new jsPDF() as jsPDFWithAutoTable;
+    const doc = new jsPDF();
     
     // Add header
     doc.setFontSize(18);
@@ -110,7 +104,7 @@ export default function MonthlyReportPage() {
     // Add Received Parts Table
     doc.setFontSize(14);
     doc.text('Received Parts', 14, 45);
-    doc.autoTable({
+    autoTable(doc, {
         startY: 50,
         head: [['Item Name', 'Quantity', 'Unit Price', 'Received By', 'Date']],
         body: receivedData.map(p => [
@@ -123,10 +117,10 @@ export default function MonthlyReportPage() {
     });
 
     // Add Issued Parts Table
-    const finalY = doc.autoTable.previous.finalY;
+    const finalY = (doc as any).autoTable.previous.finalY;
     doc.setFontSize(14);
     doc.text('Issued Parts', 14, finalY + 15);
-    doc.autoTable({
+    autoTable(doc, {
         startY: finalY + 20,
         head: [['Item Name', 'Quantity', 'Unit Price', 'Requested By', 'Date']],
         body: issuedData.map(p => [

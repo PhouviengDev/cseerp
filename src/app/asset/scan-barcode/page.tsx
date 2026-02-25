@@ -17,7 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import jsQR from 'jsqr';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 
 
 function BarcodeSkeleton() {
@@ -156,7 +156,7 @@ export default function ScanBarcodePage() {
   };
   
   const handleDownloadPdf = () => {
-    const doc = new jsPDF() as jsPDF & { autoTable: any };
+    const doc = new jsPDF();
     doc.text("Asset Barcodes", 14, 15);
 
     const body = assets.map(asset => ({
@@ -166,7 +166,7 @@ export default function ScanBarcodePage() {
         item_code: asset.item_code || ''
     }));
 
-    doc.autoTable({
+    autoTable(doc, {
         startY: 20,
         head: [['Name', 'Serial Number', 'Barcode']],
         body: body.map(b => [b.name, b.serial, '']),
