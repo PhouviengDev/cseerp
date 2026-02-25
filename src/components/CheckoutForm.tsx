@@ -87,6 +87,13 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
   const [isSubmitting, setIsSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [isNewLocation, setIsNewLocation] = useState(false);
+  const [newLocationName, setNewLocationName] = useState('');
+  const [newLocationCode, setNewLocationCode] = useState('');
+  const [isNewDepartment, setIsNewDepartment] = useState(false);
+  const [newDepartmentName, setNewDepartmentName] = useState('');
+  const [newDepartmentCode, setNewDepartmentCode] = useState('');
+
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -128,6 +135,68 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
     fetchData();
   }, [toast]);
   
+  const handleLocationChange = (locationId: string) => {
+    if (locationId === 'new') {
+      setIsNewLocation(true);
+      form.setValue('asset_location_id', 'new');
+    } else {
+      setIsNewLocation(false);
+      form.setValue('asset_location_id', locationId);
+    }
+  };
+
+  const handleAddNewLocation = async () => {
+    if (!newLocationCode || !newLocationName) {
+        toast({title: "Validation Error", description: "Please enter both a code and name for the new location.", variant: "destructive"});
+        return;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    
+    const {data: newLocation, error} = await supabase.from('locations').insert({code: newLocationCode, name: newLocationName, user_id: user.id}).select().single();
+    if (error) {
+        toast({title: "Error creating new location", description: error.message, variant: "destructive"});
+        return;
+    }
+    setLocations(prev => [...prev, newLocation]);
+    toast({title: "Success", description: "New location created."});
+    setIsNewLocation(false);
+    setNewLocationCode('');
+    setNewLocationName('');
+    form.setValue('asset_location_id', newLocation.id);
+  };
+
+  const handleDepartmentChange = (departmentId: string) => {
+    if (departmentId === 'new') {
+      setIsNewDepartment(true);
+      form.setValue('asset_department_id', 'new');
+    } else {
+      setIsNewDepartment(false);
+      form.setValue('asset_department_id', departmentId);
+    }
+  };
+
+  const handleAddNewDepartment = async () => {
+    if (!newDepartmentCode || !newDepartmentName) {
+        toast({title: "Validation Error", description: "Please enter both a code and name for the new department.", variant: "destructive"});
+        return;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    
+    const {data: newDepartment, error} = await supabase.from('departments').insert({code: newDepartmentCode, name: newDepartmentName, user_id: user.id}).select().single();
+    if (error) {
+        toast({title: "Error creating new department", description: error.message, variant: "destructive"});
+        return;
+    }
+    setDepartments(prev => [...prev, newDepartment]);
+    toast({title: "Success", description: "New department created."});
+    setIsNewDepartment(false);
+    setNewDepartmentCode('');
+    setNewDepartmentName('');
+    form.setValue('asset_department_id', newDepartment.id);
+  };
+
   async function onSubmit(values: CheckoutFormValues) {
     setIsSubmitting(true);
     let ownerName: string | undefined;
@@ -463,13 +532,29 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Asset Location</FormLabel>
-                <div className="flex gap-2">
-                    <Select onValueChange={field.onChange} value={field.value}>
+                <div className="flex gap-2 items-end">
+                    <Select onValueChange={handleLocationChange} value={field.value}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger></FormControl>
-                        <SelectContent>{locations.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent>
+                        <SelectContent>
+                          {locations.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}
+                          <SelectItem value="new">+ New</SelectItem>
+                        </SelectContent>
                     </Select>
-                    <Button type="button" variant="outline">+ New</Button>
+                    {!isNewLocation && <Button type="button" variant="outline" onClick={() => setIsNewLocation(true)}>+ New</Button>}
                 </div>
+                 {isNewLocation && (
+                  <div className='p-4 border rounded-md space-y-4'>
+                      <h3 className='font-medium'>New Location</h3>
+                      <div className="grid grid-cols-2 gap-4">
+                          <Input placeholder='Location Code' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} />
+                          <Input placeholder='Location Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} />
+                      </div>
+                      <div className="flex justify-end gap-2">
+                          <Button type='button' variant="ghost" onClick={() => {setIsNewLocation(false); form.setValue('asset_location_id', '')}}>Cancel</Button>
+                          <Button type='button' onClick={handleAddNewLocation}>Add Location</Button>
+                      </div>
+                  </div>
+                )}
                 <FormMessage />
               </FormItem>
             )}
@@ -480,13 +565,29 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Asset Department</FormLabel>
-                <div className="flex gap-2">
-                    <Select onValueChange={field.onChange} value={field.value}>
+                <div className="flex gap-2 items-end">
+                    <Select onValueChange={handleDepartmentChange} value={field.value}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Search for Department" /></SelectTrigger></FormControl>
-                        <SelectContent>{departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
+                        <SelectContent>
+                            {departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+                            <SelectItem value="new">+ New</SelectItem>
+                        </SelectContent>
                     </Select>
-                    <Button type="button" variant="outline">+ New</Button>
+                    {!isNewDepartment && <Button type="button" variant="outline" onClick={() => setIsNewDepartment(true)}>+ New</Button>}
                 </div>
+                 {isNewDepartment && (
+                  <div className='p-4 border rounded-md space-y-4'>
+                      <h3 className='font-medium'>New Department</h3>
+                      <div className="grid grid-cols-2 gap-4">
+                          <Input placeholder='Department Code' value={newDepartmentCode} onChange={e => setNewDepartmentCode(e.target.value)} />
+                          <Input placeholder='Department Name' value={newDepartmentName} onChange={e => setNewDepartmentName(e.target.value)} />
+                      </div>
+                      <div className="flex justify-end gap-2">
+                          <Button type='button' variant="ghost" onClick={() => {setIsNewDepartment(false); form.setValue('asset_department_id', '')}}>Cancel</Button>
+                          <Button type='button' onClick={handleAddNewDepartment}>Add Department</Button>
+                      </div>
+                  </div>
+                )}
                 <FormMessage />
               </FormItem>
             )}
