@@ -251,7 +251,7 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
         />
         
         <FormItem>
-          <FormLabel>Photos</FormLabel>
+          <FormLabel>Files/Images</FormLabel>
           <FormControl>
             <Input type="file" onChange={(e) => setPhotoFile(e.target.files ? e.target.files[0] : null)} disabled={isSubmitting} />
           </FormControl>
