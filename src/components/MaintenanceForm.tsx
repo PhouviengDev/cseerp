@@ -118,7 +118,8 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
       
       if (values.attachment && values.attachment.length > 0) {
         const file = values.attachment[0];
-        const fileName = `${user.id}-${Date.now()}-${file.name.replace(/\s/g, '_')}`;
+        const sanitizedFileName = file.name.replace(/[^\w.-]/g, '_');
+        const fileName = `${user.id}-${Date.now()}-${sanitizedFileName}`;
         const filePath = `maintenance-attachments/${fileName}`;
 
         setIsUploading(true);

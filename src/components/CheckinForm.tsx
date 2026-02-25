@@ -98,7 +98,8 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
       
       let photoUrl: string | undefined = undefined;
       if (photoFile) {
-        const fileName = `${user.id}-${Date.now()}-${photoFile.name.replace(/\s/g, '_')}`;
+        const sanitizedFileName = photoFile.name.replace(/[^\w.-]/g, '_');
+        const fileName = `${user.id}-${Date.now()}-${sanitizedFileName}`;
         const filePath = `transaction-attachments/${fileName}`;
 
         const { error: uploadError } = await supabase.storage.from('images').upload(filePath, photoFile);

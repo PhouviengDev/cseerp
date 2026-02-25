@@ -288,7 +288,8 @@ export default function AssetDetailPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("User not authenticated.");
 
-      const fileName = `${user.id}-${Date.now()}-${fileToUpload.name.replace(/\s/g, '_')}`;
+      const sanitizedFileName = fileToUpload.name.replace(/[^\w.-]/g, '_');
+      const fileName = `${user.id}-${Date.now()}-${sanitizedFileName}`;
       const filePath = `asset-attachments/${fileName}`;
 
       const { error: uploadError } = await supabase.storage.from('images').upload(filePath, fileToUpload);
@@ -1053,12 +1054,12 @@ export default function AssetDetailPage() {
     {/* Maintenance Delete Dialog */}
     <AlertDialog open={!!maintenanceToDelete} onOpenChange={() => setMaintenanceToDelete(null)}>
       <AlertDialogContent>
-        <AlertDialogHeader>
+        <DialogHeader>
           <DialogTitle>Are you sure you want to delete this maintenance record?</DialogTitle>
           <AlertDialogDescription>
             This action will permanently delete the maintenance record for "{maintenanceToDelete?.title}". This action cannot be undone.
           </AlertDialogDescription>
-        </AlertDialogHeader>
+        </DialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction onClick={handleDeleteMaintenance}>Delete</AlertDialogAction>
