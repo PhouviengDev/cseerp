@@ -1,3 +1,4 @@
+
 'use client';
 
 import { AuthSession } from '@supabase/supabase-js';
@@ -26,6 +27,7 @@ import {
   Archive,
   FlaskConical,
   ChevronDown,
+  ClipboardCheck,
 } from 'lucide-react';
 import { Header } from './Header';
 import { usePathname, useRouter } from 'next/navigation';
@@ -138,6 +140,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
         { href: '/reports/issued-list', label: 'Issued Report' },
       ],
     },
+    { href: '/inspections', icon: ClipboardCheck, label: 'Inspections', color: 'text-chart-1' },
   ];
 
   const [openSubMenus, setOpenSubMenus] = useState<string[]>([]);
