@@ -1,16 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import { Barcode as BarcodeIcon } from 'lucide-react';
+import { Barcode as BarcodeIcon, ScanLine } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Barcode from 'react-barcode';
 import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { useToast } from '@/hooks/use-toast';
+import jsQR from 'jsqr';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+
 
 function BarcodeSkeleton() {
     return (
@@ -35,6 +40,13 @@ export default function ScanBarcodePage() {
   const [loading, setLoading] = useState(true);
   const [assets, setAssets] = useState<SparePart[]>([]);
   const router = useRouter();
+  const { toast } = useToast();
+  
+  const [isScannerOpen, setScannerOpen] = useState(false);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
 
   useEffect(() => {
     const getSessionAndData = async () => {
@@ -60,6 +72,96 @@ export default function ScanBarcodePage() {
     getSessionAndData();
   }, [router]);
 
+  useEffect(() => {
+    let animationFrameId: number;
+
+    const tick = () => {
+        if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA && canvasRef.current) {
+            const video = videoRef.current;
+            const canvas = canvasRef.current;
+            const context = canvas.getContext('2d');
+            if (context) {
+                canvas.height = video.videoHeight;
+                canvas.width = video.videoWidth;
+                context.drawImage(video, 0, 0, canvas.width, canvas.height);
+                const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+                const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                    inversionAttempts: "dontInvert",
+                });
+                if (code) {
+                    handleScanSuccess(code.data);
+                    return; // Stop scanning
+                }
+            }
+        }
+        animationFrameId = requestAnimationFrame(tick);
+    };
+
+    if (isScannerOpen && hasCameraPermission) {
+        animationFrameId = requestAnimationFrame(tick);
+    }
+
+    return () => {
+        if (animationFrameId) {
+            cancelAnimationFrame(animationFrameId);
+        }
+    };
+  }, [isScannerOpen, hasCameraPermission]);
+  
+  const handleScanSuccess = (scannedCode: string) => {
+    setScannerOpen(false); // Close scanner
+    const foundAsset = assets.find(asset => asset.item_code === scannedCode);
+    if(foundAsset) {
+        toast({ title: 'Asset Found!', description: `Redirecting to asset: ${foundAsset.asset_name || foundAsset.item_name}` });
+        router.push(`/asset/${foundAsset.id}`);
+    } else {
+        toast({ title: 'Asset Not Found', description: `No asset found with barcode: ${scannedCode}`, variant: 'destructive' });
+    }
+  };
+
+  const startScan = async () => {
+    setScannerOpen(true);
+    if (streamRef.current) {
+        setHasCameraPermission(true);
+        return;
+    }
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        streamRef.current = stream;
+        setHasCameraPermission(true);
+        if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+        }
+    } catch (err) {
+        console.error("Error accessing camera: ", err);
+        setHasCameraPermission(false);
+        toast({
+            title: 'Camera Access Denied',
+            description: 'Please enable camera permissions in your browser settings.',
+            variant: 'destructive',
+        });
+    }
+  };
+
+  const stopScan = () => {
+    if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
+    }
+    setHasCameraPermission(null);
+    setScannerOpen(false);
+  };
+  
+  useEffect(() => {
+    // Cleanup function to stop camera when component unmounts or dialog closes
+    return () => {
+        if (!isScannerOpen && streamRef.current) {
+            stopScan();
+        }
+    };
+  }, [isScannerOpen]);
+
+
   if (loading || !session) {
     return (
         <AppLayout session={session}>
@@ -82,7 +184,10 @@ export default function ScanBarcodePage() {
             <BarcodeIcon className="h-6 w-6" />
             Asset Barcodes
             </h1>
-            <Button onClick={() => window.print()}>Print Barcodes</Button>
+            <div className="flex gap-2">
+                <Button onClick={startScan}><ScanLine className="mr-2 h-4 w-4"/>Scan Barcode</Button>
+                <Button onClick={() => window.print()}>Print Barcodes</Button>
+            </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {assets.map(asset => (
@@ -100,6 +205,33 @@ export default function ScanBarcodePage() {
           ))}
         </div>
       </div>
+      
+      <Dialog open={isScannerOpen} onOpenChange={stopScan}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Scan QR/Barcode</DialogTitle>
+                <DialogDescription>Point your camera at a barcode to scan it.</DialogDescription>
+            </DialogHeader>
+            <div className="relative aspect-video w-full rounded-md overflow-hidden bg-muted mt-4">
+                <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                <canvas ref={canvasRef} className="hidden"/>
+                <div className="absolute inset-0 border-4 border-red-500/50 rounded-md pointer-events-none" style={{
+                    clipPath: 'polygon(0% 0%, 0% 15%, 15% 15%, 15% 0%, 85% 0%, 85% 15%, 100% 15%, 100% 85%, 85% 85%, 85% 100%, 15% 100%, 15% 85%, 0% 85%, 0% 0%)'
+                }}></div>
+            </div>
+             {hasCameraPermission === false && (
+                <Alert variant="destructive">
+                  <AlertTitle>Camera Access Required</AlertTitle>
+                  <AlertDescription>
+                    Please allow camera access in your browser settings to use this feature.
+                  </AlertDescription>
+                </Alert>
+            )}
+            <DialogFooter>
+                <Button variant="outline" onClick={stopScan}>Cancel</Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AppLayout>
   );
 }
