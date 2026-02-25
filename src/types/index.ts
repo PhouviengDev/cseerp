@@ -266,6 +266,9 @@ export interface SparePart {
   year?: number;
   mileage?: number;
 
+  dispose_date?: string;
+  disposed_by?: string;
+
   // Joined fields
   groups?: {
     id: string;

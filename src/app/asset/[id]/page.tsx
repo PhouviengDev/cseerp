@@ -284,9 +284,19 @@ export default function AssetDetailPage() {
   const handleDispose = async () => {
     if (!asset) return;
     try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || !user.email) {
+          toast({title: 'Not authenticated', variant: 'destructive'});
+          return;
+      }
       const { error } = await supabase
         .from('asset_parts')
-        .update({ status: 'Disposed', owner: null })
+        .update({ 
+          status: 'Disposed', 
+          owner: null,
+          dispose_date: new Date().toISOString(),
+          disposed_by: user.email,
+        })
         .eq('id', asset.id);
 
       if (error) throw error;
@@ -531,10 +541,24 @@ export default function AssetDetailPage() {
                          </Button>
                         </>
                     ) : asset.status === 'Disposed' ? (
-                        <div className="inline-flex items-center gap-1.5 rounded-md bg-destructive/10 px-2 py-1 text-sm font-medium text-destructive">
-                          <span className="h-2 w-2 shrink-0 rounded-full bg-destructive" />
-                          <span>Disposed</span>
-                        </div>
+                        <>
+                            <div className="inline-flex items-center gap-1.5 rounded-md bg-destructive/10 px-2 py-1 text-sm font-medium text-destructive">
+                            <span className="h-2 w-2 shrink-0 rounded-full bg-destructive" />
+                            <span>Disposed</span>
+                            </div>
+                            {asset.dispose_date && (
+                                <div className="text-sm space-y-1">
+                                    <p className="text-muted-foreground">On:</p>
+                                    <p className="font-semibold">{format(new Date(asset.dispose_date), 'PPP')}</p>
+                                </div>
+                            )}
+                            {asset.disposed_by && (
+                                <div className="text-sm space-y-1">
+                                    <p className="text-muted-foreground">By:</p>
+                                    <p className="font-semibold">{asset.disposed_by}</p>
+                                </div>
+                            )}
+                        </>
                     ) : (
                         <div className="inline-flex items-center gap-1.5 rounded-md bg-chart-2/10 px-2 py-1 text-sm font-medium text-chart-2">
                           <span className="h-2 w-2 shrink-0 rounded-full bg-chart-2" />
