@@ -542,3 +542,13 @@ export interface AssetMaintenance {
   asset_parts?: { id: string; asset_name: string; item_code: string; } | null;
   suppliers?: { id: string; supplier_company_name: string; } | null;
 }
+
+export interface AssetAttachment {
+  id: string;
+  created_at: string;
+  user_id?: string;
+  asset_id: string;
+  file_name: string;
+  file_url: string;
+  notes?: string;
+}

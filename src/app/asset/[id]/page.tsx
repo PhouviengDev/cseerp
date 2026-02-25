@@ -7,13 +7,13 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, Department, Transaction, PartType, AssetMaintenance } from '@/types';
+import type { SparePart, Location, Department, Transaction, PartType, AssetMaintenance, AssetAttachment } from '@/types';
 import { TransactionType } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Copy, Printer, User, MapPin, RefreshCw, Calendar as CalendarIcon, Save, Search, Upload, PlusCircle, Link as LinkIcon } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Copy, Printer, User, MapPin, RefreshCw, Calendar as CalendarIcon, Save, Search, Upload, PlusCircle, Link as LinkIcon, DownloadCloud, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { CheckinForm } from '@/components/CheckinForm';
@@ -38,6 +38,7 @@ import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { CreatePartForm } from '@/components/CreatePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
+import { Textarea } from '@/components/ui/textarea';
 
 const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
     if (amount == null) amount = 0;
@@ -87,6 +88,7 @@ export default function AssetDetailPage() {
   const [locations, setLocations] = useState<Location[]>([]);
   const [history, setHistory] = useState<Transaction[]>([]);
   const [maintenances, setMaintenances] = useState<AssetMaintenance[]>([]);
+  const [attachments, setAttachments] = useState<AssetAttachment[]>([]);
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
@@ -98,6 +100,11 @@ export default function AssetDetailPage() {
   const [isCloneDialogOpen, setCloneDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isUploadDialogOpen, setUploadDialogOpen] = useState(false);
+  const [fileToUpload, setFileToUpload] = useState<File | null>(null);
+  const [uploadNotes, setUploadNotes] = useState("");
+  const [isUploading, setIsUploading] = useState(false);
+  const [attachmentToDelete, setAttachmentToDelete] = useState<AssetAttachment | null>(null);
 
 
   const assetId = params.id as string;
@@ -119,7 +126,7 @@ export default function AssetDetailPage() {
               return;
           }
 
-          const [locationsRes, historyRes, maintenancesRes] = await Promise.all([
+          const [locationsRes, historyRes, maintenancesRes, attachmentsRes] = await Promise.all([
               supabase.from('locations').select('*'),
               supabase
                 .from('transactions')
@@ -127,7 +134,8 @@ export default function AssetDetailPage() {
                 .eq('item_code', assetData.item_code!)
                 .eq('part_type', 'asset_parts')
                 .order('created_at', { ascending: false }),
-              supabase.from('asset_maintenances').select('*, suppliers(supplier_company_name)').eq('asset_id', assetId)
+              supabase.from('asset_maintenances').select('*, suppliers(supplier_company_name)').eq('asset_id', assetId),
+              supabase.from('asset_attachments').select('*').eq('asset_id', assetId).order('created_at', { ascending: false })
           ]);
 
           const { data: locationsData, error: locationsError } = locationsRes;
@@ -139,10 +147,14 @@ export default function AssetDetailPage() {
           const { data: maintenancesData, error: maintenancesError } = maintenancesRes;
           if (maintenancesError) throw maintenancesError;
 
+          const { data: attachmentsData, error: attachmentsError } = attachmentsRes;
+          if (attachmentsError) throw attachmentsError;
+
           setHistory(historyData || []);
           setAsset(assetData as Asset);
           setLocations(locationsData || []);
           setMaintenances(maintenancesData || []);
+          setAttachments(attachmentsData || []);
 
       } catch (error) {
         toast({
@@ -262,6 +274,69 @@ export default function AssetDetailPage() {
       });
     } finally {
       setDeleteDialogOpen(false);
+    }
+  };
+
+  const handleUploadFile = async () => {
+    if (!fileToUpload || !asset) return;
+
+    setIsUploading(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("User not authenticated.");
+
+      const fileName = `${user.id}-${Date.now()}-${fileToUpload.name.replace(/\s/g, '_')}`;
+      const filePath = `asset-attachments/${fileName}`;
+
+      const { error: uploadError } = await supabase.storage.from('files').upload(filePath, fileToUpload);
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage.from('files').getPublicUrl(filePath);
+
+      const { error: insertError } = await supabase.from('asset_attachments').insert({
+        asset_id: asset.id,
+        file_name: fileToUpload.name,
+        file_url: publicUrl,
+        notes: uploadNotes,
+        user_id: user.id
+      });
+      if (insertError) throw insertError;
+
+      toast({ title: "File uploaded successfully!" });
+      setUploadDialogOpen(false);
+      setFileToUpload(null);
+      setUploadNotes('');
+      fetchAssetData(); // refetch
+    } catch (error) {
+      toast({ title: "Upload Failed", description: (error as Error).message, variant: "destructive" });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleDeleteAttachment = async () => {
+    if (!attachmentToDelete) return;
+
+    try {
+      const url = new URL(attachmentToDelete.file_url);
+      const filePath = url.pathname.split('/files/')[1];
+
+      if (filePath) {
+        const { error: storageError } = await supabase.storage.from('files').remove([filePath]);
+        if (storageError && storageError.message !== 'The resource was not found') {
+          throw storageError;
+        }
+      }
+
+      const { error: dbError } = await supabase.from('asset_attachments').delete().eq('id', attachmentToDelete.id);
+      if (dbError) throw dbError;
+
+      toast({ title: "Attachment deleted" });
+      fetchAssetData();
+    } catch (error) {
+       toast({ title: "Delete Failed", description: (error as Error).message, variant: "destructive" });
+    } finally {
+        setAttachmentToDelete(null);
     }
   };
 
@@ -734,51 +809,49 @@ export default function AssetDetailPage() {
                   <TabsContent value="attachments" className="mt-4">
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between gap-4">
-                            <CardTitle>Attachments</CardTitle>
-                            <div className="flex items-center gap-2">
-                                <div className="relative">
-                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                    <Input placeholder="Search..." className="pl-10 w-full sm:w-auto" />
-                                </div>
-                                <Button>
-                                    <Upload className="mr-2 h-4 w-4" />
-                                    Upload
-                                </Button>
-                            </div>
+                            <CardTitle>Attachments ({attachments.length})</CardTitle>
+                            <Button onClick={() => setUploadDialogOpen(true)}>
+                                <Upload className="mr-2 h-4 w-4" />
+                                Upload File
+                            </Button>
                         </CardHeader>
                         <CardContent>
                             <div className="rounded-md border">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
-                                            <TableHead>UPLOADED</TableHead>
                                             <TableHead>FILE</TableHead>
                                             <TableHead>NOTES</TableHead>
-                                            <TableHead className="text-right">DELETE</TableHead>
+                                            <TableHead>UPLOADED</TableHead>
+                                            <TableHead className="text-right">ACTIONS</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        <TableRow>
-                                            <TableCell colSpan={4} className="h-48 text-center text-muted-foreground">
-                                                <div className="flex flex-col items-center justify-center gap-4">
-                                                    <svg
-                                                        className="w-16 h-16 text-muted-foreground/30"
-                                                        fill="none"
-                                                        stroke="currentColor"
-                                                        viewBox="0 0 24 24"
-                                                        xmlns="http://www.w3.org/2000/svg"
-                                                    >
-                                                        <path
-                                                            strokeLinecap="round"
-                                                            strokeLinejoin="round"
-                                                            strokeWidth="1.5"
-                                                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                                                        ></path>
-                                                    </svg>
-                                                    <span className="text-sm">No data to show</span>
-                                                </div>
-                                            </TableCell>
-                                        </TableRow>
+                                        {attachments.length > 0 ? (
+                                            attachments.map(att => (
+                                                <TableRow key={att.id}>
+                                                    <TableCell>
+                                                      <a href={att.file_url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline flex items-center gap-2">
+                                                          <DownloadCloud className="h-4 w-4" />
+                                                          {att.file_name}
+                                                      </a>
+                                                    </TableCell>
+                                                    <TableCell>{att.notes || '-'}</TableCell>
+                                                    <TableCell>{format(new Date(att.created_at), 'PPP')}</TableCell>
+                                                    <TableCell className="text-right">
+                                                        <Button variant="ghost" size="icon" onClick={() => setAttachmentToDelete(att)}>
+                                                            <Trash2 className="h-4 w-4 text-destructive"/>
+                                                        </Button>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))
+                                        ) : (
+                                            <TableRow>
+                                                <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+                                                    No attachments yet.
+                                                </TableCell>
+                                            </TableRow>
+                                        )}
                                     </TableBody>
                                 </Table>
                             </div>
@@ -880,6 +953,49 @@ export default function AssetDetailPage() {
             </AlertDialogFooter>
         </AlertDialogContent>
     </AlertDialog>
+
+    {/* Upload Dialog */}
+    <Dialog open={isUploadDialogOpen} onOpenChange={setUploadDialogOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Upload Attachment</DialogTitle>
+                <DialogDescription>Select a file and add optional notes.</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="file-upload" className="text-right">File</Label>
+                    <Input id="file-upload" type="file" className="col-span-3" onChange={(e) => setFileToUpload(e.target.files ? e.target.files[0] : null)} />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="notes-upload" className="text-right">Notes</Label>
+                    <Textarea id="notes-upload" value={uploadNotes} onChange={(e) => setUploadNotes(e.target.value)} className="col-span-3" />
+                </div>
+            </div>
+            <DialogFooter>
+                <Button variant="outline" onClick={() => setUploadDialogOpen(false)}>Cancel</Button>
+                <Button onClick={handleUploadFile} disabled={isUploading || !fileToUpload}>
+                    {isUploading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+                    Upload
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
+    
+    <AlertDialog open={!!attachmentToDelete} onOpenChange={() => setAttachmentToDelete(null)}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This will permanently delete the attachment "{attachmentToDelete?.file_name}". This action cannot be undone.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDeleteAttachment}>Delete</AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+    </AlertDialog>
     </AppLayout>
   );
 }
+
