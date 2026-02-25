@@ -558,6 +558,24 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
 
+    // Check for existing color first to prevent unique constraint violation
+    const { data: existingColor, error: selectError } = await supabase
+        .from('colors')
+        .select('id')
+        .eq('name', newColorName)
+        .single();
+    
+    // PGRST116 code means no rows were found, which is what we want for a new color.
+    if (selectError && selectError.code !== 'PGRST116') {
+        toast({ title: 'Error checking color', description: selectError.message, variant: 'destructive'});
+        return;
+    }
+    
+    if (existingColor) {
+        toast({ title: 'Duplicate Color', description: `A color named "${newColorName}" already exists.`, variant: 'destructive'});
+        return;
+    }
+
     const { data: newColor, error } = await supabase.from('colors').insert({ name: newColorName, user_id: user.id }).select().single();
     if (error) {
       toast({ title: 'Error creating new color', description: error.message, variant: 'destructive' });
@@ -796,7 +814,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
 
               <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input placeholder="Serial Number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
               <FormField control={form.control} name="color_id" render={({ field }) => (<FormItem><FormLabel>Color</FormLabel><Select onValueChange={handleColorChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select color" /></SelectTrigger></FormControl><SelectContent>{colors.map((color) => (<SelectItem key={color.id} value={color.id}>{color.name}</SelectItem>))}<SelectItem value="new">Create New Color...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-              {isNewColor && (<div className='p-4 border rounded-md space-y-4 md:col-span-2'><h3 className='font-medium'>New Color</h3><Input placeholder='Color Name' value={newColorName} onChange={e => setNewColorName(e.target.value)} /><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewColor(false)}>Cancel</Button><Button type='button' onClick={handleAddNewColor}>Add Color</Button></div></div>)}
+              {isNewColor && (<div className="p-4 border rounded-md space-y-4 md:col-span-2"><h3 className="font-medium">New Color</h3><Input placeholder="Color Name" value={newColorName} onChange={(e) => setNewColorName(e.target.value)} /><div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setIsNewColor(false)}>Cancel</Button><Button type="button" onClick={handleAddNewColor}>Add Color</Button></div></div>)}
               <FormField control={form.control} name="size" render={({ field }) => (<FormItem><FormLabel>Size</FormLabel><FormControl><Input placeholder="e.g. Large, 42, 100x50" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
               <FormField control={form.control} name="condition" render={({ field }) => (<FormItem><FormLabel>Condition</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select Condition" /></SelectTrigger></FormControl><SelectContent>{conditions.map((c) => (<SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)}/>
           </CardContent>
