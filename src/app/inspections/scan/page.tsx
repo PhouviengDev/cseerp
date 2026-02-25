@@ -9,7 +9,7 @@ import { AppLayout } from '@/components/AppLayout';
 import { ScanLine } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import jsQR from 'jsqr';
+import { BrowserMultiFormatReader, NotFoundException } from '@zxing/browser';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 function ScannerComponent() {
@@ -20,9 +20,8 @@ function ScannerComponent() {
   
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const animationFrameIdRef = useRef<number>();
+  const codeReader = useRef(new BrowserMultiFormatReader());
+  const controlsRef = useRef<any>(null);
 
   const batchId = searchParams.get('batchId');
   const projectId = searchParams.get('projectId');
@@ -37,83 +36,44 @@ function ScannerComponent() {
   }, [router]);
 
   useEffect(() => {
-    const startScan = async () => {
-      if (streamRef.current) return;
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        streamRef.current = stream;
-        setHasCameraPermission(true);
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-        }
-      } catch (err) {
-        console.error("Error accessing camera: ", err);
-        setHasCameraPermission(false);
-        toast({
-            title: 'Camera Access Denied',
-            description: 'Please enable camera permissions in your browser settings.',
-            variant: 'destructive',
+    if (videoRef.current) {
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+        .then(stream => {
+          setHasCameraPermission(true);
+          controlsRef.current = codeReader.current.decodeFromStream(stream, videoRef.current!, (result, err) => {
+            if (result) {
+              handleScanSuccess(result.getText());
+            }
+            if (err && !(err instanceof NotFoundException)) {
+              console.error('Decode error:', err);
+            }
+          }).controls;
+        })
+        .catch(err => {
+          console.error("Error accessing camera: ", err);
+          setHasCameraPermission(false);
+          toast({
+              title: 'Camera Access Denied',
+              description: 'Please enable camera permissions in your browser settings.',
+              variant: 'destructive',
+          });
         });
-      }
-    };
-    startScan();
+    }
 
-    // Cleanup function
     return () => {
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach(track => track.stop());
-        streamRef.current = null;
-      }
-      if (animationFrameIdRef.current) {
-        cancelAnimationFrame(animationFrameIdRef.current);
+      if (controlsRef.current) {
+        controlsRef.current.stop();
+        controlsRef.current = null;
       }
     };
   }, [toast]);
-
-  useEffect(() => {
-    const tick = () => {
-        if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA && canvasRef.current) {
-            const video = videoRef.current;
-            const canvas = canvasRef.current;
-            const context = canvas.getContext('2d', { willReadFrequently: true });
-            if (context) {
-                canvas.height = video.videoHeight;
-                canvas.width = video.videoWidth;
-                context.drawImage(video, 0, 0, canvas.width, canvas.height);
-                const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-                const code = jsQR(imageData.data, imageData.width, imageData.height, {
-                    inversionAttempts: "dontInvert",
-                });
-                if (code) {
-                    handleScanSuccess(code.data);
-                    return; // Stop scanning
-                }
-            }
-        }
-        animationFrameIdRef.current = requestAnimationFrame(tick);
-    };
-
-    if (hasCameraPermission) {
-        animationFrameIdRef.current = requestAnimationFrame(tick);
-    }
-
-    return () => {
-        if (animationFrameIdRef.current) {
-            cancelAnimationFrame(animationFrameIdRef.current);
-        }
-    };
-  }, [hasCameraPermission]);
   
   const handleScanSuccess = async (scannedCode: string) => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
-      streamRef.current = null;
-    }
-    if (animationFrameIdRef.current) {
-      cancelAnimationFrame(animationFrameIdRef.current);
+    if (controlsRef.current) {
+        controlsRef.current.stop();
+        controlsRef.current = null;
     }
     
-    // The scanned code could be an item_code or a serial_number
     const { data: foundAsset, error } = await supabase
         .from('asset_parts')
         .select('id, asset_name, item_name')
@@ -123,7 +83,7 @@ function ScannerComponent() {
     
     if (error || !foundAsset) {
         toast({ title: 'Asset Not Found', description: `No asset found with code: ${scannedCode}`, variant: 'destructive' });
-        // Maybe restart scanner? For now, just show toast.
+        // After failure, we might want to restart scanning. For now, the user has to refresh.
         return;
     }
 
@@ -145,8 +105,7 @@ function ScannerComponent() {
             </CardHeader>
             <CardContent>
                  <div className="relative aspect-video w-full rounded-md overflow-hidden bg-muted mt-4">
-                    <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
-                    <canvas ref={canvasRef} className="hidden"/>
+                    <video ref={videoRef} className="w-full h-full object-cover" />
                     <div className="absolute inset-0 border-4 border-primary/50 rounded-md pointer-events-none" style={{
                         clipPath: 'polygon(0% 0%, 0% 25%, 5% 25%, 5% 5%, 25% 5%, 25% 0%, 75% 0%, 75% 5%, 95% 5%, 95% 25%, 100% 25%, 100% 75%, 95% 75%, 95% 95%, 75% 95%, 75% 100%, 25% 100%, 25% 95%, 5% 95%, 5% 75%, 0% 75%)'
                     }}></div>

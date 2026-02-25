@@ -14,7 +14,7 @@ import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import jsQR from 'jsqr';
+import { BrowserMultiFormatReader, NotFoundException } from '@zxing/browser';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -48,8 +48,9 @@ export default function ScanBarcodePage() {
   const [isScannerOpen, setScannerOpen] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const codeReader = useRef(new BrowserMultiFormatReader());
+  const controlsRef = useRef<any>(null);
+
 
   useEffect(() => {
     const getSessionAndData = async () => {
@@ -74,46 +75,10 @@ export default function ScanBarcodePage() {
 
     getSessionAndData();
   }, [router]);
-
-  useEffect(() => {
-    let animationFrameId: number;
-
-    const tick = () => {
-        if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA && canvasRef.current) {
-            const video = videoRef.current;
-            const canvas = canvasRef.current;
-            const context = canvas.getContext('2d');
-            if (context) {
-                canvas.height = video.videoHeight;
-                canvas.width = video.videoWidth;
-                context.drawImage(video, 0, 0, canvas.width, canvas.height);
-                const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-                const code = jsQR(imageData.data, imageData.width, imageData.height, {
-                    inversionAttempts: "dontInvert",
-                });
-                if (code) {
-                    handleScanSuccess(code.data);
-                    return; // Stop scanning
-                }
-            }
-        }
-        animationFrameId = requestAnimationFrame(tick);
-    };
-
-    if (isScannerOpen && hasCameraPermission) {
-        animationFrameId = requestAnimationFrame(tick);
-    }
-
-    return () => {
-        if (animationFrameId) {
-            cancelAnimationFrame(animationFrameId);
-        }
-    };
-  }, [isScannerOpen, hasCameraPermission]);
   
   const handleScanSuccess = (scannedCode: string) => {
-    setScannerOpen(false); // Close scanner
-    const foundAsset = assets.find(asset => asset.item_code === scannedCode);
+    stopScan();
+    const foundAsset = assets.find(asset => asset.item_code === scannedCode || asset.serial_number === scannedCode);
     if(foundAsset) {
         toast({ title: 'Asset Found!', description: `Redirecting to asset: ${foundAsset.asset_name || foundAsset.item_name}` });
         router.push(`/asset/${foundAsset.id}`);
@@ -122,36 +87,42 @@ export default function ScanBarcodePage() {
     }
   };
 
-  const startScan = async () => {
+  const startScan = () => {
     setScannerOpen(true);
-    if (streamRef.current) {
-        setHasCameraPermission(true);
-        return;
-    }
-    try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        streamRef.current = stream;
-        setHasCameraPermission(true);
-        if (videoRef.current) {
-            videoRef.current.srcObject = stream;
+    setHasCameraPermission(null);
+
+    setTimeout(() => {
+        if (!videoRef.current) {
+            console.error("Video element not available");
+            setHasCameraPermission(false);
+            return;
         }
-    } catch (err) {
-        console.error("Error accessing camera: ", err);
-        setHasCameraPermission(false);
-        toast({
-            title: 'Camera Access Denied',
-            description: 'Please enable camera permissions in your browser settings.',
-            variant: 'destructive',
-        });
-    }
+
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+          .then(stream => {
+            setHasCameraPermission(true);
+            const controls = codeReader.current.decodeFromStream(stream, videoRef.current!, (result, err) => {
+              if (result) {
+                handleScanSuccess(result.getText());
+              }
+              if (err && !(err instanceof NotFoundException)) {
+                console.error('Decode error:', err);
+              }
+            });
+            controlsRef.current = controls;
+          })
+          .catch(err => {
+            console.error("Error accessing camera: ", err);
+            setHasCameraPermission(false);
+          });
+    }, 100);
   };
 
   const stopScan = () => {
-    if (streamRef.current) {
-        streamRef.current.getTracks().forEach(track => track.stop());
-        streamRef.current = null;
+    if (controlsRef.current) {
+        controlsRef.current.stop();
+        controlsRef.current = null;
     }
-    setHasCameraPermission(null);
     setScannerOpen(false);
   };
   
@@ -193,15 +164,6 @@ export default function ScanBarcodePage() {
     doc.save('asset-barcodes.pdf');
     toast({ title: "PDF Generated", description: "Your asset barcodes PDF is downloading." });
   };
-
-  useEffect(() => {
-    // Cleanup function to stop camera when component unmounts or dialog closes
-    return () => {
-        if (!isScannerOpen && streamRef.current) {
-            stopScan();
-        }
-    };
-  }, [isScannerOpen]);
 
 
   if (loading || !session) {
@@ -263,8 +225,7 @@ export default function ScanBarcodePage() {
                 <DialogDescription>Point your camera at a barcode to scan it.</DialogDescription>
             </DialogHeader>
             <div className="relative aspect-video w-full rounded-md overflow-hidden bg-muted mt-4">
-                <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
-                <canvas ref={canvasRef} className="hidden"/>
+                <video ref={videoRef} className="w-full h-full object-cover" />
                 <div className="absolute inset-0 border-4 border-red-500/50 rounded-md pointer-events-none" style={{
                     clipPath: 'polygon(0% 0%, 0% 15%, 15% 15%, 15% 0%, 85% 0%, 85% 15%, 100% 15%, 100% 85%, 85% 85%, 85% 100%, 15% 100%, 15% 85%, 0% 85%, 0% 0%)'
                 }}></div>
