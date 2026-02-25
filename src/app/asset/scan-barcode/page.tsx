@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
@@ -152,6 +153,10 @@ export default function ScanBarcodePage() {
     setScannerOpen(false);
   };
   
+  const handlePrint = () => {
+    window.print();
+  };
+
   useEffect(() => {
     // Cleanup function to stop camera when component unmounts or dialog closes
     return () => {
@@ -186,7 +191,7 @@ export default function ScanBarcodePage() {
             </h1>
             <div className="flex gap-2">
                 <Button onClick={startScan}><ScanLine className="mr-2 h-4 w-4"/>Scan Barcode</Button>
-                <Button onClick={() => window.print()}>Print Barcodes</Button>
+                <Button onClick={handlePrint}>Print Barcodes</Button>
             </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
