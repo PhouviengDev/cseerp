@@ -39,6 +39,7 @@ import { Label } from '@/components/ui/label';
 import { CreatePartForm } from '@/components/CreatePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { Textarea } from '@/components/ui/textarea';
+import { MaintenanceForm } from '@/components/MaintenanceForm';
 
 const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
     if (amount == null) amount = 0;
@@ -105,6 +106,8 @@ export default function AssetDetailPage() {
   const [uploadNotes, setUploadNotes] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [attachmentToDelete, setAttachmentToDelete] = useState<AssetAttachment | null>(null);
+  const [maintenanceToEdit, setMaintenanceToEdit] = useState<AssetMaintenance | null>(null);
+  const [maintenanceToDelete, setMaintenanceToDelete] = useState<AssetMaintenance | null>(null);
 
 
   const assetId = params.id as string;
@@ -338,6 +341,43 @@ export default function AssetDetailPage() {
        toast({ title: "Delete Failed", description: (error as Error).message, variant: "destructive" });
     } finally {
         setAttachmentToDelete(null);
+    }
+  };
+
+  const handleMaintenanceUpdated = () => {
+    setMaintenanceToEdit(null);
+    fetchAssetData();
+    toast({
+        title: 'Maintenance Updated Successfully!',
+    });
+  };
+
+  const handleDeleteMaintenance = async () => {
+    if (!maintenanceToDelete) return;
+
+    try {
+      if (maintenanceToDelete.attachment_url) {
+          const url = new URL(maintenanceToDelete.attachment_url);
+          const bucketName = 'images';
+          const filePath = url.pathname.split(`/${bucketName}/`)[1];
+
+          if (filePath) {
+            const { error: storageError } = await supabase.storage.from(bucketName).remove([filePath]);
+             if (storageError && storageError.message !== 'The resource was not found') {
+              throw storageError;
+            }
+          }
+      }
+
+      const { error: dbError } = await supabase.from('asset_maintenances').delete().eq('id', maintenanceToDelete.id);
+      if (dbError) throw dbError;
+
+      toast({ title: "Maintenance record deleted" });
+      fetchAssetData();
+    } catch (error) {
+       toast({ title: "Delete Failed", description: (error as Error).message, variant: "destructive" });
+    } finally {
+        setMaintenanceToDelete(null);
     }
   };
 
@@ -784,12 +824,12 @@ export default function AssetDetailPage() {
                                     ) : '-'}
                                   </TableCell>
                                   <TableCell>
-                                    <Button variant="ghost" size="icon">
+                                    <Button variant="ghost" size="icon" onClick={() => setMaintenanceToEdit(maint)}>
                                       <Edit className="h-4 w-4" />
                                     </Button>
                                   </TableCell>
                                   <TableCell>
-                                    <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                                    <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => setMaintenanceToDelete(maint)}>
                                       <Trash2 className="h-4 w-4" />
                                     </Button>
                                   </TableCell>
@@ -996,9 +1036,41 @@ export default function AssetDetailPage() {
             </AlertDialogFooter>
         </AlertDialogContent>
     </AlertDialog>
+
+    {/* Maintenance Edit Dialog */}
+    <Dialog open={!!maintenanceToEdit} onOpenChange={() => setMaintenanceToEdit(null)}>
+      <DialogContent className="max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>Edit Maintenance</DialogTitle>
+          <DialogDescription>
+            Update the details for this maintenance record.
+          </DialogDescription>
+        </DialogHeader>
+        {maintenanceToEdit && (
+          <MaintenanceForm
+            maintenance={maintenanceToEdit}
+            onFormSubmitted={handleMaintenanceUpdated}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+
+    {/* Maintenance Delete Dialog */}
+    <AlertDialog open={!!maintenanceToDelete} onOpenChange={() => setMaintenanceToDelete(null)}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Are you sure you want to delete this maintenance record?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This action will permanently delete the maintenance record for "{maintenanceToDelete?.title}". This action cannot be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={handleDeleteMaintenance}>Delete</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+
     </AppLayout>
   );
 }
-
-
-
