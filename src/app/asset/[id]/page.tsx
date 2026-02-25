@@ -17,6 +17,16 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { CheckinForm } from '@/components/CheckinForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { format, formatDistanceToNowStrict, isPast, differenceInMonths } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -86,6 +96,7 @@ export default function AssetDetailPage() {
   const [newReturnDate, setNewReturnDate] = useState<Date | undefined>(undefined);
   const [isCloneDialogOpen, setCloneDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
 
   const assetId = params.id as string;
@@ -203,6 +214,55 @@ export default function AssetDetailPage() {
       });
     }
   };
+  
+  const handleDelete = async () => {
+    if (!asset) return;
+
+    try {
+      // Check if it's the last asset of this type
+      const { count, error: countError } = await supabase
+        .from('asset_parts')
+        .select('id', { count: 'exact' })
+        .eq('item_code', asset.item_code!);
+      
+      if (countError) throw countError;
+
+      // If it's the last one, delete associated transactions.
+      if (count === 1) {
+        const { error: transactionError } = await supabase
+          .from('transactions')
+          .delete()
+          .eq('item_code', asset.item_code!)
+          .eq('part_type', 'asset_parts');
+
+        if (transactionError) throw transactionError;
+      }
+
+      // Then delete the asset
+      const { error: assetError } = await supabase
+        .from('asset_parts')
+        .delete()
+        .eq('id', asset.id);
+
+      if (assetError) throw assetError;
+
+      toast({
+        title: 'Asset Deleted',
+        description: `${asset.item_name} has been deleted.`,
+      });
+
+      router.push('/asset');
+
+    } catch (error) {
+      toast({
+        title: 'Error deleting asset',
+        description: (error as Error).message,
+        variant: 'destructive',
+      });
+    } finally {
+      setDeleteDialogOpen(false);
+    }
+  };
 
   const paginatedHistory = history.slice(
     (changelogPage - 1) * changelogRowsPerPage,
@@ -287,7 +347,7 @@ export default function AssetDetailPage() {
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={() => setCloneDialogOpen(true)}><Copy className="mr-2 h-4 w-4" /> Clone</Button>
             <Button variant="outline" onClick={() => setEditDialogOpen(true)}><Edit className="mr-2 h-4 w-4" /> Edit</Button>
-            <Button variant="destructive"><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
+            <Button variant="destructive" onClick={() => setDeleteDialogOpen(true)}><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
           </div>
         </div>
 
@@ -797,6 +857,21 @@ export default function AssetDetailPage() {
             </DialogFooter>
         </DialogContent>
     </Dialog>
+    <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This action cannot be undone. This will permanently delete the asset "{asset.item_name}".
+                    If this is the last asset of its type, all associated checkout history will also be deleted.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+    </AlertDialog>
     </AppLayout>
   );
 }
