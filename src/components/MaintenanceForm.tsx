@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, ChevronsUpDown, Check, Save } from 'lucide-react';
+import { CalendarIcon, ChevronsUpDown, Check, Save, Loader2 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -48,6 +48,7 @@ const formSchema = z.object({
   currency: z.string().optional(),
   supplier_id: z.string().optional(),
   notes: z.string().optional(),
+  attachment: z.any().optional(),
 });
 
 type MaintenanceFormValues = z.infer<typeof formSchema>;
@@ -62,6 +63,7 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
   const [assets, setAssets] = useState<SparePart[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [isNewSupplierDialogOpen, setNewSupplierDialogOpen] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
   const form = useForm<MaintenanceFormValues>({
     resolver: zodResolver(formSchema),
@@ -112,12 +114,39 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('You must be logged in.');
       
+      let attachmentUrl: string | undefined = maintenance?.attachment_url || undefined;
+      
+      if (values.attachment && values.attachment.length > 0) {
+        const file = values.attachment[0];
+        const fileName = `${user.id}-${Date.now()}-${file.name.replace(/\s/g, '_')}`;
+        const filePath = `maintenance-attachments/${fileName}`;
+
+        setIsUploading(true);
+        const { error: uploadError } = await supabase.storage
+            .from('files')
+            .upload(filePath, file);
+        setIsUploading(false);
+
+        if (uploadError) {
+            throw new Error(`Failed to upload attachment: ${uploadError.message}`);
+        }
+
+        const { data: { publicUrl } } = supabase.storage
+            .from('files')
+            .getPublicUrl(filePath);
+        
+        attachmentUrl = publicUrl;
+      }
+      
+      const { attachment, ...dataToSaveWithoutAttachment } = values;
+
       const dataToSave = {
-          ...values,
+          ...dataToSaveWithoutAttachment,
           start_date: values.start_date.toISOString(),
           completion_date: values.completion_date?.toISOString() || null,
           user_id: user.id,
           supplier_id: values.supplier_id || null,
+          attachment_url: attachmentUrl,
       };
 
       if (maintenance) {
@@ -258,20 +287,33 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
                 </div>
             </div>
             
-            <FormItem className="md:col-span-2">
-                <FormLabel>Attachments</FormLabel>
-                <FormControl>
-                    <Input type="file" />
-                </FormControl>
-            </FormItem>
+            <FormField
+              control={form.control}
+              name="attachment"
+              render={({ field: { onChange, onBlur, name, ref } }) => (
+                <FormItem className="md:col-span-2">
+                  <FormLabel>Attachments</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="file"
+                      onChange={(e) => onChange(e.target.files)}
+                      onBlur={onBlur}
+                      name={name}
+                      ref={ref}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             
             <FormField control={form.control} name="notes" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} /></FormControl><FormMessage /></FormItem>)} />
         </div>
 
         <div className="flex justify-end">
-          <Button type="submit" disabled={form.formState.isSubmitting}>
-             <Save className="mr-2 h-4 w-4" />
-            {form.formState.isSubmitting ? 'Saving...' : 'Save'}
+          <Button type="submit" disabled={form.formState.isSubmitting || isUploading}>
+             {isUploading || form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+            {isUploading ? 'Uploading...' : form.formState.isSubmitting ? 'Saving...' : 'Save'}
           </Button>
         </div>
       </form>

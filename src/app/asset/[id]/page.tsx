@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Copy, Printer, User, MapPin, RefreshCw, Calendar as CalendarIcon, Save, Search, Upload, PlusCircle } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Copy, Printer, User, MapPin, RefreshCw, Calendar as CalendarIcon, Save, Search, Upload, PlusCircle, Link as LinkIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { CheckinForm } from '@/components/CheckinForm';
@@ -699,7 +699,14 @@ export default function AssetDetailPage() {
                                     ) : '-'}
                                   </TableCell>
                                   <TableCell>{maint.notes || '-'}</TableCell>
-                                  <TableCell>-</TableCell>
+                                  <TableCell>
+                                     {maint.attachment_url ? (
+                                      <a href={maint.attachment_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
+                                        <LinkIcon className="h-4 w-4" />
+                                        View
+                                      </a>
+                                    ) : '-'}
+                                  </TableCell>
                                   <TableCell>
                                     <Button variant="ghost" size="icon">
                                       <Edit className="h-4 w-4" />

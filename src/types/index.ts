@@ -536,6 +536,7 @@ export interface AssetMaintenance {
   currency?: string;
   supplier_id?: string;
   notes?: string;
+  attachment_url?: string;
 
   // Joined fields
   asset_parts?: { id: string; asset_name: string; item_code: string; } | null;
