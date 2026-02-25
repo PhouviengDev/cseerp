@@ -53,18 +53,6 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recha
 import { useToast } from '@/hooks/use-toast';
 import { isPast, addDays, startOfToday, format } from 'date-fns';
 
-const formatCurrency = (amount: number, currency: string) => {
-    const options: Intl.NumberFormatOptions = {};
-    if (currency === 'LAK' || currency === 'THB') {
-        options.minimumFractionDigits = 0;
-        options.maximumFractionDigits = 0;
-    } else {
-        options.minimumFractionDigits = 2;
-        options.maximumFractionDigits = 2;
-    }
-    return `${currency} ${amount.toLocaleString('en-US', options)}`;
-};
-
 interface StatCardProps {
   href?: string;
   onClick?: () => void;
@@ -407,15 +395,26 @@ export default function AssetDashboardPage() {
                     </CardHeader>
                     <CardContent>
                          {dashboardData?.totalAssetValueByCurrency && Object.keys(dashboardData.totalAssetValueByCurrency).length > 0 ? (
-                            <div className="space-y-1">
+                            <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
                                 {Object.entries(dashboardData.totalAssetValueByCurrency).map(([currency, value]: [string, any]) => (
-                                    <p key={currency} className="text-3xl font-bold">
-                                        {formatCurrency(value, currency)}
-                                    </p>
+                                    <div key={currency} className="flex items-baseline gap-2">
+                                        <p className="text-3xl font-bold tracking-tight">
+                                            {
+                                                Number(value).toLocaleString('en-US', { 
+                                                    minimumFractionDigits: (currency === 'LAK' || currency === 'THB') ? 0 : 2, 
+                                                    maximumFractionDigits: (currency === 'LAK' || currency === 'THB') ? 0 : 2 
+                                                })
+                                            }
+                                        </p>
+                                        <span className="text-sm font-medium text-muted-foreground">{currency}</span>
+                                    </div>
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-3xl font-bold">{formatCurrency(0, 'USD')}</p>
+                             <div className="flex items-baseline gap-2">
+                                <p className="text-3xl font-bold tracking-tight">0.00</p>
+                                <span className="text-sm font-medium text-muted-foreground">USD</span>
+                            </div>
                         )}
                     </CardContent>
                 </Card>
