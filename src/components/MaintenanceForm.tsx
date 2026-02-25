@@ -45,7 +45,6 @@ const formSchema = z.object({
   start_date: z.date({ required_error: 'Start date is required.' }),
   completion_date: z.date().optional(),
   cost: z.coerce.number().optional(),
-  currency: z.string().optional(),
   supplier_id: z.string().optional(),
   notes: z.string().optional(),
 });
@@ -72,7 +71,6 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
         start_date: maintenance?.start_date ? new Date(maintenance.start_date) : new Date(),
         completion_date: maintenance?.completion_date ? new Date(maintenance.completion_date) : undefined,
         cost: maintenance?.cost || undefined,
-        currency: maintenance?.currency || 'USD',
         supplier_id: maintenance?.supplier_id || '',
         notes: maintenance?.notes || '',
     },
@@ -215,26 +213,7 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
               name="cost"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Cost</FormLabel>
-                  <div className="relative">
-                    <FormField
-                      control={form.control}
-                      name="currency"
-                      render={({ field: currencyField }) => (
-                        <Select onValueChange={currencyField.onChange} defaultValue={currencyField.value}>
-                          <FormControl>
-                            <SelectTrigger className="absolute left-0 w-[100px] rounded-r-none">
-                              <SelectValue placeholder="Currency" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="USD">USD</SelectItem>
-                            <SelectItem value="LAK">LAK</SelectItem>
-                            <SelectItem value="THB">THB</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      )}
-                    />
+                  <FormLabel>Cost (USD)</FormLabel>
                     <FormControl>
                       <Input
                         type="number"
@@ -242,10 +221,8 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
                         placeholder="Cost"
                         {...field}
                         value={field.value ?? ''}
-                        className="pl-28"
                       />
                     </FormControl>
-                  </div>
                   <FormMessage />
                 </FormItem>
               )}

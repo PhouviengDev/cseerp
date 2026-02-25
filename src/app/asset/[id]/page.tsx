@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -38,14 +39,8 @@ import { Label } from '@/components/ui/label';
 import { CreatePartForm } from '@/components/CreatePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 
-const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
+const formatCurrency = (amount: number | null | undefined) => {
     if (amount == null) amount = 0;
-    if (currency === 'LAK') {
-        return `${amount.toLocaleString('en-US')} ₭`;
-    }
-    if (currency === 'THB') {
-        return `${amount.toLocaleString('en-US')} ฿`;
-    }
     return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
@@ -438,7 +433,7 @@ export default function AssetDetailPage() {
                                 ) : <span className="font-medium">N/A</span>}
                             </div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Date</span><span className="font-medium">{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : 'N/A'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{formatCurrency(asset.purchase_value, asset.original_currency)}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{formatCurrency(asset.purchase_value)}</span></div>
                             
                             {isVehicleCategory ? (
                                 <>
@@ -506,13 +501,13 @@ export default function AssetDetailPage() {
                             <div>
                                 <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Depreciation</span><span className="font-medium">{asset.item_name} Depreciation</span></div>
                                 <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Duration</span><span className="font-medium">{depreciationDuration} months</span></div>
-                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Minimum Value</span><span className="font-medium">{formatCurrency(minimumValue, asset.original_currency)}</span></div>
-                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{formatCurrency(purchaseCost, asset.original_currency)}</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Minimum Value</span><span className="font-medium">{formatCurrency(minimumValue)}</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{formatCurrency(purchaseCost)}</span></div>
                             </div>
                             <div>
-                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Current Value</span><span className="font-medium">{formatCurrency(currentValue, asset.original_currency)}</span></div>
-                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Depreciated</span><span className="font-medium">{formatCurrency(totalDepreciated, asset.original_currency)}</span></div>
-                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Monthly Depreciation</span><span className="font-medium">{formatCurrency(monthlyDepreciation, asset.original_currency)}</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Current Value</span><span className="font-medium">{formatCurrency(currentValue)}</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Depreciated</span><span className="font-medium">{formatCurrency(totalDepreciated)}</span></div>
+                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Monthly Depreciation</span><span className="font-medium">{formatCurrency(monthlyDepreciation)}</span></div>
                                 <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Months Left</span><span className="font-medium">{monthsLeft}</span></div>
                             </div>
                         </div>
@@ -689,7 +684,7 @@ export default function AssetDetailPage() {
                                   <TableCell>{maint.title}</TableCell>
                                   <TableCell>{maint.start_date ? format(new Date(maint.start_date), 'PPP') : '-'}</TableCell>
                                   <TableCell>{maint.completion_date ? format(new Date(maint.completion_date), 'PPP') : '-'}</TableCell>
-                                  <TableCell>{maint.cost ? formatCurrency(maint.cost, maint.currency) : '-'}</TableCell>
+                                  <TableCell>{maint.cost ? formatCurrency(maint.cost) : '-'}</TableCell>
                                   <TableCell>
                                     {maint.suppliers ? (
                                       <Link href={`/data-manage/suppliers`} className="text-primary hover:underline">

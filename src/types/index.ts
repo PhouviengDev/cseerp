@@ -533,7 +533,6 @@ export interface AssetMaintenance {
   start_date?: string;
   completion_date?: string;
   cost?: number;
-  currency?: string;
   supplier_id?: string;
   notes?: string;
 
