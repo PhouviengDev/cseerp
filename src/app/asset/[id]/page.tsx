@@ -109,6 +109,9 @@ export default function AssetDetailPage() {
   const [attachmentToDelete, setAttachmentToDelete] = useState<AssetAttachment | null>(null);
   const [maintenanceToEdit, setMaintenanceToEdit] = useState<AssetMaintenance | null>(null);
   const [maintenanceToDelete, setMaintenanceToDelete] = useState<AssetMaintenance | null>(null);
+  const [disposalNotes, setDisposalNotes] = useState("");
+  const [disposalFile, setDisposalFile] = useState<File | null>(null);
+  const [isDisposing, setIsDisposing] = useState(false);
 
 
   const assetId = params.id as string;
@@ -283,12 +286,35 @@ export default function AssetDetailPage() {
 
   const handleDispose = async () => {
     if (!asset) return;
+    setIsDisposing(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user || !user.email) {
           toast({title: 'Not authenticated', variant: 'destructive'});
+          setIsDisposing(false);
           return;
       }
+
+      if (disposalFile) {
+        const sanitizedFileName = disposalFile.name.replace(/[^\w.-]/g, '_');
+        const fileName = `${user.id}-${Date.now()}-${sanitizedFileName}`;
+        const filePath = `asset-attachments/${fileName}`;
+
+        const { error: uploadError } = await supabase.storage.from('images').upload(filePath, disposalFile);
+        if (uploadError) throw uploadError;
+
+        const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(filePath);
+
+        const { error: insertError } = await supabase.from('asset_attachments').insert({
+          asset_id: asset.id,
+          file_name: `Disposal - ${disposalFile.name}`,
+          file_url: publicUrl,
+          notes: disposalNotes,
+          user_id: user.id
+        });
+        if (insertError) throw insertError;
+      }
+      
       const { error } = await supabase
         .from('asset_parts')
         .update({ 
@@ -310,6 +336,9 @@ export default function AssetDetailPage() {
       });
     } finally {
         setDisposeDialogOpen(false);
+        setIsDisposing(false);
+        setDisposalFile(null);
+        setDisposalNotes('');
     }
   };
 
@@ -454,6 +483,7 @@ export default function AssetDetailPage() {
   
   const isITCategory = asset.groups?.categories?.name === 'เครื่องคอมพิวเตอร์ และ อุปกรณ์ไอที';
   const isVehicleCategory = asset.groups?.categories?.name === 'ພາຫະນະ';
+  const disposalAttachments = attachments.filter(att => att.file_name?.startsWith('Disposal - '));
 
   // Depreciation Calculation
   const purchaseDateForDep = asset.purchase_date ? new Date(asset.purchase_date) : null;
@@ -556,6 +586,22 @@ export default function AssetDetailPage() {
                                 <div className="text-sm space-y-1">
                                     <p className="text-muted-foreground">By:</p>
                                     <p className="font-semibold">{asset.disposed_by}</p>
+                                </div>
+                            )}
+                            {disposalAttachments.length > 0 && (
+                                <div className="text-sm space-y-2 pt-4 mt-4 border-t">
+                                    <p className="font-semibold">Disposal Details:</p>
+                                    {disposalAttachments.map(att => (
+                                        <div key={att.id}>
+                                            {att.file_url && (
+                                                <a href={att.file_url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline flex items-center gap-2 text-sm">
+                                                    <DownloadCloud className="h-4 w-4" />
+                                                    <span>{att.file_name.replace('Disposal - ', '')}</span>
+                                                </a>
+                                            )}
+                                            {att.notes && <p className="text-muted-foreground mt-1 pl-6">{att.notes}</p>}
+                                        </div>
+                                    ))}
                                 </div>
                             )}
                         </>
@@ -1052,20 +1098,33 @@ export default function AssetDetailPage() {
         </AlertDialogContent>
     </AlertDialog>
     
-    <AlertDialog open={isDisposeDialogOpen} onOpenChange={setDisposeDialogOpen}>
-        <AlertDialogContent>
-            <AlertDialogHeader>
-                <AlertDialogTitle>Are you sure you want to dispose of this asset?</AlertDialogTitle>
-                <AlertDialogDescription>
-                    This action will mark the asset as disposed. Disposed assets cannot be edited, assigned, or transferred, but will be kept for audit purposes. This action cannot be undone.
-                </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDispose}>Dispose</AlertDialogAction>
-            </AlertDialogFooter>
-        </AlertDialogContent>
-    </AlertDialog>
+    <Dialog open={isDisposeDialogOpen} onOpenChange={setDisposeDialogOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Dispose Asset: {asset.item_name}</DialogTitle>
+                <DialogDescription>
+                    This action will mark the asset as disposed. This action cannot be undone. Add any disposal notes or attachments below.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="disposal-notes" className="text-right">Notes</Label>
+                    <Textarea id="disposal-notes" value={disposalNotes} onChange={(e) => setDisposalNotes(e.target.value)} className="col-span-3" />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="disposal-file" className="text-right">Attachment</Label>
+                    <Input id="disposal-file" type="file" className="col-span-3" onChange={(e) => setDisposalFile(e.target.files ? e.target.files[0] : null)} />
+                </div>
+            </div>
+            <DialogFooter>
+                <Button variant="outline" onClick={() => setDisposeDialogOpen(false)}>Cancel</Button>
+                <Button onClick={handleDispose} disabled={isDisposing}>
+                    {isDisposing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+                    Confirm Disposal
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
 
     {/* Upload Dialog */}
     <Dialog open={isUploadDialogOpen} onOpenChange={setUploadDialogOpen}>
