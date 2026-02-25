@@ -417,7 +417,7 @@ export default function AssetDetailPage() {
   const warrantyExpiryDate = asset.warranty_expiry ? new Date(asset.warranty_expiry) : null;
   const isWarrantyExpired = warrantyExpiryDate ? isPast(warrantyExpiryDate) : false;
   
-  const isITCategory = asset.groups?.categories?.name === 'ເຄື່ອງຄອມພິວເຕີ ແລະ ອຸປະກອນໄອທີ';
+  const isITCategory = asset.groups?.categories?.name === 'เครื่องคอมพิวเตอร์ และ อุปกรณ์ไอที';
   const isVehicleCategory = asset.groups?.categories?.name === 'ພາຫະນະ';
 
   // Depreciation Calculation
@@ -665,8 +665,9 @@ export default function AssetDetailPage() {
                                     </div>
                                   )}
                                   {entry.photo_url && (
-                                      <a href={entry.photo_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block">
-                                          <img src={entry.photo_url} alt="Transaction attachment" className="h-20 w-20 rounded-md border object-cover transition-transform hover:scale-105" />
+                                      <a href={entry.photo_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-primary hover:underline">
+                                        <LinkIcon className="h-4 w-4" />
+                                        View Attachment
                                       </a>
                                   )}
                                 </div>

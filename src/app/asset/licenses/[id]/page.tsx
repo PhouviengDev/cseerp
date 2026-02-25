@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Download, User, HardDrive, Search, Upload } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Download, User, HardDrive, Search, Upload, Link as LinkIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format, formatDistanceToNowStrict } from 'date-fns';
@@ -374,8 +374,9 @@ export default function LicenseDetailPage() {
                                   {entry.remarks ? <p>Notes: {entry.remarks}</p> : <p>Notes: -</p>}
                                   {entry.condition && <p className="mt-1">Condition: {entry.condition}</p>}
                                   {entry.photo_url && (
-                                      <a href={entry.photo_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block">
-                                          <img src={entry.photo_url} alt="Transaction attachment" className="h-20 w-20 rounded-md border object-cover transition-transform hover:scale-105" />
+                                      <a href={entry.photo_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-primary hover:underline">
+                                        <LinkIcon className="h-4 w-4" />
+                                        View Attachment
                                       </a>
                                   )}
                                 </div>
