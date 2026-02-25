@@ -5,12 +5,12 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { Location, SparePart, PartType, Department, License, Employee, Accessory, Component, Category, Supplier, Status } from '@/types';
+import type { Department, SparePart, Location, Accessory, Component, License, Employee } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Search, Columns, Download, PlusCircle, User, MapPin, MoreHorizontal, RefreshCw, Tag, Keyboard, Droplet, Barcode, Filter } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Search, Columns, Filter, Download, PlusCircle, User, MapPin, MoreHorizontal, RefreshCw, Tag, Keyboard, Droplet, Barcode } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format, formatDistanceToNowStrict } from 'date-fns';
@@ -20,17 +20,17 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
-import { CheckinForm } from '@/components/CheckinForm';
-import { CheckoutForm } from '@/components/CheckoutForm';
-import { EditPartForm } from '@/components/EditPartForm';
-import { EmployeeForm } from '@/components/EmployeeForm';
-import { LicenseForm } from '@/components/LicenseForm';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { CheckoutForm } from '@/components/CheckoutForm';
+import { CheckinForm } from '@/components/CheckinForm';
+import { EditPartForm } from '@/components/EditPartForm';
 import { CreateAccessoryForm } from '@/components/CreateAccessoryForm';
 import { EditAccessoryForm } from '@/components/EditAccessoryForm';
 import { CreateComponentForm } from '@/components/CreateComponentForm';
 import { EditComponentForm } from '@/components/EditComponentForm';
+import { LicenseForm } from '@/components/LicenseForm';
+import { EmployeeForm } from '@/components/EmployeeForm';
 
 const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
     if (amount == null) amount = 0;
@@ -658,17 +658,8 @@ export default function LocationDetailPage() {
               <CardContent>
                 <div className="space-y-4 text-sm">
                   <h4 className="font-semibold text-base">Details</h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
-                    <div><p className="text-muted-foreground">Address Line 1</p><p>{location.address || '-'}</p></div>
-                    <div><p className="text-muted-foreground">Address Line 2</p><p>-</p></div>
-                    <div><p className="text-muted-foreground">City</p><p>{location.city || '-'}</p></div>
-                    <div><p className="text-muted-foreground">Zip</p><p>{location.zip || '-'}</p></div>
-                    <div><p className="text-muted-foreground">State</p><p>{location.state || '-'}</p></div>
-                    <div><p className="text-muted-foreground">Country</p><p>{location.country || '-'}</p></div>
-                    <div><p className="text-muted-foreground">Email Address</p><p>{location.email || '-'}</p></div>
-                    <div><p className="text-muted-foreground">Phone Number</p><p>{location.phone || '-'}</p></div>
-                    <div><p className="text-muted-foreground">Currency</p><p>USD</p></div>
-                    <div><p className="text-muted-foreground">Guest WiFi Available</p><p>{location.guest_wifi_available ? 'Yes' : 'No'}</p></div>
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+                    <div><p className="text-muted-foreground">Address</p><p>{location.address || '-'}</p></div>
                     <div><p className="text-muted-foreground">Created</p><p>{format(new Date(location.created_at), 'PPP')}</p></div>
                   </div>
                 </div>

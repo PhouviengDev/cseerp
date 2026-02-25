@@ -49,7 +49,6 @@ const formSchema = z.object({
   code: z.string().optional(),
   image_url: z.string().url().optional().or(z.literal('')),
   address: z.string().optional(),
-  guest_wifi_available: z.boolean().default(false),
 });
 
 
@@ -64,7 +63,6 @@ function LocationForm({ location, onFormSubmitted }: { location: Location | null
             code: location?.code || '',
             image_url: location?.image_url || '',
             address: location?.address || '',
-            guest_wifi_available: location?.guest_wifi_available || false,
         },
     });
 
@@ -99,7 +97,6 @@ function LocationForm({ location, onFormSubmitted }: { location: Location | null
                     <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel>Name *</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
                     <FormField control={form.control} name="image_url" render={({ field }) => <FormItem className="md:col-span-2"><FormLabel>Image URL</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>} />
                     <FormField control={form.control} name="address" render={({ field }) => <FormItem className="md:col-span-2"><FormLabel>Address</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>} />
-                    <FormField control={form.control} name="guest_wifi_available" render={({ field }) => (<FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm md:col-span-2"><div className="space-y-0.5"><FormLabel>Guest Wifi Available</FormLabel></div><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>)} />
                 </div>
                 <div className="flex justify-end pt-4">
                     <Button type="submit" disabled={form.formState.isSubmitting}>

@@ -70,13 +70,6 @@ export interface Location {
   user_id: string;
   created_at: string;
   address?: string;
-  city?: string;
-  state?: string;
-  zip?: string;
-  country?: string;
-  email?: string;
-  phone?: string;
-  guest_wifi_available?: boolean;
   image_url?: string;
 }
 
