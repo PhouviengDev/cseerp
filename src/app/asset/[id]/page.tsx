@@ -519,11 +519,11 @@ export default function AssetDetailPage() {
                 <TabsTrigger value="about">About</TabsTrigger>
                 <TabsTrigger value="checkout">Checkout Log</TabsTrigger>
                 <TabsTrigger value="changelog">Change Log</TabsTrigger>
+                <TabsTrigger value="attachments">Attachments</TabsTrigger>
                 {isITCategory && (
                   <>
                     <TabsTrigger value="licenses">Licenses (0)</TabsTrigger>
                     <TabsTrigger value="maintenances">Maintenances</TabsTrigger>
-                    <TabsTrigger value="attachments">Attachments</TabsTrigger>
                   </>
                 )}
               </TabsList>
@@ -759,6 +759,58 @@ export default function AssetDetailPage() {
                   </CardContent>
                 </Card>
               </TabsContent>
+              <TabsContent value="attachments" className="mt-4">
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between gap-4">
+                        <CardTitle>Attachments ({attachments.length})</CardTitle>
+                        <Button onClick={() => setUploadDialogOpen(true)}>
+                            <Upload className="mr-2 h-4 w-4" />
+                            Upload File
+                        </Button>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="rounded-md border">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>FILE</TableHead>
+                                        <TableHead>NOTES</TableHead>
+                                        <TableHead>UPLOADED</TableHead>
+                                        <TableHead className="text-right">ACTIONS</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {attachments.length > 0 ? (
+                                        attachments.map(att => (
+                                            <TableRow key={att.id}>
+                                                <TableCell>
+                                                  <a href={att.file_url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline flex items-center gap-2">
+                                                      <DownloadCloud className="h-4 w-4" />
+                                                      {att.file_name}
+                                                  </a>
+                                                </TableCell>
+                                                <TableCell>{att.notes || '-'}</TableCell>
+                                                <TableCell>{format(new Date(att.created_at), 'PPP')}</TableCell>
+                                                <TableCell className="text-right">
+                                                    <Button variant="ghost" size="icon" onClick={() => setAttachmentToDelete(att)}>
+                                                        <Trash2 className="h-4 w-4 text-destructive"/>
+                                                    </Button>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
+                                    ) : (
+                                        <TableRow>
+                                            <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+                                                No attachments yet.
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </div>
+                    </CardContent>
+                </Card>
+              </TabsContent>
               {isITCategory && (
                 <>
                   <TabsContent value="licenses" className="mt-4">
@@ -845,58 +897,6 @@ export default function AssetDetailPage() {
                           </TableBody>
                         </Table>
                       </CardContent>
-                    </Card>
-                  </TabsContent>
-                  <TabsContent value="attachments" className="mt-4">
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between gap-4">
-                            <CardTitle>Attachments ({attachments.length})</CardTitle>
-                            <Button onClick={() => setUploadDialogOpen(true)}>
-                                <Upload className="mr-2 h-4 w-4" />
-                                Upload File
-                            </Button>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="rounded-md border">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>FILE</TableHead>
-                                            <TableHead>NOTES</TableHead>
-                                            <TableHead>UPLOADED</TableHead>
-                                            <TableHead className="text-right">ACTIONS</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {attachments.length > 0 ? (
-                                            attachments.map(att => (
-                                                <TableRow key={att.id}>
-                                                    <TableCell>
-                                                      <a href={att.file_url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline flex items-center gap-2">
-                                                          <DownloadCloud className="h-4 w-4" />
-                                                          {att.file_name}
-                                                      </a>
-                                                    </TableCell>
-                                                    <TableCell>{att.notes || '-'}</TableCell>
-                                                    <TableCell>{format(new Date(att.created_at), 'PPP')}</TableCell>
-                                                    <TableCell className="text-right">
-                                                        <Button variant="ghost" size="icon" onClick={() => setAttachmentToDelete(att)}>
-                                                            <Trash2 className="h-4 w-4 text-destructive"/>
-                                                        </Button>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))
-                                        ) : (
-                                            <TableRow>
-                                                <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
-                                                    No attachments yet.
-                                                </TableCell>
-                                            </TableRow>
-                                        )}
-                                    </TableBody>
-                                </Table>
-                            </div>
-                        </CardContent>
                     </Card>
                   </TabsContent>
                 </>
@@ -1059,7 +1059,7 @@ export default function AssetDetailPage() {
     <AlertDialog open={!!maintenanceToDelete} onOpenChange={() => setMaintenanceToDelete(null)}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Are you sure you want to delete this maintenance record?</AlertDialogTitle>
+          <DialogTitle>Are you sure you want to delete this maintenance record?</DialogTitle>
           <AlertDialogDescription>
             This action will permanently delete the maintenance record for "{maintenanceToDelete?.title}". This action cannot be undone.
           </AlertDialogDescription>
