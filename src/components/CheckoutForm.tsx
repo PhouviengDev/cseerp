@@ -24,14 +24,14 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, User, MapPin, ChevronsUpDown, Check, Loader2, Upload } from 'lucide-react';
+import { CalendarIcon, User, MapPin, ChevronsUpDown, Check, Loader2, Upload, Briefcase } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
 import React, { useEffect, useState, useRef } from 'react';
-import type { SparePart, Location, Department, Employee, PartType, Floor } from '@/types';
+import type { SparePart, Location, Department, Employee, PartType, Floor, Project } from '@/types';
 import { TransactionType } from '@/types';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
@@ -39,9 +39,9 @@ import { EmployeeForm } from './EmployeeForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 
 const formSchema = z.object({
-  checkout_to: z.enum(['employee', 'location']).default('employee'),
+  checkout_to: z.enum(['employee', 'project']).default('employee'),
   employee: z.string().optional(),
-  destination_location_id: z.string().optional(),
+  project_id: z.string().optional(),
   checkout_date: z.date({ required_error: 'Checkout date is required.' }),
   expected_return_date: z.date().optional(),
   condition: z.string().optional(),
@@ -57,11 +57,11 @@ const formSchema = z.object({
             message: 'An employee must be selected.',
         });
     }
-    if (data.checkout_to === 'location' && !data.destination_location_id) {
+    if (data.checkout_to === 'project' && !data.project_id) {
         ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            path: ['destination_location_id'],
-            message: 'A destination location must be selected.',
+            path: ['project_id'],
+            message: 'A project must be selected.',
         });
     }
 });
@@ -81,6 +81,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
   const [locations, setLocations] = useState<Location[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [floors, setFloors] = useState<Floor[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [isNewEmployeeDialogOpen, setNewEmployeeDialogOpen] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -119,6 +120,10 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         const { data: floorsData, error: floorError } = await supabase.from('floors').select('*');
         if (floorError) toast({ title: 'Error fetching floors', description: floorError.message, variant: 'destructive' });
         else setFloors(floorsData || []);
+        
+        const { data: projectsData, error: projError } = await supabase.from('projects').select('*');
+        if (projError) toast({ title: 'Error fetching projects', description: projError.message, variant: 'destructive'});
+        else setProjects(projectsData || []);
     }
     fetchData();
   }, [toast]);
@@ -126,18 +131,20 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
   async function onSubmit(values: CheckoutFormValues) {
     setIsSubmitting(true);
     let ownerName: string | undefined;
+    let projectIdToSet: string | null = part.project_id || null;
 
     if (values.checkout_to === 'employee') {
       ownerName = values.employee;
     } else {
-      const location = locations.find(l => l.id === values.destination_location_id);
-      ownerName = location?.name;
+      const project = projects.find(p => p.id === values.project_id);
+      ownerName = project?.name;
+      projectIdToSet = project?.id || null;
     }
 
     if (!ownerName) {
       toast({
         title: "Checkout Error",
-        description: "A valid employee or location must be selected.",
+        description: "A valid employee or project must be selected.",
         variant: "destructive",
       });
       setIsSubmitting(false);
@@ -173,6 +180,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         department_id: values.asset_department_id || part.department_id,
         floor_id: values.floor_id || part.floor_id,
         condition: values.condition || null,
+        project_id: projectIdToSet,
       };
   
       if (tableName === 'asset_parts' && values.expected_return_date) {
@@ -196,7 +204,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         image_url: part.image_url,
         issued_quantity: 1,
         issued_by: user.email,
-        requested_by: ownerName, // This is the employee/location
+        requested_by: ownerName, // This is the employee/project
         issue_date: new Date().toISOString(),
         remarks: values.notes,
         condition: values.condition,
@@ -257,9 +265,9 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                   </FormItem>
                   <FormItem className="flex items-center space-x-2 space-y-0">
                     <FormControl>
-                      <RadioGroupItem value="location" />
+                      <RadioGroupItem value="project" />
                     </FormControl>
-                    <FormLabel className="font-normal flex items-center gap-2"><MapPin className="h-4 w-4" /> Location</FormLabel>
+                    <FormLabel className="font-normal flex items-center gap-2"><Briefcase className="h-4 w-4" /> Project</FormLabel>
                   </FormItem>
                 </RadioGroup>
               </FormControl>
@@ -321,25 +329,23 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
             )}
             />
         )}
-        {checkoutTo === 'location' && (
+        {checkoutTo === 'project' && (
             <FormField
                 control={form.control}
-                name="destination_location_id"
+                name="project_id"
                 render={({ field }) => (
                 <FormItem>
-                    <FormLabel>Destination Location *</FormLabel>
+                    <FormLabel>Project *</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                         <SelectTrigger>
-                        <SelectValue placeholder="Select destination" />
+                        <SelectValue placeholder="Select project" />
                         </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                        {locations
-                        .filter((loc) => loc.id !== part.location_id)
-                        .map((loc) => (
-                            <SelectItem key={loc.id} value={loc.id}>
-                            {loc.name}
+                        {projects.map((proj) => (
+                            <SelectItem key={proj.id} value={proj.id}>
+                            {proj.name}
                             </SelectItem>
                         ))}
                     </SelectContent>
