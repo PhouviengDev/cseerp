@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { z } from 'zod';
@@ -23,7 +24,7 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, User, MapPin, ChevronsUpDown, Check } from 'lucide-react';
+import { CalendarIcon, User, MapPin, ChevronsUpDown, Check, Loader2 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -44,7 +45,6 @@ const formSchema = z.object({
   checkout_date: z.date({ required_error: 'Checkout date is required.' }),
   expected_return_date: z.date().optional(),
   condition: z.string().optional(),
-  photos: z.any().optional(),
   notes: z.string().optional(),
   asset_location_id: z.string().optional(),
   asset_department_id: z.string().optional(),
@@ -82,6 +82,8 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
   const [departments, setDepartments] = useState<Department[]>([]);
   const [floors, setFloors] = useState<Floor[]>([]);
   const [isNewEmployeeDialogOpen, setNewEmployeeDialogOpen] = useState(false);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(formSchema),
@@ -121,6 +123,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
   }, [toast]);
   
   async function onSubmit(values: CheckoutFormValues) {
+    setIsSubmitting(true);
     let ownerName: string | undefined;
 
     if (values.checkout_to === 'employee') {
@@ -136,12 +139,27 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         description: "A valid employee or location must be selected.",
         variant: "destructive",
       });
+      setIsSubmitting(false);
       return;
     }
 
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("User is not authenticated.");
+      
+      let photoUrl: string | undefined = undefined;
+      if (photoFile) {
+        const fileName = `${user.id}-${Date.now()}-${photoFile.name.replace(/\s/g, '_')}`;
+        const filePath = `transaction-attachments/${fileName}`;
+
+        const { error: uploadError } = await supabase.storage.from('images').upload(filePath, photoFile);
+        if (uploadError) {
+            throw new Error(`Failed to upload photo: ${uploadError.message}`);
+        }
+
+        const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(filePath);
+        photoUrl = publicUrl;
+      }
 
       const departmentName = departments.find(d => d.id === (values.asset_department_id || part.department_id))?.name;
       const floorName = floors.find(f => f.id === (values.floor_id || part.floor_id))?.name;
@@ -184,6 +202,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         location_name: part.locations?.name,
         department_name: departmentName,
         floor_name: floorName,
+        photo_url: photoUrl,
       });
       
       if (transactionError) throw transactionError;
@@ -201,6 +220,8 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         description: (error as Error).message,
         variant: "destructive",
       });
+    } finally {
+        setIsSubmitting(false);
     }
   }
 
@@ -408,7 +429,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         <FormItem>
           <FormLabel>Photos</FormLabel>
           <FormControl>
-            <Input type="file" {...form.register('photos')} />
+            <Input type="file" onChange={(e) => setPhotoFile(e.target.files ? e.target.files[0] : null)} disabled={isSubmitting}/>
           </FormControl>
         </FormItem>
 
@@ -466,7 +487,10 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         </div>
         
         <div className="flex justify-end">
-            <Button type="submit" size="lg">Save</Button>
+            <Button type="submit" size="lg" disabled={isSubmitting}>
+              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
+              Save
+            </Button>
         </div>
       </form>
     </Form>

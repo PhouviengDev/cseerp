@@ -520,12 +520,8 @@ export default function AssetDetailPage() {
                 <TabsTrigger value="checkout">Checkout Log</TabsTrigger>
                 <TabsTrigger value="changelog">Change Log</TabsTrigger>
                 <TabsTrigger value="attachments">Attachments</TabsTrigger>
-                {isITCategory && (
-                  <>
-                    <TabsTrigger value="licenses">Licenses (0)</TabsTrigger>
-                    <TabsTrigger value="maintenances">Maintenances</TabsTrigger>
-                  </>
-                )}
+                <TabsTrigger value="maintenances">Maintenances</TabsTrigger>
+                {isITCategory && <TabsTrigger value="licenses">Licenses (0)</TabsTrigger>}
               </TabsList>
               <TabsContent value="about" className="mt-4">
                 <Card>
@@ -811,8 +807,83 @@ export default function AssetDetailPage() {
                     </CardContent>
                 </Card>
               </TabsContent>
+              <TabsContent value="maintenances" className="mt-4">
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <CardTitle>Maintenances</CardTitle>
+                    <Button asChild>
+                      <Link href={`/asset/maintenances/new?assetId=${asset.id}`}>
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        New Maintenance
+                      </Link>
+                    </Button>
+                  </CardHeader>
+                  <CardContent>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>TYPE</TableHead>
+                          <TableHead>NAME</TableHead>
+                          <TableHead>START DATE</TableHead>
+                          <TableHead>COMPLETION DATE</TableHead>
+                          <TableHead>COST</TableHead>
+                          <TableHead>SUPPLIER</TableHead>
+                          <TableHead>NOTES</TableHead>
+                          <TableHead>ATTACHMENTS</TableHead>
+                          <TableHead>EDIT</TableHead>
+                          <TableHead>DELETE</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {maintenances.length > 0 ? (
+                          maintenances.map((maint: AssetMaintenance) => (
+                            <TableRow key={maint.id}>
+                              <TableCell>{maint.maintenance_type}</TableCell>
+                              <TableCell>{maint.title}</TableCell>
+                              <TableCell>{maint.start_date ? format(new Date(maint.start_date), 'PPP') : '-'}</TableCell>
+                              <TableCell>{maint.completion_date ? format(new Date(maint.completion_date), 'PPP') : '-'}</TableCell>
+                              <TableCell>{maint.cost ? formatCurrency(maint.cost, maint.currency) : '-'}</TableCell>
+                              <TableCell>
+                                {maint.suppliers ? (
+                                  <Link href={`/data-manage/suppliers`} className="text-primary hover:underline">
+                                    {maint.suppliers.supplier_company_name}
+                                  </Link>
+                                ) : '-'}
+                              </TableCell>
+                              <TableCell>{maint.notes || '-'}</TableCell>
+                              <TableCell>
+                                 {maint.attachment_url ? (
+                                  <a href={maint.attachment_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
+                                    <LinkIcon className="h-4 w-4" />
+                                    View
+                                  </a>
+                                ) : '-'}
+                              </TableCell>
+                              <TableCell>
+                                <Button variant="ghost" size="icon" onClick={() => setMaintenanceToEdit(maint)}>
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                              </TableCell>
+                              <TableCell>
+                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => setMaintenanceToDelete(maint)}>
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        ) : (
+                          <TableRow>
+                            <TableCell colSpan={10} className="h-24 text-center">
+                              No maintenance history for this asset.
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              </TabsContent>
               {isITCategory && (
-                <>
                   <TabsContent value="licenses" className="mt-4">
                     <Card>
                         <CardHeader>
@@ -823,83 +894,6 @@ export default function AssetDetailPage() {
                         </CardContent>
                     </Card>
                   </TabsContent>
-                  <TabsContent value="maintenances" className="mt-4">
-                    <Card>
-                      <CardHeader className="flex flex-row items-center justify-between">
-                        <CardTitle>Maintenances</CardTitle>
-                        <Button asChild>
-                          <Link href={`/asset/maintenances/new?assetId=${asset.id}`}>
-                            <PlusCircle className="mr-2 h-4 w-4" />
-                            New Maintenance
-                          </Link>
-                        </Button>
-                      </CardHeader>
-                      <CardContent>
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead>TYPE</TableHead>
-                              <TableHead>NAME</TableHead>
-                              <TableHead>START DATE</TableHead>
-                              <TableHead>COMPLETION DATE</TableHead>
-                              <TableHead>COST</TableHead>
-                              <TableHead>SUPPLIER</TableHead>
-                              <TableHead>NOTES</TableHead>
-                              <TableHead>ATTACHMENTS</TableHead>
-                              <TableHead>EDIT</TableHead>
-                              <TableHead>DELETE</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {maintenances.length > 0 ? (
-                              maintenances.map((maint: AssetMaintenance) => (
-                                <TableRow key={maint.id}>
-                                  <TableCell>{maint.maintenance_type}</TableCell>
-                                  <TableCell>{maint.title}</TableCell>
-                                  <TableCell>{maint.start_date ? format(new Date(maint.start_date), 'PPP') : '-'}</TableCell>
-                                  <TableCell>{maint.completion_date ? format(new Date(maint.completion_date), 'PPP') : '-'}</TableCell>
-                                  <TableCell>{maint.cost ? formatCurrency(maint.cost, maint.currency) : '-'}</TableCell>
-                                  <TableCell>
-                                    {maint.suppliers ? (
-                                      <Link href={`/data-manage/suppliers`} className="text-primary hover:underline">
-                                        {maint.suppliers.supplier_company_name}
-                                      </Link>
-                                    ) : '-'}
-                                  </TableCell>
-                                  <TableCell>{maint.notes || '-'}</TableCell>
-                                  <TableCell>
-                                     {maint.attachment_url ? (
-                                      <a href={maint.attachment_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
-                                        <LinkIcon className="h-4 w-4" />
-                                        View
-                                      </a>
-                                    ) : '-'}
-                                  </TableCell>
-                                  <TableCell>
-                                    <Button variant="ghost" size="icon" onClick={() => setMaintenanceToEdit(maint)}>
-                                      <Edit className="h-4 w-4" />
-                                    </Button>
-                                  </TableCell>
-                                  <TableCell>
-                                    <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => setMaintenanceToDelete(maint)}>
-                                      <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                  </TableCell>
-                                </TableRow>
-                              ))
-                            ) : (
-                              <TableRow>
-                                <TableCell colSpan={10} className="h-24 text-center">
-                                  No maintenance history for this asset.
-                                </TableCell>
-                              </TableRow>
-                            )}
-                          </TableBody>
-                        </Table>
-                      </CardContent>
-                    </Card>
-                  </TabsContent>
-                </>
               )}
             </Tabs>
           </div>

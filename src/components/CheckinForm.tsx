@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { z } from 'zod';
@@ -23,7 +24,7 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, User, MapPin } from 'lucide-react';
+import { CalendarIcon, User, MapPin, Loader2 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -38,7 +39,6 @@ const formSchema = z.object({
   checkin_date: z.date({ required_error: 'Checkin date is required.' }),
   status: z.string().min(1, 'Status is required.'),
   condition: z.string().optional(),
-  photos: z.any().optional(),
   notes: z.string().optional(),
   asset_location_id: z.string().min(1, 'Asset location is required'),
   asset_department_id: z.string().optional(),
@@ -58,6 +58,8 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
   const [locations, setLocations] = useState<Location[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [floors, setFloors] = useState<Floor[]>([]);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<CheckinFormValues>({
     resolver: zodResolver(formSchema),
@@ -88,9 +90,24 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
   }, [toast]);
 
   async function onSubmit(values: CheckinFormValues) {
+    setIsSubmitting(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("User is not authenticated.");
+      
+      let photoUrl: string | undefined = undefined;
+      if (photoFile) {
+        const fileName = `${user.id}-${Date.now()}-${photoFile.name.replace(/\s/g, '_')}`;
+        const filePath = `transaction-attachments/${fileName}`;
+
+        const { error: uploadError } = await supabase.storage.from('images').upload(filePath, photoFile);
+        if (uploadError) {
+            throw new Error(`Failed to upload photo: ${uploadError.message}`);
+        }
+
+        const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(filePath);
+        photoUrl = publicUrl;
+      }
       
       const { error } = await supabase
         .from(tableName)
@@ -126,6 +143,7 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
         location_name: locations.find(l => l.id === values.asset_location_id)?.name,
         department_name: departmentName,
         floor_name: floorName,
+        photo_url: photoUrl,
       });
 
       if (transactionError) throw transactionError;
@@ -143,6 +161,8 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
         description: (error as Error).message,
         variant: "destructive",
       });
+    } finally {
+        setIsSubmitting(false);
     }
   }
 
@@ -233,7 +253,7 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
         <FormItem>
           <FormLabel>Photos</FormLabel>
           <FormControl>
-            <Input type="file" />
+            <Input type="file" onChange={(e) => setPhotoFile(e.target.files ? e.target.files[0] : null)} disabled={isSubmitting} />
           </FormControl>
         </FormItem>
 
@@ -285,7 +305,10 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
         </div>
         
         <div className="flex justify-end">
-            <Button type="submit" size="lg">Save</Button>
+            <Button type="submit" size="lg" disabled={isSubmitting}>
+              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Save
+            </Button>
         </div>
       </form>
     </Form>
