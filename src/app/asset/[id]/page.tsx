@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Copy, Printer, User, MapPin, RefreshCw, Calendar as CalendarIcon, Save, Search, Upload, PlusCircle, Link as LinkIcon, DownloadCloud, Loader2 } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Copy, Printer, User, MapPin, RefreshCw, Calendar as CalendarIcon, Save, Search, Upload, PlusCircle, Link as LinkIcon, DownloadCloud, Loader2, Archive } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { CheckinForm } from '@/components/CheckinForm';
@@ -101,6 +101,7 @@ export default function AssetDetailPage() {
   const [isCloneDialogOpen, setCloneDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isDisposeDialogOpen, setDisposeDialogOpen] = useState(false);
   const [isUploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [fileToUpload, setFileToUpload] = useState<File | null>(null);
   const [uploadNotes, setUploadNotes] = useState("");
@@ -280,6 +281,28 @@ export default function AssetDetailPage() {
     }
   };
 
+  const handleDispose = async () => {
+    if (!asset) return;
+    try {
+      const { error } = await supabase
+        .from('asset_parts')
+        .update({ status: 'Disposed', owner: null })
+        .eq('id', asset.id);
+
+      if (error) throw error;
+      toast({ title: 'Asset Disposed', description: `${asset.item_name} has been marked as disposed.` });
+      fetchAssetData(); // refetch data
+    } catch (error) {
+      toast({
+        title: 'Error disposing asset',
+        description: (error as Error).message,
+        variant: 'destructive',
+      });
+    } finally {
+        setDisposeDialogOpen(false);
+    }
+  };
+
   const handleUploadFile = async () => {
     if (!fileToUpload || !asset) return;
 
@@ -410,6 +433,7 @@ export default function AssetDetailPage() {
   }
 
   const isDeployed = !!asset.owner;
+  const isDisposed = asset.status === 'Disposed';
   const isLocationOwner = locations.some(loc => loc.name === asset.owner);
   
   const eolDate = asset.end_of_life_date ? new Date(asset.end_of_life_date) : null;
@@ -463,9 +487,10 @@ export default function AssetDetailPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => setCloneDialogOpen(true)}><Copy className="mr-2 h-4 w-4" /> Clone</Button>
-            <Button variant="outline" onClick={() => setEditDialogOpen(true)}><Edit className="mr-2 h-4 w-4" /> Edit</Button>
-            <Button variant="destructive" onClick={() => setDeleteDialogOpen(true)}><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
+            <Button variant="outline" onClick={() => setDisposeDialogOpen(true)} disabled={isDisposed}><Archive className="mr-2 h-4 w-4" /> Dispose</Button>
+            <Button variant="outline" onClick={() => setCloneDialogOpen(true)} disabled={isDisposed}><Copy className="mr-2 h-4 w-4" /> Clone</Button>
+            <Button variant="outline" onClick={() => setEditDialogOpen(true)} disabled={isDisposed}><Edit className="mr-2 h-4 w-4" /> Edit</Button>
+            <Button variant="destructive" onClick={() => setDeleteDialogOpen(true)} disabled={isDisposed}><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
           </div>
         </div>
 
@@ -501,10 +526,15 @@ export default function AssetDetailPage() {
                                 </button>
                             </p>
                          </div>
-                         <Button className="w-full" onClick={() => setCheckinOpen(true)}>
+                         <Button className="w-full" onClick={() => setCheckinOpen(true)} disabled={isDisposed}>
                             &lt; Checkin
                          </Button>
                         </>
+                    ) : asset.status === 'Disposed' ? (
+                        <div className="inline-flex items-center gap-1.5 rounded-md bg-destructive/10 px-2 py-1 text-sm font-medium text-destructive">
+                          <span className="h-2 w-2 shrink-0 rounded-full bg-destructive" />
+                          <span>Disposed</span>
+                        </div>
                     ) : (
                         <div className="inline-flex items-center gap-1.5 rounded-md bg-chart-2/10 px-2 py-1 text-sm font-medium text-chart-2">
                           <span className="h-2 w-2 shrink-0 rounded-full bg-chart-2" />
@@ -761,7 +791,7 @@ export default function AssetDetailPage() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between gap-4">
                         <CardTitle>Attachments ({attachments.length})</CardTitle>
-                        <Button onClick={() => setUploadDialogOpen(true)}>
+                        <Button onClick={() => setUploadDialogOpen(true)} disabled={isDisposed}>
                             <Upload className="mr-2 h-4 w-4" />
                             Upload File
                         </Button>
@@ -813,7 +843,7 @@ export default function AssetDetailPage() {
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between">
                     <CardTitle>Maintenances</CardTitle>
-                    <Button asChild>
+                    <Button asChild disabled={isDisposed}>
                       <Link href={`/asset/maintenances/new?assetId=${asset.id}`}>
                         <PlusCircle className="mr-2 h-4 w-4" />
                         New Maintenance
@@ -987,6 +1017,21 @@ export default function AssetDetailPage() {
             <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+    </AlertDialog>
+    
+    <AlertDialog open={isDisposeDialogOpen} onOpenChange={setDisposeDialogOpen}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure you want to dispose of this asset?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This action will mark the asset as disposed. Disposed assets cannot be edited, assigned, or transferred, but will be kept for audit purposes. This action cannot be undone.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDispose}>Dispose</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
     </AlertDialog>
