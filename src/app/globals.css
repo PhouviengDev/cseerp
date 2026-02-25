@@ -87,3 +87,29 @@
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 }
+
+@media print {
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  header, [data-sidebar], .no-print {
+    display: none !important;
+  }
+  
+  main, [data-sidebar-inset] {
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 1rem !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  .break-inside-avoid-page {
+    break-inside: avoid;
+  }
+  @page {
+    size: auto;
+    margin: 0.5cm;
+  }
+}

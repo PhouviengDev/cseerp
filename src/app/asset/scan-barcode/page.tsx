@@ -179,7 +179,7 @@ export default function ScanBarcodePage() {
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
-        <div className="flex justify-between items-center mb-4">
+        <div className="no-print flex justify-between items-center mb-4">
             <h1 className="text-2xl font-bold mb-4 flex items-center gap-2">
             <BarcodeIcon className="h-6 w-6" />
             Asset Barcodes
