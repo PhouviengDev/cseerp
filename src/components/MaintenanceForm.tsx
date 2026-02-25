@@ -116,7 +116,8 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
           ...values,
           start_date: values.start_date.toISOString(),
           completion_date: values.completion_date?.toISOString() || null,
-          user_id: user.id
+          user_id: user.id,
+          supplier_id: values.supplier_id || null,
       };
 
       if (maintenance) {
