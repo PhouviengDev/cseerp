@@ -27,7 +27,7 @@ export default function RootLayout({
       className={`${inter.variable} ${notoSansLao.variable}`}
       suppressHydrationWarning
     >
-      <body className="font-body antialiased">
+      <body className="font-body antialiased bg-background">
         <SidebarProvider>
           {children}
         </SidebarProvider>
