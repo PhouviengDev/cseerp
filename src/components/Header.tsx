@@ -2,7 +2,7 @@
 
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
-import { LogOut, Settings, User, Bell, Trash2, ArrowLeft } from 'lucide-react';
+import { LogOut, Settings, User, Bell, Trash2, ArrowLeft, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Button } from './ui/button';
 import {
@@ -16,39 +16,139 @@ import {
 import { SidebarTrigger } from './ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { ScrollArea } from './ui/scroll-area';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { formatDistanceToNow, isPast, addDays, startOfToday } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 interface HeaderProps {
   session: AuthSession | null;
 }
 
-// Dummy data for notifications
-const initialNotifications = [
-  {
-    id: '1',
-    title: 'Accessory Due Back',
-    description: 'Accessory Magsafe Charger is due back from Marcel Nitzsche today.',
-    time: 'about 2 hours ago',
-  },
-  {
-    id: '2',
-    title: 'Asset Due Back',
-    description: 'Asset #100018 (Galaxy S24 Ultra) is due back from Esther D. Grasty today.',
-    time: 'about 2 hours ago',
-  },
-  {
-    id: '3',
-    title: 'License Expiring',
-    description: 'Microsoft Office 365 license is expiring in 5 days.',
-    time: '1 day ago',
-  },
-];
-
+interface Notification {
+  id: string;
+  title: string;
+  description: string;
+  time: string;
+  type: 'alert' | 'info' | 'warning';
+}
 
 export function Header({ session }: HeaderProps) {
   const router = useRouter();
-  const [notificationList, setNotificationList] = useState(initialNotifications);
+  const [notificationList, setNotificationList] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const fetchNotifications = async () => {
+    if (!session) return;
+    setLoading(true);
+    try {
+      const today = startOfToday();
+      const thirtyDaysFromNow = addDays(today, 30);
+
+      // 1. Fetch assets due back or overdue
+      const { data: assetsDue } = await supabase
+        .from('asset_parts')
+        .select('id, item_name, owner, expected_return_date')
+        .not('owner', 'is', null)
+        .not('expected_return_date', 'is', null);
+
+      // 2. Fetch accessories due back or overdue
+      const { data: accessoriesDue } = await supabase
+        .from('accessories')
+        .select('id, item_name, owner, expected_return_date')
+        .not('owner', 'is', null)
+        .not('expected_return_date', 'is', null);
+
+      // 3. Fetch expiring licenses
+      const { data: licensesExpiring } = await supabase
+        .from('licenses')
+        .select('id, name, expiration_date')
+        .not('expiration_date', 'is', null);
+
+      // 4. Low stock check
+      const [spareRes, invRes, assetRes] = await Promise.all([
+        supabase.from('spare_parts').select('item_name, remaining_quantity, minimum_quantity'),
+        supabase.from('inventory_parts').select('item_name, remaining_quantity, minimum_quantity'),
+        supabase.from('asset_parts').select('item_name, remaining_quantity, minimum_quantity'),
+      ]);
+
+      const newNotifications: Notification[] = [];
+
+      // Process Assets
+      assetsDue?.forEach(asset => {
+        const dueDate = new Date(asset.expected_return_date);
+        if (dueDate <= thirtyDaysFromNow) {
+          newNotifications.push({
+            id: `asset-due-${asset.id}`,
+            title: isPast(dueDate) ? 'Asset Overdue' : 'Asset Due Back Soon',
+            description: `Asset "${asset.item_name}" is due back from ${asset.owner} ${formatDistanceToNow(dueDate, { addSuffix: true })}.`,
+            time: formatDistanceToNow(new Date(), { addSuffix: true }),
+            type: isPast(dueDate) ? 'alert' : 'warning',
+          });
+        }
+      });
+
+      // Process Accessories
+      accessoriesDue?.forEach(acc => {
+        const dueDate = new Date(acc.expected_return_date);
+        if (dueDate <= thirtyDaysFromNow) {
+          newNotifications.push({
+            id: `acc-due-${acc.id}`,
+            title: isPast(dueDate) ? 'Accessory Overdue' : 'Accessory Due Back Soon',
+            description: `Accessory "${acc.item_name}" is due back from ${acc.owner} ${formatDistanceToNow(dueDate, { addSuffix: true })}.`,
+            time: formatDistanceToNow(new Date(), { addSuffix: true }),
+            type: isPast(dueDate) ? 'alert' : 'warning',
+          });
+        }
+      });
+
+      // Process Licenses
+      licensesExpiring?.forEach(lic => {
+        const expDate = new Date(lic.expiration_date);
+        if (expDate <= thirtyDaysFromNow) {
+          newNotifications.push({
+            id: `lic-exp-${lic.id}`,
+            title: isPast(expDate) ? 'License Expired' : 'License Expiring Soon',
+            description: `License "${lic.name}" ${isPast(expDate) ? 'expired' : 'expires'} ${formatDistanceToNow(expDate, { addSuffix: true })}.`,
+            time: formatDistanceToNow(new Date(), { addSuffix: true }),
+            type: isPast(expDate) ? 'alert' : 'warning',
+          });
+        }
+      });
+
+      // Process Low Stock
+      const processLowStock = (data: any[] | null) => {
+        data?.forEach(item => {
+          if (item.minimum_quantity > 0 && item.remaining_quantity < item.minimum_quantity) {
+            newNotifications.push({
+              id: `low-stock-${item.item_name}`,
+              title: 'Low Stock Alert',
+              description: `Item "${item.item_name}" is low on stock (${item.remaining_quantity} remaining, minimum ${item.minimum_quantity}).`,
+              time: formatDistanceToNow(new Date(), { addSuffix: true }),
+              type: 'alert',
+            });
+          }
+        });
+      };
+
+      processLowStock(spareRes.data);
+      processLowStock(invRes.data);
+      processLowStock(assetRes.data);
+
+      setNotificationList(newNotifications.sort((a, b) => b.id.localeCompare(a.id)));
+    } catch (error) {
+      console.error('Error fetching notifications:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchNotifications();
+    // Refresh every 5 minutes
+    const interval = setInterval(fetchNotifications, 5 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, [session]);
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
@@ -92,7 +192,10 @@ export function Header({ session }: HeaderProps) {
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-80 md:w-96 p-0" align="end">
                <div className="flex items-center justify-between p-4 border-b">
-                 <h3 className="font-semibold">Notifications</h3>
+                 <div className="flex items-center gap-2">
+                    <h3 className="font-semibold">Notifications</h3>
+                    {loading && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+                 </div>
                  <Button variant="outline" size="sm" onClick={clearAllNotifications} disabled={notificationList.length === 0}>
                    Clear All
                  </Button>
@@ -100,15 +203,18 @@ export function Header({ session }: HeaderProps) {
                <ScrollArea className="h-[300px]">
                  {notificationList.length > 0 ? (
                     notificationList.map((notification) => (
-                      <div key={notification.id} className="flex items-start gap-3 p-4 border-b last:border-b-0">
+                      <div key={notification.id} className="flex items-start gap-3 p-4 border-b last:border-b-0 hover:bg-muted/50 transition-colors">
                         <div className="flex-shrink-0">
-                           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
+                           <span className={cn(
+                             "flex h-8 w-8 items-center justify-center rounded-full",
+                             notification.type === 'alert' ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"
+                           )}>
                              <ArrowLeft className="h-4 w-4 -rotate-45" />
                            </span>
                         </div>
                         <div className="flex-1 space-y-1">
                           <p className="text-sm font-medium">{notification.title}</p>
-                          <p className="text-sm text-muted-foreground">{notification.description}</p>
+                          <p className="text-sm text-muted-foreground leading-snug">{notification.description}</p>
                           <p className="text-xs text-muted-foreground">{notification.time}</p>
                         </div>
                         <Button
