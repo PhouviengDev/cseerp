@@ -89,14 +89,60 @@ function InspectionFormComponent() {
     };
 
     const handleSubmit = async () => {
+        if (!session || !batchId || !projectId) return;
         setIsSubmitting(true);
         
-        // Mock success for now
-        setTimeout(() => {
+        try {
+            let photoUrl = '';
+            if (photo) {
+                const fileExt = photo.name.split('.').pop();
+                const fileName = `${session.user.id}-${Date.now()}.${fileExt}`;
+                const filePath = `inspections/${fileName}`;
+
+                const { error: uploadError } = await supabase.storage
+                    .from('images')
+                    .upload(filePath, photo);
+
+                if (uploadError) throw uploadError;
+
+                const { data: { publicUrl } } = supabase.storage
+                    .from('images')
+                    .getPublicUrl(filePath);
+                photoUrl = publicUrl;
+            }
+
+            const { error } = await supabase
+                .from('asset_inspections')
+                .insert({
+                    asset_id: assetId,
+                    batch_id: batchId,
+                    project_id: projectId,
+                    status: assetFound ? 'Found' : 'Missing',
+                    condition: condition,
+                    condition_rating: conditionRating,
+                    location_correct: locationCorrect,
+                    actual_location: locationCorrect ? (asset?.locations?.name || '') : actualLocation,
+                    mileage: currentMileage ? parseInt(currentMileage) : null,
+                    plate_verified: plateVerified,
+                    notes: notes,
+                    photo_url: photoUrl,
+                    user_id: session.user.id,
+                    inspector_email: session.user.email
+                });
+
+            if (error) throw error;
+
             toast({ title: "Success", description: "Inspection record saved." });
-            setIsSubmitting(false);
             router.push(`/inspections/scan?batchId=${batchId}&projectId=${projectId}`);
-        }, 1000);
+        } catch (error) {
+            toast({ 
+                title: "Error", 
+                description: (error as Error).message,
+                variant: "destructive" 
+            });
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     const isVehicle = asset?.groups?.categories?.name === 'ພາຫະນະ';

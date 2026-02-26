@@ -546,3 +546,22 @@ export interface AssetAttachment {
   file_url: string;
   notes?: string;
 }
+
+export interface AssetInspection {
+  id: string;
+  created_at: string;
+  user_id: string;
+  asset_id: string;
+  batch_id: string;
+  project_id: string;
+  status: string;
+  condition?: string;
+  condition_rating?: string;
+  location_correct: boolean;
+  actual_location?: string;
+  mileage?: number;
+  plate_verified?: boolean;
+  notes?: string;
+  photo_url?: string;
+  inspector_email?: string;
+}
