@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
@@ -6,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import { Barcode as BarcodeIcon, ScanLine, Download } from 'lucide-react';
+import { Barcode as BarcodeIcon, ScanLine, Download, Printer, XCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Barcode from 'react-barcode';
@@ -165,6 +164,10 @@ export default function ScanBarcodePage() {
     toast({ title: "PDF Generated", description: "Your asset barcodes PDF is downloading." });
   };
 
+  const handlePrint = () => {
+    window.print();
+  };
+
 
   if (loading || !session) {
     return (
@@ -189,7 +192,7 @@ export default function ScanBarcodePage() {
             Asset Barcodes
             </h1>
             <div className="flex gap-2">
-                <Button onClick={startScan}><ScanLine className="mr-2 h-4 w-4"/>Scan Barcode</Button>
+                <Button onClick={handlePrint}><Printer className="mr-2 h-4 w-4"/>Print Barcode</Button>
                 <Button onClick={handleDownloadPdf}><Download className="mr-2 h-4 w-4"/>Download PDF</Button>
             </div>
         </div>
