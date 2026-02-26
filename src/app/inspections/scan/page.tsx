@@ -8,7 +8,7 @@ import { AppLayout } from '@/components/AppLayout';
 import { ScanLine } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { BrowserMultiFormatReader } from '@zxing/browser';
+import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 function ScannerComponent() {
@@ -20,7 +20,7 @@ function ScannerComponent() {
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const codeReader = useRef(new BrowserMultiFormatReader());
-  const controlsRef = useRef<any>(null);
+  const controlsRef = useRef<IScannerControls | null>(null);
 
   const batchId = searchParams.get('batchId');
   const projectId = searchParams.get('projectId');
@@ -39,7 +39,7 @@ function ScannerComponent() {
       navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
         .then(stream => {
           setHasCameraPermission(true);
-          const decodePromise = codeReader.current.decodeFromStream(stream, videoRef.current!, (result, err) => {
+          return codeReader.current.decodeFromStream(stream, videoRef.current!, (result, err) => {
             if (result) {
               handleScanSuccess(result.getText());
             }
@@ -47,7 +47,9 @@ function ScannerComponent() {
               console.error('Decode error:', err);
             }
           });
-          controlsRef.current = decodePromise;
+        })
+        .then(controls => {
+          controlsRef.current = controls;
         })
         .catch(err => {
           console.error("Error accessing camera: ", err);
@@ -61,7 +63,7 @@ function ScannerComponent() {
     }
 
     return () => {
-      if (controlsRef.current) {
+      if (controlsRef.current && typeof controlsRef.current.stop === 'function') {
         controlsRef.current.stop();
         controlsRef.current = null;
       }
@@ -69,7 +71,7 @@ function ScannerComponent() {
   }, [toast]);
   
   const handleScanSuccess = async (scannedCode: string) => {
-    if (controlsRef.current) {
+    if (controlsRef.current && typeof controlsRef.current.stop === 'function') {
         controlsRef.current.stop();
         controlsRef.current = null;
     }
@@ -83,7 +85,8 @@ function ScannerComponent() {
     
     if (error || !foundAsset) {
         toast({ title: 'Asset Not Found', description: `No asset found with code: ${scannedCode}`, variant: 'destructive' });
-        // The scanner stops on error, user might need to retry or navigate back
+        // After showing error, we might want to restart the scanner if it was stopped.
+        // But since we navigate on success, keeping it simple for now.
         return;
     }
 

@@ -13,7 +13,7 @@ import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { BrowserMultiFormatReader } from '@zxing/browser';
+import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -48,7 +48,7 @@ export default function ScanBarcodePage() {
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const codeReader = useRef(new BrowserMultiFormatReader());
-  const controlsRef = useRef<any>(null);
+  const controlsRef = useRef<IScannerControls | null>(null);
 
 
   useEffect(() => {
@@ -100,7 +100,7 @@ export default function ScanBarcodePage() {
         navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
           .then(stream => {
             setHasCameraPermission(true);
-            const controls = codeReader.current.decodeFromStream(stream, videoRef.current!, (result, err) => {
+            return codeReader.current.decodeFromStream(stream, videoRef.current!, (result, err) => {
               if (result) {
                 handleScanSuccess(result.getText());
               }
@@ -108,6 +108,8 @@ export default function ScanBarcodePage() {
                 console.error('Decode error:', err);
               }
             });
+          })
+          .then(controls => {
             controlsRef.current = controls;
           })
           .catch(err => {
@@ -118,7 +120,7 @@ export default function ScanBarcodePage() {
   };
 
   const stopScan = () => {
-    if (controlsRef.current) {
+    if (controlsRef.current && typeof controlsRef.current.stop === 'function') {
         controlsRef.current.stop();
         controlsRef.current = null;
     }
