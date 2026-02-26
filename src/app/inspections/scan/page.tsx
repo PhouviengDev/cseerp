@@ -18,6 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { SparePart, AssetInspection } from '@/types';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 function ScannerComponent() {
   const [session, setSession] = useState<AuthSession | null>(null);
