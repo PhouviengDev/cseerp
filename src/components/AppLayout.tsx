@@ -1,4 +1,3 @@
-
 'use client';
 
 import { AuthSession } from '@supabase/supabase-js';
@@ -78,7 +77,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
       subItems: [
         { href: '/asset', label: 'All Assets', exact: true },
         { href: '/asset/licenses', label: 'Licenses' },
-        { href: '/asset/scan-barcode', label: 'Scan Barcode' },
+        { href: '/asset/scan-barcode', label: 'Print Barcodes' },
       ],
     },
     {
@@ -214,9 +213,9 @@ export function AppLayout({ session, children }: AppLayoutProps) {
         </SidebarContent>
       </Sidebar>
 
-      <div className="flex flex-1 flex-col">
+      <div className="flex flex-1 flex-col overflow-hidden h-screen">
         <Header session={session} />
-        <SidebarInset>{children}</SidebarInset>
+        <SidebarInset className="flex-1 overflow-y-auto">{children}</SidebarInset>
       </div>
     </div>
   );

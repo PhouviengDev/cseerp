@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useRef, Suspense } from 'react';
@@ -40,14 +39,15 @@ function ScannerComponent() {
       navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
         .then(stream => {
           setHasCameraPermission(true);
-          controlsRef.current = codeReader.current.decodeFromStream(stream, videoRef.current!, (result, err) => {
+          const decodePromise = codeReader.current.decodeFromStream(stream, videoRef.current!, (result, err) => {
             if (result) {
               handleScanSuccess(result.getText());
             }
             if (err && err.name !== 'NotFoundException') {
               console.error('Decode error:', err);
             }
-          }).controls;
+          });
+          controlsRef.current = decodePromise;
         })
         .catch(err => {
           console.error("Error accessing camera: ", err);
@@ -87,18 +87,18 @@ function ScannerComponent() {
         return;
     }
 
-    // Navigating to the inspection page is enough feedback; the popup was distracting on mobile.
+    // Navigating directly to the form provides smoother feedback on mobile.
     router.push(`/inspections/asset/${foundAsset.id}?batchId=${batchId}&projectId=${projectId}`);
   };
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8">
+      <div className="p-4 sm:p-8 flex flex-col h-full overflow-hidden">
          <h1 className="text-2xl font-bold mb-4 flex items-center gap-2">
             <ScanLine className="h-6 w-6" />
             Scan Asset
         </h1>
-        <Card className="max-w-2xl mx-auto">
+        <Card className="max-w-2xl mx-auto w-full">
              <CardHeader>
                 <CardTitle>Scan Asset Barcode/QR Code</CardTitle>
                 <CardDescription>Point your camera at a code to begin inspection.</CardDescription>
@@ -127,7 +127,7 @@ function ScannerComponent() {
 
 export default function ScanInspectionPage() {
     return (
-        <Suspense fallback={<div>Loading...</div>}>
+        <Suspense fallback={<div className="p-8 text-center">Loading scanner...</div>}>
             <ScannerComponent />
         </Suspense>
     )

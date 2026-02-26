@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -92,7 +91,7 @@ export function StatusManagement() {
   const [rowsPerPage, setRowsPerPage] = useState(20);
 
   const [name, setName] = useState('');
-  const [statusType, setStatusType] = useState<'pending' | 'deployable' | 'undeployable' | 'archived' | 'deployed' | undefined>(undefined);
+  const [statusType, setStatusType] = useState<'pending' | 'deployable' | 'undeployable' | 'archived' | 'deployed' | 'missing' | 'disposed' | 'repaired' | 'broken' | 'lost_or_stolen' | undefined>(undefined);
   const [notes, setNotes] = useState('');
 
   const fetchStatuses = async () => {
@@ -256,14 +255,21 @@ export function StatusManagement() {
   const getBadgeVariant = (type?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
     switch (type) {
         case 'archived': return 'secondary';
-        case 'undeployable': return 'destructive';
+        case 'undeployable':
+        case 'missing':
+        case 'disposed':
+        case 'broken':
+        case 'lost_or_stolen':
+            return 'destructive';
         case 'deployed': return 'default';
-        case 'pending': return 'warning';
+        case 'pending':
+        case 'repaired':
+            return 'warning';
         case 'deployable': return 'success';
         default: return 'outline';
     }
   };
-  const titleCase = (str: string) => str.replace(/\b\w/g, l => l.toUpperCase());
+  const titleCase = (str: string) => str.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
 
   if (loading) {
     return <StatusesSkeleton />;
@@ -284,10 +290,12 @@ export function StatusManagement() {
                 />
             </div>
             <Button variant="outline" onClick={handleExport}><Download className="mr-2 h-4 w-4"/>Export</Button>
-            <Button onClick={openCreateDialog}><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
+            <Button onClick={openCreateDialog}>
+                <PlusCircle className="mr-2 h-4 w-4"/>New
+            </Button>
           </div>
       </div>
-        <div className="rounded-md border">
+        <div className="rounded-md border bg-card">
           <Table>
             <TableHeader>
               <TableRow>
@@ -383,6 +391,11 @@ export function StatusManagement() {
                         <SelectItem value="undeployable">Undeployable</SelectItem>
                         <SelectItem value="deployed">Deployed</SelectItem>
                         <SelectItem value="archived">Archived</SelectItem>
+                        <SelectItem value="missing">Missing</SelectItem>
+                        <SelectItem value="disposed">Disposed</SelectItem>
+                        <SelectItem value="repaired">Repaired</SelectItem>
+                        <SelectItem value="broken">Broken</SelectItem>
+                        <SelectItem value="lost_or_stolen">Lost or Stolen</SelectItem>
                     </SelectContent>
                 </Select>
               </div>

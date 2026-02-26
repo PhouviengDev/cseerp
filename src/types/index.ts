@@ -1,5 +1,3 @@
-
-
 export enum ApprovalStatus {
   Pending = 'Pending',
   Approved = 'Approved',
@@ -486,7 +484,7 @@ export interface Status {
   created_at: string;
   user_id?: string;
   name: string;
-  status_type?: 'pending' | 'deployable' | 'undeployable' | 'archived' | 'deployed';
+  status_type?: 'pending' | 'deployable' | 'undeployable' | 'archived' | 'deployed' | 'missing' | 'disposed' | 'repaired' | 'broken' | 'lost_or_stolen';
   notes?: string;
   show_in_nav?: boolean;
 }

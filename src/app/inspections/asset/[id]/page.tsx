@@ -90,7 +90,6 @@ function InspectionFormComponent() {
 
     const handleSubmit = async () => {
         setIsSubmitting(true);
-        toast({ title: "Submitting...", description: "Recording inspection data." });
         
         // Mock success for now
         setTimeout(() => {
