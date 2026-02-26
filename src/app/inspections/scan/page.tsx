@@ -83,11 +83,11 @@ function ScannerComponent() {
     
     if (error || !foundAsset) {
         toast({ title: 'Asset Not Found', description: `No asset found with code: ${scannedCode}`, variant: 'destructive' });
-        // After failure, we might want to restart scanning. For now, the user has to refresh.
+        // The scanner stops on error, user might need to retry or navigate back
         return;
     }
 
-    toast({ title: 'Asset Found!', description: `Loading inspection for: ${foundAsset.asset_name || foundAsset.item_name}` });
+    // Navigating to the inspection page is enough feedback; the popup was distracting on mobile.
     router.push(`/inspections/asset/${foundAsset.id}?batchId=${batchId}&projectId=${projectId}`);
   };
 
