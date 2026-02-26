@@ -7,7 +7,7 @@ import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ArrowLeft, Car, MapPin, User, CheckCircle, Camera, Trash2, MessageSquare, ShieldCheck, XCircle, AlertTriangle, ChevronRight, Check } from 'lucide-react';
+import { ArrowLeft, Car, MapPin, User, CheckCircle, Camera, Trash2, MessageSquare, ShieldCheck, XCircle, AlertTriangle, ChevronRight, Check, Barcode, Save } from 'lucide-react';
 import Link from 'next/link';
 import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
