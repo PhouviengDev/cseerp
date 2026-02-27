@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Calendar, Lock, PlayCircle, Info } from 'lucide-react';
 import { format, differenceInMonths, addMonths, startOfYear, getYear, isAfter, isBefore, endOfYear } from 'date-fns';
 import type { SparePart } from '@/types';
+import { cn } from '@/lib/utils';
 
 const formatCurrency = (amount: number) => {
   return new Intl.NumberFormat('en-US', {
