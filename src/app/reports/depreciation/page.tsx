@@ -7,10 +7,10 @@ import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { format, differenceInMonths, getYear } from 'date-fns';
+import { format, differenceInMonths } from 'date-fns';
 import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -106,14 +106,6 @@ export default function DepreciationReportPage() {
     });
   }, [assets]);
 
-  const totalSummary = useMemo(() => {
-    return assetSummaries.reduce((acc, curr) => ({
-      cost: acc.cost + curr.usdCost,
-      accum: acc.accum + curr.accumulated,
-      nbv: acc.nbv + curr.nbv
-    }), { cost: 0, accum: 0, nbv: 0 });
-  }, [assetSummaries]);
-
   if (loading) {
     return (
       <AppLayout session={session}>
@@ -176,6 +168,7 @@ export default function DepreciationReportPage() {
                     <TableRow className="hover:bg-transparent border-none">
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">CODE</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">ASSET NAME</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">RECEIVE DATE</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">CURRENCY</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">ORIGINAL COST</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">EXCHANGE RATE</TableHead>
@@ -194,6 +187,7 @@ export default function DepreciationReportPage() {
                         <TableRow key={row.id} className="hover:bg-slate-50 border-slate-100 h-14">
                           <TableCell className="text-[11px] font-medium text-slate-600">{row.item_code}</TableCell>
                           <TableCell className="text-xs font-semibold text-slate-800">{row.asset_name || row.item_name}</TableCell>
+                          <TableCell className="text-[11px] text-slate-600">{row.receive_date ? format(new Date(row.receive_date), 'yyyy-MM-dd') : 'N/A'}</TableCell>
                           <TableCell>
                             <Badge className={cn(
                               "border-none text-[9px] font-bold px-2 py-0 h-5 flex w-fit items-center",
@@ -231,7 +225,7 @@ export default function DepreciationReportPage() {
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={12} className="h-24 text-center text-slate-400 text-sm italic">
+                        <TableCell colSpan={13} className="h-24 text-center text-slate-400 text-sm italic">
                           No assets found for summary.
                         </TableCell>
                       </TableRow>
