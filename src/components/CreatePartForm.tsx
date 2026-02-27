@@ -43,6 +43,7 @@ const formSchema = z.object({
   owner: z.string().optional().or(z.literal('')),
   asset_po_number: z.string().optional().or(z.literal('')),
   purchase_value: z.coerce.number().optional(),
+  original_currency: z.string().optional(),
   receive_date: z.date().optional(),
   depreciation: z.coerce.number().optional(),
   exchange_rate: z.coerce.number().optional(),
@@ -66,12 +67,11 @@ const formSchema = z.object({
   floor_id: z.string().optional(),
   status: z.string().optional().or(z.literal('')),
   condition: z.string().optional(),
-  original_currency: z.string().optional(),
+  brand: z.string().optional(),
+  vehicle_model: z.string().optional(),
   license_plate: z.string().optional(),
   engine_no: z.string().optional(),
   vin: z.string().optional(),
-  brand: z.string().optional(),
-  vehicle_model: z.string().optional(),
   year: z.coerce.number().optional(),
   mileage: z.coerce.number().optional(),
 });
@@ -387,7 +387,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
       const { error: uploadError } = await supabase.storage.from('images').upload(fileName, file);
       if (uploadError) throw uploadError;
       const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(fileName);
-      form.setValue('image_url', publicUrl);
+      form.setValue('image_url', publicUrl, { shouldValidate: true });
     } catch (error) {
       toast({ title: 'Upload Error', description: (error as Error).message, variant: 'destructive' });
     } finally {
@@ -399,14 +399,24 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
+      
       const { category_id, ...submissionValues } = values;
-      const finalValues = {
+      const finalValues: any = {
         ...submissionValues,
         user_id: user.id,
-        receive_date: values.receive_date?.toISOString(),
-        end_of_life_date: values.end_of_life_date?.toISOString(),
-        warranty_expiry: values.warranty_expiry?.toISOString(),
+        receive_date: values.receive_date?.toISOString() || null,
+        end_of_life_date: values.end_of_life_date?.toISOString() || null,
+        warranty_expiry: values.warranty_expiry?.toISOString() || null,
       };
+
+      // Convert empty strings to null for UUID fields to avoid "invalid input syntax for type uuid" error
+      const uuidFields = ['group_id', 'subgroup_id', 'type_id', 'color_id', 'project_id', 'location_id', 'department_id', 'floor_id'];
+      uuidFields.forEach(field => {
+        if (finalValues[field] === '') {
+          finalValues[field] = null;
+        }
+      });
+
       const { error } = await supabase.from(tableName).insert(finalValues);
       if (error) throw error;
       toast({ title: 'Success!' });

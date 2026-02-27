@@ -235,10 +235,13 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         warranty_expiry: values.warranty_expiry ? values.warranty_expiry.toISOString() : null,
       };
 
+      // Convert empty strings to null for UUID fields to avoid "invalid input syntax for type uuid" error
       const uuidFields = ['location_id', 'type_id', 'color_id', 'department_id', 'group_id', 'subgroup_id', 'project_id', 'floor_id'];
-      for (const field of uuidFields) {
-          if (finalValues[field] === '') finalValues[field] = null;
-      }
+      uuidFields.forEach(field => {
+        if (finalValues[field] === '') {
+          finalValues[field] = null;
+        }
+      });
 
       const { error } = await supabase.from(tableName).update(finalValues).eq('id', part.id);
       if (error) throw error;
