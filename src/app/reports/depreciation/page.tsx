@@ -5,26 +5,25 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
-import { format, differenceInMonths } from 'date-fns';
+import { format, differenceInMonths, getYear } from 'date-fns';
 import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-const formatOriginalCurrency = (amount: number, currency?: string) => {
-  if (currency === 'LAK') {
-    return `₭${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  }
-  if (currency === 'THB') {
-    return `฿${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  }
-  return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+// Helper for currency formatting matching the image
+const formatReportCurrency = (amount: number) => {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+  }).format(amount);
 };
 
 const formatUSD = (amount: number | null | undefined) => {
@@ -36,6 +35,7 @@ export default function DepreciationReportPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [assets, setAssets] = useState<SparePart[]>([]);
+  const [selectedAssetId, setSelectedAssetId] = useState<string>('');
   const router = useRouter();
   const { toast } = useToast();
 
@@ -51,31 +51,77 @@ export default function DepreciationReportPage() {
       const { data, error } = await supabase
         .from('asset_parts')
         .select('*')
+        .not('purchase_value', 'is', null)
         .order('item_code');
 
       if (error) {
         toast({ title: 'Error fetching data', description: error.message, variant: 'destructive' });
       } else {
         setAssets(data || []);
+        if (data && data.length > 0) setSelectedAssetId(data[0].id);
       }
       setLoading(false);
     };
     getSessionAndData();
   }, [router, toast]);
 
+  const selectedAsset = useMemo(() => {
+    return assets.find(a => a.id === selectedAssetId);
+  }, [assets, selectedAssetId]);
+
+  const reportSchedule = useMemo(() => {
+    if (!selectedAsset) return [];
+
+    const cost = selectedAsset.equivalent_in_usd || selectedAsset.purchase_value || 0;
+    const purchaseDate = selectedAsset.purchase_date ? new Date(selectedAsset.purchase_date) : new Date();
+    const startYear = getYear(purchaseDate);
+    
+    let usefulLifeYears = 5;
+    if (selectedAsset.depreciation && selectedAsset.depreciation > 0) {
+      usefulLifeYears = 100 / selectedAsset.depreciation;
+    }
+
+    const salvageValue = cost * 0.05;
+    const depreciableAmount = cost - salvageValue;
+    const yearlyDepr = usefulLifeYears > 0 ? depreciableAmount / usefulLifeYears : 0;
+    const monthlyDepr = yearlyDepr / 12;
+
+    const schedule = [];
+    let totalAccum = 0;
+
+    for (let i = 0; i < Math.ceil(usefulLifeYears); i++) {
+      const year = startYear + i;
+      const yearDeprAmount = Math.min(yearlyDepr, depreciableAmount - totalAccum);
+      totalAccum += yearDeprAmount;
+      const nbv = cost - totalAccum;
+
+      schedule.push({
+        year,
+        yearly: yearlyDepr,
+        monthly: monthlyDepr,
+        yearAccum: yearDeprAmount,
+        totalAccum: totalAccum,
+        nbv: nbv,
+        status: 'OPEN'
+      });
+    }
+
+    return schedule;
+  }, [selectedAsset]);
+
+  // Asset Summaries for the "Asset Summary" tab
   const assetSummaries = useMemo(() => {
     return assets.map(asset => {
       const cost = asset.purchase_value || 0;
       const usdCost = asset.equivalent_in_usd || cost;
       const purchaseDate = asset.purchase_date ? new Date(asset.purchase_date) : new Date();
       
-      // Determine useful life from depreciation percentage or default to 5 years
       let usefulLifeYears = 5;
       if (asset.depreciation && asset.depreciation > 0) {
         usefulLifeYears = 100 / asset.depreciation;
       }
 
-      const salvageValue = usdCost * 0.05; // 5% salvage value
+      const salvageValue = usdCost * 0.05;
       const depreciableAmount = usdCost - salvageValue;
       const yearlyDepr = usefulLifeYears > 0 ? depreciableAmount / usefulLifeYears : 0;
       const monthlyDepr = yearlyDepr / 12;
@@ -112,9 +158,23 @@ export default function DepreciationReportPage() {
   return (
     <AppLayout session={session}>
       <div className="p-6 md:p-10 space-y-6 bg-[#F5F2ED] min-h-full">
-        <div>
-          <h1 className="text-3xl font-serif font-bold text-slate-900">Reports</h1>
-          <p className="text-slate-500 text-sm mt-1">Financial reporting and audit views</p>
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <h1 className="text-3xl font-serif font-bold text-slate-900">Reports</h1>
+            <p className="text-slate-500 text-sm mt-1">Financial reporting and audit views</p>
+          </div>
+          <div className="w-full md:w-auto">
+             <Select value={selectedAssetId} onValueChange={setSelectedAssetId}>
+                <SelectTrigger className="w-full md:w-[350px] bg-white border-slate-200 h-10">
+                    <SelectValue placeholder="Select an asset for report" />
+                </SelectTrigger>
+                <SelectContent>
+                    {assets.map(a => (
+                        <SelectItem key={a.id} value={a.id}>{a.item_code} — {a.asset_name || a.item_name}</SelectItem>
+                    ))}
+                </SelectContent>
+             </Select>
+          </div>
         </div>
 
         <Tabs defaultValue="summary" className="w-full">
@@ -243,7 +303,7 @@ export default function DepreciationReportPage() {
                     assets.map((asset) => {
                       const cost = asset.purchase_value || 0;
                       const usefulLife = asset.depreciation && asset.depreciation > 0 ? (100 / asset.depreciation).toFixed(0) : '5';
-                      const salvage = (asset.equivalent_in_usd || cost) * 0.05; // 5% default salvage
+                      const salvage = (asset.equivalent_in_usd || cost) * 0.05;
 
                       return (
                         <TableRow key={asset.id} className="hover:bg-slate-50 border-slate-100 h-14">
@@ -251,7 +311,7 @@ export default function DepreciationReportPage() {
                           <TableCell className="text-slate-700 text-xs font-medium">{asset.asset_name || asset.item_name}</TableCell>
                           <TableCell className="text-slate-600 text-xs">{asset.original_currency || 'USD'}</TableCell>
                           <TableCell className="text-right font-medium text-slate-900 text-xs">
-                            {formatOriginalCurrency(cost, asset.original_currency)}
+                            {asset.purchase_value ? `${asset.original_currency || 'USD'} ${asset.purchase_value.toLocaleString()}` : '-'}
                           </TableCell>
                           <TableCell className="text-right font-bold text-slate-900 text-xs">
                             {formatUSD(asset.equivalent_in_usd || cost)}
@@ -284,8 +344,52 @@ export default function DepreciationReportPage() {
           </TabsContent>
 
           <TabsContent value="depreciation">
-            <Card className="p-12 text-center border-dashed">
-              <p className="text-slate-400 italic">Depreciation detailed reporting view - Data mapping in progress</p>
+            <Card className="border-slate-200 shadow-sm overflow-hidden bg-white">
+              <CardHeader className="py-4 border-b border-slate-100">
+                <CardTitle className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    {selectedAsset?.item_code} <span className="font-normal text-slate-400">{selectedAsset?.asset_name || selectedAsset?.item_name}</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader className="bg-[#F8F9FA]">
+                    <TableRow className="hover:bg-transparent border-none">
+                      <TableHead className="text-[10px] font-bold text-slate-400 uppercase tracking-widest h-10">YEAR</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-400 uppercase tracking-widest h-10 text-right">YEARLY</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-400 uppercase tracking-widest h-10 text-right">MONTHLY</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-400 uppercase tracking-widest h-10 text-right">YEAR ACCUM.</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-400 uppercase tracking-widest h-10 text-right">TOTAL ACCUM.</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-400 uppercase tracking-widest h-10 text-right">NBV</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-400 uppercase tracking-widest h-10 text-center">STATUS</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {reportSchedule.length > 0 ? (
+                      reportSchedule.map((row) => (
+                        <TableRow key={row.year} className="hover:bg-slate-50 border-slate-100 h-12">
+                          <TableCell className="text-xs font-semibold text-slate-700">{row.year}</TableCell>
+                          <TableCell className="text-right text-xs font-bold text-slate-900">{formatReportCurrency(row.yearly)}</TableCell>
+                          <TableCell className="text-right text-xs text-slate-500">{formatReportCurrency(row.monthly)}</TableCell>
+                          <TableCell className="text-right text-xs font-bold text-slate-900">{formatReportCurrency(row.yearAccum)}</TableCell>
+                          <TableCell className="text-right text-xs font-bold text-[#B91C1C]">{formatReportCurrency(row.totalAccum)}</TableCell>
+                          <TableCell className="text-right text-xs font-bold text-[#059669]">{formatReportCurrency(row.nbv)}</TableCell>
+                          <TableCell className="text-center">
+                            <Badge className="bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE] hover:bg-[#EFF6FF] px-3 py-0.5 text-[10px] font-bold rounded-full uppercase tracking-wider">
+                              {row.status}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={7} className="h-24 text-center text-slate-400 text-sm italic">
+                          Please select an asset to view its depreciation report.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
             </Card>
           </TabsContent>
 
