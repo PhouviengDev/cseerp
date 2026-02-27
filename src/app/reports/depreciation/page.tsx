@@ -70,36 +70,50 @@ export default function DepreciationReportPage() {
     const getSessionAndData = async () => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       setSession(currentSession);
-      if (!session && !currentSession) {
+      if (!currentSession) {
         router.push('/login');
         return;
       }
 
-      const [assetsRes, categoriesRes] = await Promise.all([
-        supabase
-          .from('asset_parts')
-          .select('*, groups(useful_life, category_id, categories(id, name))')
-          .not('purchase_value', 'is', null)
-          .order('item_code'),
-        supabase.from('categories').select('*').order('name', { ascending: true })
-      ]);
+      setLoading(true);
+      try {
+        const [assetsRes, categoriesRes] = await Promise.all([
+          supabase
+            .from('asset_parts')
+            .select(`
+              *,
+              groups (
+                useful_life,
+                category_id,
+                categories (
+                  id,
+                  name
+                )
+              )
+            `)
+            .not('purchase_value', 'is', null)
+            .order('item_code'),
+          supabase.from('categories').select('*').order('name', { ascending: true })
+        ]);
 
-      if (assetsRes.error) {
-        toast({ title: 'Error fetching assets', description: assetsRes.error.message, variant: 'destructive' });
-      } else {
-        setAssets(assetsRes.data as any || []);
-      }
+        if (assetsRes.error) throw assetsRes.error;
+        if (categoriesRes.error) throw categoriesRes.error;
 
-      if (categoriesRes.error) {
-        toast({ title: 'Error fetching categories', description: categoriesRes.error.message, variant: 'destructive' });
-      } else {
+        setAssets(assetsRes.data as any[] || []);
         setCategories(categoriesRes.data || []);
+      } catch (error) {
+        toast({ 
+          title: 'Error fetching report data', 
+          description: (error as Error).message, 
+          variant: 'destructive' 
+        });
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     };
+    
     getSessionAndData();
-  }, [router, toast, session]);
+  }, [router, toast]);
 
   // Handle calendar day correction
   useEffect(() => {
@@ -130,7 +144,7 @@ export default function DepreciationReportPage() {
 
     let filteredAssets = assets;
     if (selectedCategoryId !== 'all') {
-      filteredAssets = assets.filter(a => a.groups?.category_id === selectedCategoryId);
+      filteredAssets = assets.filter(a => a.groups?.categories?.id === selectedCategoryId);
     }
 
     return filteredAssets.map(asset => {
