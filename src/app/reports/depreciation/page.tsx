@@ -158,12 +158,6 @@ export default function DepreciationReportPage() {
               Asset Summary
             </TabsTrigger>
             <TabsTrigger 
-              value="register" 
-              className="data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 rounded-md text-sm font-medium border border-transparent data-[state=active]:border-slate-200"
-            >
-              Asset Register
-            </TabsTrigger>
-            <TabsTrigger 
               value="multi-currency" 
               className="data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 rounded-md text-sm font-medium border border-transparent data-[state=active]:border-slate-200"
             >
@@ -249,67 +243,6 @@ export default function DepreciationReportPage() {
                   </TableBody>
                 </Table>
               </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="register">
-            <Card className="border-slate-200 shadow-sm overflow-hidden bg-white">
-              <Table>
-                <TableHeader className="bg-[#F8F9FA]">
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider h-12">CODE</TableHead>
-                    <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider h-12">NAME</TableHead>
-                    <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider h-12">CURRENCY</TableHead>
-                    <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider h-12 text-right">ORIGINAL COST</TableHead>
-                    <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider h-12 text-right">USD COST</TableHead>
-                    <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider h-12 text-center">LIFE</TableHead>
-                    <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider h-12 text-right">SALVAGE</TableHead>
-                    <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider h-12">PURCHASE</TableHead>
-                    <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider h-12 text-center">STATUS</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {assets.length > 0 ? (
-                    assets.map((asset) => {
-                      const cost = asset.purchase_value || 0;
-                      const usefulLife = asset.depreciation && asset.depreciation > 0 ? (100 / asset.depreciation).toFixed(0) : '5';
-                      const salvage = (asset.equivalent_in_usd || cost) * 0.05;
-
-                      return (
-                        <TableRow key={asset.id} className="hover:bg-slate-50 border-slate-100 h-14">
-                          <TableCell className="font-bold text-slate-900 text-xs">{asset.item_code}</TableCell>
-                          <TableCell className="text-slate-700 text-xs font-medium">{asset.asset_name || asset.item_name}</TableCell>
-                          <TableCell className="text-slate-600 text-xs">{asset.original_currency || 'USD'}</TableCell>
-                          <TableCell className="text-right font-medium text-slate-900 text-xs">
-                            {formatOriginalCost(asset.purchase_value, asset.original_currency)}
-                          </TableCell>
-                          <TableCell className="text-right font-bold text-slate-900 text-xs">
-                            {formatUSD(asset.equivalent_in_usd || cost)}
-                          </TableCell>
-                          <TableCell className="text-center text-slate-600 text-xs">{usefulLife}y</TableCell>
-                          <TableCell className="text-right font-medium text-slate-900 text-xs">
-                            {formatUSD(salvage)}
-                          </TableCell>
-                          <TableCell className="text-600 text-xs">
-                            {asset.purchase_date ? format(new Date(asset.purchase_date), 'MMM d, yyyy') : '-'}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <Badge className="bg-[#E6F4EA] text-[#1E8E3E] hover:bg-[#E6F4EA] border-none px-3 py-0.5 text-[10px] font-bold rounded-full uppercase tracking-wider">
-                              ACTIVE
-                            </Badge>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={9} className="h-24 text-center text-slate-400 text-sm italic">
-                        No assets found in the register.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
             </Card>
           </TabsContent>
 
