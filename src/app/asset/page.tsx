@@ -1,7 +1,3 @@
-
-
-      
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -72,7 +68,7 @@ import {
   sortableKeyboardCoordinates,
   horizontalListSortingStrategy,
   useSortable,
-} from '@dnd-kit/sortable';
+} from '@radix-ui/react-sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Link from 'next/link';
@@ -159,10 +155,12 @@ const initialColumns = [
     { id: 'checkout_in', label: 'Checkout/In', visible: true, sortable: false },
     { id: 'project_name', label: 'Project', visible: true, sortable: true },
     { id: 'serial_number', label: 'Serial', visible: true, sortable: true },
-    { id: 'warranty_expiry', label: 'Warranty', visible: true, sortable: true },
-    { id: 'end_of_life_date', label: 'End of Life Date', visible: true, sortable: true },
     { id: 'purchase_date', label: 'Purchase Date', visible: true, sortable: true },
     { id: 'purchase_value', label: 'Purchase Cost', visible: true, sortable: true },
+    { id: 'exchange_rate', label: 'Exchange Rate', visible: true, sortable: true },
+    { id: 'equivalent_in_usd', label: 'Final USD', visible: true, sortable: true },
+    { id: 'warranty_expiry', label: 'Warranty', visible: true, sortable: true },
+    { id: 'end_of_life_date', label: 'End of Life Date', visible: true, sortable: true },
     { id: 'type_name', label: 'Type', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
@@ -442,6 +440,8 @@ export default function AssetPage() {
             case 'floor_name': value = part.floors?.name; break;
             case 'status': value = getPartStatus(part); break;
             case 'purchase_value': value = part.purchase_value ? formatCurrency(part.purchase_value, part.original_currency) : ''; break;
+            case 'exchange_rate': value = part.exchange_rate || ''; break;
+            case 'equivalent_in_usd': value = part.equivalent_in_usd ? `$${part.equivalent_in_usd.toFixed(2)}` : ''; break;
             case 'purchase_date': value = part.purchase_date ? new Date(part.purchase_date).toLocaleDateString() : ''; break;
             case 'receive_date': value = part.receive_date ? new Date(part.receive_date).toLocaleDateString() : ''; break;
             case 'end_of_life_date': value = part.end_of_life_date ? new Date(part.end_of_life_date).toLocaleDateString() : ''; break;
@@ -641,8 +641,8 @@ export default function AssetPage() {
       case 'original_currency': return part.original_currency || 'N/A';
       case 'monthly_received_value': return part.monthly_received_value || 0;
       case 'cumulative_received_value': return part.cumulative_received_value || 0;
-      case 'exchange_rate': return part.exchange_rate || 0;
-      case 'equivalent_in_usd': return part.equivalent_in_usd || 0;
+      case 'exchange_rate': return part.exchange_rate || 'N/A';
+      case 'equivalent_in_usd': return part.equivalent_in_usd ? `$${part.equivalent_in_usd.toFixed(2)}` : 'N/A';
       case 'unit_price_usd': return `$${(part.unit_price_usd || 0).toFixed(2)}`;
       case 'issued_quantity': return part.issued_quantity || 0;
       case 'issued_value_usd': return part.issued_value_usd || 0;
@@ -1002,8 +1002,7 @@ export default function AssetPage() {
             </DialogHeader>
             <CheckinForm part={selectedPart} onCheckin={handleCheckin} tableName="asset_parts" />
           </DialogContent>
-        </Dialog>
-      )}
+      </Dialog>
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
@@ -1026,11 +1025,3 @@ export default function AssetPage() {
     </AppLayout>
   );
 }
-
-
-    
-
-
-
-
-

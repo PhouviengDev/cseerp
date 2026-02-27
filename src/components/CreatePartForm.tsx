@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { z } from 'zod';
@@ -53,6 +51,8 @@ const formSchema = z.object({
   purchase_value: z.coerce.number().optional(),
   receive_date: z.date().optional(),
   depreciation: z.coerce.number().optional(),
+  exchange_rate: z.coerce.number().optional(),
+  equivalent_in_usd: z.coerce.number().optional(),
   end_of_life_date: z.date().optional(),
   cpu: z.string().optional().or(z.literal('')),
   gpu: z.string().optional().or(z.literal('')),
@@ -106,6 +106,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   const [departments, setDepartments] = useState<Department[]>([]);
   const [conditions, setConditions] = useState<Condition[]>([]);
   const [floors, setFloors] = useState<Floor[]>([]);
+  const [locations, setLocations] = useState<Location[]>([]);
   
   const [isNewCategory, setIsNewCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -138,7 +139,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   const [isNewLocation, setIsNewLocation] = useState(false);
   const [newLocationName, setNewLocationName] = useState('');
   const [newLocationCode, setNewLocationCode] = useState('');
-  const [locations, setLocations] = useState<Location[]>([]);
 
   const [isNewDepartment, setIsNewDepartment] = useState(false);
   const [newDepartmentName, setNewDepartmentName] = useState('');
@@ -200,6 +200,21 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   const typeId = form.watch('type_id');
   const groupId = form.watch('group_id');
   const categoryId = form.watch('category_id');
+  const originalCurrency = form.watch('original_currency');
+  const purchaseValue = form.watch('purchase_value');
+  const exchangeRate = form.watch('exchange_rate');
+
+  // Auto-calculate equivalent USD
+  useEffect(() => {
+    if (originalCurrency === 'USD') {
+      form.setValue('equivalent_in_usd', purchaseValue || 0);
+      form.setValue('exchange_rate', 1);
+    } else if (purchaseValue && exchangeRate && exchangeRate > 0) {
+      form.setValue('equivalent_in_usd', purchaseValue / exchangeRate);
+    } else {
+      form.setValue('equivalent_in_usd', undefined);
+    }
+  }, [originalCurrency, purchaseValue, exchangeRate, form]);
 
   useEffect(() => {
     const generateItemCode = async () => {
@@ -736,7 +751,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         const assetFields = [
           'type_id', 'color_id', 'department_id', 'owner', 'asset_po_number', 
           'purchase_value', 'purchase_date', 'receive_date', 'expire_date',
-          'depreciation', 'end_of_life_date', 
+          'depreciation', 'end_of_life_date', 'exchange_rate', 'equivalent_in_usd',
           'supplier', 'minimum_quantity', 'cpu', 'gpu', 'operating_system', 
           'ram', 'screen_size', 'storage_size', 'notes',
           'asset_name', 'serial_number', 'warranty_expiry', 'order_number',
@@ -816,7 +831,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
               <FormField control={form.control} name="color_id" render={({ field }) => (<FormItem><FormLabel>Color</FormLabel><Select onValueChange={handleColorChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select color" /></SelectTrigger></FormControl><SelectContent>{colors.map((color) => (<SelectItem key={color.id} value={color.id}>{color.name}</SelectItem>))}<SelectItem value="new">Create New Color...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
               {isNewColor && (<div className="p-4 border rounded-md space-y-4 md:col-span-2"><h3 className="font-medium">New Color</h3><Input placeholder="Color Name" value={newColorName} onChange={(e) => setNewColorName(e.target.value)} /><div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setIsNewColor(false)}>Cancel</Button><Button type="button" onClick={handleAddNewColor}>Add Color</Button></div></div>)}
               <FormField control={form.control} name="size" render={({ field }) => (<FormItem><FormLabel>Size</FormLabel><FormControl><Input placeholder="e.g. Large, 42, 100x50" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="condition" render={({ field }) => (<FormItem><FormLabel>Condition</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select Condition" /></SelectTrigger></FormControl><SelectContent>{conditions.map((c) => (<SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)}/>
+              <FormField control={form.control} name="condition" render={({ field }) => (<FormItem><FormLabel>Condition</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select Condition" /></SelectTrigger></FormControl><SelectContent>{conditions.map((c) => (<SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>))}</Select><FormMessage /></FormItem>)}/>
           </CardContent>
         </Card>
         
@@ -871,6 +886,30 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                         />
                     </div>
                   </div>
+                  
+                  {originalCurrency !== 'USD' && (
+                    <>
+                      <FormField control={form.control} name="exchange_rate" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Exchange Rate (1 USD = ? {originalCurrency})</FormLabel>
+                          <FormControl>
+                            <Input type="number" step="0.000001" placeholder="e.g. 23000" {...field} value={field.value ?? ''} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Final USD</FormLabel>
+                          <FormControl>
+                            <Input type="number" step="0.01" readOnly className="bg-muted" {...field} value={field.value ? field.value.toFixed(2) : ''} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                    </>
+                  )}
+
                   <FormField control={form.control} name="asset_po_number" render={({ field }) => (<FormItem><FormLabel>Asset PO Number</FormLabel><FormControl><Input placeholder="e.g. PO12345" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                   <FormField control={form.control} name="depreciation" render={({ field }) => (<FormItem><FormLabel>Depreciation (%)</FormLabel><FormControl><Input type="number" placeholder="e.g. 10" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                   <FormField control={form.control} name="end_of_life_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>End of Life</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? format(new Date(field.value), 'PPP') : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value ? new Date(field.value) : undefined} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
