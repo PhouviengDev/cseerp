@@ -177,6 +177,7 @@ const initialColumns = [
     { id: 'year', label: 'Year', visible: true, sortable: true },
     { id: 'mileage', label: 'Mileage', visible: true, sortable: true },
     { id: 'depreciation', label: 'Depreciation', visible: true, sortable: true },
+    { id: 'useful_life', label: 'Useful Life', visible: true, sortable: true },
     { id: 'location_name', label: 'Location', visible: true, sortable: true },
     { id: 'notes', label: 'Notes', visible: true, sortable: true },
     { id: 'model_number', label: 'Model Number', visible: true, sortable: true },
@@ -448,6 +449,11 @@ export default function AssetPage() {
             case 'end_of_life_date': value = part.end_of_life_date ? new Date(part.end_of_life_date).toLocaleDateString() : ''; break;
             case 'warranty_expiry': value = part.warranty_expiry ? new Date(part.warranty_expiry).toLocaleDateString() : ''; break;
             case 'depreciation': value = part.depreciation ? `${part.depreciation}%` : ''; break;
+            case 'useful_life': {
+              const depr = part.depreciation || 0;
+              value = depr > 0 ? (100 / depr).toFixed(1) + ' Years' : 'N/A';
+              break;
+            }
             case 'license_plate': value = part.license_plate; break;
             case 'engine_no': value = part.engine_no; break;
             case 'vin': value = part.vin; break;
@@ -573,6 +579,7 @@ export default function AssetPage() {
             case 'project_name': return part.projects?.name;
             case 'floor_name': return part.floors?.name;
             case 'status': return getPartStatus(part);
+            case 'useful_life': return part.depreciation ? (100 / part.depreciation) : 0;
             default: return (part as any)[column];
           }
         }
@@ -659,6 +666,11 @@ export default function AssetPage() {
       case 'expire_date': return part.expire_date ? new Date(part.expire_date).toLocaleDateString() : 'N/A';
       case 'manufacturer': return part.manufacturer || 'N/A';
       case 'depreciation': return part.depreciation ? `${part.depreciation}%` : 'N/A';
+      case 'useful_life': {
+        const depr = part.depreciation || 0;
+        const life = depr > 0 ? (100 / depr).toFixed(1) : 'N/A';
+        return <span>{life === 'N/A' ? 'N/A' : `${life} Years`}</span>;
+      }
       case 'model_number': return part.model_number || 'N/A';
       case 'end_of_life_date': return part.end_of_life_date ? new Date(part.end_of_life_date).toLocaleDateString() : 'N/A';
       case 'supplier': return part.supplier || 'N/A';
