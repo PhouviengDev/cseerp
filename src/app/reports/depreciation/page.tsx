@@ -262,7 +262,10 @@ export default function DepreciationReportPage() {
             <div className="text-xs text-slate-600 space-y-1">
               <p className="font-bold uppercase tracking-wider text-slate-500">Calculation Method (Straight-Line)</p>
               <p>• <span className="font-semibold">Yearly Depreciation</span> = Cost USD / Useful Life (Years)</p>
-              <p>• <span className="font-semibold">Accumulated</span> = Sum of daily depreciation from receive date until selected snapshot date.</p>
+              <p>• <span className="font-semibold">Daily Depreciation</span> = Yearly Depreciation / 365</p>
+              <p>• <span className="font-semibold">Current Month</span> = Daily Depreciation * days elapsed in selected month up to snapshot date.</p>
+              <p>• <span className="font-semibold">CY Accum.</span> = Daily Depreciation * days elapsed in selected year up to snapshot date.</p>
+              <p>• <span className="font-semibold">Total Accumulated</span> = Sum of daily depreciation from receive date until snapshot date.</p>
               <p>• <span className="font-semibold">Net Book Value</span> = Cost USD - Total Accumulated Depreciation.</p>
             </div>
           </CardContent>
@@ -294,7 +297,7 @@ export default function DepreciationReportPage() {
                               YEARLY DEPR. <Info className="h-3 w-3" />
                             </TooltipTrigger>
                             <TooltipContent>
-                              <p>Cost / Useful Life</p>
+                              <p>Cost USD / Useful Life</p>
                             </TooltipContent>
                           </Tooltip>
                         </TableHead>
@@ -305,7 +308,7 @@ export default function DepreciationReportPage() {
                               CURRENT MONTH <Info className="h-3 w-3" />
                             </TooltipTrigger>
                             <TooltipContent>
-                              <p>Accumulated in selected month until selected day</p>
+                              <p>Daily Depr. * days in selected month up to snapshot date</p>
                             </TooltipContent>
                           </Tooltip>
                         </TableHead>
@@ -316,7 +319,7 @@ export default function DepreciationReportPage() {
                               CY ACCUM. <Info className="h-3 w-3" />
                             </TooltipTrigger>
                             <TooltipContent>
-                              <p>Accumulated since Jan 1st of selected year until selected date</p>
+                              <p>Daily Depr. * days in selected year up to snapshot date</p>
                             </TooltipContent>
                           </Tooltip>
                         </TableHead>
@@ -327,7 +330,7 @@ export default function DepreciationReportPage() {
                               TOTAL ACCUM. <Info className="h-3 w-3" />
                             </TooltipTrigger>
                             <TooltipContent>
-                              <p>Total accumulated since receive date until selected date</p>
+                              <p>Total accumulated from receive date until snapshot date</p>
                             </TooltipContent>
                           </Tooltip>
                         </TableHead>
