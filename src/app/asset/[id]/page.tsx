@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -359,7 +357,7 @@ export default function AssetDetailPage() {
 
       const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(filePath);
 
-      const { error: insertError } = await supabase.from('asset_attachments').insert({
+      const { error: insertError = null } = await supabase.from('asset_attachments').insert({
         asset_id: asset.id,
         file_name: fileToUpload.name,
         file_url: publicUrl,
@@ -672,6 +670,9 @@ export default function AssetDetailPage() {
                                     <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">RAM (Product)</span><span className="font-medium">{asset.ram || 'N/A'}</span></div>
                                     <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Screen Size (Product)</span><span className="font-medium">{asset.screen_size || 'N/A'}</span></div>
                                     <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Storage Size (Product)</span><span className="font-medium">{asset.storage_size || 'N/A'}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Hostname</span><span className="font-medium">{asset.hostname || 'N/A'}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">IP Address</span><span className="font-medium">{asset.ip_address || 'N/A'}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">MAC Address</span><span className="font-medium">{asset.mac_address || 'N/A'}</span></div>
                                     <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Size</span><span className="font-medium">{asset.size || 'N/A'}</span></div>
                                 </>
                             )}

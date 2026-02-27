@@ -264,6 +264,10 @@ export interface SparePart {
   year?: number;
   mileage?: number;
 
+  mac_address?: string;
+  ip_address?: string;
+  hostname?: string;
+
   dispose_date?: string;
   disposed_by?: string;
 

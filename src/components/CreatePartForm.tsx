@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, Upload, Loader2, Save } from 'lucide-react';
+import { CalendarIcon, Upload, Loader2, Save, ChevronDown } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -30,6 +30,7 @@ import { Calendar } from './ui/calendar';
 import { useEffect, useState, useRef } from 'react';
 import type { SparePart, Category, Group, Location, Type, Color, Subgroup, Project, Condition, Floor } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 
 const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
@@ -74,6 +75,9 @@ const formSchema = z.object({
   vin: z.string().optional(),
   year: z.coerce.number().optional(),
   mileage: z.coerce.number().optional(),
+  mac_address: z.string().optional().or(z.literal('')),
+  ip_address: z.string().optional().or(z.literal('')),
+  hostname: z.string().optional().or(z.literal('')),
 });
 
 type CreatePartFormValues = z.infer<typeof formSchema>;
@@ -166,6 +170,9 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         vin: '',
         year: 0,
         mileage: 0,
+        mac_address: '',
+        ip_address: '',
+        hostname: '',
     };
 
     if (!part) return baseDefaults;
@@ -600,6 +607,49 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
             {isNewFloor && <div className="p-4 border rounded md:col-span-2 space-y-2"><Input placeholder="Code" value={newFloorCode} onChange={e => setNewFloorCode(e.target.value)} /><Input placeholder="Name" value={newFloorName} onChange={e => setNewFloorName(e.target.value)} /><Button type="button" onClick={handleAddNewFloor}>Add</Button></div>}
           </CardContent>
         </Card>
+
+        {isAsset && (
+          <Card>
+            <CardHeader><CardTitle>Technical Specifications</CardTitle></CardHeader>
+            <CardContent className="space-y-6">
+              <Collapsible className="space-y-2">
+                <CollapsibleTrigger className="flex w-full items-center justify-between rounded-lg bg-slate-100 px-4 py-3 text-left text-base font-semibold shadow-sm hover:bg-slate-200/80 data-[state=open]:rounded-b-none dark:bg-slate-800 dark:hover:bg-slate-700/80">
+                  Computer Specifications
+                  <ChevronDown className="h-4 w-4 transition-transform data-[state=open]:rotate-180" />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="space-y-4 border px-4 pt-4 pb-6 rounded-b-lg grid grid-cols-1 md:grid-cols-2 gap-x-6">
+                  <FormField control={form.control} name="cpu" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>CPU</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value ?? ''}>
+                        <FormControl>
+                          <SelectTrigger><SelectValue placeholder="Select CPU" /></SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="Core i3">Core i3</SelectItem>
+                          <SelectItem value="Core i5">Core i5</SelectItem>
+                          <SelectItem value="Core i7">Core i7</SelectItem>
+                          <SelectItem value="Core i9">Core i9</SelectItem>
+                          <SelectItem value="Apple M1">Apple M1</SelectItem>
+                          <SelectItem value="Apple M2">Apple M2</SelectItem>
+                          <SelectItem value="Apple M3">Apple M3</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="gpu" render={({ field }) => (<FormItem><FormLabel>GPU</FormLabel><FormControl><Input placeholder="e.g. NVIDIA RTX 3050" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="ram" render={({ field }) => (<FormItem><FormLabel>RAM</FormLabel><FormControl><Input placeholder="e.g. 16GB" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="storage_size" render={({ field }) => (<FormItem><FormLabel>Storage</FormLabel><FormControl><Input placeholder="e.g. 512GB SSD" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="operating_system" render={({ field }) => (<FormItem><FormLabel>OS</FormLabel><FormControl><Input placeholder="e.g. Windows 11" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="screen_size" render={({ field }) => (<FormItem><FormLabel>Screen Size</FormLabel><FormControl><Input placeholder="e.g. 15.6 inches" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="hostname" render={({ field }) => (<FormItem><FormLabel>Hostname</FormLabel><FormControl><Input placeholder="e.g. PC-MARKETING-01" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="ip_address" render={({ field }) => (<FormItem><FormLabel>IP Address</FormLabel><FormControl><Input placeholder="e.g. 192.168.1.10" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="mac_address" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>MAC Address</FormLabel><FormControl><Input placeholder="e.g. 00:1A:2B:3C:4D:5E" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                </CollapsibleContent>
+              </Collapsible>
+            </CardContent>
+          </Card>
+        )}
 
         <div className="flex justify-end">
           <Button type="submit" disabled={form.formState.isSubmitting}>
