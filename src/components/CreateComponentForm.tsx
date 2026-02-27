@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -197,7 +198,7 @@ export function CreateComponentForm({ onComponentCreated }: CreateComponentFormP
       toast({ title: "Error creating new category", description: error.message, variant: "destructive" });
       return;
     }
-    setAllGroups(prev => [...prev, newGroup]);
+    setGroups(prev => [...prev, newGroup as any]);
     toast({ title: "Success", description: "New category created." });
     setIsNewGroup(false);
     setNewGroupCode('');
@@ -300,7 +301,7 @@ export function CreateComponentForm({ onComponentCreated }: CreateComponentFormP
       for (let i = 0; i < quantity; i++) {
         const serialNumber = `${itemCode}-${String(i + 1).padStart(4, '0')}`;
         
-        const componentData = {
+        const componentData: any = {
           ...submissionValues,
           item_code: itemCode,
           serial_number: serialNumber,
@@ -308,6 +309,14 @@ export function CreateComponentForm({ onComponentCreated }: CreateComponentFormP
           purchase_date: values.purchase_date?.toISOString() || null,
           type_id: values.type_id || null,
         };
+
+        const uuidFields = ['group_id', 'location_id', 'department_id', 'type_id'];
+        uuidFields.forEach(field => {
+          if (componentData[field] === '' || componentData[field] === 'new') {
+            componentData[field] = null;
+          }
+        });
+
         componentsToInsert.push(componentData);
       }
 
@@ -405,7 +414,7 @@ export function CreateComponentForm({ onComponentCreated }: CreateComponentFormP
                   <FormLabel>Image</FormLabel>
                    <FormControl>
                     <div className="flex items-center gap-2">
-                       <Input placeholder="Image URL or upload" {...field} className="flex-grow" value={field.value ?? ''}/>
+                       <Input placeholder="Image URL or upload" {...field} value={field.value ?? ''}/>
                        <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
                        <Button type="button" size="icon" variant="outline" onClick={handleUploadClick} disabled={isUploading}>
                          {isUploading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Upload className="h-4 w-4"/>}

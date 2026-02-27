@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -198,7 +199,7 @@ export function CreateAccessoryForm({ onAccessoryCreated }: CreateAccessoryFormP
       toast({ title: "Error creating new category", description: error.message, variant: "destructive" });
       return;
     }
-    setAllGroups(prev => [...prev, newGroup]);
+    setGroups(prev => [...prev, newGroup as any]);
     toast({ title: "Success", description: "New category created." });
     setIsNewGroup(false);
     setNewGroupCode('');
@@ -301,7 +302,7 @@ export function CreateAccessoryForm({ onAccessoryCreated }: CreateAccessoryFormP
       for (let i = 0; i < quantity; i++) {
         const serialNumber = `${itemCode}-${String(i + 1).padStart(4, '0')}`;
         
-        const accessoryData = {
+        const accessoryData: any = {
           ...submissionValues,
           item_code: itemCode,
           serial_number: serialNumber,
@@ -310,6 +311,14 @@ export function CreateAccessoryForm({ onAccessoryCreated }: CreateAccessoryFormP
           type_id: values.type_id || null,
           item_barcode: enable_qr_code ? crypto.randomUUID() : undefined,
         };
+
+        const uuidFields = ['group_id', 'location_id', 'department_id', 'type_id'];
+        uuidFields.forEach(field => {
+          if (accessoryData[field] === '' || accessoryData[field] === 'new') {
+            accessoryData[field] = null;
+          }
+        });
+
         accessoriesToInsert.push(accessoryData);
       }
 

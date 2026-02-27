@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -177,7 +178,7 @@ export function EditComponentForm({ component, onComponentUpdated }: EditCompone
       toast({ title: "Error creating new category", description: error.message, variant: "destructive" });
       return;
     }
-    setAllGroups(prev => [...prev, newGroup]);
+    setGroups(prev => [...prev, newGroup as any]);
     toast({ title: "Success", description: "New category created." });
     setIsNewGroup(false);
     setNewGroupCode('');
@@ -247,12 +248,21 @@ export function EditComponentForm({ component, onComponentUpdated }: EditCompone
 
   async function onSubmit(values: EditComponentFormValues) {
     try {
+      const submissionData: any = {
+        ...values,
+        purchase_date: values.purchase_date?.toISOString() || null,
+      };
+
+      const uuidFields = ['group_id', 'department_id', 'type_id'];
+      uuidFields.forEach(field => {
+        if (submissionData[field] === '' || submissionData[field] === 'new') {
+          submissionData[field] = null;
+        }
+      });
+
       const { error } = await supabase
         .from('components')
-        .update({
-          ...values,
-          purchase_date: values.purchase_date?.toISOString() || null,
-        })
+        .update(submissionData)
         .eq('item_code', component.item_code!);
 
       if (error) throw error;

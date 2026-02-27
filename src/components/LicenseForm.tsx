@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -131,12 +132,19 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('You must be logged in.');
 
-      const submissionData = {
+      const submissionData: any = {
         ...values,
         purchase_date: values.purchase_date?.toISOString() || null,
         expiration_date: values.expiration_date?.toISOString() || null,
         user_id: user.id,
       };
+
+      const uuidFields = ['category_id', 'location_id', 'department_id'];
+      uuidFields.forEach(field => {
+        if (submissionData[field] === '') {
+          submissionData[field] = null;
+        }
+      });
 
       if (license) {
         const { error } = await supabase.from('licenses').update(submissionData).eq('id', license.id);

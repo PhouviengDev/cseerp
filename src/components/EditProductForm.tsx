@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { z } from 'zod';
@@ -112,7 +111,7 @@ export function EditProductForm({ product, onProductUpdated }: EditProductFormPr
   });
 
   useEffect(() => {
-    const fetchFormData = async () => {
+    async function fetchFormData() {
       try {
         const [
           { data: categoriesData, error: catError },
@@ -219,13 +218,13 @@ export function EditProductForm({ product, onProductUpdated }: EditProductFormPr
         toast({title: "Error", description: error.message, variant: "destructive"});
         return;
     }
-    setAllGroups(prev => [...prev, newGroup]);
+    setAllGroups(prev => [...prev, newGroup as any]);
     toast({title: "Success", description: "New group created."});
     setIsNewGroup(false);
     setNewGroupCode('');
     setNewGroupName('');
     const groupsForCategory = [...allGroups, newGroup].filter(g => g.category_id === categoryId);
-    setFilteredGroups(groupsForCategory);
+    setFilteredGroups(groupsForCategory as any[]);
     form.setValue('group_id', newGroup.id);
   }
 
@@ -291,14 +290,21 @@ export function EditProductForm({ product, onProductUpdated }: EditProductFormPr
 
   async function onSubmit(values: EditProductFormValues) {
     try {
-      const { category_id, ...submissionValues } = values;
+      const submissionData: any = {
+        ...values,
+        end_of_life_date: values.end_of_life_date ? values.end_of_life_date.toISOString() : null,
+      };
+
+      const uuidFields = ['group_id', 'type_id'];
+      uuidFields.forEach(field => {
+        if (submissionData[field] === '' || submissionData[field] === 'new') {
+          submissionData[field] = null;
+        }
+      });
 
       const { error } = await supabase
         .from('asset_parts')
-        .update({
-          ...submissionValues,
-          end_of_life_date: values.end_of_life_date ? values.end_of_life_date.toISOString() : null,
-        })
+        .update(submissionData)
         .eq('item_code', product.item_code!);
 
       if (error) throw error;
@@ -536,4 +542,3 @@ export function EditProductForm({ product, onProductUpdated }: EditProductFormPr
     </Form>
   );
 }
-

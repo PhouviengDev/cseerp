@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -115,7 +116,7 @@ export function EditAccessoryForm({ accessory, onAccessoryUpdated }: EditAccesso
         ]);
 
         if (grpError || deptError || supError || manError || typeError) {
-          throw grpError || locError || deptError || supError || manError || typeError;
+          throw grpError || deptError || supError || manError || typeError;
         }
 
         setGroups(groupsData as any[] || []);
@@ -175,7 +176,7 @@ export function EditAccessoryForm({ accessory, onAccessoryUpdated }: EditAccesso
       toast({ title: "Error creating new category", description: error.message, variant: "destructive" });
       return;
     }
-    setAllGroups(prev => [...prev, newGroup]);
+    setGroups(prev => [...prev, newGroup as any]);
     toast({ title: "Success", description: "New category created." });
     setIsNewGroup(false);
     setNewGroupCode('');
@@ -245,12 +246,21 @@ export function EditAccessoryForm({ accessory, onAccessoryUpdated }: EditAccesso
 
   async function onSubmit(values: EditAccessoryFormValues) {
     try {
+      const submissionData: any = {
+        ...values,
+        purchase_date: values.purchase_date?.toISOString() || null,
+      };
+
+      const uuidFields = ['group_id', 'department_id', 'type_id'];
+      uuidFields.forEach(field => {
+        if (submissionData[field] === '' || submissionData[field] === 'new') {
+          submissionData[field] = null;
+        }
+      });
+
       const { error } = await supabase
         .from('accessories')
-        .update({
-          ...values,
-          purchase_date: values.purchase_date?.toISOString() || null,
-        })
+        .update(submissionData)
         .eq('item_code', accessory.item_code!);
 
       if (error) throw error;

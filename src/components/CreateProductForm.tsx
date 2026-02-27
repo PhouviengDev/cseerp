@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { z } from 'zod';
@@ -322,13 +321,13 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
         toast({title: "Error", description: error.message, variant: "destructive"});
         return;
     }
-    setAllGroups(prev => [...prev, newGroup]);
+    setAllGroups(prev => [...prev, newGroup as any]);
     toast({title: "Success", description: "New group created."});
     setIsNewGroup(false);
     setNewGroupCode('');
     setNewGroupName('');
     const groupsForCategory = [...allGroups, newGroup].filter(g => g.category_id === categoryId);
-    setFilteredGroups(groupsForCategory);
+    setFilteredGroups(groupsForCategory as any[]);
     form.setValue('group_id', newGroup.id);
     setIsItemCodeManuallyEdited(false);
   }
@@ -511,6 +510,13 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
         issued_quantity: 0,
         remaining_quantity: 0
       };
+
+      const uuidFields = ['group_id', 'type_id', 'location_id', 'color_id'];
+      uuidFields.forEach(field => {
+        if (finalValues[field] === '' || finalValues[field] === 'new') {
+          finalValues[field] = null;
+        }
+      });
       
       const { error: insertError } = await supabase.from('asset_parts').insert(finalValues);
       if (insertError) {
@@ -863,4 +869,3 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
     </Form>
   );
 }
-
