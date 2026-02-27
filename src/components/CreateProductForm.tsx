@@ -565,7 +565,19 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
             </div>
             {isNewLocation && <div className='p-4 border rounded-md space-y-4 '><h3 className='font-medium'>New Location</h3><div className="grid grid-cols-2 gap-4"><Input placeholder='Location Code' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} /><Input placeholder='Location Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} /></div><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewLocation(false)}>Cancel</Button><Button type='button' onClick={handleAddNewLocation}>Add Location</Button></div></div>}
             
-            <FormField control={form.control} name="type_id" render={({ field }) => (<FormItem><FormLabel>Type</FormLabel><Select onValueChange={handleTypeChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl><SelectContent>{types.map((t) => (<SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>))}<SelectItem value="new">Create New Type...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="type_id" render={({ field }) => (
+              <FormItem>
+                <FormLabel>Type</FormLabel>
+                <Select onValueChange={handleTypeChange} value={field.value ?? ''}>
+                  <FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl>
+                  <SelectContent>
+                    {types.map((t) => (<SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>))}
+                    <SelectItem value="new">Create New Type...</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )} />
             {isNewType && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Type</h3><Input placeholder='Type Code' value={newTypeCode} onChange={e => setNewTypeCode(e.target.value)} /><Input placeholder='Type Name' value={newTypeName} onChange={e => setNewTypeName(e.target.value)} /><Button type='button' onClick={handleAddNewType}>Add Type</Button></div>)}
             
             <FormField
@@ -655,6 +667,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
             )} />
             <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input placeholder="e.g. Dell XPS 15 Laptop" {...field} value={field.value ?? ''}/></FormControl><FormMessage /></FormItem>)}/>
             <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem><FormLabel>Image</FormLabel><FormControl><div className="flex items-center gap-2"><Input placeholder="Image URL or upload" {...field} className="flex-grow" value={field.value ?? ''}/><input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" /><Button type="button" size="icon" variant="outline" onClick={handleUploadClick} disabled={isUploading}>{isUploading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Upload className="h-4 w-4"/>}</Button></div></FormControl><FormMessage /></FormItem>)} />
+            
             <FormField
               control={form.control}
               name="manufacturer"
@@ -726,7 +739,20 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
                 />
             </div>
             {isNewModel && <div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Model</h3><Input placeholder='Model Name' value={newModelName} onChange={e => setNewModelName(e.target.value)} /><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => { setIsNewModel(false); form.setValue('model_number', '')}}>Cancel</Button><Button type='button' onClick={handleAddNewModel}>Add Model</Button></div></div>}
-            <FormField control={form.control} name="color_id" render={({ field }) => (<FormItem><FormLabel>Color</FormLabel><Select onValueChange={handleColorChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select color" /></SelectTrigger></FormControl><SelectContent>{colors.map((color) => (<SelectItem key={color.id} value={color.id}>{color.name}</SelectItem>))}<SelectItem value="new">Create New Color...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+            
+            <FormField control={form.control} name="color_id" render={({ field }) => (
+              <FormItem>
+                <FormLabel>Color</FormLabel>
+                <Select onValueChange={handleColorChange} value={field.value ?? ''}>
+                  <FormControl><SelectTrigger><SelectValue placeholder="Select color" /></SelectTrigger></FormControl>
+                  <SelectContent>
+                    {colors.map((color) => (<SelectItem key={color.id} value={color.id}>{color.name}</SelectItem>))}
+                    <SelectItem value="new">Create New Color...</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )} />
             {isNewColor && (<div className="p-4 border rounded-md space-y-4"><h3 className="font-medium">New Color</h3><Input placeholder="Color Name" value={newColorName} onChange={(e) => setNewColorName(e.target.value)} /><div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setIsNewColor(false)}>Cancel</Button><Button type="button" onClick={handleAddNewColor}>Add Color</Button></div></div>)}
             
             <FormField control={form.control} name="depreciation" render={({ field }) => (<FormItem><FormLabel>Depreciation (%)</FormLabel><FormControl><Input type="number" placeholder="e.g. 10" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
@@ -819,6 +845,33 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
                         </Select>
                         <Button type="button" variant="outline">+ New</Button>
                     </div>
+                    <FormMessage />
+                    </FormItem>
+                )}
+            />
+            <FormField control={form.control} name="minimum_quantity" render={({ field }) => (<FormItem><FormLabel>Minimum Quantity</FormLabel><FormControl><Input type="number" placeholder="Minimum Quantity" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+            
+            <FormField
+                control={form.control}
+                name="operating_system"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Operating System</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value ?? ''}>
+                        <FormControl>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select an OS" />
+                        </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                            <SelectItem value="iOS">iOS</SelectItem>
+                            <SelectItem value="Android">Android</SelectItem>
+                            <SelectItem value="Windows">Windows</SelectItem>
+                            <SelectItem value="macOS">macOS</SelectItem>
+                            <SelectItem value="Linux">Linux</SelectItem>
+                            <SelectItem value="Other">Other</SelectItem>
+                        </SelectContent>
+                    </Select>
                     <FormMessage />
                     </FormItem>
                 )}

@@ -340,7 +340,7 @@ export function EditProductForm({ product, onProductUpdated }: EditProductFormPr
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Category</FormLabel>
-                   <Select onValueChange={handleCategoryChange} value={field.value}>
+                   <Select onValueChange={handleCategoryChange} value={field.value ?? ''}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select a category" />
@@ -374,7 +374,7 @@ export function EditProductForm({ product, onProductUpdated }: EditProductFormPr
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Group</FormLabel>
-                   <Select onValueChange={handleGroupChange} value={field.value} disabled={!form.getValues('category_id') || form.getValues('category_id') === 'new'}>
+                   <Select onValueChange={handleGroupChange} value={field.value ?? ''} disabled={!form.getValues('category_id') || form.getValues('category_id') === 'new'}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select a group" />
@@ -401,7 +401,19 @@ export function EditProductForm({ product, onProductUpdated }: EditProductFormPr
                     <Button type='button' onClick={handleAddNewGroup}>Add Group</Button>
                 </div>
             )}
-            <FormField control={form.control} name="type_id" render={({ field }) => (<FormItem><FormLabel>Type</FormLabel><Select onValueChange={handleTypeChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl><SelectContent>{types.map((t) => (<SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>))}<SelectItem value="new">Create New Type...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="type_id" render={({ field }) => (
+              <FormItem>
+                <FormLabel>Type</FormLabel>
+                <Select onValueChange={handleTypeChange} value={field.value ?? ''}>
+                  <FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl>
+                  <SelectContent>
+                    {types.map((t) => (<SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>))}
+                    <SelectItem value="new">Create New Type...</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )} />
             {isNewType && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Type</h3><Input placeholder='Type Code' value={newTypeCode} onChange={e => setNewTypeCode(e.target.value)} /><Input placeholder='Type Name' value={newTypeName} onChange={e => setNewTypeName(e.target.value)} /><Button type='button' onClick={handleAddNewType}>Add Type</Button></div>)}
             <FormField control={form.control} name="manufacturer" render={({ field }) => (<FormItem><FormLabel>Manufacturer</FormLabel><FormControl><Input placeholder="e.g. Dell, Toyota" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="model_number" render={({ field }) => (<FormItem><FormLabel>Model Number</FormLabel><FormControl><Input placeholder="e.g. XPS 15, Corolla" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
@@ -412,7 +424,7 @@ export function EditProductForm({ product, onProductUpdated }: EditProductFormPr
                 render={({ field }) => (
                 <FormItem>
                     <FormLabel>CPU</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value ?? ''}>
                     <FormControl>
                         <SelectTrigger>
                         <SelectValue placeholder="Select a CPU" />
@@ -485,7 +497,7 @@ export function EditProductForm({ product, onProductUpdated }: EditProductFormPr
                     <FormItem>
                     <FormLabel>Default Supplier</FormLabel>
                     <div className="flex items-center gap-2">
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value ?? ''}>
                         <FormControl>
                             <SelectTrigger>
                             <SelectValue placeholder="Search for Supplier" />
@@ -512,7 +524,7 @@ export function EditProductForm({ product, onProductUpdated }: EditProductFormPr
                 render={({ field }) => (
                     <FormItem>
                     <FormLabel>Operating System</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value ?? ''}>
                         <FormControl>
                         <SelectTrigger>
                             <SelectValue placeholder="Select an OS" />
