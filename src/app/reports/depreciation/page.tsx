@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Download, Info, Calculator, Tag } from 'lucide-react';
 import Papa from 'papaparse';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const formatUSD = (amount: number | null | undefined) => {
   const val = amount || 0;
@@ -213,6 +214,36 @@ export default function DepreciationReportPage() {
     });
   }, [assetSummaries]);
 
+  const categoryAggregates = useMemo(() => {
+    const aggregates = new Map<string, typeof totals>();
+    
+    assetSummaries.forEach(asset => {
+      const categoryName = asset.groups?.categories?.name || 'Uncategorized';
+      const existing = aggregates.get(categoryName) || {
+        usdCost: 0,
+        yearlyDepr: 0,
+        cmAccum: 0,
+        cyAccum: 0,
+        accumulated: 0,
+        nbv: 0
+      };
+      
+      aggregates.set(categoryName, {
+        usdCost: existing.usdCost + asset.usdCost,
+        yearlyDepr: existing.yearlyDepr + asset.yearlyDepr,
+        cmAccum: existing.cmAccum + asset.cmAccum,
+        cyAccum: existing.cyAccum + asset.cyAccum,
+        accumulated: existing.accumulated + asset.accumulated,
+        nbv: existing.nbv + asset.nbv
+      });
+    });
+    
+    return Array.from(aggregates.entries()).map(([name, stats]) => ({
+      name,
+      ...stats
+    })).sort((a, b) => a.name.localeCompare(b.name));
+  }, [assetSummaries, totals]);
+
   const handleExport = () => {
     if (assetSummaries.length === 0) {
       toast({ title: 'No data to export' });
@@ -334,11 +365,17 @@ export default function DepreciationReportPage() {
           </CardContent>
         </Card>
 
-        <div className="w-full">
+        <Tabs defaultValue="details" className="w-full">
+          <TabsList className="bg-slate-200/50 p-1">
+            <TabsTrigger value="details">Depreciation List Details</TabsTrigger>
+            <TabsTrigger value="groups">Category Groups</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="details" className="pt-4">
             <Card className="border-slate-200 shadow-sm overflow-hidden bg-white">
               <CardHeader className="py-4 border-b border-slate-100">
                 <CardTitle className="text-sm font-bold text-slate-800">
-                    Depreciation Snapshot: {selectedDay} {MONTHS.find(m => m.value === selectedMonth)?.label} {selectedYear}
+                    Asset Details Snapshot: {selectedDay} {MONTHS.find(m => m.value === selectedMonth)?.label} {selectedYear}
                     {selectedCategoryId !== 'all' && <Badge variant="secondary" className="ml-3 font-normal">{categories.find(c => c.id === selectedCategoryId)?.name}</Badge>}
                 </CardTitle>
               </CardHeader>
@@ -356,62 +393,11 @@ export default function DepreciationReportPage() {
                         <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">EXCH. RATE</TableHead>
                         <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">COST (USD)</TableHead>
                         <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">LIFE</TableHead>
-                        
-                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">
-                          <Tooltip>
-                            <TooltipTrigger className="flex items-center gap-1 ml-auto">
-                              YEARLY DEPR. <Info className="h-3 w-3" />
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Cost USD / Useful Life</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TableHead>
-
-                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">
-                          <Tooltip>
-                            <TooltipTrigger className="flex items-center gap-1 ml-auto">
-                              CURRENT MONTH <Info className="h-3 w-3" />
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Daily Depr. * days in selected month up to snapshot date</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TableHead>
-
-                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">
-                          <Tooltip>
-                            <TooltipTrigger className="flex items-center gap-1 ml-auto">
-                              CY ACCUM. <Info className="h-3 w-3" />
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Daily Depr. * days in selected year up to snapshot date</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TableHead>
-
-                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">
-                          <Tooltip>
-                            <TooltipTrigger className="flex items-center gap-1 ml-auto">
-                              TOTAL ACCUM. <Info className="h-3 w-3" />
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Total accumulated from receive date until snapshot date</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TableHead>
-
-                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">
-                          <Tooltip>
-                            <TooltipTrigger className="flex items-center gap-1 ml-auto">
-                              NBV <Info className="h-3 w-3" />
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Cost USD - Total Accumulated</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TableHead>
-
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">YEARLY DEPR.</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">CURRENT MONTH</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">CY ACCUM.</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">TOTAL ACCUM.</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">NBV</TableHead>
                         <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-center">% DEPR.</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -457,7 +443,7 @@ export default function DepreciationReportPage() {
                       ) : (
                         <TableRow>
                           <TableCell colSpan={14} className="h-24 text-center text-slate-400 text-sm italic">
-                            No assets found for summary.
+                            No assets found for details.
                           </TableCell>
                         </TableRow>
                       )}
@@ -484,7 +470,84 @@ export default function DepreciationReportPage() {
                 </div>
               </CardContent>
             </Card>
-        </div>
+          </TabsContent>
+
+          <TabsContent value="groups" className="pt-4">
+            <Card className="border-slate-200 shadow-sm overflow-hidden bg-white">
+              <CardHeader className="py-4 border-b border-slate-100">
+                <CardTitle className="text-sm font-bold text-slate-800">
+                    Category Group Aggregates: {selectedDay} {MONTHS.find(m => m.value === selectedMonth)?.label} {selectedYear}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader className="bg-[#EBE6DE]/50">
+                      <TableRow className="hover:bg-transparent border-none">
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">CATEGORY</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">TOTAL COST (USD)</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">YEARLY DEPR.</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">CURRENT MONTH</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">CY ACCUM.</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">TOTAL ACCUM.</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">TOTAL NBV</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-center">% DEPR.</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {categoryAggregates.length > 0 ? (
+                        categoryAggregates.map((row) => (
+                          <TableRow key={row.name} className="hover:bg-slate-50 border-slate-100 h-14">
+                            <TableCell className="text-xs font-semibold text-slate-800">{row.name}</TableCell>
+                            <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.usdCost)}</TableCell>
+                            <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.yearlyDepr)}</TableCell>
+                            <TableCell className="text-right text-xs font-medium text-amber-600">{formatUSD(row.cmAccum)}</TableCell>
+                            <TableCell className="text-right text-xs font-medium text-amber-600">{formatUSD(row.cyAccum)}</TableCell>
+                            <TableCell className="text-right text-xs font-bold text-slate-700">{formatUSD(row.accumulated)}</TableCell>
+                            <TableCell className="text-right text-xs font-bold text-slate-900">{formatUSD(row.nbv)}</TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-3 justify-center min-w-[120px]">
+                                <div className="h-1.5 w-16 bg-slate-100 rounded-full overflow-hidden">
+                                  <div 
+                                    className="h-full bg-amber-700" 
+                                    style={{ width: `${Math.min(100, (row.accumulated / row.usdCost) * 100)}%` }} 
+                                  />
+                                </div>
+                                <span className="text-[10px] font-bold text-slate-500">
+                                    {row.usdCost > 0 ? ((row.accumulated / row.usdCost) * 100).toFixed(1) : 0}%
+                                </span>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow>
+                          <TableCell colSpan={8} className="h-24 text-center text-slate-400 text-sm italic">
+                            No data available for category grouping.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                    <TableFooter className="bg-slate-50 font-bold">
+                        <TableRow>
+                            <TableCell className="h-12 text-slate-900">GRAND TOTAL</TableCell>
+                            <TableCell className="text-right text-xs text-slate-900">{formatUSD(totals.usdCost)}</TableCell>
+                            <TableCell className="text-right text-xs text-slate-900">{formatUSD(totals.yearlyDepr)}</TableCell>
+                            <TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.cmAccum)}</TableCell>
+                            <TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.cyAccum)}</TableCell>
+                            <TableCell className="text-right text-xs text-slate-900">{formatUSD(totals.accumulated)}</TableCell>
+                            <TableCell className="text-right text-xs text-slate-900">{formatUSD(totals.nbv)}</TableCell>
+                            <TableCell className="text-center text-xs text-slate-900">
+                                {totals.usdCost > 0 ? (totals.accumulated / totals.usdCost * 100).toFixed(1) : 0}%
+                            </TableCell>
+                        </TableRow>
+                    </TableFooter>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </div>
     </AppLayout>
   );
