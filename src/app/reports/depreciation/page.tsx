@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -8,9 +9,8 @@ import { AppLayout } from '@/components/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { format, startOfYear, startOfMonth, endOfMonth, isAfter, differenceInDays } from 'date-fns';
+import { format, startOfYear, startOfMonth, isAfter, differenceInDays } from 'date-fns';
 import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -96,8 +96,6 @@ export default function DepreciationReportPage() {
     const month = parseInt(selectedMonth);
     const day = parseInt(selectedDay);
     
-    // Reference point is the selected date
-    // Note: new Date(year, month - 1, day) handles day overflows (e.g. Feb 31 -> Mar 3)
     const referenceDate = new Date(year, month - 1, day);
     const startOfSelectedYear = startOfYear(referenceDate);
     const startOfSelectedMonth = startOfMonth(referenceDate);
@@ -121,16 +119,13 @@ export default function DepreciationReportPage() {
       const yearlyDepr = usefulLifeYears > 0 ? depreciableAmount / usefulLifeYears : 0;
       const dailyDepr = yearlyDepr / 365;
 
-      // Total Accumulated Depreciation: from purchaseDate until referenceDate
       const totalDaysPassed = isAfter(purchaseDate, referenceDate) ? 0 : Math.max(0, differenceInDays(referenceDate, purchaseDate) + 1);
       const accumulated = Math.min(depreciableAmount, totalDaysPassed * dailyDepr);
       
-      // Current Year Accumulated Depreciation: from later of (start of selected year, purchaseDate) until referenceDate
       const effectiveCYStart = purchaseDate > startOfSelectedYear ? purchaseDate : startOfSelectedYear;
       const daysInCY = isAfter(purchaseDate, referenceDate) ? 0 : Math.max(0, differenceInDays(referenceDate, effectiveCYStart) + 1);
       const cyAccum = Math.min(depreciableAmount, daysInCY * dailyDepr);
 
-      // Current Month Accumulated: from later of (start of selected month, purchaseDate) until referenceDate
       const effectiveCMStart = purchaseDate > startOfSelectedMonth ? purchaseDate : startOfSelectedMonth;
       const daysInCM = isAfter(purchaseDate, referenceDate) ? 0 : Math.max(0, differenceInDays(referenceDate, effectiveCMStart) + 1);
       const cmAccum = Math.min(depreciableAmount, daysInCM * dailyDepr);
@@ -246,23 +241,7 @@ export default function DepreciationReportPage() {
           </div>
         </div>
 
-        <Tabs defaultValue="summary" className="w-full">
-          <TabsList className="bg-transparent h-auto p-0 gap-6 mb-6">
-            <TabsTrigger 
-              value="summary" 
-              className="data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 rounded-md text-sm font-medium border border-transparent data-[state=active]:border-slate-200"
-            >
-              Asset Summary
-            </TabsTrigger>
-            <TabsTrigger 
-              value="nbv" 
-              className="data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 rounded-md text-sm font-medium border border-transparent data-[state=active]:border-slate-200"
-            >
-              Net Book Value
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="summary">
+        <div className="w-full">
             <Card className="border-slate-200 shadow-sm overflow-hidden bg-white">
               <CardHeader className="py-4 border-b border-slate-100">
                 <CardTitle className="text-sm font-bold text-slate-800">Depreciation Snapshot: {selectedDay} {MONTHS.find(m => m.value === selectedMonth)?.label} {selectedYear}</CardTitle>
@@ -339,61 +318,7 @@ export default function DepreciationReportPage() {
                 </div>
               </CardContent>
             </Card>
-          </TabsContent>
-
-          <TabsContent value="nbv">
-            <Card className="border-slate-200 shadow-sm overflow-hidden bg-white">
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader className="bg-[#F8F9FA]">
-                    <TableRow className="hover:bg-transparent border-none">
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">CODE</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">NAME</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">COST (USD)</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">LIFE</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">YEARLY DEP.</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">ACCUM. DEP.</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">NET BOOK VALUE</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-center">% DEPRECIATED</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {assetSummaries.length > 0 ? (
-                      assetSummaries.map((row) => (
-                        <TableRow key={row.id} className="hover:bg-slate-50 border-slate-100 h-14">
-                          <TableCell className="text-[11px] font-bold text-slate-900">{row.item_code}</TableCell>
-                          <TableCell className="text-xs font-medium text-slate-700">{row.asset_name || row.item_name}</TableCell>
-                          <TableCell className="text-right text-xs font-bold text-slate-900">{formatUSD(row.usdCost)}</TableCell>
-                          <TableCell className="text-right text-xs text-slate-700 font-bold">{row.usefulLifeDisplay}</TableCell>
-                          <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.yearlyDepr)}</TableCell>
-                          <TableCell className="text-right text-xs font-bold text-[#B91C1C]">{formatUSD(row.accumulated)}</TableCell>
-                          <TableCell className="text-right text-xs font-bold text-[#059669]">{formatUSD(row.nbv)}</TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-3 justify-center min-w-[140px]">
-                              <div className="h-1 w-20 bg-slate-100 rounded-full overflow-hidden">
-                                <div 
-                                  className="h-full bg-[#2563EB]" 
-                                  style={{ width: `${Math.min(100, row.percentDepr)}%` }} 
-                                />
-                              </div>
-                              <span className="text-[10px] font-medium text-slate-500 w-10 text-right">{row.percentDepr.toFixed(1)}%</span>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableRow>
-                        <TableCell colSpan={8} className="h-24 text-center text-slate-400 text-sm italic">
-                          No asset data available for NBV report.
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+        </div>
       </div>
     </AppLayout>
   );

@@ -52,7 +52,6 @@ const formSchema = z.object({
   auto_renewal_enabled: z.boolean().default(false),
   location_id: z.string().optional(),
   department_id: z.string().optional(),
-  depreciation: z.coerce.number().optional(),
   license_email: z.string().email().optional().or(z.literal('')),
 });
 
@@ -91,7 +90,6 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
       auto_renewal_enabled: license?.auto_renewal_enabled || false,
       location_id: license?.location_id || '',
       department_id: license?.department_id || '',
-      depreciation: license?.depreciation ?? undefined,
       license_email: license?.license_email || '',
     },
   });

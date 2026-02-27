@@ -51,7 +51,6 @@ const formSchema = z.object({
   purchase_value: z.coerce.number().optional(),
   purchase_date: z.date().optional(),
   receive_date: z.date().optional(),
-  depreciation: z.coerce.number().optional(),
   exchange_rate: z.coerce.number().optional(),
   equivalent_in_usd: z.coerce.number().optional(),
   end_of_life_date: z.date().optional(),
