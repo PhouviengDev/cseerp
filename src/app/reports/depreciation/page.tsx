@@ -195,6 +195,7 @@ export default function DepreciationReportPage() {
                         <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">YEARLY DEPR.</TableHead>
                         <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">MONTHLY DEPR.</TableHead>
                         <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">DAILY DEPR.</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">CURRENT MONTH</TableHead>
                         <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">CY ACCUM.</TableHead>
                         <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">TOTAL ACCUM.</TableHead>
                         <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">NBV</TableHead>
@@ -226,6 +227,7 @@ export default function DepreciationReportPage() {
                             <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.yearlyDepr)}</TableCell>
                             <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.monthlyDepr)}</TableCell>
                             <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.dailyDepr)}</TableCell>
+                            <TableCell className="text-right text-xs text-slate-700 font-medium text-amber-600">{formatUSD(row.monthlyDepr)}</TableCell>
                             <TableCell className="text-right text-xs text-slate-700 font-medium text-amber-600">{formatUSD(row.cyAccum)}</TableCell>
                             <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.accumulated)}</TableCell>
                             <TableCell className="text-right text-xs font-bold text-slate-900">{formatUSD(row.nbv)}</TableCell>
@@ -249,7 +251,7 @@ export default function DepreciationReportPage() {
                         ))
                       ) : (
                         <TableRow>
-                          <TableCell colSpan={16} className="h-24 text-center text-slate-400 text-sm italic">
+                          <TableCell colSpan={17} className="h-24 text-center text-slate-400 text-sm italic">
                             No assets found for summary.
                           </TableCell>
                         </TableRow>
