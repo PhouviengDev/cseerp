@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { format, differenceInMonths } from 'date-fns';
+import { format, differenceInMonths, getYear } from 'date-fns';
 import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -68,10 +68,6 @@ export default function DepreciationReportPage() {
     getSessionAndData();
   }, [router, toast]);
 
-  const selectedAsset = useMemo(() => {
-    return assets.find(a => a.id === selectedAssetId);
-  }, [assets, selectedAssetId]);
-
   const assetSummaries = useMemo(() => {
     return assets.map(asset => {
       const cost = asset.purchase_value || 0;
@@ -91,11 +87,25 @@ export default function DepreciationReportPage() {
       const depreciableAmount = usdCost - salvageValue;
       const yearlyDepr = usefulLifeYears > 0 ? depreciableAmount / usefulLifeYears : 0;
       const monthlyDepr = yearlyDepr / 12;
+      const dailyDepr = yearlyDepr / 365;
 
       const monthsPassed = Math.max(0, differenceInMonths(new Date(), purchaseDate));
       const accumulated = Math.min(depreciableAmount, monthsPassed * monthlyDepr);
       const nbv = usdCost - accumulated;
       const percentDepr = depreciableAmount > 0 ? (accumulated / depreciableAmount) * 100 : 0;
+
+      // Calculate current year accumulated
+      const currentYear = getYear(new Date());
+      const purchaseYear = getYear(purchaseDate);
+      let cyAccum = 0;
+      if (purchaseYear < currentYear) {
+        // Asset owned before this year, depreciated for months so far in current year
+        cyAccum = (new Date().getMonth() + 1) * monthlyDepr;
+      } else if (purchaseYear === currentYear) {
+        // Asset purchased this year
+        cyAccum = monthsPassed * monthlyDepr;
+      }
+      cyAccum = Math.min(depreciableAmount, cyAccum);
 
       return {
         ...asset,
@@ -103,6 +113,9 @@ export default function DepreciationReportPage() {
         usefulLifeDisplay: dbUsefulLife ? `${dbUsefulLife}y` : (asset.depreciation ? `${(100/asset.depreciation).toFixed(1)}y` : 'N/A'),
         usefulLifeYears,
         yearlyDepr,
+        monthlyDepr,
+        dailyDepr,
+        cyAccum,
         accumulated,
         nbv,
         percentDepr,
@@ -167,75 +180,83 @@ export default function DepreciationReportPage() {
                 <CardTitle className="text-sm font-bold text-slate-800">All Assets – Current Depreciation Status</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <Table>
-                  <TableHeader className="bg-[#EBE6DE]/50">
-                    <TableRow className="hover:bg-transparent border-none">
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">CODE</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">ASSET NAME</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">RECEIVE DATE</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">CURRENCY</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">ORIGINAL COST</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">EXCHANGE RATE</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">COST (USD)</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">LIFE</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">YEARLY DEPR.</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">ACCUMULATED</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">NBV</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-center">% DEPR.</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-center">STATUS</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {assetSummaries.length > 0 ? (
-                      assetSummaries.map((row) => (
-                        <TableRow key={row.id} className="hover:bg-slate-50 border-slate-100 h-14">
-                          <TableCell className="text-[11px] font-medium text-slate-600">{row.item_code}</TableCell>
-                          <TableCell className="text-xs font-semibold text-slate-800">{row.asset_name || row.item_name}</TableCell>
-                          <TableCell className="text-[11px] text-slate-600">{row.receive_date ? format(new Date(row.receive_date), 'yyyy-MM-dd') : 'N/A'}</TableCell>
-                          <TableCell>
-                            <Badge className={cn(
-                              "border-none text-[9px] font-bold px-2 py-0 h-5 flex w-fit items-center",
-                              row.original_currency === 'THB' ? "bg-blue-100 text-blue-600" :
-                              row.original_currency === 'LAK' ? "bg-amber-100 text-amber-700" :
-                              "bg-green-100 text-green-600"
-                            )}>
-                              {row.original_currency || 'USD'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-right text-xs text-slate-700">{formatOriginalCost(row.purchase_value, row.original_currency)}</TableCell>
-                          <TableCell className="text-right text-xs text-slate-700">{(row.exchange_rate || 1).toFixed(4)}</TableCell>
-                          <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.usdCost)}</TableCell>
-                          <TableCell className="text-right text-xs text-slate-700 font-bold">{row.usefulLifeDisplay}</TableCell>
-                          <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.yearlyDepr)}</TableCell>
-                          <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.accumulated)}</TableCell>
-                          <TableCell className="text-right text-xs font-bold text-slate-900">{formatUSD(row.nbv)}</TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-3 justify-center min-w-[120px]">
-                              <div className="h-1.5 w-16 bg-slate-100 rounded-full overflow-hidden">
-                                <div 
-                                  className="h-full bg-amber-700" 
-                                  style={{ width: `${Math.min(100, row.percentDepr)}%` }} 
-                                />
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader className="bg-[#EBE6DE]/50">
+                      <TableRow className="hover:bg-transparent border-none">
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">CODE</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">ASSET NAME</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">RECEIVE DATE</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">CURRENCY</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">ORIGINAL COST</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">EXCHANGE RATE</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">COST (USD)</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">LIFE</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">YEARLY DEPR.</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">MONTHLY DEPR.</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">DAILY DEPR.</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">CY ACCUM.</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">TOTAL ACCUM.</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">NBV</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-center">% DEPR.</TableHead>
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-center">STATUS</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {assetSummaries.length > 0 ? (
+                        assetSummaries.map((row) => (
+                          <TableRow key={row.id} className="hover:bg-slate-50 border-slate-100 h-14">
+                            <TableCell className="text-[11px] font-medium text-slate-600">{row.item_code}</TableCell>
+                            <TableCell className="text-xs font-semibold text-slate-800">{row.asset_name || row.item_name}</TableCell>
+                            <TableCell className="text-[11px] text-slate-600">{row.receive_date ? format(new Date(row.receive_date), 'yyyy-MM-dd') : 'N/A'}</TableCell>
+                            <TableCell>
+                              <Badge className={cn(
+                                "border-none text-[9px] font-bold px-2 py-0 h-5 flex w-fit items-center",
+                                row.original_currency === 'THB' ? "bg-blue-100 text-blue-600" :
+                                row.original_currency === 'LAK' ? "bg-amber-100 text-amber-700" :
+                                "bg-green-100 text-green-600"
+                              )}>
+                                {row.original_currency || 'USD'}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right text-xs text-slate-700">{formatOriginalCost(row.purchase_value, row.original_currency)}</TableCell>
+                            <TableCell className="text-right text-xs text-slate-700">{(row.exchange_rate || 1).toFixed(4)}</TableCell>
+                            <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.usdCost)}</TableCell>
+                            <TableCell className="text-right text-xs text-slate-700 font-bold">{row.usefulLifeDisplay}</TableCell>
+                            <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.yearlyDepr)}</TableCell>
+                            <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.monthlyDepr)}</TableCell>
+                            <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.dailyDepr)}</TableCell>
+                            <TableCell className="text-right text-xs text-slate-700 font-medium text-amber-600">{formatUSD(row.cyAccum)}</TableCell>
+                            <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.accumulated)}</TableCell>
+                            <TableCell className="text-right text-xs font-bold text-slate-900">{formatUSD(row.nbv)}</TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-3 justify-center min-w-[120px]">
+                                <div className="h-1.5 w-16 bg-slate-100 rounded-full overflow-hidden">
+                                  <div 
+                                    className="h-full bg-amber-700" 
+                                    style={{ width: `${Math.min(100, row.percentDepr)}%` }} 
+                                  />
+                                </div>
+                                <span className="text-[10px] font-bold text-slate-500">{row.percentDepr.toFixed(1)}%</span>
                               </div>
-                              <span className="text-[10px] font-bold text-slate-500">{row.percentDepr.toFixed(1)}%</span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <Badge className="bg-[#E6F4EA] text-[#1E8E3E] hover:bg-[#E6F4EA] border-none px-3 py-0.5 text-[9px] font-bold rounded-full uppercase tracking-wider">
-                              ACTIVE
-                            </Badge>
+                            </TableCell>
+                            <TableCell className="text-center">
+                              <Badge className="bg-[#E6F4EA] text-[#1E8E3E] hover:bg-[#E6F4EA] border-none px-3 py-0.5 text-[9px] font-bold rounded-full uppercase tracking-wider">
+                                ACTIVE
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow>
+                          <TableCell colSpan={16} className="h-24 text-center text-slate-400 text-sm italic">
+                            No assets found for summary.
                           </TableCell>
                         </TableRow>
-                      ))
-                    ) : (
-                      <TableRow>
-                        <TableCell colSpan={13} className="h-24 text-center text-slate-400 text-sm italic">
-                          No assets found for summary.
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
@@ -250,6 +271,7 @@ export default function DepreciationReportPage() {
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">NAME</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">COST (USD)</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">LIFE</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">YEARLY DEP.</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">ACCUM. DEP.</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">NET BOOK VALUE</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-center">% DEPRECIATED</TableHead>
@@ -264,6 +286,7 @@ export default function DepreciationReportPage() {
                           <TableCell className="text-xs font-medium text-slate-700">{row.asset_name || row.item_name}</TableCell>
                           <TableCell className="text-right text-xs font-bold text-slate-900">{formatUSD(row.usdCost)}</TableCell>
                           <TableCell className="text-right text-xs text-slate-700 font-bold">{row.usefulLifeDisplay}</TableCell>
+                          <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.yearlyDepr)}</TableCell>
                           <TableCell className="text-right text-xs font-bold text-[#B91C1C]">{formatUSD(row.accumulated)}</TableCell>
                           <TableCell className="text-right text-xs font-bold text-[#059669]">{formatUSD(row.nbv)}</TableCell>
                           <TableCell>
@@ -286,7 +309,7 @@ export default function DepreciationReportPage() {
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={8} className="h-24 text-center text-slate-400 text-sm italic">
+                        <TableCell colSpan={9} className="h-24 text-center text-slate-400 text-sm italic">
                           No asset data available for NBV report.
                         </TableCell>
                       </TableRow>
