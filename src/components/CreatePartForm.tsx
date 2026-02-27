@@ -409,7 +409,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         warranty_expiry: values.warranty_expiry?.toISOString() || null,
       };
 
-      // Convert empty strings to null for UUID fields to avoid "invalid input syntax for type uuid" error
       const uuidFields = ['group_id', 'subgroup_id', 'type_id', 'color_id', 'project_id', 'location_id', 'department_id', 'floor_id'];
       uuidFields.forEach(field => {
         if (finalValues[field] === '') {
@@ -540,7 +539,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
               {originalCurrency !== 'USD' && (
                 <>
                   <FormField control={form.control} name="exchange_rate" render={({ field }) => (<FormItem><FormLabel>Exchange Rate (1 USD = ? {originalCurrency})</FormLabel><FormControl><Input type="number" step="0.000001" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (<FormItem><FormLabel>Final USD</FormLabel><FormControl><Input type="number" readOnly className="bg-muted" value={field.value ? Number(field.value).toFixed(2) : ''} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (<FormItem><FormLabel>COST USD</FormLabel><FormControl><Input type="number" readOnly className="bg-muted" value={field.value ? Number(field.value).toFixed(2) : ''} /></FormControl></FormItem>)} />
                 </>
               )}
               <FormField control={form.control} name="depreciation" render={({ field }) => (<FormItem><FormLabel>Depreciation (%)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />

@@ -226,6 +226,9 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
 
   async function onSubmit(values: EditPartFormValues) {
     try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
       const { category_id, ...submissionValues } = values;
       const finalValues: { [key: string]: any } = {
         ...submissionValues,
@@ -235,7 +238,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         warranty_expiry: values.warranty_expiry ? values.warranty_expiry.toISOString() : null,
       };
 
-      // Convert empty strings to null for UUID fields to avoid "invalid input syntax for type uuid" error
       const uuidFields = ['location_id', 'type_id', 'color_id', 'department_id', 'group_id', 'subgroup_id', 'project_id', 'floor_id'];
       uuidFields.forEach(field => {
         if (finalValues[field] === '') {
@@ -296,7 +298,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                   {originalCurrency !== 'USD' && (
                     <>
                       <FormField control={form.control} name="exchange_rate" render={({ field }) => (<FormItem><FormLabel>Exchange Rate</FormLabel><FormControl><Input type="number" step="0.000001" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-                      <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (<FormItem><FormLabel>Final USD</FormLabel><FormControl><Input type="number" step="0.01" readOnly className="bg-muted" value={field.value ? Number(field.value).toFixed(2) : ''} /></FormControl></FormItem>)} />
+                      <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (<FormItem><FormLabel>COST USD</FormLabel><FormControl><Input type="number" step="0.01" readOnly className="bg-muted" value={field.value ? Number(field.value).toFixed(2) : ''} /></FormControl></FormItem>)} />
                     </>
                   )}
                   <FormField control={form.control} name="asset_po_number" render={({ field }) => (<FormItem><FormLabel>Asset PO Number</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />

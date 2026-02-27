@@ -159,7 +159,7 @@ const initialColumns = [
     { id: 'purchase_date', label: 'Purchase Date', visible: true, sortable: true },
     { id: 'purchase_value', label: 'Purchase Cost', visible: true, sortable: true },
     { id: 'exchange_rate', label: 'Exchange Rate', visible: true, sortable: true },
-    { id: 'equivalent_in_usd', label: 'Final USD', visible: true, sortable: true },
+    { id: 'equivalent_in_usd', label: 'COST USD', visible: true, sortable: true },
     { id: 'warranty_expiry', label: 'Warranty', visible: true, sortable: true },
     { id: 'end_of_life_date', label: 'End of Life Date', visible: true, sortable: true },
     { id: 'type_name', label: 'Type', visible: true, sortable: true },
@@ -1006,7 +1006,6 @@ export default function AssetPage() {
       </Dialog>
       )}
 
-      {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
