@@ -158,12 +158,6 @@ export default function DepreciationReportPage() {
               Asset Summary
             </TabsTrigger>
             <TabsTrigger 
-              value="multi-currency" 
-              className="data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 rounded-md text-sm font-medium border border-transparent data-[state=active]:border-slate-200"
-            >
-              Multi-Currency Summary
-            </TabsTrigger>
-            <TabsTrigger 
               value="nbv" 
               className="data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 rounded-md text-sm font-medium border border-transparent data-[state=active]:border-slate-200"
             >
@@ -243,60 +237,6 @@ export default function DepreciationReportPage() {
                       </TableRow>
                     )}
                   </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="multi-currency">
-            <Card className="border-slate-200 shadow-sm overflow-hidden bg-white">
-              <CardHeader className="py-4 border-b border-slate-100">
-                <CardTitle className="text-sm font-bold text-slate-800 uppercase tracking-wider">Asset Financial Summary — Multi-Currency</CardTitle>
-              </CardHeader>
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader className="bg-[#F8F9FA]">
-                    <TableRow className="hover:bg-transparent border-none">
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">CODE</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">NAME</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">ORIGINAL CURRENCY</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">ORIGINAL COST</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">EXCHANGE RATE</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">COST (USD)</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">ACCUM. DEP. (USD)</TableHead>
-                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">NBV (USD)</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {assetSummaries.length > 0 ? (
-                      assetSummaries.map((row) => (
-                        <TableRow key={row.id} className="hover:bg-slate-50 border-slate-100 h-12">
-                          <TableCell className="text-[11px] font-bold text-slate-900">{row.item_code}</TableCell>
-                          <TableCell className="text-xs text-slate-700">{row.asset_name || row.item_name}</TableCell>
-                          <TableCell className="text-xs text-slate-600 font-medium">{row.original_currency || 'USD'}</TableCell>
-                          <TableCell className="text-right text-xs font-medium text-slate-700">{formatOriginalCost(row.purchase_value, row.original_currency)}</TableCell>
-                          <TableCell className="text-right text-xs font-mono text-slate-500">{(row.exchange_rate || 1).toFixed(6)}</TableCell>
-                          <TableCell className="text-right text-xs font-bold text-slate-900">{formatUSD(row.usdCost)}</TableCell>
-                          <TableCell className="text-right text-xs font-bold text-[#B91C1C]">{formatUSD(row.accumulated)}</TableCell>
-                          <TableCell className="text-right text-xs font-bold text-[#059669]">{formatUSD(row.nbv)}</TableCell>
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableRow>
-                        <TableCell colSpan={8} className="h-24 text-center text-slate-400 text-sm italic">
-                          No asset data available.
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                  <TableFooter className="bg-slate-50/80">
-                    <TableRow className="hover:bg-transparent border-t-2 border-slate-200">
-                      <TableCell colSpan={5} className="text-xs font-bold text-slate-900">TOTAL</TableCell>
-                      <TableCell className="text-right text-xs font-bold text-slate-900">{formatUSD(totalSummary.cost)}</TableCell>
-                      <TableCell className="text-right text-xs font-bold text-[#B91C1C]">{formatUSD(totalSummary.accum)}</TableCell>
-                      <TableCell className="text-right text-xs font-bold text-[#059669]">{formatUSD(totalSummary.nbv)}</TableCell>
-                    </TableRow>
-                  </TableFooter>
                 </Table>
               </CardContent>
             </Card>
