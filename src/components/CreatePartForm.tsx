@@ -75,9 +75,6 @@ const formSchema = z.object({
   vin: z.string().optional(),
   year: z.coerce.number().optional(),
   mileage: z.coerce.number().optional(),
-  mac_address: z.string().optional().or(z.literal('')),
-  ip_address: z.string().optional().or(z.literal('')),
-  hostname: z.string().optional().or(z.literal('')),
 });
 
 type CreatePartFormValues = z.infer<typeof formSchema>;
@@ -170,9 +167,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         vin: '',
         year: 0,
         mileage: 0,
-        mac_address: '',
-        ip_address: '',
-        hostname: '',
     };
 
     if (!part) return baseDefaults;
@@ -642,9 +636,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                   <FormField control={form.control} name="storage_size" render={({ field }) => (<FormItem><FormLabel>Storage</FormLabel><FormControl><Input placeholder="e.g. 512GB SSD" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
                   <FormField control={form.control} name="operating_system" render={({ field }) => (<FormItem><FormLabel>OS</FormLabel><FormControl><Input placeholder="e.g. Windows 11" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
                   <FormField control={form.control} name="screen_size" render={({ field }) => (<FormItem><FormLabel>Screen Size</FormLabel><FormControl><Input placeholder="e.g. 15.6 inches" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="hostname" render={({ field }) => (<FormItem><FormLabel>Hostname</FormLabel><FormControl><Input placeholder="e.g. PC-MARKETING-01" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="ip_address" render={({ field }) => (<FormItem><FormLabel>IP Address</FormLabel><FormControl><Input placeholder="e.g. 192.168.1.10" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="mac_address" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>MAC Address</FormLabel><FormControl><Input placeholder="e.g. 00:1A:2B:3C:4D:5E" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
                 </CollapsibleContent>
               </Collapsible>
             </CardContent>

@@ -670,9 +670,6 @@ export default function AssetDetailPage() {
                                     <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">RAM (Product)</span><span className="font-medium">{asset.ram || 'N/A'}</span></div>
                                     <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Screen Size (Product)</span><span className="font-medium">{asset.screen_size || 'N/A'}</span></div>
                                     <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Storage Size (Product)</span><span className="font-medium">{asset.storage_size || 'N/A'}</span></div>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Hostname</span><span className="font-medium">{asset.hostname || 'N/A'}</span></div>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">IP Address</span><span className="font-medium">{asset.ip_address || 'N/A'}</span></div>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">MAC Address</span><span className="font-medium">{asset.mac_address || 'N/A'}</span></div>
                                     <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Size</span><span className="font-medium">{asset.size || 'N/A'}</span></div>
                                 </>
                             )}
@@ -1188,13 +1185,13 @@ export default function AssetDetailPage() {
     </Dialog>
 
     {/* Maintenance Delete Dialog */}
-    <AlertDialog open={!!maintenanceToDelete} onOpenChange={() => setMaintenanceToDelete(null)}>
+    <AlertDialog open={!!maintenanceToDelete} onOpenChange={setMaintenanceToDelete(null)}>
       <AlertDialogContent>
         <DialogHeader>
           <DialogTitle>Are you sure you want to delete this maintenance record?</DialogTitle>
-          <AlertDialogDescription>
+          <DialogDescription>
             This action will permanently delete the maintenance record for "{maintenanceToDelete?.title}". This action cannot be undone.
-          </AlertDialogDescription>
+          </DialogDescription>
         </DialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>

@@ -186,9 +186,6 @@ const initialColumns = [
     { id: 'ram', label: 'RAM', visible: true, sortable: true },
     { id: 'screen_size', label: 'Screen Size', visible: true, sortable: true },
     { id: 'storage_size', label: 'Storage', visible: true, sortable: true },
-    { id: 'hostname', label: 'Hostname', visible: false, sortable: true },
-    { id: 'ip_address', label: 'IP Address', visible: false, sortable: true },
-    { id: 'mac_address', label: 'MAC Address', visible: false, sortable: true },
     { id: 'floor_name', label: 'Floor', visible: true, sortable: true },
     { id: 'department_name', label: 'Department', visible: true, sortable: true },
     { id: 'condition', label: 'Condition', visible: true, sortable: true },
@@ -458,9 +455,6 @@ export default function AssetPage() {
             case 'vehicle_model': value = part.vehicle_model; break;
             case 'year': value = part.year; break;
             case 'mileage': value = part.mileage ? `${part.mileage.toLocaleString()} km` : ''; break;
-            case 'mac_address': value = part.mac_address || ''; break;
-            case 'ip_address': value = part.ip_address || ''; break;
-            case 'hostname': value = part.hostname || ''; break;
             default: value = (part as any)[col.id];
         }
         row[col.label] = value ?? '';
@@ -675,9 +669,6 @@ export default function AssetPage() {
       case 'ram': return part.ram || 'N/A';
       case 'screen_size': return part.screen_size || 'N/A';
       case 'storage_size': return part.storage_size || 'N/A';
-      case 'hostname': return part.hostname || 'N/A';
-      case 'ip_address': return part.ip_address || 'N/A';
-      case 'mac_address': return part.mac_address || 'N/A';
       case 'floor_name': return part.floors?.name || 'N/A';
       case 'condition': return part.condition || 'N/A';
       case 'notes': return part.notes || 'N/A';
