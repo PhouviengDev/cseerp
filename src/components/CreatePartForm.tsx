@@ -544,7 +544,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                   <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (<FormItem><FormLabel>COST USD</FormLabel><FormControl><Input type="number" readOnly className="bg-muted" value={field.value ? Number(field.value).toFixed(2) : ''} /></FormControl></FormItem>)} />
                 </>
               )}
-              <FormField control={form.control} name="depreciation" render={({ field }) => (<FormItem><FormLabel>Depreciation (%)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
               <FormField control={form.control} name="receive_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Receive Date</FormLabel><Popover><PopoverTrigger asChild><Button variant="outline" className="w-full text-left font-normal">{field.value ? format(field.value, 'PPP') : <span>Pick date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover></FormItem>)} />
             </CardContent>
           </Card>

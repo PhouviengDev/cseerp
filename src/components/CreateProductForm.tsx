@@ -42,7 +42,6 @@ const formSchema = z.object({
   type_id: z.string().optional(),
   location_id: z.string().min(1, 'Location is required.'),
   manufacturer: z.string().optional().or(z.literal('')),
-  depreciation: z.coerce.number().optional(),
   model_number: z.string().optional().or(z.literal('')),
   color_id: z.string().optional(),
   end_of_life_date: z.date().optional(),
@@ -755,7 +754,6 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
             )} />
             {isNewColor && (<div className="p-4 border rounded-md space-y-4"><h3 className="font-medium">New Color</h3><Input placeholder="Color Name" value={newColorName} onChange={(e) => setNewColorName(e.target.value)} /><div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setIsNewColor(false)}>Cancel</Button><Button type="button" onClick={handleAddNewColor}>Add Color</Button></div></div>)}
             
-            <FormField control={form.control} name="depreciation" render={({ field }) => (<FormItem><FormLabel>Depreciation (%)</FormLabel><FormControl><Input type="number" placeholder="e.g. 10" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
           </div>
 
           <div className="space-y-4">

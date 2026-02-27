@@ -39,7 +39,6 @@ const formSchema = z.object({
   group_id: z.string().optional(),
   type_id: z.string().optional(),
   manufacturer: z.string().optional().or(z.literal('')),
-  depreciation: z.coerce.number().optional(),
   model_number: z.string().optional().or(z.literal('')),
   end_of_life_date: z.date().optional(),
   purchase_value: z.coerce.number().optional(),
@@ -94,7 +93,6 @@ export function EditProductForm({ product, onProductUpdated }: EditProductFormPr
         group_id: product.group_id || '',
         type_id: product.type_id || '',
         manufacturer: product.manufacturer || '',
-        depreciation: product.depreciation || undefined,
         model_number: product.model_number || '',
         end_of_life_date: product.end_of_life_date ? new Date(product.end_of_life_date) : undefined,
         purchase_value: product.purchase_value || undefined,
@@ -417,7 +415,6 @@ export function EditProductForm({ product, onProductUpdated }: EditProductFormPr
             {isNewType && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Type</h3><Input placeholder='Type Code' value={newTypeCode} onChange={e => setNewTypeCode(e.target.value)} /><Input placeholder='Type Name' value={newTypeName} onChange={e => setNewTypeName(e.target.value)} /><Button type='button' onClick={handleAddNewType}>Add Type</Button></div>)}
             <FormField control={form.control} name="manufacturer" render={({ field }) => (<FormItem><FormLabel>Manufacturer</FormLabel><FormControl><Input placeholder="e.g. Dell, Toyota" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="model_number" render={({ field }) => (<FormItem><FormLabel>Model Number</FormLabel><FormControl><Input placeholder="e.g. XPS 15, Corolla" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="depreciation" render={({ field }) => (<FormItem><FormLabel>Depreciation (%)</FormLabel><FormControl><Input type="number" placeholder="e.g. 10" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             <FormField
                 control={form.control}
                 name="cpu"
