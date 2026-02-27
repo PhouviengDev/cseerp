@@ -9,13 +9,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { format, startOfYear, startOfMonth, isAfter, differenceInDays, getDaysInMonth } from 'date-fns';
+import { format, startOfYear, startOfMonth, isAfter, differenceInDays, getDaysInMonth, endOfMonth } from 'date-fns';
 import type { SparePart, Category } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Download, Info, Calculator, Tag } from 'lucide-react';
+import { Download, Info, Calculator, Tag, List, Layers } from 'lucide-react';
 import Papa from 'papaparse';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -116,7 +116,6 @@ export default function DepreciationReportPage() {
     getSessionAndData();
   }, [router, toast]);
 
-  // Handle calendar day correction
   useEffect(() => {
     const year = parseInt(selectedYear);
     const month = parseInt(selectedMonth);
@@ -159,7 +158,7 @@ export default function DepreciationReportPage() {
       let usefulLifeYears = dbUsefulLife || 5; 
       
       if (!dbUsefulLife && asset.depreciation && asset.depreciation > 0) {
-        usefulLifeYears = 100 / asset.depreciation;
+        usefulLifeYears = asset.depreciation;
       }
 
       const depreciableAmount = usdCost;
@@ -183,7 +182,7 @@ export default function DepreciationReportPage() {
       return {
         ...asset,
         usdCost,
-        usefulLifeDisplay: dbUsefulLife ? `${dbUsefulLife}y` : (asset.depreciation ? `${(100/asset.depreciation).toFixed(1)}y` : 'N/A'),
+        usefulLifeDisplay: `${usefulLifeYears}y`,
         usefulLifeYears,
         yearlyDepr,
         accumulated,
@@ -242,7 +241,7 @@ export default function DepreciationReportPage() {
       name,
       ...stats
     })).sort((a, b) => a.name.localeCompare(b.name));
-  }, [assetSummaries, totals]);
+  }, [assetSummaries]);
 
   const handleExport = () => {
     if (assetSummaries.length === 0) {
@@ -282,7 +281,7 @@ export default function DepreciationReportPage() {
     link.click();
     document.body.removeChild(link);
     
-    toast({ title: 'Export Successful', description: `Report for ${selectedDay} ${monthLabel} ${selectedYear} exported.` });
+    toast({ title: 'Export Successful', description: `Report exported for ${selectedDay} ${monthLabel} ${selectedYear}.` });
   };
 
   if (loading) {
@@ -354,10 +353,10 @@ export default function DepreciationReportPage() {
           <CardContent className="py-4 flex items-start gap-3">
             <Calculator className="h-5 w-5 text-slate-400 mt-0.5" />
             <div className="text-xs text-slate-600 space-y-1">
-              <p className="font-bold uppercase tracking-wider text-slate-500">Calculation Method (Straight-Line)</p>
+              <p className="font-bold uppercase tracking-wider text-slate-500">Calculation Method (Straight-Line, No Salvage Value)</p>
               <p>• <span className="font-semibold">Yearly Depreciation</span> = Cost USD / Useful Life (Years)</p>
               <p>• <span className="font-semibold">Daily Depreciation</span> = Yearly Depreciation / 365</p>
-              <p>• <span className="font-semibold">Current Month</span> = Daily Depreciation * days elapsed in selected month up to snapshot date.</p>
+              <p>• <span className="font-semibold">Current Month</span> = Daily Depreciation * days elapsed in selected month (from start of month or receive date) up to snapshot date.</p>
               <p>• <span className="font-semibold">CY Accum.</span> = Daily Depreciation * days elapsed in selected year up to snapshot date.</p>
               <p>• <span className="font-semibold">Total Accumulated</span> = Sum of daily depreciation from receive date until snapshot date.</p>
               <p>• <span className="font-semibold">Net Book Value</span> = Cost USD - Total Accumulated Depreciation.</p>
@@ -367,8 +366,12 @@ export default function DepreciationReportPage() {
 
         <Tabs defaultValue="details" className="w-full">
           <TabsList className="bg-slate-200/50 p-1">
-            <TabsTrigger value="details">Depreciation List Details</TabsTrigger>
-            <TabsTrigger value="groups">Category Groups</TabsTrigger>
+            <TabsTrigger value="details" className="gap-2">
+              <List className="h-4 w-4" /> Depreciation List Details
+            </TabsTrigger>
+            <TabsTrigger value="groups" className="gap-2">
+              <Layers className="h-4 w-4" /> Category Groups
+            </TabsTrigger>
           </TabsList>
           
           <TabsContent value="details" className="pt-4">
@@ -443,14 +446,14 @@ export default function DepreciationReportPage() {
                       ) : (
                         <TableRow>
                           <TableCell colSpan={14} className="h-24 text-center text-slate-400 text-sm italic">
-                            No assets found for details.
+                            No assets found for the selected filters.
                           </TableCell>
                         </TableRow>
                       )}
                     </TableBody>
                     <TableFooter className="bg-slate-50 font-bold">
                         <TableRow>
-                            <TableCell colSpan={4} className="h-12 text-slate-900">TOTAL</TableCell>
+                            <TableCell colSpan={4} className="h-12 text-slate-900">GRAND TOTAL</TableCell>
                             <TableCell className="text-right text-xs text-slate-900">-</TableCell>
                             <TableCell className="text-right text-xs text-slate-900">-</TableCell>
                             <TableCell className="text-right text-xs text-slate-900">{formatUSD(totals.usdCost)}</TableCell>
@@ -461,7 +464,7 @@ export default function DepreciationReportPage() {
                             <TableCell className="text-right text-xs text-slate-900">{formatUSD(totals.accumulated)}</TableCell>
                             <TableCell className="text-right text-xs text-slate-900">{formatUSD(totals.nbv)}</TableCell>
                             <TableCell className="text-center text-xs text-slate-900">
-                                {assetSummaries.length > 0 ? (totals.accumulated / totals.usdCost * 100).toFixed(1) : 0}%
+                                {totals.usdCost > 0 ? (totals.accumulated / totals.usdCost * 100).toFixed(1) : 0}%
                             </TableCell>
                         </TableRow>
                     </TableFooter>

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -160,7 +159,8 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   useEffect(() => {
     const fetchFormData = async () => {
       try {
-        const [catRes, grpRes, subRes, projRes, typeRes, colRes, locRes, depRes, condRes, floorRes, assetRes] = await Promise.all([
+        const [
+          catRes, grpRes, subRes, projRes, typeRes, colRes, locRes, depRes, condRes, floorRes, assetRes] = await Promise.all([
           supabase.from('categories').select('*'),
           supabase.from('groups').select('*'),
           supabase.from('subgroups').select('*'),

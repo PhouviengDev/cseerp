@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -252,37 +251,6 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
       form.setValue('type_id', typeId);
     }
   }
-
-  const handleLocationChange = (locationId: string) => {
-    setIsItemCodeManuallyEdited(false);
-    if (locationId === 'new') {
-      setIsNewLocation(true);
-      form.setValue('location_id', 'new');
-    } else {
-      setIsNewLocation(false);
-      form.setValue('location_id', locationId);
-    }
-  };
-
-  const handleColorChange = (colorId: string) => {
-    if (colorId === 'new') {
-      setIsNewColor(true);
-      form.setValue('color_id', 'new');
-    } else {
-      setIsNewColor(false);
-      form.setValue('color_id', colorId);
-    }
-  };
-
-  const handleManufacturerChange = (manufacturerName: string) => {
-    if (manufacturerName === 'new') {
-      setIsNewManufacturer(true);
-      form.setValue('manufacturer', '');
-    } else {
-      setIsNewManufacturer(false);
-      form.setValue('manufacturer', manufacturerName);
-    }
-  };
 
   const handleAddNewCategory = async () => {
     if (!newCategoryCode || !newCategoryName) {
