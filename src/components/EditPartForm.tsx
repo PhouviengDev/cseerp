@@ -263,8 +263,8 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           <CardHeader><CardTitle>Asset Information</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
               <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code</FormLabel><FormControl><Input {...field} value={field.value ?? ''} disabled/></FormControl></FormItem>)} />
-              <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)}/>
-              <FormField control={form.control} name="asset_name" render={({ field }) => (<FormItem><FormLabel>Asset Name</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)}/>
+              <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="asset_name" render={({ field }) => (<FormItem><FormLabel>Asset Name</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
               <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Image</FormLabel><FormControl><div className="flex gap-2"><Input {...field} className="flex-1" value={field.value ?? ''} /><input type="file" ref={fileInputRef} className="hidden" onChange={handleFileSelect} /><Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isUploading}><Upload className="h-4 w-4" /></Button></div></FormControl></FormItem>)} />
               
               <FormField control={form.control} name="category_id" render={({ field }) => ( 
@@ -297,8 +297,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                 </FormItem>
               )} />
 
-              <FormField control={form.control} name="brand" render={({ field }) => (<FormItem><FormLabel>Brand</FormLabel><FormControl><Input placeholder="e.g. Toyota" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="vehicle_model" render={({ field }) => (<FormItem><FormLabel>Model</FormLabel><FormControl><Input placeholder="e.g. Hilux" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
               <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
               
               <FormField control={form.control} name="color_id" render={({ field }) => (
@@ -449,6 +447,22 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                       <FormField control={form.control} name="storage_size" render={({ field }) => (<FormItem><FormLabel>Storage</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
                       <FormField control={form.control} name="operating_system" render={({ field }) => (<FormItem><FormLabel>OS</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
                       <FormField control={form.control} name="screen_size" render={({ field }) => (<FormItem><FormLabel>Screen Size</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                    </CollapsibleContent>
+                  </Collapsible>
+
+                  <Collapsible className="space-y-2">
+                    <CollapsibleTrigger className="flex w-full items-center justify-between rounded-lg bg-slate-100 px-4 py-3 text-left text-base font-semibold shadow-sm hover:bg-slate-200/80 data-[state=open]:rounded-b-none dark:bg-slate-800 dark:hover:bg-slate-700/80">
+                      Vehicle Specifications
+                      <ChevronDown className="h-4 w-4 transition-transform data-[state=open]:rotate-180" />
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="space-y-4 border px-4 pt-4 pb-6 rounded-b-lg grid grid-cols-1 md:grid-cols-2 gap-x-6">
+                      <FormField control={form.control} name="brand" render={({ field }) => (<FormItem><FormLabel>Brand</FormLabel><FormControl><Input placeholder="e.g. Toyota" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                      <FormField control={form.control} name="vehicle_model" render={({ field }) => (<FormItem><FormLabel>Model</FormLabel><FormControl><Input placeholder="e.g. Hilux" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                      <FormField control={form.control} name="year" render={({ field }) => (<FormItem><FormLabel>Year</FormLabel><FormControl><Input type="number" placeholder="e.g. 2024" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                      <FormField control={form.control} name="license_plate" render={({ field }) => (<FormItem><FormLabel>License Plate</FormLabel><FormControl><Input placeholder="e.g. ABC-1234" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                      <FormField control={form.control} name="engine_no" render={({ field }) => (<FormItem><FormLabel>Engine No.</FormLabel><FormControl><Input placeholder="Engine serial number" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                      <FormField control={form.control} name="vin" render={({ field }) => (<FormItem><FormLabel>VIN</FormLabel><FormControl><Input placeholder="Vehicle Identification Number" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                      <FormField control={form.control} name="mileage" render={({ field }) => (<FormItem><FormLabel>Mileage (km)</FormLabel><FormControl><Input type="number" placeholder="Current mileage" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
                     </CollapsibleContent>
                   </Collapsible>
                 </CardContent>
