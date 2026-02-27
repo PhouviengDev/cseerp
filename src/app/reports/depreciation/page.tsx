@@ -36,6 +36,8 @@ const formatOriginalCost = (amount: number | null | undefined, currency?: string
   return `${symbol}${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
+const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1));
+
 const MONTHS = [
   { value: '1', label: 'January' },
   { value: '2', label: 'February' },
@@ -57,6 +59,7 @@ export default function DepreciationReportPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [assets, setAssets] = useState<SparePart[]>([]);
+  const [selectedDay, setSelectedDay] = useState<string>(String(new Date().getDate()));
   const [selectedMonth, setSelectedMonth] = useState<string>(String(new Date().getMonth() + 1));
   const [selectedYear, setSelectedYear] = useState<string>(String(new Date().getFullYear()));
   
@@ -91,8 +94,11 @@ export default function DepreciationReportPage() {
   const assetSummaries = useMemo(() => {
     const year = parseInt(selectedYear);
     const month = parseInt(selectedMonth);
-    // Reference point is the end of the selected month
-    const referenceDate = endOfMonth(new Date(year, month - 1));
+    const day = parseInt(selectedDay);
+    
+    // Reference point is the selected date
+    // Note: new Date(year, month - 1, day) handles day overflows (e.g. Feb 31 -> Mar 3)
+    const referenceDate = new Date(year, month - 1, day);
     const startOfSelectedYear = startOfYear(referenceDate);
     const startOfSelectedMonth = startOfMonth(referenceDate);
 
@@ -145,7 +151,7 @@ export default function DepreciationReportPage() {
         percentDepr,
       };
     });
-  }, [assets, selectedMonth, selectedYear]);
+  }, [assets, selectedDay, selectedMonth, selectedYear]);
 
   const handleExport = () => {
     if (assetSummaries.length === 0) {
@@ -154,7 +160,7 @@ export default function DepreciationReportPage() {
     }
 
     const monthLabel = MONTHS.find(m => m.value === selectedMonth)?.label;
-    const filename = `Depreciation_Report_${monthLabel}_${selectedYear}.csv`;
+    const filename = `Depreciation_Report_${selectedDay}_${monthLabel}_${selectedYear}.csv`;
 
     const exportData = assetSummaries.map(row => ({
       'Item Code': row.item_code,
@@ -184,7 +190,7 @@ export default function DepreciationReportPage() {
     link.click();
     document.body.removeChild(link);
     
-    toast({ title: 'Export Successful', description: `Report for ${monthLabel} ${selectedYear} exported.` });
+    toast({ title: 'Export Successful', description: `Report for ${selectedDay} ${monthLabel} ${selectedYear} exported.` });
   };
 
   if (loading) {
@@ -206,9 +212,17 @@ export default function DepreciationReportPage() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <h1 className="text-3xl font-serif font-bold text-slate-900">Depreciation Report</h1>
-            <p className="text-slate-500 text-sm mt-1">Status at end of {MONTHS.find(m => m.value === selectedMonth)?.label} {selectedYear}</p>
+            <p className="text-slate-500 text-sm mt-1">Status at {selectedDay} {MONTHS.find(m => m.value === selectedMonth)?.label} {selectedYear}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+             <Select value={selectedDay} onValueChange={setSelectedDay}>
+                <SelectTrigger className="w-[80px] bg-white border-slate-200">
+                    <SelectValue placeholder="Day" />
+                </SelectTrigger>
+                <SelectContent>
+                    {DAYS.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+                </SelectContent>
+             </Select>
              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
                 <SelectTrigger className="w-[150px] bg-white border-slate-200">
                     <SelectValue placeholder="Month" />
@@ -251,7 +265,7 @@ export default function DepreciationReportPage() {
           <TabsContent value="summary">
             <Card className="border-slate-200 shadow-sm overflow-hidden bg-white">
               <CardHeader className="py-4 border-b border-slate-100">
-                <CardTitle className="text-sm font-bold text-slate-800">Depreciation Snapshot: {MONTHS.find(m => m.value === selectedMonth)?.label} {selectedYear}</CardTitle>
+                <CardTitle className="text-sm font-bold text-slate-800">Depreciation Snapshot: {selectedDay} {MONTHS.find(m => m.value === selectedMonth)?.label} {selectedYear}</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
