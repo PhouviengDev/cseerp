@@ -10,14 +10,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { format, startOfYear, startOfMonth, isAfter, differenceInDays } from 'date-fns';
+import { format, startOfYear, startOfMonth, isAfter, differenceInDays, endOfMonth } from 'date-fns';
 import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Download } from 'lucide-react';
+import { Download, Info, Calculator } from 'lucide-react';
 import Papa from 'papaparse';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const formatUSD = (amount: number | null | undefined) => {
   const val = amount || 0;
@@ -96,6 +97,7 @@ export default function DepreciationReportPage() {
     const month = parseInt(selectedMonth);
     const day = parseInt(selectedDay);
     
+    // Create reference date from selected filters
     const referenceDate = new Date(year, month - 1, day);
     const startOfSelectedYear = startOfYear(referenceDate);
     const startOfSelectedMonth = startOfMonth(referenceDate);
@@ -114,18 +116,22 @@ export default function DepreciationReportPage() {
         usefulLifeYears = 100 / asset.depreciation;
       }
 
+      // Straight-line calculation: (Cost - 5% Salvage) / Useful Life
       const salvageValue = usdCost * 0.05;
       const depreciableAmount = usdCost - salvageValue;
       const yearlyDepr = usefulLifeYears > 0 ? depreciableAmount / usefulLifeYears : 0;
       const dailyDepr = yearlyDepr / 365;
 
+      // Total Accum calculation until the selected reference date
       const totalDaysPassed = isAfter(purchaseDate, referenceDate) ? 0 : Math.max(0, differenceInDays(referenceDate, purchaseDate) + 1);
       const accumulated = Math.min(depreciableAmount, totalDaysPassed * dailyDepr);
       
+      // CY Accum calculation (from Jan 1st of selected year until selected date)
       const effectiveCYStart = purchaseDate > startOfSelectedYear ? purchaseDate : startOfSelectedYear;
       const daysInCY = isAfter(purchaseDate, referenceDate) ? 0 : Math.max(0, differenceInDays(referenceDate, effectiveCYStart) + 1);
       const cyAccum = Math.min(depreciableAmount, daysInCY * dailyDepr);
 
+      // CM Accum calculation (from 1st of selected month until selected date)
       const effectiveCMStart = purchaseDate > startOfSelectedMonth ? purchaseDate : startOfSelectedMonth;
       const daysInCM = isAfter(purchaseDate, referenceDate) ? 0 : Math.max(0, differenceInDays(referenceDate, effectiveCMStart) + 1);
       const cmAccum = Math.min(depreciableAmount, daysInCM * dailyDepr);
@@ -241,6 +247,18 @@ export default function DepreciationReportPage() {
           </div>
         </div>
 
+        <Card className="bg-slate-50 border-slate-200 border-dashed">
+          <CardContent className="py-4 flex items-start gap-3">
+            <Calculator className="h-5 w-5 text-slate-400 mt-0.5" />
+            <div className="text-xs text-slate-600 space-y-1">
+              <p className="font-bold uppercase tracking-wider text-slate-500">Calculation Method (Straight-Line)</p>
+              <p>• <span className="font-semibold">Yearly Depreciation</span> = (Cost USD - 5% Salvage Value) / Useful Life (Years)</p>
+              <p>• <span className="font-semibold">Accumulated</span> = Sum of daily depreciation from receive date until selected snapshot date.</p>
+              <p>• <span className="font-semibold">Net Book Value</span> = Cost USD - Total Accumulated Depreciation.</p>
+            </div>
+          </CardContent>
+        </Card>
+
         <div className="w-full">
             <Card className="border-slate-200 shadow-sm overflow-hidden bg-white">
               <CardHeader className="py-4 border-b border-slate-100">
@@ -248,6 +266,7 @@ export default function DepreciationReportPage() {
               </CardHeader>
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
+                  <TooltipProvider>
                   <Table>
                     <TableHeader className="bg-[#EBE6DE]/50">
                       <TableRow className="hover:bg-transparent border-none">
@@ -259,11 +278,62 @@ export default function DepreciationReportPage() {
                         <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">EXCH. RATE</TableHead>
                         <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">COST (USD)</TableHead>
                         <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">LIFE</TableHead>
-                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">YEARLY DEPR.</TableHead>
-                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">CURRENT MONTH</TableHead>
-                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">CY ACCUM.</TableHead>
-                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">TOTAL ACCUM.</TableHead>
-                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">NBV</TableHead>
+                        
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">
+                          <Tooltip>
+                            <TooltipTrigger className="flex items-center gap-1 ml-auto">
+                              YEARLY DEPR. <Info className="h-3 w-3" />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>(Cost - 5% Salvage) / Useful Life</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TableHead>
+
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">
+                          <Tooltip>
+                            <TooltipTrigger className="flex items-center gap-1 ml-auto">
+                              CURRENT MONTH <Info className="h-3 w-3" />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Days in current month * Daily Depreciation</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TableHead>
+
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">
+                          <Tooltip>
+                            <TooltipTrigger className="flex items-center gap-1 ml-auto">
+                              CY ACCUM. <Info className="h-3 w-3" />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Accumulated since Jan 1st of selected year</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TableHead>
+
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">
+                          <Tooltip>
+                            <TooltipTrigger className="flex items-center gap-1 ml-auto">
+                              TOTAL ACCUM. <Info className="h-3 w-3" />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Total accumulated since receive date</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TableHead>
+
+                        <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">
+                          <Tooltip>
+                            <TooltipTrigger className="flex items-center gap-1 ml-auto">
+                              NBV <Info className="h-3 w-3" />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Cost USD - Total Accumulated</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TableHead>
+
                         <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-center">% DEPR.</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -315,6 +385,7 @@ export default function DepreciationReportPage() {
                       )}
                     </TableBody>
                   </Table>
+                  </TooltipProvider>
                 </div>
               </CardContent>
             </Card>
