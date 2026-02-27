@@ -68,7 +68,7 @@ import {
   sortableKeyboardCoordinates,
   horizontalListSortingStrategy,
   useSortable,
-} from '@radix-ui/react-sortable';
+} from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Link from 'next/link';
@@ -124,12 +124,12 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
                 <GripVertical className="h-4 w-4 text-muted-foreground" />
             </span>
             {sortable ? (
-                <Button variant="ghost" onClick={() => onSort(id)} className="px-2 py-1 -ml-1">
+                <Button variant="ghost" onClick={() => onSort(id)} className="px-2 py-1 -ml-1 text-xs uppercase font-bold tracking-wider">
                 {label}
                 <ArrowUpDown className="ml-2 h-4 w-4" />
                 </Button>
             ) : (
-                <span className="font-medium px-2">{label}</span>
+                <span className="font-bold text-xs uppercase tracking-wider px-2">{label}</span>
             )}
         </div>
     </TableHead>
@@ -1002,7 +1002,8 @@ export default function AssetPage() {
             </DialogHeader>
             <CheckinForm part={selectedPart} onCheckin={handleCheckin} tableName="asset_parts" />
           </DialogContent>
-      </Dialog>
+        </Dialog>
+      )}
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
