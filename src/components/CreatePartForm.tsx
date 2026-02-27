@@ -11,7 +11,6 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-  FormDescription,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
@@ -23,17 +22,14 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, Upload, ChevronsUpDown, Check, Loader2, PlusCircle, ChevronDown, Save } from 'lucide-react';
+import { CalendarIcon, Upload, Loader2, Save } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { useEffect, useState, useRef } from 'react';
-import type { SparePart, Category, Group, Location, Stock, Type, Uom, Currency, Department, Color, Subgroup, Project, Condition, Floor } from '@/types';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
-import { Textarea } from './ui/textarea';
+import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
@@ -92,13 +88,10 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   const { toast } = useToast();
   const [allCategories, setAllCategories] = useState<Category[]>([]);
   const [allGroups, setAllGroups] = useState<Group[]>([]);
-  const [allSubgroups, setAllSubgroups] = useState<Subgroup[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [types, setTypes] = useState<Type[]>([]);
   const [colors, setColors] = useState<Color[]>([]);
-  const [existingOwners, setExistingOwners] = useState<string[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
-  const [filteredSubgroups, setFilteredSubgroups] = useState<Subgroup[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [conditions, setConditions] = useState<Condition[]>([]);
   const [floors, setFloors] = useState<Floor[]>([]);
@@ -116,10 +109,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   const [newGroupName, setNewGroupName] = useState('');
   const [newGroupCode, setNewGroupCode] = useState('');
 
-  const [isNewType, setIsNewType] = useState(false);
-  const [newTypeName, setNewTypeName] = useState('');
-  const [newTypeCode, setNewTypeCode] = useState('');
-
   const [isNewLocation, setIsNewLocation] = useState(false);
   const [newLocationName, setNewLocationName] = useState('');
   const [newLocationCode, setNewLocationCode] = useState('');
@@ -132,7 +121,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   const [newFloorName, setNewFloorName] = useState('');
   const [newFloorCode, setNewFloorCode] = useState('');
 
-  const [isOwnerSelectorOpen, setOwnerSelectorOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isItemCodeManuallyEdited, setIsItemCodeManuallyEdited] = useState(false);
@@ -153,8 +141,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
     const clonedValues: Partial<CreatePartFormValues> = {};
     for (const key in formSchema.shape) {
         if (key in part) {
-            const partKey = key as keyof SparePart;
-            const value = part[partKey];
+            const value = (part as any)[key];
             const isDateField = ['record_date', 'purchase_date', 'receive_date', 'expire_date', 'end_of_life_date', 'warranty_expiry'].includes(key);
 
             if (['asset_name', 'serial_number', 'item_code', 'owner', 'department_id', 'floor_id', 'location_id'].includes(key)) {
@@ -233,41 +220,35 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   useEffect(() => {
     const fetchFormData = async () => {
       try {
-        const promises: any[] = [
+        const [
+          catRes, grpRes, projRes, typeRes, colRes, locRes, depRes, condRes, floorRes
+        ] = await Promise.all([
           supabase.from('categories').select('*'),
           supabase.from('groups').select('*'),
-          supabase.from('subgroups').select('*'),
           supabase.from('projects').select('*'),
-          supabase.from('types').select('*'),
+          supabase.from('types').select('*').eq('category', 'A-TYPE'),
           supabase.from('colors').select('*'),
           supabase.from('locations').select('*'),
           supabase.from('departments').select('*'),
           supabase.from('conditions').select('*'),
           supabase.from('floors').select('*'),
-        ];
-        if (tableName === 'asset_parts') promises.push(supabase.from('asset_parts').select('owner'));
+        ]);
 
-        const results = await Promise.all(promises);
-        setAllCategories(results[0].data || []);
-        setAllGroups(results[1].data || []);
-        setAllSubgroups(results[2].data || []);
-        setProjects(results[3].data || []);
-        setTypes(results[4].data || []);
-        setColors(results[5].data || []);
-        setLocations(results[6].data || []);
-        setDepartments(results[7].data || []);
-        setConditions(results[8].data || []);
-        setFloors(results[9].data || []);
-
-        if (results[10]?.data) {
-            setExistingOwners(Array.from(new Set(results[10].data.map((d: any) => d.owner).filter(Boolean) as string[])));
-        }
+        setAllCategories(catRes.data || []);
+        setAllGroups(grpRes.data || []);
+        setProjects(projRes.data || []);
+        setTypes(typeRes.data || []);
+        setColors(colRes.data || []);
+        setLocations(locRes.data || []);
+        setDepartments(depRes.data || []);
+        setConditions(condRes.data || []);
+        setFloors(floorRes.data || []);
       } catch (error) {
         toast({ title: 'Error fetching form data', description: (error as Error).message, variant: 'destructive' });
       }
     };
     fetchFormData();
-  }, [toast, tableName]);
+  }, [toast]);
 
   const handleCategoryChange = (val: string) => {
     if (val === 'new') setIsNewCategory(true);
@@ -284,7 +265,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
     else {
       setIsNewGroup(false);
       form.setValue('group_id', val);
-      setFilteredSubgroups(allSubgroups.filter(sg => sg.group_id === val));
     }
   };
 
