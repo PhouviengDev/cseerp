@@ -992,7 +992,7 @@ export default function AssetPage() {
         </Dialog>
       )}
 
-      {/* Check-in Dialog */}
+      {/* Checkin Dialog */}
       {selectedPart && (
         <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
           <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
