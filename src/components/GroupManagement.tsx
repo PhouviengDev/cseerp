@@ -108,6 +108,31 @@ export function GroupManagement() {
     }
     setFormOpen(true);
   };
+
+  const handleCategoryChange = (val: string) => {
+    setCategoryId(val);
+    // Auto-generate code in XX-XX format if creating a new group
+    if (!selectedGroup && val) {
+      const category = categories.find(c => c.id === val);
+      if (category) {
+        const prefix = category.code.trim();
+        const categoryGroups = groups.filter(g => g.category_id === val);
+        
+        let maxNum = 0;
+        categoryGroups.forEach(g => {
+          if (g.code && g.code.includes('-')) {
+            const parts = g.code.split('-');
+            const numPart = parts[parts.length - 1];
+            const num = parseInt(numPart, 10);
+            if (!isNaN(num) && num > maxNum) maxNum = num;
+          }
+        });
+        
+        const nextNum = String(maxNum + 1).padStart(2, '0');
+        setCode(`${prefix}-${nextNum}`);
+      }
+    }
+  };
   
   const openDeleteDialog = (group: Group) => {
     setSelectedGroup(group);
@@ -241,7 +266,7 @@ export function GroupManagement() {
                 <Label htmlFor="category" className="text-right">
                   Category
                 </Label>
-                <Select value={categoryId} onValueChange={setCategoryId}>
+                <Select value={categoryId} onValueChange={handleCategoryChange}>
                     <SelectTrigger className="col-span-3">
                         <SelectValue placeholder="Select a category" />
                     </SelectTrigger>

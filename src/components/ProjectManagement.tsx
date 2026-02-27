@@ -79,7 +79,13 @@ export function ProjectManagement() {
       setCode(project.code || '');
       setName(project.name);
     } else {
-      setCode('');
+      // Auto-generate next numeric code
+      let maxNum = 0;
+      projects.forEach(p => {
+        const num = parseInt(p.code || '', 10);
+        if (!isNaN(num) && num > maxNum) maxNum = num;
+      });
+      setCode(String(maxNum + 1).padStart(2, '0'));
       setName('');
     }
     setFormOpen(true);

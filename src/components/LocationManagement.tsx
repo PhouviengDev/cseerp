@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -40,8 +39,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
 import { Checkbox } from './ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { Switch } from './ui/switch';
 import Link from 'next/link';
 
 const formSchema = z.object({
@@ -51,16 +48,15 @@ const formSchema = z.object({
   address: z.string().optional(),
 });
 
-
 type LocationFormValues = z.infer<typeof formSchema>;
 
-function LocationForm({ location, onFormSubmitted }: { location: Location | null, onFormSubmitted: (loc: Location) => void }) {
+function LocationForm({ location, onFormSubmitted, nextCode }: { location: Location | null, onFormSubmitted: (loc: Location) => void, nextCode?: string }) {
     const { toast } = useToast();
     const form = useForm<LocationFormValues>({
         resolver: zodResolver(formSchema),
         defaultValues: {
             name: location?.name || '',
-            code: location?.code || '',
+            code: location?.code || nextCode || '',
             image_url: location?.image_url || '',
             address: location?.address || '',
         },
@@ -186,6 +182,15 @@ export function LocationManagement() {
 
   const totalPages = Math.ceil(filteredLocations.length / rowsPerPage);
 
+  const nextCode = useMemo(() => {
+    let maxNum = 0;
+    locations.forEach(loc => {
+      const num = parseInt(loc.code || '', 10);
+      if (!isNaN(num) && num > maxNum) maxNum = num;
+    });
+    return String(maxNum + 1).padStart(2, '0');
+  }, [locations]);
+
   return (
     <div className="p-4 sm:p-8">
       <div className="flex justify-between items-center mb-4">
@@ -302,7 +307,7 @@ export function LocationManagement() {
             <DialogHeader>
               <DialogTitle>{selectedLocation ? 'Edit Location' : 'Create New Location'}</DialogTitle>
             </DialogHeader>
-            <LocationForm location={selectedLocation} onFormSubmitted={handleFormSubmitted} />
+            <LocationForm location={selectedLocation} onFormSubmitted={handleFormSubmitted} nextCode={nextCode} />
         </DialogContent>
       </Dialog>
       
@@ -323,5 +328,3 @@ export function LocationManagement() {
     </div>
   );
 }
-
-    

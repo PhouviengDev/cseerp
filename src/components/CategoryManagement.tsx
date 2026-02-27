@@ -19,7 +19,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogTrigger,
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
@@ -86,7 +85,13 @@ export function CategoryManagement() {
       setCode(category.code);
       setName(category.name);
     } else {
-      setCode('');
+      // Auto-generate next numeric code
+      let maxNum = 0;
+      categories.forEach(c => {
+        const num = parseInt(c.code, 10);
+        if (!isNaN(num) && num > maxNum) maxNum = num;
+      });
+      setCode(String(maxNum + 1).padStart(2, '0'));
       setName('');
     }
     setFormOpen(true);

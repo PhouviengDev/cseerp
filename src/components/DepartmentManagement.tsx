@@ -87,7 +87,13 @@ export function DepartmentManagement() {
       setCode(department.code);
       setName(department.name);
     } else {
-      setCode('');
+      // Auto-generate next numeric code
+      let maxNum = 0;
+      departments.forEach(d => {
+        const num = parseInt(d.code, 10);
+        if (!isNaN(num) && num > maxNum) maxNum = num;
+      });
+      setCode(String(maxNum + 1).padStart(2, '0'));
       setName('');
     }
     setFormOpen(true);
