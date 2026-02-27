@@ -1003,7 +1003,7 @@ export default function AssetPage() {
             </DialogHeader>
             <CheckinForm part={selectedPart} onCheckin={handleCheckin} tableName="asset_parts" />
           </DialogContent>
-        </Dialog>
+      </Dialog>
       )}
 
       {/* Delete Confirmation Dialog */}

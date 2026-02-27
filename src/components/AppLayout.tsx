@@ -77,6 +77,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
       subItems: [
         { href: '/asset', label: 'All Assets', exact: true },
         { href: '/asset/licenses', label: 'Licenses' },
+        { href: '/data-manage/depreciations', label: 'Depreciation' },
         { href: '/asset/scan-barcode', label: 'Print Barcodes' },
       ],
     },
