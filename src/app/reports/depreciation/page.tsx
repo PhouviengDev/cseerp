@@ -101,6 +101,7 @@ export default function DepreciationReportPage() {
         accumulated,
         nbv,
         percentDepr,
+        usefulLifeYears,
       };
     });
   }, [assets]);
@@ -190,6 +191,7 @@ export default function DepreciationReportPage() {
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">CURRENCY</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">ORIGINAL COST</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">COST (USD)</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">LIFE</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">YEARLY DEPR.</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">ACCUMULATED</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">NBV</TableHead>
@@ -215,6 +217,7 @@ export default function DepreciationReportPage() {
                           </TableCell>
                           <TableCell className="text-right text-xs text-slate-700">{formatOriginalCost(row.purchase_value, row.original_currency)}</TableCell>
                           <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.usdCost)}</TableCell>
+                          <TableCell className="text-right text-xs text-slate-700">{row.usefulLifeYears.toFixed(0)}y</TableCell>
                           <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.yearlyDepr)}</TableCell>
                           <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.accumulated)}</TableCell>
                           <TableCell className="text-right text-xs font-bold text-slate-900">{formatUSD(row.nbv)}</TableCell>
@@ -238,7 +241,7 @@ export default function DepreciationReportPage() {
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={10} className="h-24 text-center text-slate-400 text-sm italic">
+                        <TableCell colSpan={11} className="h-24 text-center text-slate-400 text-sm italic">
                           No assets found for summary.
                         </TableCell>
                       </TableRow>
@@ -287,7 +290,7 @@ export default function DepreciationReportPage() {
                           <TableCell className="text-right font-medium text-slate-900 text-xs">
                             {formatUSD(salvage)}
                           </TableCell>
-                          <TableCell className="text-slate-600 text-xs">
+                          <TableCell className="text-600 text-xs">
                             {asset.purchase_date ? format(new Date(asset.purchase_date), 'MMM d, yyyy') : '-'}
                           </TableCell>
                           <TableCell className="text-center">
