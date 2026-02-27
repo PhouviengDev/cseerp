@@ -446,7 +446,8 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                       {projects.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                       <SelectItem value="new">+ New</SelectItem>
                     </SelectContent>
-                  </FormItem>
+                  </Select>
+                </FormItem>
               )} />
               {isNewProject && <div className="p-4 border rounded md:col-span-2 space-y-2"><Input placeholder="Code" value={newProjectCode} onChange={e => setNewProjectCode(e.target.value)} /><Input placeholder="Name" value={newProjectName} onChange={e => setNewProjectName(e.target.value)} /><Button type="button" onClick={async () => { const { data: { user } } = await supabase.auth.getUser(); if (!user) return; const { data, error } = await supabase.from('projects').insert({ code: newProjectCode, name: newProjectName, user_id: user.id }).select().single(); if (error) return; setProjects(prev => [...prev, data]); setIsNewProject(false); form.setValue('project_id', data.id); }}>Add</Button></div>}
               

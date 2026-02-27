@@ -49,6 +49,7 @@ const formSchema = z.object({
   purchase_value: z.coerce.number().optional(),
   original_currency: z.string().optional(),
   supplier: z.string().optional().or(z.literal('')),
+  minimum_quantity: z.coerce.number().optional(),
   cpu: z.string().optional().or(z.literal('')),
   gpu: z.string().optional().or(z.literal('')),
   ram: z.string().optional().or(z.literal('')),
@@ -544,7 +545,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
                 <FormField control={form.control} name="location_id" render={({ field }) => (
                     <FormItem className="flex-grow">
                         <FormLabel>Location *</FormLabel>
-                        <Select onValueChange={handleLocationChange} value={field.value}>
+                        <Select onValueChange={handleLocationChange} value={field.value ?? ''}>
                             <FormControl>
                                 <SelectTrigger>
                                     <SelectValue placeholder="Search for Location" />
@@ -564,7 +565,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
             </div>
             {isNewLocation && <div className='p-4 border rounded-md space-y-4 '><h3 className='font-medium'>New Location</h3><div className="grid grid-cols-2 gap-4"><Input placeholder='Location Code' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} /><Input placeholder='Location Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} /></div><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewLocation(false)}>Cancel</Button><Button type='button' onClick={handleAddNewLocation}>Add Location</Button></div></div>}
             
-            <FormField control={form.control} name="type_id" render={({ field }) => (<FormItem><FormLabel>Type</FormLabel><Select onValueChange={handleTypeChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl><SelectContent>{types.map((t) => (<SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>))}<SelectItem value="new">Create New Type...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="type_id" render={({ field }) => (<FormItem><FormLabel>Type</FormLabel><Select onValueChange={handleTypeChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl><SelectContent>{types.map((t) => (<SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>))}<SelectItem value="new">Create New Type...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
             {isNewType && (<div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Type</h3><Input placeholder='Type Code' value={newTypeCode} onChange={e => setNewTypeCode(e.target.value)} /><Input placeholder='Type Name' value={newTypeName} onChange={e => setNewTypeName(e.target.value)} /><Button type='button' onClick={handleAddNewType}>Add Type</Button></div>)}
             
             <FormField
@@ -573,7 +574,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Category</FormLabel>
-                   <Select onValueChange={handleCategoryChange} value={field.value}>
+                   <Select onValueChange={handleCategoryChange} value={field.value ?? ''}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select a category" />
@@ -607,7 +608,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Group</FormLabel>
-                   <Select onValueChange={handleGroupChange} value={field.value} disabled={!form.getValues('category_id') || form.getValues('category_id') === 'new'}>
+                   <Select onValueChange={handleGroupChange} value={field.value ?? ''} disabled={!form.getValues('category_id') || form.getValues('category_id') === 'new'}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select a group" />
@@ -660,7 +661,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Manufacturer</FormLabel>
-                  <Select onValueChange={handleManufacturerChange} value={field.value}>
+                  <Select onValueChange={handleManufacturerChange} value={field.value ?? ''}>
                       <FormControl>
                           <SelectTrigger>
                               <SelectValue placeholder="Select a manufacturer" />
@@ -704,7 +705,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
                                     setIsNewModel(false);
                                     field.onChange(value);
                                 }
-                            }} value={field.value}>
+                            }} value={field.value ?? ''}>
                                 <FormControl>
                                     <SelectTrigger>
                                         <SelectValue placeholder="Select a model" />
@@ -725,7 +726,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
                 />
             </div>
             {isNewModel && <div className='p-4 border rounded-md space-y-4'><h3 className='font-medium'>New Model</h3><Input placeholder='Model Name' value={newModelName} onChange={e => setNewModelName(e.target.value)} /><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => { setIsNewModel(false); form.setValue('model_number', '')}}>Cancel</Button><Button type='button' onClick={handleAddNewModel}>Add Model</Button></div></div>}
-            <FormField control={form.control} name="color_id" render={({ field }) => (<FormItem><FormLabel>Color</FormLabel><Select onValueChange={handleColorChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select color" /></SelectTrigger></FormControl><SelectContent>{colors.map((color) => (<SelectItem key={color.id} value={color.id}>{color.name}</SelectItem>))}<SelectItem value="new">Create New Color...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="color_id" render={({ field }) => (<FormItem><FormLabel>Color</FormLabel><Select onValueChange={handleColorChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select color" /></SelectTrigger></FormControl><SelectContent>{colors.map((color) => (<SelectItem key={color.id} value={color.id}>{color.name}</SelectItem>))}<SelectItem value="new">Create New Color...</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
             {isNewColor && (<div className="p-4 border rounded-md space-y-4"><h3 className="font-medium">New Color</h3><Input placeholder="Color Name" value={newColorName} onChange={(e) => setNewColorName(e.target.value)} /><div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setIsNewColor(false)}>Cancel</Button><Button type="button" onClick={handleAddNewColor}>Add Color</Button></div></div>)}
             
             <FormField control={form.control} name="depreciation" render={({ field }) => (<FormItem><FormLabel>Depreciation (%)</FormLabel><FormControl><Input type="number" placeholder="e.g. 10" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
@@ -765,7 +766,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Currency</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value || "USD"}>
+                    <Select onValueChange={field.onChange} value={field.value ?? 'USD'}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select a currency" />
@@ -802,7 +803,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
                     <FormItem>
                     <FormLabel>Default Supplier</FormLabel>
                     <div className="flex items-center gap-2">
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value ?? ''}>
                         <FormControl>
                             <SelectTrigger>
                             <SelectValue placeholder="Search for Supplier" />
@@ -836,7 +837,7 @@ export function CreateProductForm({ onProductCreated }: CreateProductFormProps) 
                     render={({ field }) => (
                     <FormItem>
                         <FormLabel>CPU</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value ?? ''}>
                         <FormControl>
                             <SelectTrigger>
                             <SelectValue placeholder="Select a CPU" />
