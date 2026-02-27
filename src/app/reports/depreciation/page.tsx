@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { format, differenceInMonths, getYear } from 'date-fns';
+import { format, differenceInDays, getYear, startOfYear } from 'date-fns';
 import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -89,23 +89,17 @@ export default function DepreciationReportPage() {
       const monthlyDepr = yearlyDepr / 12;
       const dailyDepr = yearlyDepr / 365;
 
-      const monthsPassed = Math.max(0, differenceInMonths(new Date(), purchaseDate));
-      const accumulated = Math.min(depreciableAmount, monthsPassed * monthlyDepr);
+      const today = new Date();
+      const daysPassed = Math.max(0, differenceInDays(today, purchaseDate));
+      const accumulated = Math.min(depreciableAmount, daysPassed * dailyDepr);
       const nbv = usdCost - accumulated;
       const percentDepr = depreciableAmount > 0 ? (accumulated / depreciableAmount) * 100 : 0;
 
-      // Calculate current year accumulated
-      const currentYear = getYear(new Date());
-      const purchaseYear = getYear(purchaseDate);
-      let cyAccum = 0;
-      if (purchaseYear < currentYear) {
-        // Asset owned before this year, depreciated for months so far in current year
-        cyAccum = (new Date().getMonth() + 1) * monthlyDepr;
-      } else if (purchaseYear === currentYear) {
-        // Asset purchased this year
-        cyAccum = monthsPassed * monthlyDepr;
-      }
-      cyAccum = Math.min(depreciableAmount, cyAccum);
+      // Calculate current year accumulated until today
+      const startOfCY = startOfYear(today);
+      const effectiveCYStart = purchaseDate > startOfCY ? purchaseDate : startOfCY;
+      const daysInCY = Math.max(0, differenceInDays(today, effectiveCYStart));
+      const cyAccum = Math.min(depreciableAmount, daysInCY * dailyDepr);
 
       return {
         ...asset,
