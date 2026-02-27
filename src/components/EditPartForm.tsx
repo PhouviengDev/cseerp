@@ -11,7 +11,6 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-  FormDescription,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
@@ -32,7 +31,7 @@ import type { SparePart, Category, Group, Location, Type, Color, Subgroup, Proje
 import { useEffect, useState, useRef } from 'react';
 import { Textarea } from './ui/textarea';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 
 const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
@@ -80,7 +79,6 @@ const formSchema = z.object({
   mileage: z.coerce.number().optional(),
 });
 
-
 type EditPartFormValues = z.infer<typeof formSchema>;
 
 interface EditPartFormProps {
@@ -99,7 +97,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [colors, setColors] = useState<Color[]>([]);
   const [existingOwners, setExistingOwners] = useState<string[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
-  const [filteredSubgroups, setFilteredSubgroups] = useState<Subgroup[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [conditions, setConditions] = useState<Condition[]>([]);
   const [floors, setFloors] = useState<Floor[]>([]);
@@ -108,12 +105,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const form = useForm<EditPartFormValues>({
-    resolver: zodResolver(formSchema),
-    defaultValues: getDefaultValues(part),
-  });
-
-  function getDefaultValues(partToEdit: SparePart | null): Partial<EditPartFormValues> {
+  const getDefaultValues = (partToEdit: SparePart | null): Partial<EditPartFormValues> => {
     if (!partToEdit) return {};
     const values: Partial<EditPartFormValues> = {};
     for (const key in formSchema.shape) {
@@ -135,7 +127,12 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       (values as any)['category_id'] = partToEdit.groups.category_id;
     }
     return values;
-  }
+  };
+
+  const form = useForm<EditPartFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: getDefaultValues(part),
+  });
 
   const originalCurrency = form.watch('original_currency');
   const purchaseValue = form.watch('purchase_value');
@@ -148,7 +145,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     } else if (purchaseValue && exchangeRate && exchangeRate > 0) {
       form.setValue('equivalent_in_usd', purchaseValue / exchangeRate);
     } else {
-      form.setValue('equivalent_in_usd', undefined);
+      form.setValue('equivalent_in_usd', 0);
     }
   }, [originalCurrency, purchaseValue, exchangeRate, form]);
 
@@ -206,8 +203,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
 
   const handleGroupChange = (groupId: string) => {
     form.setValue('group_id', groupId);
-    setFilteredSubgroups(allSubgroups.filter(sg => sg.group_id === groupId));
-    form.setValue('subgroup_id', '');
   };
   
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -240,7 +235,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         warranty_expiry: values.warranty_expiry ? values.warranty_expiry.toISOString() : null,
       };
 
-      const uuidFields = ['location_id', 'stock_id', 'uom_id', 'type_id', 'color_id', 'department_id', 'group_id', 'subgroup_id', 'project_id', 'floor_id'];
+      const uuidFields = ['location_id', 'type_id', 'color_id', 'department_id', 'group_id', 'subgroup_id', 'project_id', 'floor_id'];
       for (const field of uuidFields) {
           if (finalValues[field] === '') finalValues[field] = null;
       }
@@ -314,7 +309,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
              <Card>
                 <CardHeader><CardTitle>Location Information</CardTitle></CardHeader>
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-                  <FormField control={form.control} name="owner" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Owner</FormLabel><Popover open={isOwnerSelectorOpen} onOpenChange={setOwnerSelectorOpen}><PopoverTrigger asChild><FormControl><Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>{field.value || 'Select owner...'}<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search owner..." onValueChange={field.onChange} /><CommandList><CommandEmpty>No owners found.</CommandEmpty><CommandGroup>{existingOwners.map((owner) => (<CommandItem key={owner} value={owner} onSelect={() => { form.setValue('owner', owner); setOwnerSelectorOpen(false); }}><Check className={cn('mr-2 h-4 w-4', owner === field.value ? 'opacity-100' : 'opacity-0')} />{owner}</CommandItem>))}</CommandGroup></CommandList></PopoverContent></Popover></FormItem>)} />
+                  <FormField control={form.control} name="owner" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Owner</FormLabel><Popover open={isOwnerSelectorOpen} onOpenChange={setOwnerSelectorOpen}><PopoverTrigger asChild><FormControl><Button variant="outline" role="combobox" className={cn('w-full justify-between', !field.value && 'text-muted-foreground')}>{field.value || 'Select owner...'}<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search owner..." onValueChange={field.onChange} /><CommandList><CommandEmpty>No owners found.</CommandEmpty><CommandGroup>{existingOwners.map((owner) => (<CommandItem key={owner} value={owner} onSelect={() => { form.setValue('owner', owner); setOwnerSelectorOpen(false); }}><Check className={cn('mr-2 h-4 w-4', owner === field.value ? 'opacity-100' : 'opacity-0')} />{owner}</CommandItem>))}</CommandGroup></CommandList></Command></PopoverContent></Popover></FormItem>)} />
                   <FormField control={form.control} name="department_id" render={({ field }) => (<FormItem><FormLabel>Department</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger></FormControl><SelectContent>{departments.map((dept) => (<SelectItem key={dept.id} value={dept.id}>{dept.name} ({dept.code})</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
                   <FormField control={form.control} name="location_id" render={({ field }) => (<FormItem><FormLabel>Location</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger></FormControl><SelectContent>{locations.map((loc) => (<SelectItem key={loc.id} value={loc.id}>{loc.name} ({loc.code})</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />
                   <FormField control={form.control} name="floor_id" render={({ field }) => (<FormItem><FormLabel>Floor</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select floor" /></SelectTrigger></FormControl><SelectContent>{floors.map((floor) => (<SelectItem key={floor.id} value={floor.id}>{floor.name} ({floor.code})</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)} />

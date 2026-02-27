@@ -486,8 +486,8 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                 </FormItem>
               )} />
               <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code</FormLabel><FormControl><Input {...field} value={field.value ?? ''} onChange={e => { field.onChange(e); setIsItemCodeManuallyEdited(true); }} /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
               <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Image</FormLabel><FormControl><div className="flex gap-2"><Input {...field} value={field.value ?? ''} className="flex-1" /><input type="file" ref={fileInputRef} className="hidden" onChange={handleFileSelect} /><Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isUploading}><Upload className="h-4 w-4" /></Button></div></FormControl></FormItem>)} />
               <FormField control={form.control} name="size" render={({ field }) => (<FormItem><FormLabel>Size</FormLabel><FormControl><Input placeholder="e.g. Large, 42, 100x50" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
               <FormField control={form.control} name="condition" render={({ field }) => (
@@ -515,18 +515,22 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                 <FormLabel>Purchase Cost</FormLabel>
                 <div className="flex">
                   <FormField control={form.control} name="original_currency" render={({ field }) => (
-                    <Select onValueChange={field.onChange} value={field.value ?? ''}>
-                      <SelectTrigger className="w-[100px] rounded-r-none"><SelectValue /></SelectTrigger>
-                      <SelectContent><SelectItem value="USD">USD</SelectItem><SelectItem value="LAK">LAK</SelectItem><SelectItem value="THB">THB</SelectItem></SelectContent>
-                    </Select>
+                    <FormItem className="w-[100px]">
+                      <Select onValueChange={field.onChange} value={field.value ?? ''}>
+                        <FormControl>
+                          <SelectTrigger className="rounded-r-none"><SelectValue /></SelectTrigger>
+                        </FormControl>
+                        <SelectContent><SelectItem value="USD">USD</SelectItem><SelectItem value="LAK">LAK</SelectItem><SelectItem value="THB">THB</SelectItem></SelectContent>
+                      </Select>
+                    </FormItem>
                   )} />
-                  <FormField control={form.control} name="purchase_value" render={({ field }) => (<Input type="number" step="0.01" className="rounded-l-none" {...field} value={field.value ?? ''} />)} />
+                  <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem className="flex-1"><FormControl><Input type="number" step="0.01" className="rounded-l-none" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
                 </div>
               </div>
               {originalCurrency !== 'USD' && (
                 <>
                   <FormField control={form.control} name="exchange_rate" render={({ field }) => (<FormItem><FormLabel>Exchange Rate (1 USD = ? {originalCurrency})</FormLabel><FormControl><Input type="number" step="0.000001" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (<FormItem><FormLabel>Final USD</FormLabel><FormControl><Input type="number" readOnly className="bg-muted" value={field.value ? field.value.toFixed(2) : ''} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (<FormItem><FormLabel>Final USD</FormLabel><FormControl><Input type="number" readOnly className="bg-muted" value={field.value ? Number(field.value).toFixed(2) : ''} /></FormControl></FormItem>)} />
                 </>
               )}
               <FormField control={form.control} name="depreciation" render={({ field }) => (<FormItem><FormLabel>Depreciation (%)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
