@@ -49,6 +49,7 @@ export interface Group {
   category_id: string;
   user_id: string;
   created_at: string;
+  useful_life?: number;
   categories?: { id: string, name: string, code: string };
 }
 

@@ -61,6 +61,7 @@ export function GroupManagement() {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [categoryId, setCategoryId] = useState('');
+  const [usefulLife, setUsefulLife] = useState('');
 
   const { toast } = useToast();
 
@@ -101,10 +102,12 @@ export function GroupManagement() {
       setCode(group.code);
       setName(group.name);
       setCategoryId(group.category_id);
+      setUsefulLife(group.useful_life?.toString() || '');
     } else {
       setCode('');
       setName('');
       setCategoryId('');
+      setUsefulLife('');
     }
     setFormOpen(true);
   };
@@ -153,7 +156,13 @@ export function GroupManagement() {
     }
 
     try {
-      const groupData = { code, name, category_id: categoryId, user_id: user.id };
+      const groupData = { 
+        code, 
+        name, 
+        category_id: categoryId, 
+        user_id: user.id,
+        useful_life: usefulLife ? parseInt(usefulLife, 10) : null 
+      };
       if (selectedGroup) {
         // Update
         const { error } = await supabase.from('groups').update(groupData).eq('id', selectedGroup.id);
@@ -201,6 +210,7 @@ export function GroupManagement() {
               <TableHead className="w-[200px]">Code</TableHead>
               <TableHead>Name</TableHead>
               <TableHead>Category</TableHead>
+              <TableHead>Useful Life</TableHead>
               <TableHead className="w-[100px] text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -211,6 +221,7 @@ export function GroupManagement() {
                   <TableCell><Skeleton className="h-5 w-3/4" /></TableCell>
                   <TableCell><Skeleton className="h-5 w-full" /></TableCell>
                   <TableCell><Skeleton className="h-5 w-full" /></TableCell>
+                  <TableCell><Skeleton className="h-5 w-20" /></TableCell>
                   <TableCell><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
                 </TableRow>
               ))
@@ -220,6 +231,7 @@ export function GroupManagement() {
                   <TableCell className="font-mono">{group.code}</TableCell>
                   <TableCell>{group.name}</TableCell>
                   <TableCell>{group.categories?.name || 'N/A'}</TableCell>
+                  <TableCell>{group.useful_life ? `${group.useful_life} Years` : 'N/A'}</TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -243,7 +255,7 @@ export function GroupManagement() {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={4} className="h-24 text-center">
+                <TableCell colSpan={5} className="h-24 text-center">
                   No groups found. Get started by creating one.
                 </TableCell>
               </TableRow>
@@ -290,6 +302,19 @@ export function GroupManagement() {
                   Name
                 </Label>
                 <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="col-span-3" />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="useful_life" className="text-right">
+                  Useful Life (Years)
+                </Label>
+                <Input 
+                  id="useful_life" 
+                  type="number" 
+                  value={usefulLife} 
+                  onChange={(e) => setUsefulLife(e.target.value)} 
+                  className="col-span-3" 
+                  placeholder="e.g. 5"
+                />
               </div>
             </div>
             <DialogFooter>
