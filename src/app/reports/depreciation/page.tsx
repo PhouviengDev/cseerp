@@ -10,12 +10,14 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { format, differenceInDays, startOfYear, startOfMonth, endOfMonth, isAfter } from 'date-fns';
+import { format, startOfYear, startOfMonth, endOfMonth, isAfter, differenceInDays } from 'date-fns';
 import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Download } from 'lucide-react';
+import Papa from 'papaparse';
 
 const formatUSD = (amount: number | null | undefined) => {
   const val = amount || 0;
@@ -145,6 +147,46 @@ export default function DepreciationReportPage() {
     });
   }, [assets, selectedMonth, selectedYear]);
 
+  const handleExport = () => {
+    if (assetSummaries.length === 0) {
+      toast({ title: 'No data to export' });
+      return;
+    }
+
+    const monthLabel = MONTHS.find(m => m.value === selectedMonth)?.label;
+    const filename = `Depreciation_Report_${monthLabel}_${selectedYear}.csv`;
+
+    const exportData = assetSummaries.map(row => ({
+      'Item Code': row.item_code,
+      'Asset Name': row.asset_name || row.item_name,
+      'Receive Date': row.receive_date ? format(new Date(row.receive_date), 'yyyy-MM-dd') : 'N/A',
+      'Currency': row.original_currency || 'USD',
+      'Original Cost': row.purchase_value,
+      'Exchange Rate': row.exchange_rate,
+      'Cost (USD)': row.usdCost.toFixed(2),
+      'Useful Life': row.usefulLifeDisplay,
+      'Yearly Depr.': row.yearlyDepr.toFixed(2),
+      'Current Month Depr.': row.cmAccum.toFixed(2),
+      'CY Accum. Depr.': row.cyAccum.toFixed(2),
+      'Total Accum. Depr.': row.accumulated.toFixed(2),
+      'Net Book Value': row.nbv.toFixed(2),
+      '% Depreciated': row.percentDepr.toFixed(2),
+    }));
+
+    const csv = Papa.unparse(exportData);
+    const bom = '\uFEFF';
+    const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast({ title: 'Export Successful', description: `Report for ${monthLabel} ${selectedYear} exported.` });
+  };
+
   if (loading) {
     return (
       <AppLayout session={session}>
@@ -183,6 +225,10 @@ export default function DepreciationReportPage() {
                     {YEARS.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}
                 </SelectContent>
              </Select>
+             <Button variant="outline" className="bg-white border-slate-200" onClick={handleExport}>
+                <Download className="mr-2 h-4 w-4" />
+                Export CSV
+             </Button>
           </div>
         </div>
 
