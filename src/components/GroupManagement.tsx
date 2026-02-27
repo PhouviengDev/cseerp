@@ -160,7 +160,7 @@ export function GroupManagement() {
         name, 
         category_id: categoryId, 
         user_id: user.id,
-        useful_life: usefulLife ? parseFloat(usefulLife) : null 
+        useful_life: usefulLife ? parseInt(usefulLife, 10) : null 
       };
       if (selectedGroup) {
         const { error } = await supabase.from('groups').update(groupData).eq('id', selectedGroup.id);
@@ -307,7 +307,6 @@ export function GroupManagement() {
                 <Input 
                   id="useful_life" 
                   type="number" 
-                  step="0.1"
                   value={usefulLife} 
                   onChange={(e) => setUsefulLife(e.target.value)} 
                   className="col-span-3" 

@@ -72,15 +72,18 @@ export default function DepreciationReportPage() {
     return assets.find(a => a.id === selectedAssetId);
   }, [assets, selectedAssetId]);
 
-  // Asset Summaries for the report tabs
   const assetSummaries = useMemo(() => {
     return assets.map(asset => {
       const cost = asset.purchase_value || 0;
       const usdCost = asset.equivalent_in_usd || cost;
       const purchaseDate = asset.purchase_date ? new Date(asset.purchase_date) : new Date();
       
-      let usefulLifeYears = asset.groups?.useful_life || 5;
-      if (!asset.groups?.useful_life && asset.depreciation && asset.depreciation > 0) {
+      // Real data from database prioritized
+      const dbUsefulLife = asset.groups?.useful_life;
+      let usefulLifeYears = dbUsefulLife || 5; 
+      
+      // Fallback to calculation if DB value is missing
+      if (!dbUsefulLife && asset.depreciation && asset.depreciation > 0) {
         usefulLifeYears = 100 / asset.depreciation;
       }
 
@@ -97,11 +100,12 @@ export default function DepreciationReportPage() {
       return {
         ...asset,
         usdCost,
+        usefulLifeDisplay: dbUsefulLife ? `${dbUsefulLife}y` : (asset.depreciation ? `${(100/asset.depreciation).toFixed(1)}y` : 'N/A'),
+        usefulLifeYears,
         yearlyDepr,
         accumulated,
         nbv,
         percentDepr,
-        usefulLifeYears,
       };
     });
   }, [assets]);
@@ -201,7 +205,7 @@ export default function DepreciationReportPage() {
                           <TableCell className="text-right text-xs text-slate-700">{formatOriginalCost(row.purchase_value, row.original_currency)}</TableCell>
                           <TableCell className="text-right text-xs text-slate-700">{(row.exchange_rate || 1).toFixed(4)}</TableCell>
                           <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.usdCost)}</TableCell>
-                          <TableCell className="text-right text-xs text-slate-700">{row.usefulLifeYears.toFixed(1)}y</TableCell>
+                          <TableCell className="text-right text-xs text-slate-700 font-bold">{row.usefulLifeDisplay}</TableCell>
                           <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.yearlyDepr)}</TableCell>
                           <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.accumulated)}</TableCell>
                           <TableCell className="text-right text-xs font-bold text-slate-900">{formatUSD(row.nbv)}</TableCell>
@@ -259,7 +263,7 @@ export default function DepreciationReportPage() {
                           <TableCell className="text-[11px] font-bold text-slate-900">{row.item_code}</TableCell>
                           <TableCell className="text-xs font-medium text-slate-700">{row.asset_name || row.item_name}</TableCell>
                           <TableCell className="text-right text-xs font-bold text-slate-900">{formatUSD(row.usdCost)}</TableCell>
-                          <TableCell className="text-right text-xs text-slate-700">{row.usefulLifeYears.toFixed(1)}y</TableCell>
+                          <TableCell className="text-right text-xs text-slate-700 font-bold">{row.usefulLifeDisplay}</TableCell>
                           <TableCell className="text-right text-xs font-bold text-[#B91C1C]">{formatUSD(row.accumulated)}</TableCell>
                           <TableCell className="text-right text-xs font-bold text-[#059669]">{formatUSD(row.nbv)}</TableCell>
                           <TableCell>
