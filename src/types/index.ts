@@ -278,6 +278,7 @@ export interface SparePart {
     name: string;
     code: string;
     category_id: string;
+    useful_life?: number;
     categories?: {
       id: string;
       name: string;
@@ -291,8 +292,8 @@ export interface SparePart {
   uom?: { id: string, name: string, code: string } | null;
   departments?: { id: string, name: string, code: string } | null;
   colors?: { id: string, name: string } | null;
-  projects?: { name: string } | null;
-  floors?: { name: string } | null;
+  projects?: { name: string, id?: string, code?: string } | null;
+  floors?: { name: string, id?: string, code?: string } | null;
 }
 
 export interface Condition {
@@ -545,7 +546,7 @@ export interface AssetMaintenance {
 export interface AssetAttachment {
   id: string;
   created_at: string;
-  user_id?: string;
+  user_id: string;
   asset_id: string;
   file_name: string;
   file_url: string;

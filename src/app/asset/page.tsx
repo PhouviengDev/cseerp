@@ -154,6 +154,7 @@ const initialColumns = [
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
     { id: 'checkout_in', label: 'Checkout/In', visible: true, sortable: false },
+    { id: 'useful_life', label: 'Useful Life', visible: true, sortable: true },
     { id: 'project_name', label: 'Project', visible: true, sortable: true },
     { id: 'serial_number', label: 'Serial', visible: true, sortable: true },
     { id: 'purchase_date', label: 'Purchase Date', visible: true, sortable: true },
@@ -177,7 +178,6 @@ const initialColumns = [
     { id: 'year', label: 'Year', visible: true, sortable: true },
     { id: 'mileage', label: 'Mileage', visible: true, sortable: true },
     { id: 'depreciation', label: 'Depreciation', visible: true, sortable: true },
-    { id: 'useful_life', label: 'Useful Life', visible: true, sortable: true },
     { id: 'location_name', label: 'Location', visible: true, sortable: true },
     { id: 'notes', label: 'Notes', visible: true, sortable: true },
     { id: 'model_number', label: 'Model Number', visible: true, sortable: true },
@@ -303,6 +303,7 @@ export default function AssetPage() {
           image_url,
           groups (
             name,
+            useful_life,
             categories (
               name
             )
@@ -450,8 +451,13 @@ export default function AssetPage() {
             case 'warranty_expiry': value = part.warranty_expiry ? new Date(part.warranty_expiry).toLocaleDateString() : ''; break;
             case 'depreciation': value = part.depreciation ? `${part.depreciation}%` : ''; break;
             case 'useful_life': {
-              const depr = part.depreciation || 0;
-              value = depr > 0 ? (100 / depr).toFixed(1) + ' Years' : 'N/A';
+              const groupLife = part.groups?.useful_life;
+              if (groupLife) {
+                value = `${groupLife} Years`;
+              } else {
+                const depr = part.depreciation || 0;
+                value = depr > 0 ? (100 / depr).toFixed(1) + ' Years' : 'N/A';
+              }
               break;
             }
             case 'license_plate': value = part.license_plate; break;
@@ -579,7 +585,7 @@ export default function AssetPage() {
             case 'project_name': return part.projects?.name;
             case 'floor_name': return part.floors?.name;
             case 'status': return getPartStatus(part);
-            case 'useful_life': return part.depreciation ? (100 / part.depreciation) : 0;
+            case 'useful_life': return part.groups?.useful_life || (part.depreciation ? (100 / part.depreciation) : 0);
             default: return (part as any)[column];
           }
         }
@@ -667,6 +673,9 @@ export default function AssetPage() {
       case 'manufacturer': return part.manufacturer || 'N/A';
       case 'depreciation': return part.depreciation ? `${part.depreciation}%` : 'N/A';
       case 'useful_life': {
+        const groupLife = part.groups?.useful_life;
+        if (groupLife) return <span>{groupLife} Years</span>;
+        
         const depr = part.depreciation || 0;
         const life = depr > 0 ? (100 / depr).toFixed(1) : 'N/A';
         return <span>{life === 'N/A' ? 'N/A' : `${life} Years`}</span>;
