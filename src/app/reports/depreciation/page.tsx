@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -10,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { format, startOfYear, startOfMonth, isAfter, differenceInDays } from 'date-fns';
+import { format, startOfYear, startOfMonth, isAfter, differenceInDays, getDaysInMonth } from 'date-fns';
 import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -36,8 +35,6 @@ const formatOriginalCost = (amount: number | null | undefined, currency?: string
   const symbol = getCurrencySymbol(currency);
   return `${symbol}${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
-
-const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1));
 
 const MONTHS = [
   { value: '1', label: 'January' },
@@ -92,12 +89,29 @@ export default function DepreciationReportPage() {
     getSessionAndData();
   }, [router, toast]);
 
+  // Handle calendar day correction
+  useEffect(() => {
+    const year = parseInt(selectedYear);
+    const month = parseInt(selectedMonth);
+    const daysInMonth = getDaysInMonth(new Date(year, month - 1));
+    
+    if (parseInt(selectedDay) > daysInMonth) {
+      setSelectedDay(String(daysInMonth));
+    }
+  }, [selectedMonth, selectedYear, selectedDay]);
+
+  const daysArray = useMemo(() => {
+    const year = parseInt(selectedYear);
+    const month = parseInt(selectedMonth);
+    const count = getDaysInMonth(new Date(year, month - 1));
+    return Array.from({ length: count }, (_, i) => String(i + 1));
+  }, [selectedMonth, selectedYear]);
+
   const assetSummaries = useMemo(() => {
     const year = parseInt(selectedYear);
     const month = parseInt(selectedMonth);
     const day = parseInt(selectedDay);
     
-    // Create reference date from selected filters
     const referenceDate = new Date(year, month - 1, day);
     const startOfSelectedYear = startOfYear(referenceDate);
     const startOfSelectedMonth = startOfMonth(referenceDate);
@@ -116,22 +130,17 @@ export default function DepreciationReportPage() {
         usefulLifeYears = 100 / asset.depreciation;
       }
 
-      // Straight-line calculation: Cost / Useful Life (No Salvage Value)
-      const salvageValue = 0;
       const depreciableAmount = usdCost;
       const yearlyDepr = usefulLifeYears > 0 ? depreciableAmount / usefulLifeYears : 0;
       const dailyDepr = yearlyDepr / 365;
 
-      // Total Accum calculation until the selected reference date
       const totalDaysPassed = isAfter(purchaseDate, referenceDate) ? 0 : Math.max(0, differenceInDays(referenceDate, purchaseDate) + 1);
       const accumulated = Math.min(depreciableAmount, totalDaysPassed * dailyDepr);
       
-      // CY Accum calculation (from Jan 1st of selected year until selected date)
       const effectiveCYStart = purchaseDate > startOfSelectedYear ? purchaseDate : startOfSelectedYear;
       const daysInCY = isAfter(purchaseDate, referenceDate) ? 0 : Math.max(0, differenceInDays(referenceDate, effectiveCYStart) + 1);
       const cyAccum = Math.min(depreciableAmount, daysInCY * dailyDepr);
 
-      // CM Accum calculation (from 1st of selected month until selected date)
       const effectiveCMStart = purchaseDate > startOfSelectedMonth ? purchaseDate : startOfSelectedMonth;
       const daysInCM = isAfter(purchaseDate, referenceDate) ? 0 : Math.max(0, differenceInDays(referenceDate, effectiveCMStart) + 1);
       const cmAccum = Math.min(depreciableAmount, daysInCM * dailyDepr);
@@ -217,15 +226,15 @@ export default function DepreciationReportPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
              <Select value={selectedDay} onValueChange={setSelectedDay}>
-                <SelectTrigger className="w-[80px] bg-white border-slate-200">
+                <SelectTrigger className="w-[80px] bg-white border-slate-200 h-10">
                     <SelectValue placeholder="Day" />
                 </SelectTrigger>
                 <SelectContent>
-                    {DAYS.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+                    {daysArray.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}
                 </SelectContent>
              </Select>
              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                <SelectTrigger className="w-[150px] bg-white border-slate-200">
+                <SelectTrigger className="w-[150px] bg-white border-slate-200 h-10">
                     <SelectValue placeholder="Month" />
                 </SelectTrigger>
                 <SelectContent>
@@ -233,14 +242,14 @@ export default function DepreciationReportPage() {
                 </SelectContent>
              </Select>
              <Select value={selectedYear} onValueChange={setSelectedYear}>
-                <SelectTrigger className="w-[120px] bg-white border-slate-200">
+                <SelectTrigger className="w-[120px] bg-white border-slate-200 h-10">
                     <SelectValue placeholder="Year" />
                 </SelectTrigger>
                 <SelectContent>
                     {YEARS.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}
                 </SelectContent>
              </Select>
-             <Button variant="outline" className="bg-white border-slate-200" onClick={handleExport}>
+             <Button variant="outline" className="bg-white border-slate-200 h-10" onClick={handleExport}>
                 <Download className="mr-2 h-4 w-4" />
                 Export CSV
              </Button>
