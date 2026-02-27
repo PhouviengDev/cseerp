@@ -7,15 +7,15 @@ import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { format, startOfYear, startOfMonth, isAfter, differenceInDays, getDaysInMonth } from 'date-fns';
-import type { SparePart } from '@/types';
+import type { SparePart, Category } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Download, Info, Calculator } from 'lucide-react';
+import { Download, Info, Calculator, Tag } from 'lucide-react';
 import Papa from 'papaparse';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -57,9 +57,11 @@ export default function DepreciationReportPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [assets, setAssets] = useState<SparePart[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [selectedDay, setSelectedDay] = useState<string>(String(new Date().getDate()));
   const [selectedMonth, setSelectedMonth] = useState<string>(String(new Date().getMonth() + 1));
   const [selectedYear, setSelectedYear] = useState<string>(String(new Date().getFullYear()));
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   
   const router = useRouter();
   const { toast } = useToast();
@@ -68,26 +70,36 @@ export default function DepreciationReportPage() {
     const getSessionAndData = async () => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       setSession(currentSession);
-      if (!currentSession) {
+      if (!session && !currentSession) {
         router.push('/login');
         return;
       }
 
-      const { data, error } = await supabase
-        .from('asset_parts')
-        .select('*, groups(useful_life)')
-        .not('purchase_value', 'is', null)
-        .order('item_code');
+      const [assetsRes, categoriesRes] = await Promise.all([
+        supabase
+          .from('asset_parts')
+          .select('*, groups(useful_life, category_id, categories(id, name))')
+          .not('purchase_value', 'is', null)
+          .order('item_code'),
+        supabase.from('categories').select('*').order('name', { ascending: true })
+      ]);
 
-      if (error) {
-        toast({ title: 'Error fetching data', description: error.message, variant: 'destructive' });
+      if (assetsRes.error) {
+        toast({ title: 'Error fetching assets', description: assetsRes.error.message, variant: 'destructive' });
       } else {
-        setAssets(data as any || []);
+        setAssets(assetsRes.data as any || []);
       }
+
+      if (categoriesRes.error) {
+        toast({ title: 'Error fetching categories', description: categoriesRes.error.message, variant: 'destructive' });
+      } else {
+        setCategories(categoriesRes.data || []);
+      }
+
       setLoading(false);
     };
     getSessionAndData();
-  }, [router, toast]);
+  }, [router, toast, session]);
 
   // Handle calendar day correction
   useEffect(() => {
@@ -116,7 +128,12 @@ export default function DepreciationReportPage() {
     const startOfSelectedYear = startOfYear(referenceDate);
     const startOfSelectedMonth = startOfMonth(referenceDate);
 
-    return assets.map(asset => {
+    let filteredAssets = assets;
+    if (selectedCategoryId !== 'all') {
+      filteredAssets = assets.filter(a => a.groups?.category_id === selectedCategoryId);
+    }
+
+    return filteredAssets.map(asset => {
       const cost = asset.purchase_value || 0;
       const usdCost = asset.equivalent_in_usd || cost;
       
@@ -161,7 +178,26 @@ export default function DepreciationReportPage() {
         percentDepr,
       };
     });
-  }, [assets, selectedDay, selectedMonth, selectedYear]);
+  }, [assets, selectedDay, selectedMonth, selectedYear, selectedCategoryId]);
+
+  const totals = useMemo(() => {
+    return assetSummaries.reduce((acc, curr) => {
+      acc.usdCost += curr.usdCost;
+      acc.yearlyDepr += curr.yearlyDepr;
+      acc.cmAccum += curr.cmAccum;
+      acc.cyAccum += curr.cyAccum;
+      acc.accumulated += curr.accumulated;
+      acc.nbv += curr.nbv;
+      return acc;
+    }, {
+      usdCost: 0,
+      yearlyDepr: 0,
+      cmAccum: 0,
+      cyAccum: 0,
+      accumulated: 0,
+      nbv: 0
+    });
+  }, [assetSummaries]);
 
   const handleExport = () => {
     if (assetSummaries.length === 0) {
@@ -175,6 +211,7 @@ export default function DepreciationReportPage() {
     const exportData = assetSummaries.map(row => ({
       'Item Code': row.item_code,
       'Asset Name': row.asset_name || row.item_name,
+      'Category': row.groups?.categories?.name || 'N/A',
       'Receive Date': row.receive_date ? format(new Date(row.receive_date), 'yyyy-MM-dd') : 'N/A',
       'Currency': row.original_currency || 'USD',
       'Original Cost': row.purchase_value,
@@ -225,6 +262,18 @@ export default function DepreciationReportPage() {
             <p className="text-slate-500 text-sm mt-1">Status at {selectedDay} {MONTHS.find(m => m.value === selectedMonth)?.label} {selectedYear}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+             <div className="flex items-center bg-white border border-slate-200 rounded-md px-3 h-10 gap-2">
+                <Tag className="h-4 w-4 text-slate-400" />
+                <Select value={selectedCategoryId} onValueChange={setSelectedCategoryId}>
+                    <SelectTrigger className="border-none shadow-none focus:ring-0 p-0 h-auto w-[150px]">
+                        <SelectValue placeholder="All Categories" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Categories</SelectItem>
+                        {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+             </div>
              <Select value={selectedDay} onValueChange={setSelectedDay}>
                 <SelectTrigger className="w-[80px] bg-white border-slate-200 h-10">
                     <SelectValue placeholder="Day" />
@@ -274,7 +323,10 @@ export default function DepreciationReportPage() {
         <div className="w-full">
             <Card className="border-slate-200 shadow-sm overflow-hidden bg-white">
               <CardHeader className="py-4 border-b border-slate-100">
-                <CardTitle className="text-sm font-bold text-slate-800">Depreciation Snapshot: {selectedDay} {MONTHS.find(m => m.value === selectedMonth)?.label} {selectedYear}</CardTitle>
+                <CardTitle className="text-sm font-bold text-slate-800">
+                    Depreciation Snapshot: {selectedDay} {MONTHS.find(m => m.value === selectedMonth)?.label} {selectedYear}
+                    {selectedCategoryId !== 'all' && <Badge variant="secondary" className="ml-3 font-normal">{categories.find(c => c.id === selectedCategoryId)?.name}</Badge>}
+                </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
@@ -396,6 +448,23 @@ export default function DepreciationReportPage() {
                         </TableRow>
                       )}
                     </TableBody>
+                    <TableFooter className="bg-slate-50 font-bold">
+                        <TableRow>
+                            <TableCell colSpan={4} className="h-12 text-slate-900">TOTAL</TableCell>
+                            <TableCell className="text-right text-xs text-slate-900">-</TableCell>
+                            <TableCell className="text-right text-xs text-slate-900">-</TableCell>
+                            <TableCell className="text-right text-xs text-slate-900">{formatUSD(totals.usdCost)}</TableCell>
+                            <TableCell className="text-right text-xs text-slate-900">-</TableCell>
+                            <TableCell className="text-right text-xs text-slate-900">{formatUSD(totals.yearlyDepr)}</TableCell>
+                            <TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.cmAccum)}</TableCell>
+                            <TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.cyAccum)}</TableCell>
+                            <TableCell className="text-right text-xs text-slate-900">{formatUSD(totals.accumulated)}</TableCell>
+                            <TableCell className="text-right text-xs text-slate-900">{formatUSD(totals.nbv)}</TableCell>
+                            <TableCell className="text-center text-xs text-slate-900">
+                                {assetSummaries.length > 0 ? (totals.accumulated / totals.usdCost * 100).toFixed(1) : 0}%
+                            </TableCell>
+                        </TableRow>
+                    </TableFooter>
                   </Table>
                   </TooltipProvider>
                 </div>
