@@ -184,6 +184,7 @@ export default function DepreciationReportPage() {
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">ASSET NAME</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">CURRENCY</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">ORIGINAL COST</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">EXCHANGE RATE</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">COST (USD)</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">LIFE</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">YEARLY DEPR.</TableHead>
@@ -210,6 +211,7 @@ export default function DepreciationReportPage() {
                             </Badge>
                           </TableCell>
                           <TableCell className="text-right text-xs text-slate-700">{formatOriginalCost(row.purchase_value, row.original_currency)}</TableCell>
+                          <TableCell className="text-right text-xs text-slate-700">{(row.exchange_rate || 1).toFixed(4)}</TableCell>
                           <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.usdCost)}</TableCell>
                           <TableCell className="text-right text-xs text-slate-700">{row.usefulLifeYears.toFixed(0)}y</TableCell>
                           <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.yearlyDepr)}</TableCell>
@@ -235,7 +237,7 @@ export default function DepreciationReportPage() {
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={11} className="h-24 text-center text-slate-400 text-sm italic">
+                        <TableCell colSpan={12} className="h-24 text-center text-slate-400 text-sm italic">
                           No assets found for summary.
                         </TableCell>
                       </TableRow>
