@@ -188,6 +188,7 @@ export default function DepreciationReportPage() {
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">CODE</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">ASSET NAME</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">CURRENCY</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">ORIGINAL COST</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">COST (USD)</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">YEARLY DEPR.</TableHead>
                       <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">ACCUMULATED</TableHead>
@@ -212,6 +213,7 @@ export default function DepreciationReportPage() {
                               {row.original_currency || 'USD'}
                             </Badge>
                           </TableCell>
+                          <TableCell className="text-right text-xs text-slate-700">{formatOriginalCost(row.purchase_value, row.original_currency)}</TableCell>
                           <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.usdCost)}</TableCell>
                           <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.yearlyDepr)}</TableCell>
                           <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.accumulated)}</TableCell>
@@ -236,7 +238,7 @@ export default function DepreciationReportPage() {
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={9} className="h-24 text-center text-slate-400 text-sm italic">
+                        <TableCell colSpan={10} className="h-24 text-center text-slate-400 text-sm italic">
                           No assets found for summary.
                         </TableCell>
                       </TableRow>
@@ -276,7 +278,7 @@ export default function DepreciationReportPage() {
                           <TableCell className="text-slate-700 text-xs font-medium">{asset.asset_name || asset.item_name}</TableCell>
                           <TableCell className="text-slate-600 text-xs">{asset.original_currency || 'USD'}</TableCell>
                           <TableCell className="text-right font-medium text-slate-900 text-xs">
-                            {asset.purchase_value ? `${asset.original_currency || 'USD'} ${asset.purchase_value.toLocaleString()}` : '-'}
+                            {formatOriginalCost(asset.purchase_value, asset.original_currency)}
                           </TableCell>
                           <TableCell className="text-right font-bold text-slate-900 text-xs">
                             {formatUSD(asset.equivalent_in_usd || cost)}
