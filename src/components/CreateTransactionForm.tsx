@@ -92,11 +92,16 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
     part_type: 'spare_parts',
     item_code: '',
     item_name: '',
+    unit_of_measure: '',
     currency: 'USD',
     unit_price: 0,
     received_quantity: 0,
     issued_quantity: 0,
     total_price: 0,
+    remarks: '',
+    received_by: '',
+    requested_by: '',
+    issued_by: '',
   };
 
   const form = useForm<CreateTransactionFormValues>({
@@ -313,7 +318,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                 <FormItem>
                   <FormLabel>Item Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="Item Name" {...field} readOnly/>
+                    <Input placeholder="Item Name" {...field} value={field.value ?? ''} readOnly/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -325,7 +330,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Location</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value ?? ''}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select a location" />
@@ -350,7 +355,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                 <FormItem>
                   <FormLabel>Unit of Measure</FormLabel>
                   <FormControl>
-                    <Input placeholder="Unit of Measure" {...field} readOnly/>
+                    <Input placeholder="Unit of Measure" {...field} value={field.value ?? ''} readOnly/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -363,7 +368,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                 <FormItem>
                   <FormLabel>Unit Price</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="Unit Price" {...field} readOnly/>
+                    <Input type="number" placeholder="Unit Price" {...field} value={field.value ?? ''} readOnly/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -376,7 +381,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                 <FormItem>
                   <FormLabel>Currency</FormLabel>
                   <FormControl>
-                    <Input placeholder="Currency" {...field} readOnly/>
+                    <Input placeholder="Currency" {...field} value={field.value ?? ''} readOnly/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -389,7 +394,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                 <FormItem>
                   <FormLabel>Remarks</FormLabel>
                   <FormControl>
-                    <Textarea placeholder="Remarks" {...field} />
+                    <Textarea placeholder="Remarks" {...field} value={field.value ?? ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -410,7 +415,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                   <FormItem>
                     <FormLabel>PR Code</FormLabel>
                     <FormControl>
-                      <Input placeholder="PR Code" {...field} />
+                      <Input placeholder="PR Code" {...field} value={field.value ?? ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -423,7 +428,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                   <FormItem>
                     <FormLabel>Received Quantity</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="Received Quantity" {...field} />
+                      <Input type="number" placeholder="Received Quantity" {...field} value={field.value ?? ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -436,7 +441,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                   <FormItem>
                     <FormLabel>Total Price</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="Total Price" {...field} />
+                      <Input type="number" placeholder="Total Price" {...field} value={field.value ?? ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -449,7 +454,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                   <FormItem>
                     <FormLabel>Total Price LAK</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="Total Price LAK" {...field} />
+                      <Input type="number" placeholder="Total Price LAK" {...field} value={field.value ?? ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -462,7 +467,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                   <FormItem>
                     <FormLabel>Received By</FormLabel>
                     <FormControl>
-                      <Input placeholder="Received By" {...field} />
+                      <Input placeholder="Received By" {...field} value={field.value ?? ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -475,7 +480,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                   <FormItem>
                     <FormLabel>Receiving Type</FormLabel>
                     <FormControl>
-                      <Input placeholder="Receiving Type" {...field} />
+                      <Input placeholder="Receiving Type" {...field} value={field.value ?? ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -538,7 +543,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                   <FormItem>
                     <FormLabel>Issued Quantity</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="Issued Quantity" {...field} />
+                      <Input type="number" placeholder="Issued Quantity" {...field} value={field.value ?? ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -551,7 +556,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                   <FormItem>
                     <FormLabel>Total Price USD</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="Total Price USD" {...field} />
+                      <Input type="number" placeholder="Total Price USD" {...field} value={field.value ?? ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -564,7 +569,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                   <FormItem>
                     <FormLabel>Requested By</FormLabel>
                     <FormControl>
-                      <Input placeholder="Requested By" {...field} />
+                      <Input placeholder="Requested By" {...field} value={field.value ?? ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -577,7 +582,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                   <FormItem>
                     <FormLabel>Issued By</FormLabel>
                     <FormControl>
-                      <Input placeholder="Issued By" {...field} />
+                      <Input placeholder="Issued By" {...field} value={field.value ?? ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -631,7 +636,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                   <FormItem>
                     <FormLabel>Issue Time</FormLabel>
                     <FormControl>
-                      <Input placeholder="Issue Time" {...field} />
+                      <Input placeholder="Issue Time" {...field} value={field.value ?? ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

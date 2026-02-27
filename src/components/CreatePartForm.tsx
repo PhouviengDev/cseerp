@@ -28,8 +28,8 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { useEffect, useState, useRef } from 'react';
-import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor } from '@/types';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
+import type { SparePart, Category, Group, Location, Type, Color, Subgroup, Project, Condition, Floor } from '@/types';
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 
 const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
@@ -128,12 +128,44 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   const getDefaultValues = (part: SparePart | null | undefined): Partial<CreatePartFormValues> => {
     const baseDefaults: Partial<CreatePartFormValues> = {
         item_name: '',
+        item_code: '',
+        image_url: '',
+        category_id: '',
+        group_id: '',
+        type_id: '',
+        color_id: '',
+        owner: '',
+        asset_po_number: '',
+        purchase_value: 0,
         original_currency: 'USD',
         receive_date: new Date(),
-        owner: '',
+        depreciation: 0,
+        exchange_rate: 1,
+        equivalent_in_usd: 0,
+        notes: '',
+        asset_name: '',
+        serial_number: '',
+        order_number: '',
+        project_id: '',
+        location_id: '',
         department_id: '',
         floor_id: '',
-        location_id: '',
+        status: '',
+        condition: '',
+        size: '',
+        cpu: '',
+        gpu: '',
+        operating_system: '',
+        ram: '',
+        screen_size: '',
+        storage_size: '',
+        brand: '',
+        vehicle_model: '',
+        license_plate: '',
+        engine_no: '',
+        vin: '',
+        year: 0,
+        mileage: 0,
     };
 
     if (!part) return baseDefaults;
@@ -221,10 +253,11 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
     const fetchFormData = async () => {
       try {
         const [
-          catRes, grpRes, projRes, typeRes, colRes, locRes, depRes, condRes, floorRes
+          catRes, grpRes, subRes, projRes, typeRes, colRes, locRes, depRes, condRes, floorRes
         ] = await Promise.all([
           supabase.from('categories').select('*'),
           supabase.from('groups').select('*'),
+          supabase.from('subgroups').select('*'),
           supabase.from('projects').select('*'),
           supabase.from('types').select('*').eq('category', 'A-TYPE'),
           supabase.from('colors').select('*'),
@@ -394,7 +427,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
               <FormField control={form.control} name="project_id" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Project</FormLabel>
-                  <Select onValueChange={(v) => v === 'new' ? setIsNewProject(true) : field.onChange(v)} value={field.value}>
+                  <Select onValueChange={(v) => v === 'new' ? setIsNewProject(true) : field.onChange(v)} value={field.value ?? ''}>
                     <FormControl>
                       <SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger>
                     </FormControl>
@@ -410,7 +443,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
               <FormField control={form.control} name="category_id" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Category</FormLabel>
-                  <Select onValueChange={handleCategoryChange} value={field.value}>
+                  <Select onValueChange={handleCategoryChange} value={field.value ?? ''}>
                     <FormControl>
                       <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
                     </FormControl>
@@ -426,7 +459,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
               <FormField control={form.control} name="group_id" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Group</FormLabel>
-                  <Select onValueChange={handleGroupChange} value={field.value}>
+                  <Select onValueChange={handleGroupChange} value={field.value ?? ''}>
                     <FormControl>
                       <SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger>
                     </FormControl>
@@ -442,7 +475,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
               <FormField control={form.control} name="type_id" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Type</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value ?? ''}>
                     <FormControl>
                       <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
                     </FormControl>
@@ -452,15 +485,15 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                   </Select>
                 </FormItem>
               )} />
-              <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code</FormLabel><FormControl><Input {...field} onChange={e => { field.onChange(e); setIsItemCodeManuallyEdited(true); }} /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Image</FormLabel><FormControl><div className="flex gap-2"><Input {...field} className="flex-1" /><input type="file" ref={fileInputRef} className="hidden" onChange={handleFileSelect} /><Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isUploading}><Upload className="h-4 w-4" /></Button></div></FormControl></FormItem>)} />
+              <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code</FormLabel><FormControl><Input {...field} value={field.value ?? ''} onChange={e => { field.onChange(e); setIsItemCodeManuallyEdited(true); }} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Image</FormLabel><FormControl><div className="flex gap-2"><Input {...field} value={field.value ?? ''} className="flex-1" /><input type="file" ref={fileInputRef} className="hidden" onChange={handleFileSelect} /><Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isUploading}><Upload className="h-4 w-4" /></Button></div></FormControl></FormItem>)} />
               <FormField control={form.control} name="size" render={({ field }) => (<FormItem><FormLabel>Size</FormLabel><FormControl><Input placeholder="e.g. Large, 42, 100x50" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
               <FormField control={form.control} name="condition" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Condition</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value ?? ''}>
                     <FormControl>
                       <SelectTrigger><SelectValue placeholder="Select Condition" /></SelectTrigger>
                     </FormControl>
@@ -482,21 +515,21 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                 <FormLabel>Purchase Cost</FormLabel>
                 <div className="flex">
                   <FormField control={form.control} name="original_currency" render={({ field }) => (
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value ?? ''}>
                       <SelectTrigger className="w-[100px] rounded-r-none"><SelectValue /></SelectTrigger>
                       <SelectContent><SelectItem value="USD">USD</SelectItem><SelectItem value="LAK">LAK</SelectItem><SelectItem value="THB">THB</SelectItem></SelectContent>
                     </Select>
                   )} />
-                  <FormField control={form.control} name="purchase_value" render={({ field }) => (<Input type="number" step="0.01" className="rounded-l-none" {...field} />)} />
+                  <FormField control={form.control} name="purchase_value" render={({ field }) => (<Input type="number" step="0.01" className="rounded-l-none" {...field} value={field.value ?? ''} />)} />
                 </div>
               </div>
               {originalCurrency !== 'USD' && (
                 <>
-                  <FormField control={form.control} name="exchange_rate" render={({ field }) => (<FormItem><FormLabel>Exchange Rate (1 USD = ? {originalCurrency})</FormLabel><FormControl><Input type="number" step="0.000001" {...field} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="exchange_rate" render={({ field }) => (<FormItem><FormLabel>Exchange Rate (1 USD = ? {originalCurrency})</FormLabel><FormControl><Input type="number" step="0.000001" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
                   <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (<FormItem><FormLabel>Final USD</FormLabel><FormControl><Input type="number" readOnly className="bg-muted" value={field.value ? field.value.toFixed(2) : ''} /></FormControl></FormItem>)} />
                 </>
               )}
-              <FormField control={form.control} name="depreciation" render={({ field }) => (<FormItem><FormLabel>Depreciation (%)</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="depreciation" render={({ field }) => (<FormItem><FormLabel>Depreciation (%)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
               <FormField control={form.control} name="receive_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Receive Date</FormLabel><Popover><PopoverTrigger asChild><Button variant="outline" className="w-full text-left font-normal">{field.value ? format(field.value, 'PPP') : <span>Pick date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover></FormItem>)} />
             </CardContent>
           </Card>
@@ -508,7 +541,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
             <FormField control={form.control} name="location_id" render={({ field }) => (
               <FormItem>
                 <FormLabel>Location</FormLabel>
-                <Select onValueChange={handleLocationChange} value={field.value}>
+                <Select onValueChange={handleLocationChange} value={field.value ?? ''}>
                   <FormControl>
                     <SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger>
                   </FormControl>
@@ -524,7 +557,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
             <FormField control={form.control} name="department_id" render={({ field }) => (
               <FormItem>
                 <FormLabel>Department</FormLabel>
-                <Select onValueChange={handleDepartmentChange} value={field.value}>
+                <Select onValueChange={handleDepartmentChange} value={field.value ?? ''}>
                   <FormControl>
                     <SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger>
                   </FormControl>
@@ -540,7 +573,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
             <FormField control={form.control} name="floor_id" render={({ field }) => (
               <FormItem>
                 <FormLabel>Floor</FormLabel>
-                <Select onValueChange={handleFloorChange} value={field.value}>
+                <Select onValueChange={handleFloorChange} value={field.value ?? ''}>
                   <FormControl>
                     <SelectTrigger><SelectValue placeholder="Select floor" /></SelectTrigger>
                   </FormControl>

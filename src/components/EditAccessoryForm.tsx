@@ -89,8 +89,8 @@ export function EditAccessoryForm({ accessory, onAccessoryUpdated }: EditAccesso
       model_number: accessory.model_number || '',
       order_number: accessory.order_number || '',
       purchase_date: accessory.purchase_date ? new Date(accessory.purchase_date) : undefined,
-      purchase_value: accessory.purchase_value || undefined,
-      minimum_quantity: accessory.minimum_quantity || undefined,
+      purchase_value: accessory.purchase_value || 0,
+      minimum_quantity: accessory.minimum_quantity || 0,
       notes: accessory.notes || '',
       image_url: accessory.image_url || '',
       type_id: accessory.type_id || '',
@@ -115,7 +115,7 @@ export function EditAccessoryForm({ accessory, onAccessoryUpdated }: EditAccesso
         ]);
 
         if (grpError || deptError || supError || manError || typeError) {
-          throw grpError || deptError || supError || manError || typeError;
+          throw grpError || locError || deptError || supError || manError || typeError;
         }
 
         setGroups(groupsData as any[] || []);
@@ -175,7 +175,7 @@ export function EditAccessoryForm({ accessory, onAccessoryUpdated }: EditAccesso
       toast({ title: "Error creating new category", description: error.message, variant: "destructive" });
       return;
     }
-    setGroups(prev => [...prev, newGroup]);
+    setAllGroups(prev => [...prev, newGroup]);
     toast({ title: "Success", description: "New category created." });
     setIsNewGroup(false);
     setNewGroupCode('');
@@ -272,7 +272,7 @@ export function EditAccessoryForm({ accessory, onAccessoryUpdated }: EditAccesso
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-          <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Accessory Name *</FormLabel><FormControl><Input placeholder="Accessory Name" {...field} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Accessory Name *</FormLabel><FormControl><Input placeholder="Accessory Name" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
            <FormField
               control={form.control}
               name="type_id"
@@ -299,7 +299,7 @@ export function EditAccessoryForm({ accessory, onAccessoryUpdated }: EditAccesso
             />
           
           <div className="flex gap-2 items-end">
-            <FormField control={form.control} name="group_id" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Category *</FormLabel><Select onValueChange={handleGroupChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Search for Category" /></SelectTrigger></FormControl><SelectContent>{groups.map((g) => (<SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>))}<SelectItem value="new">+ New</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="group_id" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Category *</FormLabel><Select onValueChange={handleGroupChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Search for Category" /></SelectTrigger></FormControl><SelectContent>{groups.map((g) => (<SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>))}<SelectItem value="new">+ New</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
             {!isNewGroup && <Button type="button" onClick={() => setIsNewGroup(true)}>+ New</Button>}
           </div>
           {isNewGroup && <div className='p-4 border rounded-md space-y-4 md:col-span-2'><h3 className='font-medium'>New Category</h3><div className="grid grid-cols-2 gap-4"><Input placeholder='Category Code' value={newGroupCode} onChange={e => setNewGroupCode(e.target.value)} /><Input placeholder='Category Name' value={newGroupName} onChange={e => setNewGroupName(e.target.value)} /></div><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewGroup(false)}>Cancel</Button><Button type='button' onClick={handleAddNewGroup}>Add Category</Button></div></div>}
@@ -309,7 +309,7 @@ export function EditAccessoryForm({ accessory, onAccessoryUpdated }: EditAccesso
           </div>
 
           <div className="flex gap-2 items-end">
-            <FormField control={form.control} name="supplier" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Supplier *</FormLabel><Select onValueChange={handleSupplierChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Search for Supplier" /></SelectTrigger></FormControl><SelectContent>{suppliers.map((s) => (<SelectItem key={s.id} value={s.supplier_company_name!}>{s.supplier_company_name}</SelectItem>))}<SelectItem value="new">+ New</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="supplier" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Supplier *</FormLabel><Select onValueChange={handleSupplierChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Search for Supplier" /></SelectTrigger></FormControl><SelectContent>{suppliers.map((s) => (<SelectItem key={s.id} value={s.supplier_company_name!}>{s.supplier_company_name}</SelectItem>))}<SelectItem value="new">+ New</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
           </div>
           
           <div className="flex gap-2 items-end">
@@ -318,8 +318,8 @@ export function EditAccessoryForm({ accessory, onAccessoryUpdated }: EditAccesso
           </div>
           {isNewDepartment && <div className='p-4 border rounded-md space-y-4 md:col-span-2'><h3 className='font-medium'>New Department</h3><div className="grid grid-cols-2 gap-4"><Input placeholder='Department Code' value={newDepartmentCode} onChange={e => setNewDepartmentCode(e.target.value)} /><Input placeholder='Department Name' value={newDepartmentName} onChange={e => setNewDepartmentName(e.target.value)} /></div><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewDepartment(false)}>Cancel</Button><Button type='button' onClick={handleAddNewDepartment}>Add Department</Button></div></div>}
 
-          <FormField control={form.control} name="model_number" render={({ field }) => (<FormItem><FormLabel>Model Number</FormLabel><FormControl><Input placeholder="Model Number" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)} />
-          <FormField control={form.control} name="order_number" render={({ field }) => (<FormItem><FormLabel>Order Number</FormLabel><FormControl><Input placeholder="Order Number" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="model_number" render={({ field }) => (<FormItem><FormLabel>Model Number</FormLabel><FormControl><Input placeholder="Model Number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="order_number" render={({ field }) => (<FormItem><FormLabel>Order Number</FormLabel><FormControl><Input placeholder="Order Number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
 
           <FormField control={form.control} name="purchase_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Purchase Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? (format(field.value, 'PPP')) : (<span>mm/dd/yyyy</span>)}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
           <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem><FormLabel>Purchase Cost</FormLabel><div className="relative"><Select defaultValue="USD"><SelectTrigger className="absolute left-0 w-[80px] rounded-r-none"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="USD">USD</SelectItem></SelectContent></Select><FormControl><Input type="number" step="0.01" placeholder="Purchase Cost" {...field} value={field.value ?? ''} className="pl-24" /></FormControl></div><FormMessage /></FormItem>)} />

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -115,22 +114,22 @@ export function SupplierForm({ supplier, onFormSubmitted }: SupplierFormProps) {
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-          <FormField control={form.control} name="supplier_company_name" render={({ field }) => (<FormItem><FormLabel>Name</FormLabel><FormControl><Input placeholder="e.g. ACME Inc." {...field} /></FormControl><FormMessage /></FormItem>)} />
-          <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem><FormLabel>Logo URL</FormLabel><FormControl><Input placeholder="e.g. https://logo.clearbit.com/acme.com" {...field} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="supplier_company_name" render={({ field }) => (<FormItem><FormLabel>Name</FormLabel><FormControl><Input placeholder="e.g. ACME Inc." {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem><FormLabel>Logo URL</FormLabel><FormControl><Input placeholder="e.g. https://logo.clearbit.com/acme.com" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
           
-          <FormField control={form.control} name="office_address" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Address</FormLabel><FormControl><Textarea placeholder="e.g. 123 Main St" {...field} /></FormControl><FormMessage /></FormItem>)} />
-          <FormField control={form.control} name="city" render={({ field }) => (<FormItem><FormLabel>City</FormLabel><FormControl><Input placeholder="e.g. Vientiane" {...field} /></FormControl><FormMessage /></FormItem>)} />
-          <FormField control={form.control} name="state" render={({ field }) => (<FormItem><FormLabel>State</FormLabel><FormControl><Input placeholder="e.g. Vientiane Prefecture" {...field} /></FormControl><FormMessage /></FormItem>)} />
-          <FormField control={form.control} name="zip" render={({ field }) => (<FormItem><FormLabel>Zip</FormLabel><FormControl><Input placeholder="e.g. 01000" {...field} /></FormControl><FormMessage /></FormItem>)} />
-          <FormField control={form.control} name="country" render={({ field }) => (<FormItem><FormLabel>Country</FormLabel><FormControl><Input placeholder="e.g. Laos" {...field} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="office_address" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Address</FormLabel><FormControl><Textarea placeholder="e.g. 123 Main St" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="city" render={({ field }) => (<FormItem><FormLabel>City</FormLabel><FormControl><Input placeholder="e.g. Vientiane" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="state" render={({ field }) => (<FormItem><FormLabel>State</FormLabel><FormControl><Input placeholder="e.g. Vientiane Prefecture" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="zip" render={({ field }) => (<FormItem><FormLabel>Zip</FormLabel><FormControl><Input placeholder="e.g. 01000" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="country" render={({ field }) => (<FormItem><FormLabel>Country</FormLabel><FormControl><Input placeholder="e.g. Laos" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
 
-          <FormField control={form.control} name="coordinator_name" render={({ field }) => (<FormItem><FormLabel>Contact</FormLabel><FormControl><Input placeholder="e.g. John Doe" {...field} /></FormControl><FormMessage /></FormItem>)} />
-          <FormField control={form.control} name="phone_number" render={({ field }) => (<FormItem><FormLabel>Phone</FormLabel><FormControl><Input placeholder="e.g. +856 20 1234 5678" {...field} /></FormControl><FormMessage /></FormItem>)} />
-          <FormField control={form.control} name="fax" render={({ field }) => (<FormItem><FormLabel>Fax</FormLabel><FormControl><Input placeholder="e.g. +856 21 987 654" {...field} /></FormControl><FormMessage /></FormItem>)} />
-          <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" placeholder="e.g. contact@acme.com" {...field} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="coordinator_name" render={({ field }) => (<FormItem><FormLabel>Contact</FormLabel><FormControl><Input placeholder="e.g. John Doe" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="phone_number" render={({ field }) => (<FormItem><FormLabel>Phone</FormLabel><FormControl><Input placeholder="e.g. +856 20 1234 5678" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="fax" render={({ field }) => (<FormItem><FormLabel>Fax</FormLabel><FormControl><Input placeholder="e.g. +856 21 987 654" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" placeholder="e.g. contact@acme.com" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
           
-          <FormField control={form.control} name="url" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>URL</FormLabel><FormControl><Input placeholder="e.g. https://acme.com" {...field} /></FormControl><FormMessage /></FormItem>)} />
-          <FormField control={form.control} name="remarks" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="e.g. Preferred supplier for electronics" {...field} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="url" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>URL</FormLabel><FormControl><Input placeholder="e.g. https://acme.com" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="remarks" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="e.g. Preferred supplier for electronics" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
         </div>
 
         <div className="flex justify-end">

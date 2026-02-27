@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -97,9 +96,9 @@ export function CreateComponentForm({ onComponentCreated }: CreateComponentFormP
       department_id: '',
       model_number: '',
       order_number: '',
-      purchase_value: '' as any,
+      purchase_value: 0,
       quantity: 1,
-      minimum_quantity: '' as any,
+      minimum_quantity: 0,
       notes: '',
       image_url: '',
       type_id: '',
@@ -198,7 +197,7 @@ export function CreateComponentForm({ onComponentCreated }: CreateComponentFormP
       toast({ title: "Error creating new category", description: error.message, variant: "destructive" });
       return;
     }
-    setGroups(prev => [...prev, newGroup]);
+    setAllGroups(prev => [...prev, newGroup]);
     toast({ title: "Success", description: "New category created." });
     setIsNewGroup(false);
     setNewGroupCode('');
@@ -334,7 +333,7 @@ export function CreateComponentForm({ onComponentCreated }: CreateComponentFormP
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-          <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Component Name *</FormLabel><FormControl><Input placeholder="Component Name" {...field} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Component Name *</FormLabel><FormControl><Input placeholder="Component Name" {...field} value={field.value ?? ''}/></FormControl><FormMessage /></FormItem>)} />
            <FormField
               control={form.control}
               name="type_id"
@@ -361,7 +360,7 @@ export function CreateComponentForm({ onComponentCreated }: CreateComponentFormP
             />
           
           <div className="flex gap-2 items-end">
-            <FormField control={form.control} name="group_id" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Category *</FormLabel><Select onValueChange={handleGroupChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Search for Category" /></SelectTrigger></FormControl><SelectContent>{groups.map((g) => (<SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>))}<SelectItem value="new">+ New</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="group_id" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Category *</FormLabel><Select onValueChange={handleGroupChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Search for Category" /></SelectTrigger></FormControl><SelectContent>{groups.map((g) => (<SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>))}<SelectItem value="new">+ New</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
             {!isNewGroup && <Button type="button" onClick={() => setIsNewGroup(true)}>+ New</Button>}
           </div>
           {isNewGroup && <div className='p-4 border rounded-md space-y-4 md:col-span-2'><h3 className='font-medium'>New Category</h3><div className="grid grid-cols-2 gap-4"><Input placeholder='Category Code' value={newGroupCode} onChange={e => setNewGroupCode(e.target.value)} /><Input placeholder='Category Name' value={newGroupName} onChange={e => setNewGroupName(e.target.value)} /></div><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewGroup(false)}>Cancel</Button><Button type='button' onClick={handleAddNewGroup}>Add Category</Button></div></div>}
@@ -371,11 +370,11 @@ export function CreateComponentForm({ onComponentCreated }: CreateComponentFormP
           </div>
 
           <div className="flex gap-2 items-end">
-            <FormField control={form.control} name="supplier" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Supplier *</FormLabel><Select onValueChange={handleSupplierChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Search for Supplier" /></SelectTrigger></FormControl><SelectContent>{suppliers.map((s) => (<SelectItem key={s.id} value={s.supplier_company_name!}>{s.supplier_company_name}</SelectItem>))}<SelectItem value="new">+ New</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="supplier" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Supplier *</FormLabel><Select onValueChange={handleSupplierChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Search for Supplier" /></SelectTrigger></FormControl><SelectContent>{suppliers.map((s) => (<SelectItem key={s.id} value={s.supplier_company_name!}>{s.supplier_company_name}</SelectItem>))}<SelectItem value="new">+ New</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
           </div>
 
           <div className="flex gap-2 items-end">
-             <FormField control={form.control} name="location_id" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Location *</FormLabel><Select onValueChange={handleLocationChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Search for Location" /></SelectTrigger></FormControl><SelectContent>{locations.map((l) => (<SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>))}<SelectItem value="new">+ New</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+             <FormField control={form.control} name="location_id" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Location *</FormLabel><Select onValueChange={handleLocationChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Search for Location" /></SelectTrigger></FormControl><SelectContent>{locations.map((l) => (<SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>))}<SelectItem value="new">+ New</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
             {!isNewLocation && <Button type="button" onClick={() => setIsNewLocation(true)}>+ New</Button>}
           </div>
           {isNewLocation && <div className='p-4 border rounded-md space-y-4 md:col-span-2'><h3 className='font-medium'>New Location</h3><div className="grid grid-cols-2 gap-4"><Input placeholder='Location Code' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} /><Input placeholder='Location Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} /></div><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewLocation(false)}>Cancel</Button><Button type='button' onClick={handleAddNewLocation}>Add Location</Button></div></div>}
@@ -386,17 +385,17 @@ export function CreateComponentForm({ onComponentCreated }: CreateComponentFormP
           </div>
           {isNewDepartment && <div className='p-4 border rounded-md space-y-4 md:col-span-2'><h3 className='font-medium'>New Department</h3><div className="grid grid-cols-2 gap-4"><Input placeholder='Department Code' value={newDepartmentCode} onChange={e => setNewDepartmentCode(e.target.value)} /><Input placeholder='Department Name' value={newDepartmentName} onChange={e => setNewDepartmentName(e.target.value)} /></div><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewDepartment(false)}>Cancel</Button><Button type='button' onClick={handleAddNewDepartment}>Add Department</Button></div></div>}
 
-          <FormField control={form.control} name="model_number" render={({ field }) => (<FormItem><FormLabel>Model Number</FormLabel><FormControl><Input placeholder="Model Number" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)} />
-          <FormField control={form.control} name="order_number" render={({ field }) => (<FormItem><FormLabel>Order Number</FormLabel><FormControl><Input placeholder="Order Number" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="model_number" render={({ field }) => (<FormItem><FormLabel>Model Number</FormLabel><FormControl><Input placeholder="Model Number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="order_number" render={({ field }) => (<FormItem><FormLabel>Order Number</FormLabel><FormControl><Input placeholder="Order Number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
 
           <FormField control={form.control} name="purchase_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Purchase Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? (format(field.value, 'PPP')) : (<span>mm/dd/yyyy</span>)}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
           <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem><FormLabel>Purchase Cost</FormLabel><div className="relative"><Select defaultValue="USD"><SelectTrigger className="absolute left-0 w-[80px] rounded-r-none"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="USD">USD</SelectItem></SelectContent></Select><FormControl><Input type="number" step="0.01" placeholder="Purchase Cost" {...field} value={field.value ?? ''} className="pl-24" /></FormControl></div><FormMessage /></FormItem>)} />
         
-          <FormField control={form.control} name="quantity" render={({ field }) => (<FormItem><FormLabel>Quantity *</FormLabel><FormControl><Input type="number" placeholder="Quantity" {...field} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="quantity" render={({ field }) => (<FormItem><FormLabel>Quantity *</FormLabel><FormControl><Input type="number" placeholder="Quantity" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
           <FormField control={form.control} name="minimum_quantity" render={({ field }) => (<FormItem><FormLabel>Minimum Quantity</FormLabel><FormControl><Input type="number" placeholder="Minimum Quantity" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
         
-          <FormField control={form.control} name="read_write_speed" render={({ field }) => (<FormItem><FormLabel>Read/Write Speed</FormLabel><FormControl><Input placeholder="e.g. 500MB/s" {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>)} />
-          <FormField control={form.control} name="notes" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="read_write_speed" render={({ field }) => (<FormItem><FormLabel>Read/Write Speed</FormLabel><FormControl><Input placeholder="e.g. 500MB/s" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="notes" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} value={field.value ?? ''}/></FormControl><FormMessage /></FormItem>)} />
           
            <FormField
               control={form.control}
@@ -406,7 +405,7 @@ export function CreateComponentForm({ onComponentCreated }: CreateComponentFormP
                   <FormLabel>Image</FormLabel>
                    <FormControl>
                     <div className="flex items-center gap-2">
-                       <Input placeholder="Image URL or upload" {...field} className="flex-grow"/>
+                       <Input placeholder="Image URL or upload" {...field} className="flex-grow" value={field.value ?? ''}/>
                        <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
                        <Button type="button" size="icon" variant="outline" onClick={handleUploadClick} disabled={isUploading}>
                          {isUploading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Upload className="h-4 w-4"/>}
