@@ -468,8 +468,57 @@ export default function DepreciationReportPage() {
           </TabsContent>
 
           <TabsContent value="nbv">
-            <Card className="p-12 text-center border-dashed">
-              <p className="text-slate-400 italic">Net Book Value audit view - Data mapping in progress</p>
+            <Card className="border-slate-200 shadow-sm overflow-hidden bg-white">
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader className="bg-[#F8F9FA]">
+                    <TableRow className="hover:bg-transparent border-none">
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">CODE</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10">NAME</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">COST (USD)</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">ACCUM. DEP.</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-right">NET BOOK VALUE</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-center">% DEPRECIATED</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase tracking-widest h-10 text-center">STATUS</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {assetSummaries.length > 0 ? (
+                      assetSummaries.map((row) => (
+                        <TableRow key={row.id} className="hover:bg-slate-50 border-slate-100 h-14">
+                          <TableCell className="text-[11px] font-bold text-slate-900">{row.item_code}</TableCell>
+                          <TableCell className="text-xs font-medium text-slate-700">{row.asset_name || row.item_name}</TableCell>
+                          <TableCell className="text-right text-xs font-bold text-slate-900">{formatUSD(row.usdCost)}</TableCell>
+                          <TableCell className="text-right text-xs font-bold text-[#B91C1C]">{formatUSD(row.accumulated)}</TableCell>
+                          <TableCell className="text-right text-xs font-bold text-[#059669]">{formatUSD(row.nbv)}</TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-3 justify-center min-w-[140px]">
+                              <div className="h-1 w-20 bg-slate-100 rounded-full overflow-hidden">
+                                <div 
+                                  className="h-full bg-[#2563EB]" 
+                                  style={{ width: `${Math.min(100, row.percentDepr)}%` }} 
+                                />
+                              </div>
+                              <span className="text-[10px] font-medium text-slate-500 w-10 text-right">{row.percentDepr.toFixed(1)}%</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Badge className="bg-[#E6F4EA] text-[#1E8E3E] hover:bg-[#E6F4EA] border-none px-3 py-0.5 text-[9px] font-bold rounded-full uppercase tracking-wider">
+                              ACTIVE
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={7} className="h-24 text-center text-slate-400 text-sm italic">
+                          No asset data available for NBV report.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
