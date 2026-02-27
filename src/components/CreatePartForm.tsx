@@ -120,9 +120,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   const [newTypeName, setNewTypeName] = useState('');
   const [newTypeCode, setNewTypeCode] = useState('');
 
-  const [isNewColor, setIsNewColor] = useState(false);
-  const [newColorName, setNewColorName] = useState('');
-
   const [isNewLocation, setIsNewLocation] = useState(false);
   const [newLocationName, setNewLocationName] = useState('');
   const [newLocationCode, setNewLocationCode] = useState('');
@@ -415,23 +412,85 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
           <CardHeader><CardTitle>Asset Information</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
               <FormField control={form.control} name="project_id" render={({ field }) => (
-                <FormItem><FormLabel>Project</FormLabel><Select onValueChange={(v) => v === 'new' ? setIsNewProject(true) : field.onChange(v)} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger></FormControl><SelectContent>{projects.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}<SelectItem value="new">+ New</SelectItem></SelectContent></Select></FormItem>
+                <FormItem>
+                  <FormLabel>Project</FormLabel>
+                  <Select onValueChange={(v) => v === 'new' ? setIsNewProject(true) : field.onChange(v)} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {projects.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                      <SelectItem value="new">+ New</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FormItem>
               )} />
               {isNewProject && <div className="p-4 border rounded md:col-span-2 space-y-2"><Input placeholder="Code" value={newProjectCode} onChange={e => setNewProjectCode(e.target.value)} /><Input placeholder="Name" value={newProjectName} onChange={e => setNewProjectName(e.target.value)} /><Button type="button" onClick={async () => { const { data: { user } } = await supabase.auth.getUser(); if (!user) return; const { data, error } = await supabase.from('projects').insert({ code: newProjectCode, name: newProjectName, user_id: user.id }).select().single(); if (error) return; setProjects(prev => [...prev, data]); setIsNewProject(false); form.setValue('project_id', data.id); }}>Add</Button></div>}
               
-              <FormField control={form.control} name="category_id" render={({ field }) => (<FormItem><FormLabel>Category</FormLabel><Select onValueChange={handleCategoryChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger></FormControl><SelectContent>{allCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}<SelectItem value="new">+ New</SelectItem></SelectContent></Select></FormItem>)} />
+              <FormField control={form.control} name="category_id" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Category</FormLabel>
+                  <Select onValueChange={handleCategoryChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {allCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                      <SelectItem value="new">+ New</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FormItem>
+              )} />
               {isNewCategory && <div className="p-4 border rounded md:col-span-2 space-y-2"><Input placeholder="Code" value={newCategoryCode} onChange={e => setNewCategoryCode(e.target.value)} /><Input placeholder="Name" value={newCategoryName} onChange={e => setNewCategoryName(e.target.value)} /><Button type="button" onClick={handleAddNewCategory}>Add</Button></div>}
 
-              <FormField control={form.control} name="group_id" render={({ field }) => (<FormItem><FormLabel>Group</FormLabel><Select onValueChange={handleGroupChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger></FormControl><SelectContent>{filteredGroups.map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}<SelectItem value="new">+ New</SelectItem></SelectContent></Select></FormItem>)} />
+              <FormField control={form.control} name="group_id" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Group</FormLabel>
+                  <Select onValueChange={handleGroupChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {filteredGroups.map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
+                      <SelectItem value="new">+ New</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FormItem>
+              )} />
               {isNewGroup && <div className="p-4 border rounded md:col-span-2 space-y-2"><Input placeholder="Code" value={newGroupCode} onChange={e => setNewGroupCode(e.target.value)} /><Input placeholder="Name" value={newGroupName} onChange={e => setNewGroupName(e.target.value)} /><Button type="button" onClick={handleAddNewGroup}>Add</Button></div>}
 
-              <FormField control={form.control} name="type_id" render={({ field }) => (<FormItem><FormLabel>Type</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl><SelectContent>{types.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</Select></FormItem>)} />
+              <FormField control={form.control} name="type_id" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Type</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {types.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </FormItem>
+              )} />
               <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code</FormLabel><FormControl><Input {...field} onChange={e => { field.onChange(e); setIsItemCodeManuallyEdited(true); }} /></FormControl></FormItem>)} />
               <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
               <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>)} />
               <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Image</FormLabel><FormControl><div className="flex gap-2"><Input {...field} className="flex-1" /><input type="file" ref={fileInputRef} className="hidden" onChange={handleFileSelect} /><Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isUploading}><Upload className="h-4 w-4" /></Button></div></FormControl></FormItem>)} />
               <FormField control={form.control} name="size" render={({ field }) => (<FormItem><FormLabel>Size</FormLabel><FormControl><Input placeholder="e.g. Large, 42, 100x50" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="condition" render={({ field }) => (<FormItem><FormLabel>Condition</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select Condition" /></SelectTrigger></FormControl><SelectContent>{conditions.map((c) => (<SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>))}</SelectContent></Select><FormMessage /></FormItem>)}/>
+              <FormField control={form.control} name="condition" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Condition</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger><SelectValue placeholder="Select Condition" /></SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {conditions.map((c) => (<SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}/>
           </CardContent>
         </Card>
 
@@ -442,14 +501,19 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
               <div className="space-y-2">
                 <FormLabel>Purchase Cost</FormLabel>
                 <div className="flex">
-                  <FormField control={form.control} name="original_currency" render={({ field }) => (<Select onValueChange={field.onChange} value={field.value}><SelectTrigger className="w-[100px] rounded-r-none"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="USD">USD</SelectItem><SelectItem value="LAK">LAK</SelectItem><SelectItem value="THB">THB</SelectItem></SelectContent></Select>)} />
+                  <FormField control={form.control} name="original_currency" render={({ field }) => (
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <SelectTrigger className="w-[100px] rounded-r-none"><SelectValue /></SelectTrigger>
+                      <SelectContent><SelectItem value="USD">USD</SelectItem><SelectItem value="LAK">LAK</SelectItem><SelectItem value="THB">THB</SelectItem></SelectContent>
+                    </Select>
+                  )} />
                   <FormField control={form.control} name="purchase_value" render={({ field }) => (<Input type="number" step="0.01" className="rounded-l-none" {...field} />)} />
                 </div>
               </div>
               {originalCurrency !== 'USD' && (
                 <>
                   <FormField control={form.control} name="exchange_rate" render={({ field }) => (<FormItem><FormLabel>Exchange Rate (1 USD = ? {originalCurrency})</FormLabel><FormControl><Input type="number" step="0.000001" {...field} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (<FormItem><FormLabel>Final USD</FormLabel><FormControl><Input type="number" readOnly className="bg-muted" value={field.value?.toFixed(2) || ''} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (<FormItem><FormLabel>Final USD</FormLabel><FormControl><Input type="number" readOnly className="bg-muted" value={field.value ? field.value.toFixed(2) : ''} /></FormControl></FormItem>)} />
                 </>
               )}
               <FormField control={form.control} name="depreciation" render={({ field }) => (<FormItem><FormLabel>Depreciation (%)</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)} />
@@ -461,13 +525,52 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         <Card>
           <CardHeader><CardTitle>Location & Ownership</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-            <FormField control={form.control} name="location_id" render={({ field }) => (<FormItem><FormLabel>Location</FormLabel><Select onValueChange={handleLocationChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger></FormControl><SelectContent>{locations.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}<SelectItem value="new">+ New</SelectItem></SelectContent></Select></FormItem>)} />
+            <FormField control={form.control} name="location_id" render={({ field }) => (
+              <FormItem>
+                <FormLabel>Location</FormLabel>
+                <Select onValueChange={handleLocationChange} value={field.value}>
+                  <FormControl>
+                    <SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {locations.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}
+                    <SelectItem value="new">+ New</SelectItem>
+                  </SelectContent>
+                </Select>
+              </FormItem>
+            )} />
             {isNewLocation && <div className="p-4 border rounded md:col-span-2 space-y-2"><Input placeholder="Code" value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} /><Input placeholder="Name" value={newLocationName} onChange={e => setNewLocationName(e.target.value)} /><Button type="button" onClick={handleAddNewLocation}>Add</Button></div>}
             
-            <FormField control={form.control} name="department_id" render={({ field }) => (<FormItem><FormLabel>Department</FormLabel><Select onValueChange={handleDepartmentChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger></FormControl><SelectContent>{departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}<SelectItem value="new">+ New</SelectItem></SelectContent></Select></FormItem>)} />
+            <FormField control={form.control} name="department_id" render={({ field }) => (
+              <FormItem>
+                <FormLabel>Department</FormLabel>
+                <Select onValueChange={handleDepartmentChange} value={field.value}>
+                  <FormControl>
+                    <SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+                    <SelectItem value="new">+ New</SelectItem>
+                  </SelectContent>
+                </Select>
+              </FormItem>
+            )} />
             {isNewDepartment && <div className="p-4 border rounded md:col-span-2 space-y-2"><Input placeholder="Code" value={newDepartmentCode} onChange={e => setNewDepartmentCode(e.target.value)} /><Input placeholder="Name" value={newDepartmentName} onChange={e => setNewDepartmentName(e.target.value)} /><Button type="button" onClick={handleAddNewDepartment}>Add</Button></div>}
 
-            <FormField control={form.control} name="floor_id" render={({ field }) => (<FormItem><FormLabel>Floor</FormLabel><Select onValueChange={handleFloorChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select floor" /></SelectTrigger></FormControl><SelectContent>{floors.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}<SelectItem value="new">+ New</SelectItem></SelectContent></Select></FormItem>)} />
+            <FormField control={form.control} name="floor_id" render={({ field }) => (
+              <FormItem>
+                <FormLabel>Floor</FormLabel>
+                <Select onValueChange={handleFloorChange} value={field.value}>
+                  <FormControl>
+                    <SelectTrigger><SelectValue placeholder="Select floor" /></SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {floors.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
+                    <SelectItem value="new">+ New</SelectItem>
+                  </SelectContent>
+                </Select>
+              </FormItem>
+            )} />
             {isNewFloor && <div className="p-4 border rounded md:col-span-2 space-y-2"><Input placeholder="Code" value={newFloorCode} onChange={e => setNewFloorCode(e.target.value)} /><Input placeholder="Name" value={newFloorName} onChange={e => setNewFloorName(e.target.value)} /><Button type="button" onClick={handleAddNewFloor}>Add</Button></div>}
           </CardContent>
         </Card>
