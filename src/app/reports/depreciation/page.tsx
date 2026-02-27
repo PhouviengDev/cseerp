@@ -5,29 +5,35 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Input } from '@/components/ui/input';
-import { Search, Download } from 'lucide-react';
-import { format, differenceInMonths } from 'date-fns';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { format } from 'date-fns';
 import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import Papa from 'papaparse';
+import { cn } from '@/lib/utils';
 
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(amount);
+const formatOriginalCurrency = (amount: number, currency?: string) => {
+  if (currency === 'LAK') {
+    return `₭${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+  if (currency === 'THB') {
+    return `฿${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+  return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
+
+const formatUSD = (amount: number) => {
+  return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
 export default function DepreciationReportPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [assets, setAssets] = useState<SparePart[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
   const router = useRouter();
   const { toast } = useToast();
 
@@ -42,9 +48,8 @@ export default function DepreciationReportPage() {
 
       const { data, error } = await supabase
         .from('asset_parts')
-        .select('*, locations(name), departments(name)')
-        .not('purchase_value', 'is', null)
-        .order('item_name');
+        .select('*')
+        .order('item_code');
 
       if (error) {
         toast({ title: 'Error fetching data', description: error.message, variant: 'destructive' });
@@ -56,131 +61,134 @@ export default function DepreciationReportPage() {
     getSessionAndData();
   }, [router, toast]);
 
-  const reportData = useMemo(() => {
-    return assets.map(asset => {
-      const cost = asset.purchase_value || 0;
-      const purchaseDate = asset.purchase_date ? new Date(asset.purchase_date) : new Date();
-      
-      let usefulLifeYears = 5;
-      if (asset.depreciation) {
-          if (asset.depreciation > 0 && asset.depreciation <= 100) {
-              usefulLifeYears = 100 / asset.depreciation;
-          }
-      }
-
-      const salvageValue = cost * 0.05;
-      const depreciableAmount = cost - salvageValue;
-      const monthlyDepr = depreciableAmount / (usefulLifeYears * 12);
-
-      const monthsPassed = Math.max(0, differenceInMonths(new Date(), purchaseDate));
-      const totalAccumulated = Math.min(depreciableAmount, monthsPassed * monthlyDepr);
-      const netBookValue = cost - totalAccumulated;
-
-      return {
-        ...asset,
-        cost,
-        accumulated: totalAccumulated,
-        nbv: netBookValue,
-        monthly: monthlyDepr,
-        usefulLife: usefulLifeYears
-      };
-    }).filter(item => 
-      item.item_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.item_code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.serial_number?.toLowerCase().includes(searchQuery.toLowerCase())
+  if (loading) {
+    return (
+      <AppLayout session={session}>
+        <div className="p-8 space-y-6">
+          <Skeleton className="h-10 w-48" />
+          <Skeleton className="h-4 w-64" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-[400px] w-full" />
+        </div>
+      </AppLayout>
     );
-  }, [assets, searchQuery]);
-
-  const handleExport = () => {
-    if (reportData.length === 0) return;
-    const csvData = reportData.map(item => ({
-      'Item Code': item.item_code,
-      'Item Name': item.item_name,
-      'Serial Number': item.serial_number,
-      'Location': item.locations?.name,
-      'Purchase Date': item.purchase_date ? format(new Date(item.purchase_date), 'yyyy-MM-dd') : 'N/A',
-      'Cost (USD)': item.cost.toFixed(2),
-      'Accumulated Depr.': item.accumulated.toFixed(2),
-      'Net Book Value': item.nbv.toFixed(2),
-      'Useful Life (Yrs)': item.usefulLife.toFixed(1)
-    }));
-    const csv = Papa.unparse(csvData);
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `depreciation_report_${format(new Date(), 'yyyy-MM-dd')}.csv`;
-    link.click();
-  };
-
-  if (loading) return <AppLayout session={session}><div className="p-8"><Skeleton className="h-96 w-full" /></div></AppLayout>;
+  }
 
   return (
     <AppLayout session={session}>
-      <div className="p-6 md:p-8 space-y-6">
-        <div className="flex justify-between items-center">
-          <h1 className="text-2xl font-bold">Depreciation Report</h1>
-          <Button variant="outline" onClick={handleExport}>
-            <Download className="mr-2 h-4 w-4" /> Export CSV
-          </Button>
+      <div className="p-6 md:p-10 space-y-6 bg-[#F8F9FA] min-h-full">
+        <div>
+          <h1 className="text-3xl font-bold text-slate-900">Reports</h1>
+          <p className="text-slate-500 text-sm mt-1">Financial reporting and audit views</p>
         </div>
 
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle>Asset Value Summary</CardTitle>
-            <CardDescription>Consolidated depreciation standing for all capitalized assets.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-4 mb-6">
-              <div className="relative flex-1 max-w-sm">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input 
-                  placeholder="Search assets..." 
-                  className="pl-10" 
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-            </div>
+        <Tabs defaultValue="register" className="w-full">
+          <TabsList className="bg-transparent h-auto p-0 gap-6 mb-6">
+            <TabsTrigger 
+              value="register" 
+              className="data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 rounded-md text-sm font-medium border border-transparent data-[state=active]:border-slate-200"
+            >
+              Asset Register
+            </TabsTrigger>
+            <TabsTrigger 
+              value="depreciation" 
+              className="data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 rounded-md text-sm font-medium border border-transparent data-[state=active]:border-slate-200"
+            >
+              Depreciation Report
+            </TabsTrigger>
+            <TabsTrigger 
+              value="multi-currency" 
+              className="data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 rounded-md text-sm font-medium border border-transparent data-[state=active]:border-slate-200"
+            >
+              Multi-Currency Summary
+            </TabsTrigger>
+            <TabsTrigger 
+              value="nbv" 
+              className="data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 rounded-md text-sm font-medium border border-transparent data-[state=active]:border-slate-200"
+            >
+              Net Book Value
+            </TabsTrigger>
+          </TabsList>
 
-            <div className="rounded-md border">
+          <TabsContent value="register">
+            <Card className="border-slate-200 shadow-sm overflow-hidden">
               <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Asset Info</TableHead>
-                    <TableHead>Purchase Date</TableHead>
-                    <TableHead className="text-right">Cost</TableHead>
-                    <TableHead className="text-right">Accumulated</TableHead>
-                    <TableHead className="text-right">Net Book Value</TableHead>
-                    <TableHead className="text-center">Useful Life</TableHead>
+                <TableHeader className="bg-[#F8F9FA]">
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider h-12">CODE</TableHead>
+                    <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider h-12">NAME</TableHead>
+                    <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider h-12">CURRENCY</TableHead>
+                    <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider h-12 text-right">ORIGINAL COST</TableHead>
+                    <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider h-12 text-right">USD COST</TableHead>
+                    <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider h-12 text-center">LIFE</TableHead>
+                    <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider h-12 text-right">SALVAGE</TableHead>
+                    <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider h-12">PURCHASE</TableHead>
+                    <TableHead className="text-[11px] font-bold text-slate-400 uppercase tracking-wider h-12 text-center">STATUS</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {reportData.length > 0 ? reportData.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell>
-                        <div className="flex flex-col">
-                          <span className="font-medium">{item.item_name}</span>
-                          <span className="text-xs text-muted-foreground font-mono">{item.item_code}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {item.purchase_date ? format(new Date(item.purchase_date), 'MMM d, yyyy') : 'N/A'}
-                      </TableCell>
-                      <TableCell className="text-right font-medium">{formatCurrency(item.cost)}</TableCell>
-                      <TableCell className="text-right text-amber-600">{formatCurrency(item.accumulated)}</TableCell>
-                      <TableCell className="text-right font-bold">{formatCurrency(item.nbv)}</TableCell>
-                      <TableCell className="text-center text-sm">{item.usefulLife.toFixed(1)} years</TableCell>
-                    </TableRow>
-                  )) : (
+                  {assets.length > 0 ? (
+                    assets.map((asset) => {
+                      const cost = asset.purchase_value || 0;
+                      const usefulLife = asset.depreciation && asset.depreciation > 0 ? (100 / asset.depreciation).toFixed(0) : '5';
+                      const salvage = cost * 0.05; // 5% default salvage
+
+                      return (
+                        <TableRow key={asset.id} className="hover:bg-slate-50 border-slate-100 h-14">
+                          <TableCell className="font-bold text-slate-900 text-xs">{asset.item_code}</TableCell>
+                          <TableCell className="text-slate-700 text-xs font-medium">{asset.asset_name || asset.item_name}</TableCell>
+                          <TableCell className="text-slate-600 text-xs">{asset.original_currency || 'USD'}</TableCell>
+                          <TableCell className="text-right font-medium text-slate-900 text-xs">
+                            {formatOriginalCurrency(cost, asset.original_currency)}
+                          </TableCell>
+                          <TableCell className="text-right font-bold text-slate-900 text-xs">
+                            {formatUSD(asset.equivalent_in_usd || cost)}
+                          </TableCell>
+                          <TableCell className="text-center text-slate-600 text-xs">{usefulLife}y</TableCell>
+                          <TableCell className="text-right font-medium text-slate-900 text-xs">
+                            {formatUSD(salvage)}
+                          </TableCell>
+                          <TableCell className="text-slate-600 text-xs">
+                            {asset.purchase_date ? format(new Date(asset.purchase_date), 'MMM d, yyyy') : '-'}
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Badge className="bg-[#E6F4EA] text-[#1E8E3E] hover:bg-[#E6F4EA] border-none px-3 py-0.5 text-[10px] font-bold rounded-full uppercase tracking-wider">
+                              ACTIVE
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  ) : (
                     <TableRow>
-                      <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">No assets found with purchase value.</TableCell>
+                      <TableCell colSpan={9} className="h-24 text-center text-slate-400 text-sm italic">
+                        No assets found in the register.
+                      </TableCell>
                     </TableRow>
                   )}
                 </TableBody>
               </Table>
-            </div>
-          </CardContent>
-        </Card>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="depreciation">
+            <Card className="p-12 text-center border-dashed">
+              <p className="text-slate-400 italic">Depreciation detailed reporting view - Data mapping in progress</p>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="multi-currency">
+            <Card className="p-12 text-center border-dashed">
+              <p className="text-slate-400 italic">Multi-currency financial summary - Data mapping in progress</p>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="nbv">
+            <Card className="p-12 text-center border-dashed">
+              <p className="text-slate-400 italic">Net Book Value audit view - Data mapping in progress</p>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </div>
     </AppLayout>
   );
