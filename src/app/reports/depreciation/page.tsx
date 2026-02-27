@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { format, differenceInDays, getYear, startOfYear } from 'date-fns';
+import { format, differenceInDays, getYear, startOfYear, startOfMonth, isAfter } from 'date-fns';
 import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -69,16 +69,18 @@ export default function DepreciationReportPage() {
   }, [router, toast]);
 
   const assetSummaries = useMemo(() => {
+    const today = new Date();
     return assets.map(asset => {
       const cost = asset.purchase_value || 0;
       const usdCost = asset.equivalent_in_usd || cost;
-      const purchaseDate = asset.purchase_date ? new Date(asset.purchase_date) : new Date();
       
-      // Real data from database prioritized
+      // Use receive_date as the primary date for depreciation, fallback to purchase_date
+      const effectiveDateStr = asset.receive_date || asset.purchase_date;
+      const purchaseDate = effectiveDateStr ? new Date(effectiveDateStr) : new Date();
+      
       const dbUsefulLife = asset.groups?.useful_life;
       let usefulLifeYears = dbUsefulLife || 5; 
       
-      // Fallback to calculation if DB value is missing
       if (!dbUsefulLife && asset.depreciation && asset.depreciation > 0) {
         usefulLifeYears = 100 / asset.depreciation;
       }
@@ -89,17 +91,24 @@ export default function DepreciationReportPage() {
       const monthlyDepr = yearlyDepr / 12;
       const dailyDepr = yearlyDepr / 365;
 
-      const today = new Date();
-      const daysPassed = Math.max(0, differenceInDays(today, purchaseDate));
-      const accumulated = Math.min(depreciableAmount, daysPassed * dailyDepr);
-      const nbv = usdCost - accumulated;
-      const percentDepr = depreciableAmount > 0 ? (accumulated / depreciableAmount) * 100 : 0;
-
-      // Calculate current year accumulated until today
+      // Total Accumulated Depreciation: from purchaseDate until today
+      const totalDaysPassed = isAfter(purchaseDate, today) ? 0 : Math.max(0, differenceInDays(today, purchaseDate));
+      const accumulated = Math.min(depreciableAmount, totalDaysPassed * dailyDepr);
+      
+      // Current Year Accumulated Depreciation: from later of (start of CY, purchaseDate) until today
       const startOfCY = startOfYear(today);
       const effectiveCYStart = purchaseDate > startOfCY ? purchaseDate : startOfCY;
-      const daysInCY = Math.max(0, differenceInDays(today, effectiveCYStart));
+      const daysInCY = isAfter(purchaseDate, today) ? 0 : Math.max(0, differenceInDays(today, effectiveCYStart));
       const cyAccum = Math.min(depreciableAmount, daysInCY * dailyDepr);
+
+      // Current Month Accumulated Depreciation: from later of (start of CM, purchaseDate) until today
+      const startOfCM = startOfMonth(today);
+      const effectiveCMStart = purchaseDate > startOfCM ? purchaseDate : startOfCM;
+      const daysInCM = isAfter(purchaseDate, today) ? 0 : Math.max(0, differenceInDays(today, effectiveCMStart));
+      const cmAccum = Math.min(depreciableAmount, daysInCM * dailyDepr);
+
+      const nbv = usdCost - accumulated;
+      const percentDepr = depreciableAmount > 0 ? (accumulated / depreciableAmount) * 100 : 0;
 
       return {
         ...asset,
@@ -109,6 +118,7 @@ export default function DepreciationReportPage() {
         yearlyDepr,
         monthlyDepr,
         dailyDepr,
+        cmAccum,
         cyAccum,
         accumulated,
         nbv,
@@ -221,7 +231,7 @@ export default function DepreciationReportPage() {
                             <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.yearlyDepr)}</TableCell>
                             <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.monthlyDepr)}</TableCell>
                             <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.dailyDepr)}</TableCell>
-                            <TableCell className="text-right text-xs text-slate-700 font-medium text-amber-600">{formatUSD(row.monthlyDepr)}</TableCell>
+                            <TableCell className="text-right text-xs text-slate-700 font-medium text-amber-600">{formatUSD(row.cmAccum)}</TableCell>
                             <TableCell className="text-right text-xs text-slate-700 font-medium text-amber-600">{formatUSD(row.cyAccum)}</TableCell>
                             <TableCell className="text-right text-xs text-slate-700">{formatUSD(row.accumulated)}</TableCell>
                             <TableCell className="text-right text-xs font-bold text-slate-900">{formatUSD(row.nbv)}</TableCell>
