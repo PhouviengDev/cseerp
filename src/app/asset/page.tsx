@@ -170,6 +170,7 @@ const initialColumns = [
     { id: 'asset_po_number', label: 'Asset PO Number', visible: true, sortable: true },
     { id: 'receive_date', label: 'Receive Date', visible: true, sortable: true },
     { id: 'color_name', label: 'Color', visible: true, sortable: true },
+    { id: 'size', label: 'Size', visible: true, sortable: true },
     { id: 'license_plate', label: 'License Plate', visible: true, sortable: true },
     { id: 'engine_no', label: 'Engine No', visible: true, sortable: true },
     { id: 'vin', label: 'VIN', visible: true, sortable: true },
@@ -177,7 +178,6 @@ const initialColumns = [
     { id: 'vehicle_model', label: 'Model', visible: true, sortable: true },
     { id: 'year', label: 'Year', visible: true, sortable: true },
     { id: 'mileage', label: 'Mileage', visible: true, sortable: true },
-    { id: 'depreciation', label: 'Depreciation', visible: true, sortable: true },
     { id: 'location_name', label: 'Location', visible: true, sortable: true },
     { id: 'notes', label: 'Notes', visible: true, sortable: true },
     { id: 'model_number', label: 'Model Number', visible: true, sortable: true },
@@ -213,7 +213,7 @@ export default function AssetPage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v1';
+  const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v2';
   const [columns, setColumns] = useState(initialColumns);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
 
@@ -449,14 +449,12 @@ export default function AssetPage() {
             case 'receive_date': value = part.receive_date ? new Date(part.receive_date).toLocaleDateString() : ''; break;
             case 'end_of_life_date': value = part.end_of_life_date ? new Date(part.end_of_life_date).toLocaleDateString() : ''; break;
             case 'warranty_expiry': value = part.warranty_expiry ? new Date(part.warranty_expiry).toLocaleDateString() : ''; break;
-            case 'depreciation': value = part.depreciation ? `${part.depreciation}%` : ''; break;
             case 'useful_life': {
               const groupLife = part.groups?.useful_life;
               if (groupLife) {
                 value = `${groupLife} Years`;
               } else {
-                const depr = part.depreciation || 0;
-                value = depr > 0 ? (100 / depr).toFixed(1) + ' Years' : 'N/A';
+                value = 'N/A';
               }
               break;
             }
@@ -585,7 +583,7 @@ export default function AssetPage() {
             case 'project_name': return part.projects?.name;
             case 'floor_name': return part.floors?.name;
             case 'status': return getPartStatus(part);
-            case 'useful_life': return part.groups?.useful_life || (part.depreciation ? (100 / part.depreciation) : 0);
+            case 'useful_life': return part.groups?.useful_life || 0;
             default: return (part as any)[column];
           }
         }
@@ -671,14 +669,9 @@ export default function AssetPage() {
       case 'receive_date': return part.receive_date ? new Date(part.receive_date).toLocaleDateString() : 'N/A';
       case 'expire_date': return part.expire_date ? new Date(part.expire_date).toLocaleDateString() : 'N/A';
       case 'manufacturer': return part.manufacturer || 'N/A';
-      case 'depreciation': return part.depreciation ? `${part.depreciation}%` : 'N/A';
       case 'useful_life': {
         const groupLife = part.groups?.useful_life;
-        if (groupLife) return <span>{groupLife} Years</span>;
-        
-        const depr = part.depreciation || 0;
-        const life = depr > 0 ? (100 / depr).toFixed(1) : 'N/A';
-        return <span>{life === 'N/A' ? 'N/A' : `${life} Years`}</span>;
+        return <span>{groupLife ? `${groupLife} Years` : 'N/A'}</span>;
       }
       case 'model_number': return part.model_number || 'N/A';
       case 'end_of_life_date': return part.end_of_life_date ? new Date(part.end_of_life_date).toLocaleDateString() : 'N/A';
@@ -698,6 +691,7 @@ export default function AssetPage() {
       case 'warranty_expiry': return part.warranty_expiry ? new Date(part.warranty_expiry).toLocaleDateString() : 'N/A';
       case 'order_number': return part.order_number || 'N/A';
       case 'project_name': return part.projects?.name || 'N/A';
+      case 'size': return part.size || 'N/A';
       case 'license_plate': return part.license_plate || 'N/A';
       case 'engine_no': return part.engine_no || 'N/A';
       case 'vin': return part.vin || 'N/A';

@@ -87,7 +87,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex w-full flex-1 min-h-[100dvh] items-center justify-center bg-background px-4 py-10 sm:px-6">
+    <div className="flex min-h-screen w-full items-center justify-center bg-background px-4 py-10 sm:px-6">
       <div className="w-full max-w-sm">
         <Tabs defaultValue="sign-in" className="w-full">
           <TabsList className="grid w-full grid-cols-2">
