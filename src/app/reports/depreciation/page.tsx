@@ -13,11 +13,10 @@ import type { SparePart, Category } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Download, Calculator, Tag, List, Layers, Info } from 'lucide-react';
+import { Download, Calculator, Tag, List, Layers } from 'lucide-react';
 import Papa from 'papaparse';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Link from 'next/link';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const formatUSD = (amount: number | null | undefined) => {
   const val = amount || 0;
@@ -202,7 +201,7 @@ export default function DepreciationReportPage() {
           </div>
         </div>
 
-        <Card className="bg-slate-50 border-slate-200 border-dashed"><CardContent className="py-4 flex items-start gap-3"><Calculator className="h-5 w-5 text-slate-400 mt-0.5" /><div className="text-xs text-slate-600 space-y-1"><p className="font-bold uppercase tracking-wider text-slate-500">Method: Straight-Line (No Salvage Value)</p><p>• Yearly = Cost / Life. Financials are pro-rated daily up to selected snapshot date.</p></div></CardContent></Card>
+        <Card className="bg-slate-50 border-slate-200 border-dashed"><CardContent className="py-4 flex items-start gap-3"><Calculator className="h-5 w-5 text-slate-400 mt-0.5" /><div className="text-xs text-slate-600 space-y-1"><p className="font-bold uppercase tracking-wider text-slate-500">Method: Straight-Line (Standard)</p><p>• Yearly = Cost / Life. Financials are pro-rated daily up to selected snapshot date.</p></div></CardContent></Card>
 
         <Tabs defaultValue="groups" className="w-full">
           <TabsList className="bg-slate-200/50 p-1"><TabsTrigger value="groups" className="gap-2"><Layers className="h-4 w-4" /> Category Groups</TabsTrigger><TabsTrigger value="details" className="gap-2"><List className="h-4 w-4" /> Asset Details</TabsTrigger></TabsList>

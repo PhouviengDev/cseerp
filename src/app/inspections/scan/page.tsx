@@ -61,9 +61,17 @@ function ScannerComponent() {
             if (assetsRes.error) throw assetsRes.error;
             setProjectAssets(assetsRes.data || []);
 
-            const inspectionsRes = await supabase.from('asset_inspections').select('*').eq('batch_id', batchId);
-            if (!inspectionsRes.error) {
-                setInspections(inspectionsRes.data || []);
+            // Separately handle inspections to prevent missing table from breaking the asset load
+            const { data: batchInspections, error: inspectionError } = await supabase
+                .from('asset_inspections')
+                .select('*')
+                .eq('batch_id', batchId);
+            
+            if (inspectionError) {
+                console.warn('Inspections table error:', inspectionError.message);
+                setInspections([]);
+            } else {
+                setInspections(batchInspections || []);
             }
         } catch (error) {
             console.error('Error fetching tracking data:', JSON.stringify(error, null, 2));
@@ -154,38 +162,15 @@ function ScannerComponent() {
             </Card>
          </div>
 
-         <Tabs defaultValue="scanner" className="w-full">
+         <Tabs defaultValue="list" className="w-full">
             <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="scanner" className="gap-2">
-                    <ScanLine className="h-4 w-4" /> Scanner
-                </TabsTrigger>
                 <TabsTrigger value="list" className="gap-2">
                     <ClipboardList className="h-4 w-4" /> Asset List
                 </TabsTrigger>
+                <TabsTrigger value="scanner" className="gap-2">
+                    <ScanLine className="h-4 w-4" /> Scanner
+                </TabsTrigger>
             </TabsList>
-
-            <TabsContent value="scanner" className="pt-4">
-                <Card className="max-w-2xl mx-auto w-full">
-                    <CardHeader>
-                        <CardTitle>Scan Asset Barcode</CardTitle>
-                        <CardDescription>Position the code within the frame.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="relative aspect-video w-full rounded-md overflow-hidden bg-black mt-2">
-                            <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
-                            <div className="absolute inset-0 border-4 border-primary/40 rounded-md pointer-events-none" style={{
-                                clipPath: 'polygon(0% 0%, 0% 25%, 5% 25%, 5% 5%, 25% 5%, 25% 0%, 75% 0%, 75% 5%, 95% 5%, 95% 25%, 100% 25%, 100% 75%, 95% 75%, 95% 95%, 75% 95%, 75% 100%, 25% 100%, 25% 95%, 5% 95%, 5% 75%, 0% 75%)'
-                            }}></div>
-                        </div>
-                        {hasCameraPermission === false && (
-                            <Alert variant="destructive" className="mt-4">
-                                <AlertTitle>Camera Access Required</AlertTitle>
-                                <AlertDescription>Please enable camera permissions.</AlertDescription>
-                            </Alert>
-                        )}
-                    </CardContent>
-                </Card>
-            </TabsContent>
 
             <TabsContent value="list" className="pt-4">
                 <Card>
@@ -235,6 +220,29 @@ function ScannerComponent() {
                                 </TableBody>
                             </Table>
                         </div>
+                    </CardContent>
+                </Card>
+            </TabsContent>
+
+            <TabsContent value="scanner" className="pt-4">
+                <Card className="max-w-2xl mx-auto w-full">
+                    <CardHeader>
+                        <CardTitle>Scan Asset Barcode</CardTitle>
+                        <CardDescription>Position the code within the frame.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="relative aspect-video w-full rounded-md overflow-hidden bg-black mt-2">
+                            <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
+                            <div className="absolute inset-0 border-4 border-primary/40 rounded-md pointer-events-none" style={{
+                                clipPath: 'polygon(0% 0%, 0% 25%, 5% 25%, 5% 5%, 25% 5%, 25% 0%, 75% 0%, 75% 5%, 95% 5%, 95% 25%, 100% 25%, 100% 75%, 95% 75%, 95% 95%, 75% 95%, 75% 100%, 25% 100%, 25% 95%, 5% 95%, 5% 75%, 0% 75%)'
+                            }}></div>
+                        </div>
+                        {hasCameraPermission === false && (
+                            <Alert variant="destructive" className="mt-4">
+                                <AlertTitle>Camera Access Required</AlertTitle>
+                                <AlertDescription>Please enable camera permissions.</AlertDescription>
+                            </Alert>
+                        )}
                     </CardContent>
                 </Card>
             </TabsContent>

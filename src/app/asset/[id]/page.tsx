@@ -492,10 +492,74 @@ export default function AssetDetailPage() {
                 </Card>
               </TabsContent>
               <TabsContent value="attachments" className="mt-4">
-                <Card><CardHeader className="flex flex-row items-center justify-between gap-4"><CardTitle>Attachments ({attachments.length})</CardTitle><Button onClick={() => setUploadDialogOpen(true)} disabled={isDisposed}><Upload className="mr-2 h-4 w-4" /> Upload File</Button></CardHeader><CardContent><Table><TableHeader><TableRow><TableHead>FILE</TableHead><TableHead>NOTES</TableHead><TableHead>UPLOADED</TableHead><TableHead className="text-right">ACTIONS</TableHead></TableRow></TableHeader><TableBody>{attachments.length > 0 ? (attachments.map(att => (<TableRow key={att.id}><TableCell><a href={att.file_url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline flex items-center gap-2"><DownloadCloud className="h-4 w-4" />{att.file_name}</a></TableCell><TableCell>{att.notes || '-'}</TableCell><TableCell>{format(new Date(att.created_at), 'PPP')}</TableCell><TableCell className="text-right"><Button variant="ghost" size="icon" onClick={() => setAttachmentToDelete(att)}><Trash2 className="h-4 w-4 text-destructive"/></Button></TableCell></TableRow>))) : (<TableRow><TableCell colSpan={4} className="h-24 text-center text-muted-foreground">No attachments yet.</TableCell></TableRow>)}</TableBody></Table></CardContent></Card>
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between gap-4">
+                    <CardTitle>Attachments ({attachments.length})</CardTitle>
+                    <Button onClick={() => setUploadDialogOpen(true)} disabled={isDisposed}><Upload className="mr-2 h-4 w-4" /> Upload File</Button>
+                  </CardHeader>
+                  <CardContent>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>FILE</TableHead>
+                          <TableHead>NOTES</TableHead>
+                          <TableHead>UPLOADED</TableHead>
+                          <TableHead className="text-right">ACTIONS</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {attachments.length > 0 ? (
+                          attachments.map(att => (
+                            <TableRow key={att.id}>
+                              <TableCell><a href={att.file_url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline flex items-center gap-2"><DownloadCloud className="h-4 w-4" />{att.file_name}</a></TableCell>
+                              <TableCell>{att.notes || '-'}</TableCell>
+                              <TableCell>{format(new Date(att.created_at), 'PPP')}</TableCell>
+                              <TableCell className="text-right"><Button variant="ghost" size="icon" onClick={() => setAttachmentToDelete(att)}><Trash2 className="h-4 w-4 text-destructive"/></Button></TableCell>
+                            </TableRow>
+                          ))
+                        ) : (
+                          <TableRow><TableCell colSpan={4} className="h-24 text-center text-muted-foreground">No attachments yet.</TableCell></TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
               </TabsContent>
               <TabsContent value="maintenances" className="mt-4">
-                <Card><CardHeader className="flex flex-row items-center justify-between"><CardTitle>Maintenances</CardTitle>{isDisposed ? <Button disabled><PlusCircle className="mr-2 h-4 w-4" /> New</Button> : <Button asChild><Link href={`/asset/maintenances/new?assetId=${asset.id}`}><PlusCircle className="mr-2 h-4 w-4" /> New</Link></Button>}</CardHeader><CardContent><Table><TableHeader><TableRow><TableHead>TYPE</TableHead><TableHead>NAME</TableHead><TableHead>START</TableHead><TableHead>COST</TableHead><TableHead>ACTIONS</TableHead></TableRow></TableHeader><TableBody>{maintenances.length > 0 ? (maintenances.map((maint) => (<TableRow key={maint.id}><TableCell>{maint.maintenance_type}</TableCell><TableCell>{maint.title}</TableCell><TableCell>{maint.start_date ? format(new Date(maint.start_date), 'PPP') : '-'}</TableCell><TableCell>{maint.cost ? formatCurrency(maint.cost, maint.currency) : '-'}</TableCell><TableCell className="flex gap-2"><Button variant="ghost" size="icon" onClick={() => setMaintenanceToEdit(maint)}><Edit className="h-4 w-4" /></Button><Button variant="ghost" size="icon" className="text-destructive" onClick={() => setMaintenanceToDelete(maint)}><Trash2 className="h-4 w-4" /></Button></TableCell></TableRow>))) : (<TableRow><TableCell colSpan={5} className="h-24 text-center">No records.</TableCell></TableRow>)}</TableBody></Table></CardContent></Card>
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between">
+                    <CardTitle>Maintenances</CardTitle>
+                    {isDisposed ? <Button disabled><PlusCircle className="mr-2 h-4 w-4" /> New</Button> : <Button asChild><Link href={`/asset/maintenances/new?assetId=${asset.id}`}><PlusCircle className="mr-2 h-4 w-4" /> New</Link></Button>}
+                  </CardHeader>
+                  <CardContent>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>TYPE</TableHead>
+                          <TableHead>NAME</TableHead>
+                          <TableHead>START</TableHead>
+                          <TableHead>COST</TableHead>
+                          <TableHead>ACTIONS</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {maintenances.length > 0 ? (
+                          maintenances.map((maint) => (
+                            <TableRow key={maint.id}>
+                              <TableCell>{maint.maintenance_type}</TableCell>
+                              <TableCell>{maint.title}</TableCell>
+                              <TableCell>{maint.start_date ? format(new Date(maint.start_date), 'PPP') : '-'}</TableCell>
+                              <TableCell>{maint.cost ? formatCurrency(maint.cost, maint.currency) : '-'}</TableCell>
+                              <TableCell className="flex gap-2"><Button variant="ghost" size="icon" onClick={() => setMaintenanceToEdit(maint)}><Edit className="h-4 w-4" /></Button><Button variant="ghost" size="icon" className="text-destructive" onClick={() => setMaintenanceToDelete(maint)}><Trash2 className="h-4 w-4" /></Button></TableCell>
+                            </TableRow>
+                          ))
+                        ) : (
+                          <TableRow><TableCell colSpan={5} className="h-24 text-center">No records.</TableCell></TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
               </TabsContent>
             </Tabs>
           </div>
