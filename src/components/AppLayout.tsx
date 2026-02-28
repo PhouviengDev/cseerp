@@ -11,146 +11,162 @@ import {
   SidebarMenuButton,
   SidebarMenuSub,
   SidebarMenuSubButton,
-  SidebarRail,
-  SidebarGroupLabel,
   SidebarMenuSubItem,
+  SidebarRail,
 } from '@/components/ui/sidebar';
 import {
   LayoutDashboard,
   Boxes,
   History,
   Replace,
-  FileText,
   ShoppingCart,
   Database,
   Archive,
   FlaskConical,
   ChevronDown,
   ClipboardCheck,
+  FileText,
 } from 'lucide-react';
 import { Header } from './Header';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { supabase } from '@/lib/supabase';
 
 interface AppLayoutProps {
   session: AuthSession | null;
   children: React.ReactNode;
 }
 
-export function AppLayout({ session, children }: AppLayoutProps) {
+const navItems = [
+  {
+    label: 'Dashboard',
+    icon: LayoutDashboard,
+    href: '/dashboard',
+    color: 'text-chart-1',
+    subItems: [
+      { href: '/', label: 'D-I', exact: true },
+      { href: '/dashboard/d-s', label: 'D-S' },
+      { href: '/asset/dashboard-a', label: 'D-A' },
+    ],
+  },
+  { href: '/catalog', icon: Boxes, label: 'Spare Part', color: 'text-chart-2' },
+  { href: '/inventory', icon: FlaskConical, label: 'Inventory', color: 'text-chart-3' },
+  {
+    label: 'Asset',
+    icon: Archive,
+    href: '/asset',
+    color: 'text-chart-4',
+    subItems: [
+      { href: '/asset', label: 'All Assets', exact: true },
+      { href: '/asset/licenses', label: 'Licenses' },
+      { href: '/asset/scan-barcode', label: 'Print Barcodes' },
+    ],
+  },
+  {
+    label: 'Transactions',
+    icon: Replace,
+    href: '/transactions',
+    color: 'text-chart-5',
+    subItems: [
+      { href: '/receive', label: 'Receive' },
+      { href: '/issue', label: 'Issue' },
+    ],
+  },
+  {
+    label: 'Purchasing',
+    icon: ShoppingCart,
+    href: '/purchasing',
+    color: 'text-chart-1',
+    subItems: [
+      { href: '/requests', label: 'Purchase Requests' },
+      { href: '/order', label: 'Purchase Orders' },
+    ],
+  },
+  { href: '/movement', icon: History, label: 'Movement', color: 'text-chart-2' },
+  { href: '/transfer', icon: Replace, label: 'Transfer', color: 'text-chart-3' },
+  {
+    label: 'Data Manage',
+    icon: Database,
+    href: '/data-manage',
+    color: 'text-chart-4',
+    subItems: [
+      { href: '/data-manage/types', label: 'Types' },
+      { href: '/data-manage/categories', label: 'Categories' },
+      { href: '/data-manage/groups', label: 'Groups' },
+      { href: '/data-manage/locations', label: 'Locations' },
+      { href: '/data-manage/departments', label: 'Departments' },
+      { href: '/data-manage/projects', label: 'Projects' },
+      { href: '/data-manage/floors', label: 'Floors' },
+      { href: '/data-manage/employees', label: 'Employees' },
+      { href: '/data-manage/suppliers', label: 'Suppliers' },
+      { href: '/data-manage/manufacturers', label: 'Manufacturers' },
+      { href: '/data-manage/statuses', label: 'Statuses' },
+      { href: '/data-manage/kits', label: 'Kits' },
+      { href: '/data-manage/picklist-checkout', label: 'Picklist Checkout' },
+      { href: '/data-manage/recycle-bin', label: 'Recycle Bin' },
+    ],
+  },
+  {
+    label: 'Reports',
+    icon: FileText,
+    href: '/reports',
+    color: 'text-chart-5',
+    subItems: [
+      { href: '/reports/activity', label: 'Activity Report' },
+      { href: '/reports/asset-report', label: 'Asset Report' },
+      { href: '/reports/depreciation', label: 'Depreciation' },
+    ],
+  },
+  { href: '/inspections', icon: ClipboardCheck, label: 'Inspections', color: 'text-chart-1' },
+];
+
+export function AppLayout({ session: initialSession, children }: AppLayoutProps) {
   const pathname = usePathname();
-  const router = useRouter();
+  const [session, setSession] = useState<AuthSession | null>(initialSession);
+  const sessionRef = useRef<AuthSession | null>(initialSession);
+  const [openSubMenus, setOpenSubMenus] = useState<string[]>([]);
   
-  const isActive = (path: string, exact = false) => {
+  useEffect(() => {
+    const getSession = async () => {
+      const { data: { session: currentSession } } = await supabase.auth.getSession();
+      if (currentSession?.user.id !== sessionRef.current?.user.id) {
+        sessionRef.current = currentSession;
+        setSession(currentSession);
+      }
+    };
+    getSession();
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      if (newSession?.user.id !== sessionRef.current?.user.id) {
+        sessionRef.current = newSession;
+        setSession(newSession);
+      }
+    });
+
+    return () => {
+      authListener?.subscription.unsubscribe();
+    };
+  }, []);
+  
+  const isActive = useCallback((path: string, exact = false) => {
     if (exact) return pathname === path;
     if (path === '/dashboard') return pathname === '/' || pathname.startsWith('/dashboard') || pathname.startsWith('/asset/dashboard-a');
-    // For nested routes, we want to match the parent
     if (path === '/asset') return pathname.startsWith('/asset');
     if (path === '/data-manage') return pathname.startsWith('/data-manage');
     if (path === '/reports') return pathname.startsWith('/reports');
     if (path === '/transactions') return ['/receive', '/issue'].some(p => pathname.startsWith(p));
     if (path === '/purchasing') return ['/requests', '/order'].some(p => pathname.startsWith(p));
     return pathname.startsWith(path);
-  };
-
-  const navItems = [
-    {
-      label: 'Dashboard',
-      icon: LayoutDashboard,
-      href: '/dashboard',
-      color: 'text-chart-1',
-      subItems: [
-        { href: '/', label: 'D-I', exact: true },
-        { href: '/dashboard/d-s', label: 'D-S' },
-        { href: '/asset/dashboard-a', label: 'D-A' },
-      ],
-    },
-    { href: '/catalog', icon: Boxes, label: 'Spare Part', color: 'text-chart-2' },
-    { href: '/inventory', icon: FlaskConical, label: 'Inventory', color: 'text-chart-3' },
-    {
-      label: 'Asset',
-      icon: Archive,
-      href: '/asset',
-      color: 'text-chart-4',
-      subItems: [
-        { href: '/asset', label: 'All Assets', exact: true },
-        { href: '/asset/licenses', label: 'Licenses' },
-        { href: '/asset/scan-barcode', label: 'Print Barcodes' },
-      ],
-    },
-    {
-      label: 'Transactions',
-      icon: Replace,
-      href: '/transactions', // A placeholder parent href
-      color: 'text-chart-5',
-      subItems: [
-        { href: '/receive', label: 'Receive' },
-        { href: '/issue', label: 'Issue' },
-      ],
-    },
-    {
-      label: 'Purchasing',
-      icon: ShoppingCart,
-      href: '/purchasing', // A placeholder parent href
-      color: 'text-chart-1',
-      subItems: [
-        { href: '/requests', label: 'Purchase Requests' },
-        { href: '/order', label: 'Purchase Orders' },
-      ],
-    },
-    { href: '/movement', icon: History, label: 'Movement', color: 'text-chart-2' },
-    { href: '/transfer', icon: Replace, label: 'Transfer', color: 'text-chart-3' },
-    {
-      label: 'Data Manage',
-      icon: Database,
-      href: '/data-manage',
-      color: 'text-chart-4',
-      subItems: [
-        { href: '/data-manage/types', label: 'Types' },
-        { href: '/data-manage/categories', label: 'Categories' },
-        { href: '/data-manage/groups', label: 'Groups' },
-        { href: '/data-manage/locations', label: 'Locations' },
-        { href: '/data-manage/departments', label: 'Departments' },
-        { href: '/data-manage/projects', label: 'Projects' },
-        { href: '/data-manage/floors', label: 'Floors' },
-        { href: '/data-manage/employees', label: 'Employees' },
-        { href: '/data-manage/suppliers', label: 'Suppliers' },
-        { href: '/data-manage/manufacturers', label: 'Manufacturers' },
-        { href: '/data-manage/statuses', label: 'Statuses' },
-        { href: '/data-manage/kits', label: 'Kits' },
-        { href: '/data-manage/picklist-checkout', label: 'Picklist Checkout' },
-        { href: '/data-manage/recycle-bin', label: 'Recycle Bin' },
-      ],
-    },
-    {
-      label: 'Reports',
-      icon: FileText,
-      href: '/reports',
-      color: 'text-chart-5',
-      subItems: [
-        { href: '/reports/activity', label: 'Activity Report' },
-        { href: '/reports/asset-report', label: 'Asset Report' },
-        { href: '/reports/depreciation', label: 'Depreciation' },
-        { href: '/reports/purchasing-list', label: 'Purchasing' },
-        { href: '/reports/monthly-report', label: 'Monthly Report' },
-        { href: '/reports/received-list', label: 'Received Report' },
-        { href: '/reports/issued-list', label: 'Issued Report' },
-      ],
-    },
-    { href: '/inspections', icon: ClipboardCheck, label: 'Inspections', color: 'text-chart-1' },
-  ];
-
-  const [openSubMenus, setOpenSubMenus] = useState<string[]>([]);
+  }, [pathname]);
 
   useEffect(() => {
     const activeMenu = navItems.find(item => item.subItems && isActive(item.href!));
-    if (!activeMenu) return;
-    setOpenSubMenus(prev =>
-      prev.includes(activeMenu.label) ? prev : [...prev, activeMenu.label]
-    );
-  }, [pathname]);
+    if (activeMenu) {
+      setOpenSubMenus(prev => prev.includes(activeMenu.label) ? prev : [...prev, activeMenu.label]);
+    }
+  }, [pathname, isActive]);
 
   const toggleSubMenu = (label: string) => {
     setOpenSubMenus(prev =>
