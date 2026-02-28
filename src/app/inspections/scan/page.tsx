@@ -61,7 +61,6 @@ function ScannerComponent() {
             if (assetsRes.error) throw assetsRes.error;
             setProjectAssets(assetsRes.data || []);
 
-            // Separately handle inspections to prevent missing table from breaking the asset load
             const { data: batchInspections, error: inspectionError } = await supabase
                 .from('asset_inspections')
                 .select('*')

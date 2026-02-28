@@ -10,6 +10,7 @@ import {
   FormField,
   FormItem,
   FormLabel,
+  FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
@@ -21,14 +22,15 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, Loader2, Save, ChevronDown } from 'lucide-react';
+import { CalendarIcon, Loader2, Save, ChevronDown, RefreshCw } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { cn } from '@/lib/utils';
 
 const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
@@ -93,6 +95,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   const [conditions, setConditions] = useState<Condition[]>([]);
   const [floors, setFloors] = useState<Floor[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [isGeneratingCode, setIsGeneratingCode] = useState(false);
 
   const getDefaultValues = (part: SparePart | null | undefined): Partial<CreatePartFormValues> => {
     const baseDefaults: Partial<CreatePartFormValues> = {
@@ -127,6 +130,10 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   const originalCurrency = form.watch('original_currency');
   const purchaseValue = form.watch('purchase_value');
   const exchangeRate = form.watch('exchange_rate');
+  
+  const watchedProjectId = form.watch('project_id');
+  const watchedTypeId = form.watch('type_id');
+  const watchedGroupId = form.watch('group_id');
 
   useEffect(() => {
     if (originalCurrency === 'USD') {
@@ -167,6 +174,63 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
     setFilteredGroups(allGroups.filter(g => g.category_id === val));
   }
 
+  const handleAutoGenerateItemCode = useCallback(async () => {
+    const pId = form.getValues('project_id');
+    const tId = form.getValues('type_id');
+    const gId = form.getValues('group_id');
+
+    if (!pId || !tId || !gId) return;
+
+    setIsGeneratingCode(true);
+    try {
+      const project = projects.find(p => p.id === pId);
+      const type = types.find(t => t.id === tId);
+      const group = allGroups.find(g => g.id === gId);
+
+      if (!project || !type || !group) return;
+
+      const projectPart = (project.code || project.name).toUpperCase();
+      const typePart = type.name.toUpperCase();
+      const groupPart = group.code.toUpperCase();
+
+      const prefix = `${projectPart}-${typePart}-${groupPart}-`.replace(/\s+/g, '');
+      
+      const { data, error } = await supabase
+        .from(tableName)
+        .select('item_code')
+        .like('item_code', `${prefix}%`)
+        .order('item_code', { ascending: false })
+        .limit(1);
+
+      if (error) throw error;
+
+      let nextNumber = 1;
+      if (data && data.length > 0) {
+        const lastCode = data[0].item_code;
+        const lastParts = lastCode.split('-');
+        const lastNumStr = lastParts[lastParts.length - 1];
+        const lastNum = parseInt(lastNumStr, 10);
+        if (!isNaN(lastNum)) {
+          nextNumber = lastNum + 1;
+        }
+      }
+
+      const runningNumber = String(nextNumber).padStart(4, '0');
+      const newItemCode = `${prefix}${runningNumber}`;
+      form.setValue('item_code', newItemCode);
+    } catch (err) {
+      console.error('Error generating item code:', err);
+    } finally {
+      setIsGeneratingCode(false);
+    }
+  }, [projects, types, allGroups, tableName, form]);
+
+  useEffect(() => {
+    if (watchedProjectId && watchedTypeId && watchedGroupId) {
+      handleAutoGenerateItemCode();
+    }
+  }, [watchedProjectId, watchedTypeId, watchedGroupId, handleAutoGenerateItemCode]);
+
   async function onSubmit(values: CreatePartFormValues) {
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -178,7 +242,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         warranty_expiry: values.warranty_expiry?.toISOString(),
       };
       const { category_id, ...finalValues } = submissionValues;
-      const { error } = await supabase.from(tableName).insert(finalValues);
+      const { error } = await supabase.from(tableName).insert({ ...finalValues, user_id: user.id });
       if (error) throw error;
       toast({ title: 'Success!' });
       onPartCreated();
@@ -195,9 +259,34 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
               <FormField control={form.control} name="project_id" render={({ field }) => (<FormItem><FormLabel>Project</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger></FormControl><SelectContent>{projects.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
               <FormField control={form.control} name="type_id" render={({ field }) => (<FormItem><FormLabel>Type</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl><SelectContent>{types.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+              
               <FormField control={form.control} name="category_id" render={({ field }) => (<FormItem><FormLabel>Category</FormLabel><Select onValueChange={v => { handleCategoryChange(v); field.onChange(v); }} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger></FormControl><SelectContent>{allCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
               <FormField control={form.control} name="group_id" render={({ field }) => (<FormItem><FormLabel>Group</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger></FormControl><SelectContent>{filteredGroups.map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
-              <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+              
+              <FormField control={form.control} name="item_code" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-2">
+                    Item Code
+                    {isGeneratingCode && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+                  </FormLabel>
+                  <FormControl>
+                    <div className="relative">
+                      <Input {...field} value={field.value ?? ''} readOnly className="bg-muted font-mono" />
+                      <Button 
+                        type="button" 
+                        variant="ghost" 
+                        size="icon" 
+                        className="absolute right-0 top-0 h-10 w-10"
+                        onClick={handleAutoGenerateItemCode}
+                        disabled={isGeneratingCode || !watchedProjectId || !watchedTypeId || !watchedGroupId}
+                      >
+                        <RefreshCw className={cn("h-4 w-4", isGeneratingCode && "animate-spin")} />
+                      </Button>
+                    </div>
+                  </FormControl>
+                </FormItem>
+              )} />
+              
               <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
               <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
               
