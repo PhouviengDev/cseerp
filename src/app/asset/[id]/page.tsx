@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
@@ -280,7 +281,7 @@ export default function AssetDetailPage() {
     } finally {
         setDisposeDialogOpen(false);
         setIsDisposing(false);
-        setDisposalFile(null);
+        setFileToUpload(null);
         setDisposalNotes('');
     }
   };
