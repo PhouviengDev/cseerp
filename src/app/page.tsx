@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
@@ -56,12 +56,16 @@ export default function Home() {
   const [locationFilter, setLocationFilter] = useState('all');
 
   const router = useRouter();
+  const sessionRef = useRef<AuthSession | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const getSession = async () => {
       const {
         data: { session },
       } = await supabase.auth.getSession();
+      if (cancelled) return;
+      sessionRef.current = session;
       setSession(session);
       if (!session) {
         router.push('/login');
@@ -72,18 +76,23 @@ export default function Home() {
     getSession();
 
     const { data: authListener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setSession(session);
-        if (!session) {
+      (_event, newSession) => {
+        if (cancelled) return;
+        if (sessionRef.current?.user?.id === newSession?.user?.id) return;
+        sessionRef.current = newSession;
+        setSession(newSession);
+        if (!newSession) {
           router.push('/login');
         }
       }
     );
 
     return () => {
+      cancelled = true;
       authListener?.subscription.unsubscribe();
     };
-  }, [router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount; router is stable
+  }, []);
   
   useEffect(() => {
     const fetchDashboardData = async () => {

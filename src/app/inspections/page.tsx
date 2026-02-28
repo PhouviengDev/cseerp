@@ -46,7 +46,8 @@ export default function InspectionsPage() {
       setLoading(false);
     };
     getSessionAndData();
-  }, [router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  }, []);
   
   const canStartScanning = selectedBatch && selectedProject;
 

@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button"
@@ -28,8 +28,11 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
+  const checked = useRef(false);
 
   useEffect(() => {
+    if (checked.current) return;
+    checked.current = true;
     const checkSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
@@ -37,7 +40,8 @@ export default function LoginPage() {
       }
     };
     checkSession();
-  }, [router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  }, []);
 
   const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -86,17 +90,16 @@ export default function LoginPage() {
   };
 
 return (
-  <div className="flex items-center justify-center min-h-screen bg-background">
-    {/* wrapper for centering */}
-    <div className="w-full flex justify-center">
-      <Tabs defaultValue="sign-in" className="w-full max-w-sm">
+  <div className="flex w-full flex-1 min-h-[100dvh] items-center justify-center bg-background px-4 py-10 sm:px-6">
+    <div className="w-full max-w-sm">
+      <Tabs defaultValue="sign-in" className="w-full">
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="sign-in">Sign In</TabsTrigger>
           <TabsTrigger value="sign-up">Sign Up</TabsTrigger>
         </TabsList>
 
         <TabsContent value="sign-in">
-          <Card>
+          <Card className="shadow-sm">
             <CardHeader>
               <CardTitle className="text-2xl">Sign In</CardTitle>
               <CardDescription>
@@ -137,7 +140,7 @@ return (
         </TabsContent>
 
         <TabsContent value="sign-up">
-          <Card>
+          <Card className="shadow-sm">
             <CardHeader>
               <CardTitle className="text-2xl">Sign Up</CardTitle>
               <CardDescription>

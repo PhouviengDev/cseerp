@@ -146,9 +146,10 @@ export function AppLayout({ session, children }: AppLayoutProps) {
 
   useEffect(() => {
     const activeMenu = navItems.find(item => item.subItems && isActive(item.href!));
-    if (activeMenu && !openSubMenus.includes(activeMenu.label)) {
-      setOpenSubMenus(prev => [...prev, activeMenu.label]);
-    }
+    if (!activeMenu) return;
+    setOpenSubMenus(prev =>
+      prev.includes(activeMenu.label) ? prev : [...prev, activeMenu.label]
+    );
   }, [pathname]);
 
   const toggleSubMenu = (label: string) => {
@@ -215,7 +216,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
 
       <div className="flex flex-1 flex-col overflow-hidden h-screen">
         <Header session={session} />
-        <SidebarInset className="flex-1 overflow-y-auto">{children}</SidebarInset>
+        <SidebarInset className="flex-1 min-h-0 overflow-y-auto">{children}</SidebarInset>
       </div>
     </div>
   );

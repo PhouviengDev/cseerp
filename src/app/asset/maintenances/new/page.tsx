@@ -29,7 +29,8 @@ export default function NewMaintenancePage() {
     };
 
     getSession();
-  }, [router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  }, []);
 
   const handleFormSubmitted = () => {
     router.push('/asset/maintenances');

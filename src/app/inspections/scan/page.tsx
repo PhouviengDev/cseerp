@@ -47,7 +47,8 @@ function ScannerComponent() {
       if (!currentSession) router.push('/login');
     };
     getSession();
-  }, [router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  }, []);
 
   const fetchData = async () => {
     if (!projectId || !batchId) return;

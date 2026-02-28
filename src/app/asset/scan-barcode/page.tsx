@@ -73,7 +73,8 @@ export default function ScanBarcodePage() {
     };
 
     getSessionAndData();
-  }, [router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  }, []);
   
   const handleScanSuccess = (scannedCode: string) => {
     stopScan();

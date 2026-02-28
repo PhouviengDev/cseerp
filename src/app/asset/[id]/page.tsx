@@ -182,7 +182,8 @@ export default function AssetDetailPage() {
       }
     };
     getSession();
-  }, [router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  }, []);
 
   useEffect(() => {
     if (session) {
@@ -1185,7 +1186,7 @@ export default function AssetDetailPage() {
     </Dialog>
 
     {/* Maintenance Delete Dialog */}
-    <AlertDialog open={!!maintenanceToDelete} onOpenChange={setMaintenanceToDelete(null)}>
+    <AlertDialog open={!!maintenanceToDelete} onOpenChange={() => setMaintenanceToDelete(null)}>
       <AlertDialogContent>
         <DialogHeader>
           <DialogTitle>Are you sure you want to delete this maintenance record?</DialogTitle>

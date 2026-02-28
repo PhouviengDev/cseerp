@@ -59,7 +59,8 @@ export default function SettingsLayout({
     };
 
     getSession();
-  }, [router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  }, []);
 
   if (loading || !session) {
     return <AppLayout session={session}><div className="p-8">Loading...</div></AppLayout>;

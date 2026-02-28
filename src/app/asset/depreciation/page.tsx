@@ -54,7 +54,8 @@ export default function DepreciationSchedulePage() {
       setLoading(false);
     };
     getSessionAndData();
-  }, [router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  }, []);
 
   const selectedAsset = useMemo(() => {
     return assets.find(a => a.id === selectedAssetId);

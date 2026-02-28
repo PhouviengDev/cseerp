@@ -299,7 +299,7 @@ export default function DepreciationReportPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-6 md:p-10 space-y-6 bg-[#F5F2ED] min-h-full">
+      <div className="p-6 md:p-10 pb-12 md:pb-16 space-y-6 bg-[#F5F2ED] min-h-full">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <h1 className="text-3xl font-serif font-bold text-slate-900">Depreciation Report</h1>

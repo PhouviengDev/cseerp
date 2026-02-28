@@ -126,7 +126,8 @@ export default function RecycleBinPage() {
     };
 
     getSession();
-  }, [router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  }, []);
 
   if (loading || !session) {
     return (

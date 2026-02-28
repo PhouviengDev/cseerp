@@ -276,7 +276,8 @@ export default function LocationDetailPage() {
       }
     };
     getSession();
-  }, [router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  }, []);
 
   useEffect(() => {
     if (session && locationId) {
