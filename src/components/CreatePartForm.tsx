@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -174,7 +173,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
       if (!user) return;
       const submissionValues: any = {
         ...values,
-        user_id: user.id,
         receive_date: values.receive_date?.toISOString(),
         end_of_life_date: values.end_of_life_date?.toISOString(),
         warranty_expiry: values.warranty_expiry?.toISOString(),

@@ -57,19 +57,14 @@ function ScannerComponent() {
         if (!projectId || !batchId || !session) return;
         setLoading(true);
         try {
-            const [
-                { data: assets, error: assetsError },
-                { data: batchInspections, error: inspectionsError }
-            ] = await Promise.all([
-                supabase.from('asset_parts').select('*, locations(name)').eq('project_id', projectId),
-                supabase.from('asset_inspections').select('*').eq('batch_id', batchId)
-            ]);
-            
-            if (assetsError) throw assetsError;
-            if (inspectionsError) throw inspectionsError;
+            const assetsRes = await supabase.from('asset_parts').select('*, locations(name)').eq('project_id', projectId);
+            if (assetsRes.error) throw assetsRes.error;
+            setProjectAssets(assetsRes.data || []);
 
-            setProjectAssets(assets || []);
-            setInspections(batchInspections || []);
+            const inspectionsRes = await supabase.from('asset_inspections').select('*').eq('batch_id', batchId);
+            if (!inspectionsRes.error) {
+                setInspections(inspectionsRes.data || []);
+            }
         } catch (error) {
             console.error('Error fetching tracking data:', JSON.stringify(error, null, 2));
             toast({ title: 'Error', description: 'Failed to load assets for inspection.', variant: 'destructive' });

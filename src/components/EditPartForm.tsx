@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -188,6 +187,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                 <CollapsibleTrigger className="flex w-full items-center justify-between rounded-lg bg-slate-100 px-4 py-3 text-left font-semibold hover:bg-slate-200/80">Vehicle Details<ChevronDown className="h-4 w-4" /></CollapsibleTrigger>
                 <CollapsibleContent className="space-y-4 border p-4 rounded-b-lg grid grid-cols-1 md:grid-cols-2 gap-x-6">
                   <FormField control={form.control} name="brand" render={({ field }) => (<FormItem><FormLabel>Brand</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="vehicle_model" render={({ field }) => (<FormItem><FormLabel>Model</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
                   <FormField control={form.control} name="license_plate" render={({ field }) => (<FormItem><FormLabel>License Plate</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
                   <FormField control={form.control} name="mileage" render={({ field }) => (<FormItem><FormLabel>Mileage (km)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl></FormItem>)} />
                 </CollapsibleContent>
