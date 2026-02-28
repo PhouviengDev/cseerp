@@ -124,7 +124,6 @@ const navItems = [
 
 export function AppLayout({ session: initialSession, children }: AppLayoutProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [session, setSession] = useState<AuthSession | null>(initialSession);
   const sessionRef = useRef<AuthSession | null>(initialSession);
   const [openSubMenus, setOpenSubMenus] = useState<string[]>([]);
