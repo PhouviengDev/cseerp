@@ -1,4 +1,3 @@
-
 'use client';
 
 import { AuthSession } from '@supabase/supabase-js';
@@ -125,9 +124,9 @@ const navItems = [
 
 export function AppLayout({ session: initialSession, children }: AppLayoutProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [session, setSession] = useState<AuthSession | null>(initialSession);
   const sessionRef = useRef<AuthSession | null>(initialSession);
+  const [openSubMenus, setOpenSubMenus] = useState<string[]>([]);
   
   useEffect(() => {
     const getSession = async () => {
@@ -161,8 +160,6 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
     if (path === '/purchasing') return ['/requests', '/order'].some(p => pathname.startsWith(p));
     return pathname.startsWith(path);
   }, [pathname]);
-
-  const [openSubMenus, setOpenSubMenus] = useState<string[]>([]);
 
   useEffect(() => {
     const activeMenu = navItems.find(item => item.subItems && isActive(item.href!));

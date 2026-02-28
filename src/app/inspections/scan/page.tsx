@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useRef, Suspense, useMemo } from 'react';
@@ -72,7 +71,7 @@ function ScannerComponent() {
             setProjectAssets(assets || []);
             setInspections(batchInspections || []);
         } catch (error) {
-            console.error('Error fetching tracking data:', error);
+            console.error('Error fetching tracking data:', JSON.stringify(error, null, 2));
             toast({ title: 'Error', description: 'Failed to load assets for inspection.', variant: 'destructive' });
         } finally {
             setLoading(false);
