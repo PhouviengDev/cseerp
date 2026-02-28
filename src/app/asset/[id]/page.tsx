@@ -77,6 +77,7 @@ function AssetDetailSkeleton() {
 
 export default function AssetDetailPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
+  const sessionRef = useRef<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [asset, setAsset] = useState<Asset | null>(null);
   const [locations, setLocations] = useState<Location[]>([]);
@@ -159,12 +160,26 @@ export default function AssetDetailPage() {
   useEffect(() => {
     const getSession = async () => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
-      setSession(currentSession);
+      if (currentSession?.user.id !== sessionRef.current?.user.id) {
+        sessionRef.current = currentSession;
+        setSession(currentSession);
+      }
       if (!currentSession) {
         router.push('/login');
       }
     };
     getSession();
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      if (newSession?.user.id !== sessionRef.current?.user.id) {
+        sessionRef.current = newSession;
+        setSession(newSession);
+      }
+    });
+
+    return () => {
+      authListener?.subscription.unsubscribe();
+    };
   }, [router]);
 
   useEffect(() => {
