@@ -168,7 +168,7 @@ export default function AssetDetailPage() {
       }
     };
     getSession();
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     if (session && assetId) {

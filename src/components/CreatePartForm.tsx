@@ -10,7 +10,6 @@ import {
   FormField,
   FormItem,
   FormLabel,
-  FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
@@ -22,12 +21,11 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, Upload, Loader2, Save, ChevronDown } from 'lucide-react';
+import { CalendarIcon, Loader2, Save, ChevronDown } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
-import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -95,29 +93,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   const [conditions, setConditions] = useState<Condition[]>([]);
   const [floors, setFloors] = useState<Floor[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
-  
-  const [isNewProject, setIsNewProject] = useState(false);
-  const [newProjectName, setNewProjectName] = useState('');
-  const [newProjectCode, setNewProjectCode] = useState('');
-  const [isNewCategory, setIsNewCategory] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState('');
-  const [newCategoryCode, setNewCategoryCode] = useState('');
-  const [isNewGroup, setIsNewGroup] = useState(false);
-  const [newGroupName, setNewGroupName] = useState('');
-  const [newGroupCode, setNewGroupCode] = useState('');
-  const [isNewLocation, setIsNewLocation] = useState(false);
-  const [newLocationName, setNewLocationName] = useState('');
-  const [newLocationCode, setNewLocationCode] = useState('');
-  const [isNewDepartment, setIsNewDepartment] = useState(false);
-  const [newDepartmentName, setNewDepartmentName] = useState('');
-  const [newDepartmentCode, setNewDepartmentCode] = useState('');
-  const [isNewFloor, setIsNewFloor] = useState(false);
-  const [newFloorName, setNewFloorName] = useState('');
-  const [newFloorCode, setNewFloorCode] = useState('');
-
-  const [isUploading, setIsUploading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isItemCodeManuallyEdited, setIsItemCodeManuallyEdited] = useState(false);
 
   const getDefaultValues = (part: SparePart | null | undefined): Partial<CreatePartFormValues> => {
     const baseDefaults: Partial<CreatePartFormValues> = {
@@ -188,6 +163,10 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
     fetchFormData();
   }, []);
 
+  const handleCategoryChange = (val: string) => {
+    setFilteredGroups(allGroups.filter(g => g.category_id === val));
+  }
+
   async function onSubmit(values: CreatePartFormValues) {
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -215,9 +194,9 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         <Card>
           <CardHeader><CardTitle>Asset Information</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-              <FormField control={form.control} name="project_id" render={({ field }) => (<FormItem><FormLabel>Project</FormLabel><Select onValueChange={(v) => v === 'new' ? setIsNewProject(true) : field.onChange(v)} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger></FormControl><SelectContent>{projects.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}<SelectItem value="new">+ New</SelectItem></SelectContent></Select></FormItem>)} />
-              <FormField control={form.control} name="category_id" render={({ field }) => (<FormItem><FormLabel>Category</FormLabel><Select onValueChange={v => { handleCategoryChange(v); field.onChange(v); }} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger></FormControl><SelectContent>{allCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}<SelectItem value="new">+ New</SelectItem></SelectContent></Select></FormItem>)} />
-              <FormField control={form.control} name="group_id" render={({ field }) => (<FormItem><FormLabel>Group</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger></FormControl><SelectContent>{filteredGroups.map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}<SelectItem value="new">+ New</SelectItem></SelectContent></Select></FormItem>)} />
+              <FormField control={form.control} name="project_id" render={({ field }) => (<FormItem><FormLabel>Project</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger></FormControl><SelectContent>{projects.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+              <FormField control={form.control} name="category_id" render={({ field }) => (<FormItem><FormLabel>Category</FormLabel><Select onValueChange={v => { handleCategoryChange(v); field.onChange(v); }} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger></FormControl><SelectContent>{allCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+              <FormField control={form.control} name="group_id" render={({ field }) => (<FormItem><FormLabel>Group</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger></FormControl><SelectContent>{filteredGroups.map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
               <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
               <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
               <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />

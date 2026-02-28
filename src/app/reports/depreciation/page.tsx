@@ -5,20 +5,19 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import { format, startOfYear, startOfMonth, isAfter, differenceInDays, getDaysInMonth } from 'date-fns';
 import type { SparePart, Category } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Download, Calculator, Tag, List, Layers } from 'lucide-react';
+import { Download, Calculator, Tag, List, Layers, Info } from 'lucide-react';
 import Papa from 'papaparse';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Link from 'next/link';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const formatUSD = (amount: number | null | undefined) => {
   const val = amount || 0;
@@ -104,15 +103,15 @@ export default function DepreciationReportPage() {
       const dailyDepr = yearlyDepr / 365;
 
       const totalDays = isAfter(receiveDate, referenceDate) ? 0 : differenceInDays(referenceDate, receiveDate) + 1;
-      const accumulated = Math.min(usdCost, totalDays * dailyDepr);
+      const accumulated = Math.min(usdCost, Math.max(0, totalDays * dailyDepr));
       
       const cyStart = receiveDate > startOfSelectedYear ? receiveDate : startOfSelectedYear;
       const daysInCY = isAfter(receiveDate, referenceDate) ? 0 : differenceInDays(referenceDate, cyStart) + 1;
-      const cyAccum = Math.min(usdCost, daysInCY * dailyDepr);
+      const cyAccum = Math.min(usdCost, Math.max(0, daysInCY * dailyDepr));
 
       const cmStart = receiveDate > startOfSelectedMonth ? receiveDate : startOfSelectedMonth;
       const daysInCM = isAfter(receiveDate, referenceDate) ? 0 : differenceInDays(referenceDate, cmStart) + 1;
-      const cmAccum = Math.min(usdCost, daysInCM * dailyDepr);
+      const cmAccum = Math.min(usdCost, Math.max(0, daysInCM * dailyDepr));
 
       return {
         ...asset,
