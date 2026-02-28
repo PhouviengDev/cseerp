@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
@@ -36,6 +36,7 @@ const YEARS = Array.from({ length: 11 }, (_, i) => String(new Date().getFullYear
 
 export default function DepreciationReportPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
+  const sessionRef = useRef<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [assets, setAssets] = useState<SparePart[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -50,7 +51,10 @@ export default function DepreciationReportPage() {
   useEffect(() => {
     const getSessionAndData = async () => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
-      setSession(currentSession);
+      if (currentSession?.user.id !== sessionRef.current?.user.id) {
+        sessionRef.current = currentSession;
+        setSession(currentSession);
+      }
       if (!currentSession) {
         router.push('/login');
         return;

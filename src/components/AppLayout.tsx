@@ -29,7 +29,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { Header } from './Header';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -125,6 +125,7 @@ const navItems = [
 
 export function AppLayout({ session: initialSession, children }: AppLayoutProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [session, setSession] = useState<AuthSession | null>(initialSession);
   const sessionRef = useRef<AuthSession | null>(initialSession);
   

@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import { ScanLine, Barcode, ClipboardList, CheckCircle2, Circle, Search, ArrowRight, Loader2 } from 'lucide-react';
+import { ScanLine, ClipboardList, Search, ArrowRight, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
@@ -26,6 +26,7 @@ function ScannerComponent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
+  const sessionRef = useRef<AuthSession | null>(null);
   
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -35,7 +36,6 @@ function ScannerComponent() {
   const batchId = searchParams.get('batchId');
   const projectId = searchParams.get('projectId');
 
-  // Tracking state
   const [projectAssets, setProjectAssets] = useState<SparePart[]>([]);
   const [inspections, setInspections] = useState<AssetInspection[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -44,7 +44,10 @@ function ScannerComponent() {
   useEffect(() => {
     const getSession = async () => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
-      setSession(currentSession);
+      if (currentSession?.user.id !== sessionRef.current?.user.id) {
+        sessionRef.current = currentSession;
+        setSession(currentSession);
+      }
       if (!currentSession) router.push('/login');
     };
     getSession();
@@ -52,7 +55,7 @@ function ScannerComponent() {
 
   useEffect(() => {
     const fetchData = async () => {
-        if (!projectId || !batchId) return;
+        if (!projectId || !batchId || !session) return;
         setLoading(true);
         try {
             const [
@@ -76,7 +79,7 @@ function ScannerComponent() {
         }
     };
     fetchData();
-  }, [projectId, batchId, toast]);
+  }, [projectId, batchId, session, toast]);
 
   useEffect(() => {
     const startScanner = async () => {
