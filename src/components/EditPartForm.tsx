@@ -114,6 +114,8 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         condition: part.condition || '', brand: part.brand || '', vehicle_model: part.vehicle_model || '',
         license_plate: part.license_plate || '', engine_no: part.engine_no || '', vin: part.vin || '',
         year: part.year || 0, mileage: part.mileage || 0, size: part.size || '',
+        cpu: part.cpu || '', gpu: part.gpu || '', ram: part.ram || '', storage_size: part.storage_size || '',
+        screen_size: part.screen_size || '', operating_system: part.operating_system || '',
     },
   });
 
@@ -171,7 +173,9 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
               <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
               
               <FormField control={form.control} name="size" render={({ field }) => (<FormItem><FormLabel>Size</FormLabel><FormControl><Input placeholder="e.g. Medium, 15-inch" {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
-              <FormField control={form.control} name="condition" render={({ field }) => (<FormItem><FormLabel>Condition</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select condition" /></SelectTrigger></FormControl><SelectContent>{conditions.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+              <FormField control={form.control} name="color_id" render={({ field }) => (<FormItem><FormLabel>Color</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select color" /></SelectTrigger></FormControl><SelectContent>{colors.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+              
+              <FormField control={form.control} name="condition" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Condition</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select condition" /></SelectTrigger></FormControl><SelectContent>{conditions.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
 
               <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Image URL</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
           </CardContent>
@@ -184,8 +188,11 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                 <CollapsibleTrigger className="flex w-full items-center justify-between rounded-lg bg-slate-100 px-4 py-3 text-left font-semibold hover:bg-slate-200/80">Computer Details<ChevronDown className="h-4 w-4" /></CollapsibleTrigger>
                 <CollapsibleContent className="space-y-4 border p-4 rounded-b-lg grid grid-cols-1 md:grid-cols-2 gap-x-6">
                   <FormField control={form.control} name="cpu" render={({ field }) => (<FormItem><FormLabel>CPU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="gpu" render={({ field }) => (<FormItem><FormLabel>GPU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
                   <FormField control={form.control} name="ram" render={({ field }) => (<FormItem><FormLabel>RAM</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
                   <FormField control={form.control} name="storage_size" render={({ field }) => (<FormItem><FormLabel>Storage</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="screen_size" render={({ field }) => (<FormItem><FormLabel>Screen Size</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="operating_system" render={({ field }) => (<FormItem><FormLabel>OS</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
                 </CollapsibleContent>
               </Collapsible>
 

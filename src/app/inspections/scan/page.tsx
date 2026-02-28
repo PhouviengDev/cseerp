@@ -68,7 +68,7 @@ function ScannerComponent() {
                     .select('*')
                     .eq('batch_id', batchId);
                 
-                if (inspectionError) throw inspectionError;
+                if (inspectionError && (inspectionError as any).code !== '42P01') throw inspectionError;
                 setInspections(batchInspections || []);
             } catch (e) {
                 console.warn('Inspections table error or missing:', e);

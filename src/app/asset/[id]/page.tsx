@@ -438,6 +438,7 @@ export default function AssetDetailPage() {
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Date</span><span className="font-medium">{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : 'N/A'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{formatCurrency(asset.purchase_value, asset.original_currency)}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Size</span><span className="font-medium">{asset.size || 'N/A'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Color</span><span className="font-medium">{asset.colors?.name || 'N/A'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Condition</span><span className="font-medium">{asset.condition || 'N/A'}</span></div>
                             {isVehicleCategory ? (
                                 <>
@@ -449,8 +450,10 @@ export default function AssetDetailPage() {
                             ) : (
                                 <>
                                     <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">CPU</span><span className="font-medium">{asset.cpu || 'N/A'}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">GPU</span><span className="font-medium">{asset.gpu || 'N/A'}</span></div>
                                     <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">RAM</span><span className="font-medium">{asset.ram || 'N/A'}</span></div>
                                     <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Storage</span><span className="font-medium">{asset.storage_size || 'N/A'}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Screen Size</span><span className="font-medium">{asset.screen_size || 'N/A'}</span></div>
                                 </>
                             )}
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Notes</span><span className="font-medium">{asset.notes || 'N/A'}</span></div>
