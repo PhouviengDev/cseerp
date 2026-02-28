@@ -31,7 +31,8 @@ import { Header } from './Header';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { supabase } from '@/lib/supabase';
 
 interface AppLayoutProps {
   session: AuthSession | null;
@@ -116,14 +117,37 @@ const navItems = [
       { href: '/reports/activity', label: 'Activity Report' },
       { href: '/reports/asset-report', label: 'Asset Report' },
       { href: '/reports/depreciation', label: 'Depreciation' },
-      { href: '/reports/monthly-report', label: 'Monthly Report' },
     ],
   },
   { href: '/inspections', icon: ClipboardCheck, label: 'Inspections', color: 'text-chart-1' },
 ];
 
-export function AppLayout({ session, children }: AppLayoutProps) {
+export function AppLayout({ session: initialSession, children }: AppLayoutProps) {
   const pathname = usePathname();
+  const [session, setSession] = useState<AuthSession | null>(initialSession);
+  const sessionRef = useRef<AuthSession | null>(initialSession);
+  
+  useEffect(() => {
+    const getSession = async () => {
+      const { data: { session: currentSession } } = await supabase.auth.getSession();
+      if (currentSession?.user.id !== sessionRef.current?.user.id) {
+        sessionRef.current = currentSession;
+        setSession(currentSession);
+      }
+    };
+    getSession();
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      if (newSession?.user.id !== sessionRef.current?.user.id) {
+        sessionRef.current = newSession;
+        setSession(newSession);
+      }
+    });
+
+    return () => {
+      authListener?.subscription.unsubscribe();
+    };
+  }, []);
   
   const isActive = useCallback((path: string, exact = false) => {
     if (exact) return pathname === path;

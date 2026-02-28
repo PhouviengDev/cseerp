@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
@@ -30,9 +30,6 @@ import { format, formatDistanceToNowStrict, isPast, differenceInDays } from 'dat
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
-import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { CreatePartForm } from '@/components/CreatePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
@@ -161,14 +158,14 @@ export default function AssetDetailPage() {
 
   useEffect(() => {
     const getSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      setSession(session);
-      if (!session) {
+      const { data: { session: currentSession } } = await supabase.auth.getSession();
+      setSession(currentSession);
+      if (!currentSession) {
         router.push('/login');
       }
     };
     getSession();
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     if (session && assetId) {
@@ -356,7 +353,6 @@ export default function AssetDetailPage() {
   const isVehicleCategory = asset.groups?.categories?.name === 'ພາຫະນະ';
   const disposalAttachments = attachments.filter(att => att.file_name?.startsWith('Disposal - '));
 
-  // Precise daily pro-rata depreciation (Cost / Useful Life)
   const usdCost = asset.equivalent_in_usd || asset.purchase_value || 0;
   const receiveDate = asset.receive_date ? new Date(asset.receive_date) : (asset.purchase_date ? new Date(asset.purchase_date) : new Date());
   const usefulLifeYears = asset.groups?.useful_life || 5;
