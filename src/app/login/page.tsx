@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -40,8 +39,7 @@ export default function LoginPage() {
       }
     };
     checkSession();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
-  }, []);
+  }, [router]);
 
   const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -84,7 +82,6 @@ export default function LoginPage() {
         title: 'Sign Up Successful',
         description: 'Please check your email to verify your account.',
       });
-      // You might want to automatically sign them in or wait for verification
     }
     setLoading(false);
   };
@@ -108,7 +105,6 @@ return (
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSignIn} className="space-y-4">
-                {/* email */}
                 <div className="space-y-2">
                   <Label htmlFor="email-signin">Email</Label>
                   <Input
@@ -118,9 +114,9 @@ return (
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    suppressHydrationWarning
                   />
                 </div>
-                {/* password */}
                 <div className="space-y-2">
                   <Label htmlFor="password-signin">Password</Label>
                   <Input
@@ -129,9 +125,10 @@ return (
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    suppressHydrationWarning
                   />
                 </div>
-                <Button type="submit" className="w-full" disabled={loading}>
+                <Button type="submit" className="w-full" disabled={loading} suppressHydrationWarning>
                   {loading ? 'Signing In...' : 'Sign In'}
                 </Button>
               </form>
@@ -149,7 +146,6 @@ return (
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSignUp} className="space-y-4">
-                {/* email */}
                 <div className="space-y-2">
                   <Label htmlFor="email-signup">Email</Label>
                   <Input
@@ -159,9 +155,9 @@ return (
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    suppressHydrationWarning
                   />
                 </div>
-                {/* password */}
                 <div className="space-y-2">
                   <Label htmlFor="password-signup">Password</Label>
                   <Input
@@ -170,9 +166,10 @@ return (
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    suppressHydrationWarning
                   />
                 </div>
-                <Button type="submit" className="w-full" disabled={loading}>
+                <Button type="submit" className="w-full" disabled={loading} suppressHydrationWarning>
                   {loading ? 'Signing Up...' : 'Sign Up'}
                 </Button>
               </form>

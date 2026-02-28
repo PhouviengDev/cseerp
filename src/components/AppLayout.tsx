@@ -12,8 +12,6 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarRail,
-  SidebarGroupLabel,
-  SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
 import {
   LayoutDashboard,
@@ -29,7 +27,7 @@ import {
   ClipboardCheck,
 } from 'lucide-react';
 import { Header } from './Header';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useState, useEffect } from 'react';
@@ -41,12 +39,10 @@ interface AppLayoutProps {
 
 export function AppLayout({ session, children }: AppLayoutProps) {
   const pathname = usePathname();
-  const router = useRouter();
   
   const isActive = (path: string, exact = false) => {
     if (exact) return pathname === path;
     if (path === '/dashboard') return pathname === '/' || pathname.startsWith('/dashboard') || pathname.startsWith('/asset/dashboard-a');
-    // For nested routes, we want to match the parent
     if (path === '/asset') return pathname.startsWith('/asset');
     if (path === '/data-manage') return pathname.startsWith('/data-manage');
     if (path === '/reports') return pathname.startsWith('/reports');
@@ -83,7 +79,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
     {
       label: 'Transactions',
       icon: Replace,
-      href: '/transactions', // A placeholder parent href
+      href: '/transactions',
       color: 'text-chart-5',
       subItems: [
         { href: '/receive', label: 'Receive' },
@@ -93,7 +89,7 @@ export function AppLayout({ session, children }: AppLayoutProps) {
     {
       label: 'Purchasing',
       icon: ShoppingCart,
-      href: '/purchasing', // A placeholder parent href
+      href: '/purchasing',
       color: 'text-chart-1',
       subItems: [
         { href: '/requests', label: 'Purchase Requests' },
