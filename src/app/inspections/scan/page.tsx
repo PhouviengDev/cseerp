@@ -61,16 +61,18 @@ function ScannerComponent() {
             if (assetsRes.error) throw assetsRes.error;
             setProjectAssets(assetsRes.data || []);
 
-            const { data: batchInspections, error: inspectionError } = await supabase
-                .from('asset_inspections')
-                .select('*')
-                .eq('batch_id', batchId);
-            
-            if (inspectionError) {
-                console.warn('Inspections table error:', inspectionError.message);
-                setInspections([]);
-            } else {
+            // Fetch inspections - handle table missing gracefully
+            try {
+                const { data: batchInspections, error: inspectionError } = await supabase
+                    .from('asset_inspections')
+                    .select('*')
+                    .eq('batch_id', batchId);
+                
+                if (inspectionError) throw inspectionError;
                 setInspections(batchInspections || []);
+            } catch (e) {
+                console.warn('Inspections table error or missing:', e);
+                setInspections([]);
             }
         } catch (error) {
             console.error('Error fetching tracking data:', JSON.stringify(error, null, 2));
