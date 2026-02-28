@@ -113,7 +113,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         department_id: part.department_id || '', floor_id: part.floor_id || '', status: part.status || '',
         condition: part.condition || '', brand: part.brand || '', vehicle_model: part.vehicle_model || '',
         license_plate: part.license_plate || '', engine_no: part.engine_no || '', vin: part.vin || '',
-        year: part.year || 0, mileage: part.mileage || 0,
+        year: part.year || 0, mileage: part.mileage || 0, size: part.size || '',
     },
   });
 
@@ -167,6 +167,10 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
               <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
               <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
+              
+              <FormField control={form.control} name="size" render={({ field }) => (<FormItem><FormLabel>Size</FormLabel><FormControl><Input placeholder="e.g. Medium, 15-inch" {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="condition" render={({ field }) => (<FormItem><FormLabel>Condition</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select condition" /></SelectTrigger></FormControl><SelectContent>{conditions.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+
               <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Image URL</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
           </CardContent>
         </Card>
