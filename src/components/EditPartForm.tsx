@@ -182,6 +182,31 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         </Card>
 
         <Card>
+          <CardHeader><CardTitle>Finance Information</CardTitle></CardHeader>
+          <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+              <div className="flex gap-2 items-end">
+                <FormField control={form.control} name="original_currency" render={({ field }) => (
+                  <FormItem className="w-24">
+                    <FormLabel>Currency</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="USD">USD</SelectItem>
+                        <SelectItem value="LAK">LAK</SelectItem>
+                        <SelectItem value="THB">THB</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem className="flex-1"><FormLabel>Cost</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>)} />
+              </div>
+              <FormField control={form.control} name="receive_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Receive Date</FormLabel><Popover><PopoverTrigger asChild><Button variant="outline" className="w-full text-left font-normal">{field.value ? format(field.value, 'PPP') : <span>Pick date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover></FormItem>)} />
+          </CardContent>
+        </Card>
+
+        <Card>
           <CardHeader><CardTitle>Specifications</CardTitle></CardHeader>
           <CardContent className="space-y-6">
               <Collapsible className="space-y-2">
@@ -202,6 +227,9 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                   <FormField control={form.control} name="brand" render={({ field }) => (<FormItem><FormLabel>Brand</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
                   <FormField control={form.control} name="vehicle_model" render={({ field }) => (<FormItem><FormLabel>Model</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
                   <FormField control={form.control} name="license_plate" render={({ field }) => (<FormItem><FormLabel>License Plate</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="engine_no" render={({ field }) => (<FormItem><FormLabel>Engine No</FormLabel><FormControl><Input placeholder="Engine Number" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="vin" render={({ field }) => (<FormItem><FormLabel>VIN</FormLabel><FormControl><Input placeholder="VIN" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="year" render={({ field }) => (<FormItem><FormLabel>Year</FormLabel><FormControl><Input type="number" placeholder="Year" {...field} value={field.value ?? 0} /></FormControl></FormItem>)} />
                   <FormField control={form.control} name="mileage" render={({ field }) => (<FormItem><FormLabel>Mileage (km)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl></FormItem>)} />
                 </CollapsibleContent>
               </Collapsible>

@@ -115,7 +115,7 @@ export default function AssetDetailPage() {
       try {
           const { data: assetData, error: assetError } = await supabase
               .from('asset_parts')
-              .select('*, locations(*), departments(*), types(name), groups(*, categories(*))')
+              .select('*, locations(*), departments(*), types(name), colors(name), groups(*, categories(*))')
               .eq('id', assetId)
               .single();
           if (assetError) throw assetError;
@@ -445,7 +445,9 @@ export default function AssetDetailPage() {
                                     <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Brand</span><span className="font-medium">{asset.brand || 'N/A'}</span></div>
                                     <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Model</span><span className="font-medium">{asset.vehicle_model || 'N/A'}</span></div>
                                     <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">License Plate</span><span className="font-medium">{asset.license_plate || 'N/A'}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Engine No</span><span className="font-medium">{asset.engine_no || 'N/A'}</span></div>
                                     <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">VIN</span><span className="font-medium">{asset.vin || 'N/A'}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Year</span><span className="font-medium">{asset.year || 'N/A'}</span></div>
                                 </>
                             ) : (
                                 <>
@@ -487,7 +489,7 @@ export default function AssetDetailPage() {
               <TabsContent value="checkout" className="mt-4">
                 <Card>
                   <CardHeader><CardTitle>Checkout Log</CardTitle></CardHeader>
-                  <CardContent>{history.length > 0 ? (<div className="relative pl-6 after:absolute after:inset-y-0 after:left-3 after:w-px after:bg-muted-foreground/20">{history.map((entry) => (<div key={entry.id} className="relative mb-8 grid grid-cols-[auto_1fr] items-start gap-x-4"><div className="relative z-10 flex size-3 items-center justify-center"><div className="size-2 rounded-full bg-muted-foreground" /></div><div className="space-y-1.5"><p className="font-semibold">{entry.transaction_type === TransactionType.Issue ? 'Checked out to' : 'Checked in from'}{' '}<span className="text-primary">{entry.requested_by || 'N/A'}</span></p><time className="text-sm text-muted-foreground">{format(new Date(entry.created_at), 'PPP p')} by {entry.issued_by || entry.received_by || 'N/A'}</time><div className="text-sm text-muted-foreground">{entry.remarks ? <p>Notes: {entry.remarks}</p> : <p>Notes: -</p>}{entry.photo_url && (<a href={entry.photo_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-primary hover:underline"><LinkIcon className="h-4 w-4" />View Attachment</a>)}</div></div></div>))}</div>) : (<div className="text-center text-muted-foreground py-8">No checkout history for this asset.</div>)}</CardContent>
+                  <CardContent>{history.length > 0 ? (<div className="relative pl-6 after:absolute after:inset-y-0 after:left-3 after:w-px after:bg-muted-foreground/20">{history.map((entry) => (<div key={entry.id} className="relative mb-8 grid grid-cols-[auto_1fr] items-start gap-x-4"><div className="relative size-3 flex items-center justify-center"><div className="size-2 rounded-full bg-muted-foreground" /></div><div className="space-y-1.5"><p className="font-semibold">{entry.transaction_type === TransactionType.Issue ? 'Checked out to' : 'Checked in from'}{' '}<span className="text-primary">{entry.requested_by || 'N/A'}</span></p><time className="text-sm text-muted-foreground">{format(new Date(entry.created_at), 'PPP p')} by {entry.issued_by || entry.received_by || 'N/A'}</time><div className="text-sm text-muted-foreground">{entry.remarks ? <p>Notes: {entry.remarks}</p> : <p>Notes: -</p>}{entry.photo_url && (<a href={entry.photo_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-primary hover:underline"><LinkIcon className="h-4 w-4" />View Attachment</a>)}</div></div></div>))}</div>) : (<div className="text-center text-muted-foreground py-8">No checkout history for this asset.</div>)}</CardContent>
                 </Card>
               </TabsContent>
               <TabsContent value="changelog" className="mt-4">
