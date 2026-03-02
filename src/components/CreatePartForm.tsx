@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, Loader2, Save, ChevronDown, RefreshCw, Upload } from 'lucide-react';
+import { CalendarIcon, Loader2, Save, ChevronDown, RefreshCw, Upload, Trash2 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
@@ -333,17 +333,26 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
               <FormField control={form.control} name="image_url" render={({ field }) => (
                 <FormItem className="md:col-span-2">
                   <FormLabel>Image Upload</FormLabel>
-                  <FormControl>
-                    <div className="flex items-center gap-2">
-                      <Input placeholder="Upload an image..." {...field} value={field.value ?? ''} readOnly />
-                      <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
-                      <Button type="button" size="icon" variant="outline" onClick={handleUploadClick} disabled={isUploading}>
-                        {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-                      </Button>
+                  <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
+                  {field.value ? (
+                    <div className="flex items-start gap-4">
+                      <img src={field.value} alt="Preview" className="h-28 w-28 rounded-md object-cover border" />
+                      <div className="flex flex-col gap-2 pt-1">
+                        <Button type="button" variant="outline" size="sm" onClick={handleUploadClick} disabled={isUploading}>
+                          {isUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}Replace
+                        </Button>
+                        <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => field.onChange('')}>
+                          <Trash2 className="mr-2 h-4 w-4" />Remove
+                        </Button>
+                      </div>
                     </div>
-                  </FormControl>
-                  {field.value && (
-                    <img src={field.value} alt="Preview" className="mt-2 h-24 w-24 rounded-md object-cover border" />
+                  ) : (
+                    <FormControl>
+                      <Button type="button" variant="outline" className="w-full border-dashed h-20 flex flex-col gap-1" onClick={handleUploadClick} disabled={isUploading}>
+                        {isUploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Upload className="h-5 w-5" />}
+                        <span className="text-sm text-muted-foreground">Click to upload image</span>
+                      </Button>
+                    </FormControl>
                   )}
                 </FormItem>
               )} />

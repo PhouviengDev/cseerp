@@ -102,6 +102,7 @@ const navItems = [
       { href: '/data-manage/employees', label: 'Employees' },
       { href: '/data-manage/suppliers', label: 'Suppliers' },
       { href: '/data-manage/manufacturers', label: 'Manufacturers' },
+      { href: '/data-manage/colors', label: 'Colors' },
       { href: '/data-manage/statuses', label: 'Statuses' },
       { href: '/data-manage/kits', label: 'Kits' },
       { href: '/data-manage/picklist-checkout', label: 'Picklist Checkout' },
