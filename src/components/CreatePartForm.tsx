@@ -306,7 +306,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                   </FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <Input {...field} value={field.value ?? ''} readOnly className="bg-muted font-mono" />
+                      <Input {...field} value={field.value ?? ''} className="font-mono pr-10" />
                       <Button 
                         type="button" 
                         variant="ghost" 
