@@ -121,6 +121,19 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     },
   });
 
+  const originalCurrency = form.watch('original_currency');
+  const purchaseValue = form.watch('purchase_value');
+  const exchangeRate = form.watch('exchange_rate');
+
+  useEffect(() => {
+    if (originalCurrency === 'USD') {
+      form.setValue('equivalent_in_usd', purchaseValue || 0);
+      form.setValue('exchange_rate', 1);
+    } else if (purchaseValue && exchangeRate && exchangeRate > 0) {
+      form.setValue('equivalent_in_usd', purchaseValue / exchangeRate);
+    }
+  }, [originalCurrency, purchaseValue, exchangeRate, form]);
+
   useEffect(() => {
     async function fetchFormData() {
       const [catRes, grpRes, projRes, typeRes, colRes, locRes, depRes, condRes, floorRes] = await Promise.all([
@@ -250,6 +263,12 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                 <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem className="flex-1"><FormLabel>Cost</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>)} />
               </div>
               <FormField control={form.control} name="receive_date" render={({ field }) => (<FormItem><FormLabel>Receive Date</FormLabel><FormControl><Input type="date" value={field.value ? format(field.value, 'yyyy-MM-dd') : ''} onChange={(e) => { const val = e.target.value; field.onChange(val ? new Date(val + 'T00:00:00') : undefined); }} /></FormControl></FormItem>)} />
+              {originalCurrency && originalCurrency !== 'USD' && (
+                <>
+                  <FormField control={form.control} name="exchange_rate" render={({ field }) => (<FormItem><FormLabel>Exchange Rate (1 USD = ? {originalCurrency})</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (<FormItem><FormLabel>Cost USD</FormLabel><FormControl><Input type="number" step="0.01" {...field} readOnly className="bg-muted" /></FormControl></FormItem>)} />
+                </>
+              )}
           </CardContent>
         </Card>
 

@@ -372,6 +372,12 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                 <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem className="flex-1"><FormLabel>Cost</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>)} />
               </div>
               <FormField control={form.control} name="receive_date" render={({ field }) => (<FormItem><FormLabel>Receive Date</FormLabel><FormControl><Input type="date" value={field.value ? format(field.value, 'yyyy-MM-dd') : ''} onChange={(e) => { const val = e.target.value; field.onChange(val ? new Date(val + 'T00:00:00') : undefined); }} /></FormControl></FormItem>)} />
+              {originalCurrency && originalCurrency !== 'USD' && (
+                <>
+                  <FormField control={form.control} name="exchange_rate" render={({ field }) => (<FormItem><FormLabel>Exchange Rate (1 USD = ? {originalCurrency})</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (<FormItem><FormLabel>Cost USD</FormLabel><FormControl><Input type="number" step="0.01" {...field} readOnly className="bg-muted" /></FormControl></FormItem>)} />
+                </>
+              )}
           </CardContent>
         </Card>
 

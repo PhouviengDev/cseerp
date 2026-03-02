@@ -444,7 +444,7 @@ export default function AssetPage() {
             case 'status': value = getPartStatus(part); break;
             case 'purchase_value': value = part.purchase_value ? formatCurrency(part.purchase_value, part.original_currency) : ''; break;
             case 'exchange_rate': value = part.exchange_rate || ''; break;
-            case 'equivalent_in_usd': value = part.equivalent_in_usd ? `$${part.equivalent_in_usd.toFixed(2)}` : ''; break;
+            case 'equivalent_in_usd': value = part.equivalent_in_usd ? formatCurrency(part.equivalent_in_usd, 'USD') : ''; break;
             case 'purchase_date': value = part.purchase_date ? new Date(part.purchase_date).toLocaleDateString() : ''; break;
             case 'receive_date': value = part.receive_date ? new Date(part.receive_date).toLocaleDateString() : ''; break;
             case 'end_of_life_date': value = part.end_of_life_date ? new Date(part.end_of_life_date).toLocaleDateString() : ''; break;
@@ -654,7 +654,7 @@ export default function AssetPage() {
       case 'monthly_received_value': return part.monthly_received_value || 0;
       case 'cumulative_received_value': return part.cumulative_received_value || 0;
       case 'exchange_rate': return part.exchange_rate || 'N/A';
-      case 'equivalent_in_usd': return part.equivalent_in_usd ? `$${part.equivalent_in_usd.toFixed(2)}` : 'N/A';
+      case 'equivalent_in_usd': return part.equivalent_in_usd ? formatCurrency(part.equivalent_in_usd, 'USD') : 'N/A';
       case 'unit_price_usd': return `$${(part.unit_price_usd || 0).toFixed(2)}`;
       case 'issued_quantity': return part.issued_quantity || 0;
       case 'issued_value_usd': return part.issued_value_usd || 0;
