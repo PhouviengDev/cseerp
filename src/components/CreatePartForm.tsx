@@ -22,11 +22,11 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, Loader2, Save, ChevronDown, RefreshCw } from 'lucide-react';
+import { CalendarIcon, Loader2, Save, ChevronDown, RefreshCw, Upload } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -96,6 +96,8 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   const [floors, setFloors] = useState<Floor[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [isGeneratingCode, setIsGeneratingCode] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const getDefaultValues = (part: SparePart | null | undefined): Partial<CreatePartFormValues> => {
     const baseDefaults: Partial<CreatePartFormValues> = {
@@ -235,16 +237,45 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
     }
   }, [watchedProjectId, watchedTypeId, watchedGroupId, handleAutoGenerateItemCode]);
 
+  const handleUploadClick = () => fileInputRef.current?.click();
+
+  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setIsUploading(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('User not authenticated.');
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}-${Date.now()}.${fileExt}`;
+      const filePath = `assets/${fileName}`;
+      const { error: uploadError } = await supabase.storage.from('images').upload(filePath, file);
+      if (uploadError) throw uploadError;
+      const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(filePath);
+      form.setValue('image_url', publicUrl, { shouldValidate: true });
+      toast({ title: 'Image uploaded successfully!' });
+    } catch (error) {
+      toast({ title: 'Upload Error', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
   async function onSubmit(values: CreatePartFormValues) {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
+      const uuidFields = ['group_id', 'type_id', 'color_id', 'project_id', 'location_id', 'department_id', 'floor_id'];
       const submissionValues: any = {
         ...values,
         receive_date: values.receive_date?.toISOString(),
         end_of_life_date: values.end_of_life_date?.toISOString(),
         warranty_expiry: values.warranty_expiry?.toISOString(),
       };
+      for (const key of uuidFields) {
+        if (submissionValues[key] === '') submissionValues[key] = null;
+      }
       const { category_id, ...finalValues } = submissionValues;
       const { error } = await supabase.from(tableName).insert({ ...finalValues, user_id: user.id });
       if (error) throw error;
@@ -299,7 +330,23 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
               
               <FormField control={form.control} name="condition" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Condition</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select condition" /></SelectTrigger></FormControl><SelectContent>{conditions.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
 
-              <FormField control={form.control} name="image_url" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Image URL</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="image_url" render={({ field }) => (
+                <FormItem className="md:col-span-2">
+                  <FormLabel>Image Upload</FormLabel>
+                  <FormControl>
+                    <div className="flex items-center gap-2">
+                      <Input placeholder="Upload an image..." {...field} value={field.value ?? ''} readOnly />
+                      <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
+                      <Button type="button" size="icon" variant="outline" onClick={handleUploadClick} disabled={isUploading}>
+                        {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                      </Button>
+                    </div>
+                  </FormControl>
+                  {field.value && (
+                    <img src={field.value} alt="Preview" className="mt-2 h-24 w-24 rounded-md object-cover border" />
+                  )}
+                </FormItem>
+              )} />
           </CardContent>
         </Card>
 
@@ -324,7 +371,16 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                 )} />
                 <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem className="flex-1"><FormLabel>Cost</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>)} />
               </div>
-              <FormField control={form.control} name="receive_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Receive Date</FormLabel><Popover><PopoverTrigger asChild><Button variant="outline" className="w-full text-left font-normal">{field.value ? format(field.value, 'PPP') : <span>Pick date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} /></PopoverContent></Popover></FormItem>)} />
+              <FormField control={form.control} name="receive_date" render={({ field }) => (<FormItem><FormLabel>Receive Date</FormLabel><FormControl><Input type="date" value={field.value ? format(field.value, 'yyyy-MM-dd') : ''} onChange={(e) => { const val = e.target.value; field.onChange(val ? new Date(val + 'T00:00:00') : undefined); }} /></FormControl></FormItem>)} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle>Owner Information</CardTitle></CardHeader>
+          <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4">
+              <FormField control={form.control} name="floor_id" render={({ field }) => (<FormItem><FormLabel>Floor</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select floor" /></SelectTrigger></FormControl><SelectContent>{floors.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+              <FormField control={form.control} name="department_id" render={({ field }) => (<FormItem><FormLabel>Department</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger></FormControl><SelectContent>{departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+              <FormField control={form.control} name="location_id" render={({ field }) => (<FormItem><FormLabel>Location</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger></FormControl><SelectContent>{locations.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
           </CardContent>
         </Card>
 
