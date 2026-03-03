@@ -147,7 +147,7 @@ function ScannerComponent() {
          <div className="flex flex-col space-y-2">
             <h1 className="text-2xl font-bold flex items-center gap-2">
                 <ScanLine className="h-6 w-6 text-primary" />
-                Mobile Inspection
+                Annual Inspection
             </h1>
             <Card className="bg-primary/5 border-primary/10">
                 <CardContent className="py-4 flex flex-col space-y-3">
