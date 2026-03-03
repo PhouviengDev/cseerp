@@ -10,6 +10,7 @@ import {
   FormField,
   FormItem,
   FormLabel,
+  FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
@@ -26,7 +27,7 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
-import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor } from '@/types';
+import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor, Department } from '@/types';
 import { useEffect, useState, useRef } from 'react';
 import { Textarea } from './ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -97,6 +98,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [floors, setFloors] = useState<Floor[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [receiveDateOpen, setReceiveDateOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<EditPartFormValues>({
@@ -182,15 +184,23 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     }
   };
 
+  const toDateString = (date: Date | undefined) => {
+    if (!date) return undefined;
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  };
+
   async function onSubmit(values: EditPartFormValues) {
     try {
       const uuidFields = ['group_id', 'type_id', 'color_id', 'project_id', 'location_id', 'department_id', 'floor_id'];
       const submissionValues: any = {
         ...values,
-        purchase_date: values.purchase_date?.toISOString(),
-        receive_date: values.receive_date?.toISOString(),
-        end_of_life_date: values.end_of_life_date?.toISOString(),
-        warranty_expiry: values.warranty_expiry?.toISOString(),
+        purchase_date: toDateString(values.purchase_date),
+        receive_date: toDateString(values.receive_date),
+        end_of_life_date: toDateString(values.end_of_life_date),
+        warranty_expiry: toDateString(values.warranty_expiry),
       };
       for (const key of uuidFields) {
         if (submissionValues[key] === '') submissionValues[key] = null;
@@ -271,7 +281,38 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                 )} />
                 <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem className="flex-1"><FormLabel>Cost</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>)} />
               </div>
-              <FormField control={form.control} name="receive_date" render={({ field }) => (<FormItem><FormLabel>Receive Date</FormLabel><FormControl><Input type="date" value={field.value ? format(field.value, 'yyyy-MM-dd') : ''} onChange={(e) => { const val = e.target.value; field.onChange(val ? new Date(val + 'T00:00:00') : undefined); }} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="receive_date" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Receive Date</FormLabel>
+                  <Popover open={receiveDateOpen} onOpenChange={setReceiveDateOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button 
+                          type="button"
+                          variant={'outline'} 
+                          className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}
+                        >
+                          {field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}
+                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start" portal={false}>
+                      <Calendar 
+                        mode="single" 
+                        selected={field.value} 
+                        onSelect={(date) => {
+                          field.onChange(date);
+                          setReceiveDateOpen(false);
+                        }}
+                        defaultMonth={field.value || new Date()}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )} />
               {originalCurrency && originalCurrency !== 'USD' && (
                 <>
                   <FormField control={form.control} name="exchange_rate" render={({ field }) => (<FormItem><FormLabel>Exchange Rate (1 USD = ? {originalCurrency})</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>)} />
