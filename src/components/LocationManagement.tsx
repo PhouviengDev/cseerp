@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import type { Location } from '@/types';
@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { PlusCircle, Edit, Trash2, Search, Download } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, Search, Download, Upload, Loader2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,6 +39,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
 import { Checkbox } from './ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import Link from 'next/link';
 
 const formSchema = z.object({
@@ -52,6 +53,9 @@ type LocationFormValues = z.infer<typeof formSchema>;
 
 function LocationForm({ location, onFormSubmitted, nextCode }: { location: Location | null, onFormSubmitted: (loc: Location) => void, nextCode?: string }) {
     const { toast } = useToast();
+    const [isUploading, setIsUploading] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
     const form = useForm<LocationFormValues>({
         resolver: zodResolver(formSchema),
         defaultValues: {
@@ -61,6 +65,31 @@ function LocationForm({ location, onFormSubmitted, nextCode }: { location: Locat
             address: location?.address || '',
         },
     });
+
+    const handleUploadClick = () => fileInputRef.current?.click();
+
+    const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        setIsUploading(true);
+        try {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) throw new Error('User not authenticated.');
+            const fileExt = file.name.split('.').pop();
+            const fileName = `${user.id}-${Date.now()}.${fileExt}`;
+            const filePath = `locations/${fileName}`;
+            const { error: uploadError } = await supabase.storage.from('images').upload(filePath, file);
+            if (uploadError) throw uploadError;
+            const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(filePath);
+            form.setValue('image_url', publicUrl, { shouldValidate: true });
+            toast({ title: 'Image uploaded!' });
+        } catch (error) {
+            toast({ title: 'Upload Error', description: (error as Error).message, variant: 'destructive' });
+        } finally {
+            setIsUploading(false);
+            if (fileInputRef.current) fileInputRef.current.value = '';
+        }
+    };
 
     async function onSubmit(values: LocationFormValues) {
         try {
@@ -85,13 +114,41 @@ function LocationForm({ location, onFormSubmitted, nextCode }: { location: Locat
         }
     }
 
+    const imageUrl = form.watch('image_url');
+
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField control={form.control} name="code" render={({ field }) => <FormItem><FormLabel>Code</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>} />
                     <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel>Name *</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
-                    <FormField control={form.control} name="image_url" render={({ field }) => <FormItem className="md:col-span-2"><FormLabel>Image URL</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>} />
+                    <FormField control={form.control} name="image_url" render={({ field }) => (
+                        <FormItem className="md:col-span-2">
+                            <FormLabel>Image</FormLabel>
+                            <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
+                            {imageUrl ? (
+                                <div className="flex items-start gap-4">
+                                    <img src={imageUrl} alt="Preview" className="h-24 w-24 rounded-md object-cover border" />
+                                    <div className="flex flex-col gap-2 pt-1">
+                                        <Button type="button" variant="outline" size="sm" onClick={handleUploadClick} disabled={isUploading}>
+                                            {isUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}Replace
+                                        </Button>
+                                        <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => field.onChange('')}>
+                                            <Trash2 className="mr-2 h-4 w-4" />Remove
+                                        </Button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <FormControl>
+                                    <Button type="button" variant="outline" className="w-full border-dashed h-20 flex flex-col gap-1" onClick={handleUploadClick} disabled={isUploading}>
+                                        {isUploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Upload className="h-5 w-5" />}
+                                        <span className="text-sm text-muted-foreground">Click to upload image</span>
+                                    </Button>
+                                </FormControl>
+                            )}
+                            <FormMessage />
+                        </FormItem>
+                    )} />
                     <FormField control={form.control} name="address" render={({ field }) => <FormItem className="md:col-span-2"><FormLabel>Address</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>} />
                 </div>
                 <div className="flex justify-end pt-4">
