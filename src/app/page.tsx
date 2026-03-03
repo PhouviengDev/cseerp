@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
@@ -15,13 +14,13 @@ import {
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Boxes, FlaskConical, Archive, ArrowDown, ArrowUp, Calendar as CalendarIcon } from 'lucide-react';
-import { startOfMonth, endOfMonth, eachDayOfInterval, format, subDays } from 'date-fns';
-import { TransactionType, PartType } from '@/types';
-import type { Location } from '@/types';
-import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
+import { startOfMonth, endOfMonth, eachDayOfInterval, format } from 'date-fns';
+import { TransactionType } from '@/types';
+import type { Location, PartType } from '@/types';
+import { Bar, BarChart, XAxis, YAxis } from 'recharts';
 import { ChartTooltip, ChartTooltipContent, ChartContainer } from '@/components/ui/chart';
 import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import type { DateRange } from 'react-day-picker';
@@ -370,7 +369,7 @@ export default function Home() {
                     received: { label: 'Received', color: 'hsl(var(--chart-2))' },
                     issued: { label: 'Issued', color: 'hsl(var(--chart-4))' },
                 }} className="h-[350px] w-full">
-                    <BarChart data={monthlySummaryData} accessibilityLayer>
+                    <BarChart data={monthlySummaryData}>
                         <XAxis
                             dataKey="name"
                             stroke="hsl(var(--muted-foreground))"
