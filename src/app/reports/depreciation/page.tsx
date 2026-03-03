@@ -133,6 +133,8 @@ export default function DepreciationReportPage() {
       const daysInCM = isAfter(receiveDate, referenceDate) ? 0 : differenceInDays(referenceDate, cmStart) + 1;
       const cmAccum = Math.min(usdCost, Math.max(0, daysInCM * dailyDepr));
 
+      const prevAccum = Math.max(0, accumulated - cyAccum);
+
       return {
         ...asset,
         usdCost,
@@ -141,6 +143,7 @@ export default function DepreciationReportPage() {
         accumulated,
         cyAccum,
         cmAccum,
+        prevAccum,
         nbv: usdCost - accumulated,
         percentDepr: usdCost > 0 ? (accumulated / usdCost) * 100 : 0,
       };
@@ -153,22 +156,24 @@ export default function DepreciationReportPage() {
       acc.yearlyDepr += curr.yearlyDepr;
       acc.cmAccum += curr.cmAccum;
       acc.cyAccum += curr.cyAccum;
+      acc.prevAccum += curr.prevAccum;
       acc.accumulated += curr.accumulated;
       acc.nbv += curr.nbv;
       return acc;
-    }, { usdCost: 0, yearlyDepr: 0, cmAccum: 0, cyAccum: 0, accumulated: 0, nbv: 0 });
+    }, { usdCost: 0, yearlyDepr: 0, cmAccum: 0, cyAccum: 0, prevAccum: 0, accumulated: 0, nbv: 0 });
   }, [assetSummaries]);
 
   const categoryAggregates = useMemo(() => {
     const aggregates = new Map<string, typeof totals>();
     assetSummaries.forEach(asset => {
       const categoryName = asset.groups?.categories?.name || 'Uncategorized';
-      const existing = aggregates.get(categoryName) || { usdCost: 0, yearlyDepr: 0, cmAccum: 0, cyAccum: 0, accumulated: 0, nbv: 0 };
+      const existing = aggregates.get(categoryName) || { usdCost: 0, yearlyDepr: 0, cmAccum: 0, cyAccum: 0, prevAccum: 0, accumulated: 0, nbv: 0 };
       aggregates.set(categoryName, {
         usdCost: existing.usdCost + asset.usdCost,
         yearlyDepr: existing.yearlyDepr + asset.yearlyDepr,
         cmAccum: existing.cmAccum + asset.cmAccum,
         cyAccum: existing.cyAccum + asset.cyAccum,
+        prevAccum: existing.prevAccum + asset.prevAccum,
         accumulated: existing.accumulated + asset.accumulated,
         nbv: existing.nbv + asset.nbv
       });
@@ -228,9 +233,9 @@ export default function DepreciationReportPage() {
               ))}</TableBody><TableFooter className="bg-slate-50 font-bold"><TableRow><TableCell className="h-12">GRAND TOTAL</TableCell><TableCell className="text-right text-xs">{formatUSD(totals.usdCost)}</TableCell><TableCell className="text-right text-xs">{formatUSD(totals.yearlyDepr)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.cmAccum)}</TableCell><TableCell className="text-right text-xs">{formatUSD(totals.accumulated)}</TableCell><TableCell className="text-right text-xs text-primary">{formatUSD(totals.nbv)}</TableCell><TableCell className="text-center text-xs">{totals.usdCost > 0 ? (totals.accumulated / totals.usdCost * 100).toFixed(1) : 0}%</TableCell></TableRow></TableFooter></Table></CardContent></Card>
           </TabsContent>
           <TabsContent value="details" className="pt-4">
-            <Card className="border-slate-200 shadow-sm overflow-hidden bg-white"><CardContent className="p-0"><div className="overflow-x-auto"><Table><TableHeader className="bg-[#EBE6DE]/50"><TableRow className="hover:bg-transparent border-none"><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">CODE</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">NAME</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">RECEIVE DATE</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">ORIGINAL COST</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">COST (USD)</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">LIFE</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">YEARLY</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">CURRENT MONTH</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">ACCUM.</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">NBV</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-center">%</TableHead></TableRow></TableHeader><TableBody>{assetSummaries.map(row => (
-                <TableRow key={row.id} className="hover:bg-slate-50 border-slate-100 h-14"><TableCell className="text-[11px] font-medium text-slate-600"><Link href={`/asset/${row.id}`} className="hover:underline text-primary">{row.item_code}</Link></TableCell><TableCell className="text-xs font-semibold">{row.asset_name || row.item_name}</TableCell><TableCell className="text-[11px] font-medium text-slate-600">{row.receive_date ? format(new Date(row.receive_date), 'dd/MM/yyyy') : '-'}</TableCell><TableCell className="text-[11px] font-medium text-slate-600">{formatOriginal(row.purchase_value, row.original_currency)}</TableCell><TableCell className="text-right text-xs">{formatUSD(row.usdCost)}</TableCell><TableCell className="text-right text-xs">{row.usefulLifeDisplay}</TableCell><TableCell className="text-right text-xs">{formatUSD(row.yearlyDepr)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(row.cmAccum)}</TableCell><TableCell className="text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell><TableCell className="text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell><TableCell className="text-center text-[10px] font-bold">{row.percentDepr.toFixed(1)}%</TableCell></TableRow>
-              ))}</TableBody><TableFooter className="bg-slate-50 font-bold"><TableRow><TableCell colSpan={4} className="h-12">GRAND TOTAL</TableCell><TableCell className="text-right text-xs">{formatUSD(totals.usdCost)}</TableCell><TableCell /><TableCell className="text-right text-xs">{formatUSD(totals.yearlyDepr)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.cmAccum)}</TableCell><TableCell className="text-right text-xs">{formatUSD(totals.accumulated)}</TableCell><TableCell className="text-right text-xs text-primary">{formatUSD(totals.nbv)}</TableCell><TableCell /></TableRow></TableFooter></Table></div></CardContent></Card>
+            <Card className="border-slate-200 shadow-sm overflow-hidden bg-white"><CardContent className="p-0"><div className="overflow-x-auto"><Table><TableHeader className="bg-[#EBE6DE]/50"><TableRow className="hover:bg-transparent border-none"><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">CODE</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">NAME</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">RECEIVE DATE</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">ORIGINAL COST</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">COST (USD)</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">LIFE</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">REMAINING TOTAL</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">YEARLY</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">CURRENT MONTH</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">ACCUM.</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">NBV</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-center">%</TableHead></TableRow></TableHeader><TableBody>{assetSummaries.map(row => (
+                <TableRow key={row.id} className="hover:bg-slate-50 border-slate-100 h-14"><TableCell className="text-[11px] font-medium text-slate-600"><Link href={`/asset/${row.id}`} className="hover:underline text-primary">{row.item_code}</Link></TableCell><TableCell className="text-xs font-semibold">{row.asset_name || row.item_name}</TableCell><TableCell className="text-[11px] font-medium text-slate-600">{row.receive_date ? format(new Date(row.receive_date), 'dd/MM/yyyy') : '-'}</TableCell><TableCell className="text-[11px] font-medium text-slate-600">{formatOriginal(row.purchase_value, row.original_currency)}</TableCell><TableCell className="text-right text-xs">{formatUSD(row.usdCost)}</TableCell><TableCell className="text-right text-xs">{row.usefulLifeDisplay}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(row.prevAccum)}</TableCell><TableCell className="text-right text-xs">{formatUSD(row.yearlyDepr)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(row.cmAccum)}</TableCell><TableCell className="text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell><TableCell className="text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell><TableCell className="text-center text-[10px] font-bold">{row.percentDepr.toFixed(1)}%</TableCell></TableRow>
+              ))}</TableBody><TableFooter className="bg-slate-50 font-bold"><TableRow><TableCell colSpan={4} className="h-12">GRAND TOTAL</TableCell><TableCell className="text-right text-xs">{formatUSD(totals.usdCost)}</TableCell><TableCell /><TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.prevAccum)}</TableCell><TableCell className="text-right text-xs">{formatUSD(totals.yearlyDepr)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.cmAccum)}</TableCell><TableCell className="text-right text-xs">{formatUSD(totals.accumulated)}</TableCell><TableCell className="text-right text-xs text-primary">{formatUSD(totals.nbv)}</TableCell><TableCell /></TableRow></TableFooter></Table></div></CardContent></Card>
           </TabsContent>
         </Tabs>
       </div>
