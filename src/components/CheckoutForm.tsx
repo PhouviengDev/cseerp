@@ -93,6 +93,9 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
   const [isNewDepartment, setIsNewDepartment] = useState(false);
   const [newDepartmentName, setNewDepartmentName] = useState('');
   const [newDepartmentCode, setNewDepartmentCode] = useState('');
+  const [employeeOpen, setEmployeeOpen] = useState(false);
+  const [checkoutDateOpen, setCheckoutDateOpen] = useState(false);
+  const [returnDateOpen, setReturnDateOpen] = useState(false);
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(formSchema),
@@ -253,9 +256,11 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
       };
   
       if (tableName === 'asset_parts' && values.expected_return_date) {
-        updateData.expected_return_date = values.expected_return_date
-          ? values.expected_return_date.toISOString()
-          : null;
+        const d = values.expected_return_date;
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        updateData.expected_return_date = `${y}-${m}-${day}`;
       }
       
       const { error: updateError } = await supabase
@@ -353,10 +358,11 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                 <FormItem className="flex flex-col">
                     <FormLabel>Employee *</FormLabel>
                     <div className="flex gap-2">
-                        <Popover>
+                        <Popover open={employeeOpen} onOpenChange={setEmployeeOpen}>
                             <PopoverTrigger asChild>
                                 <FormControl>
                                 <Button
+                                    type="button"
                                     variant="outline"
                                     role="combobox"
                                     className={cn(
@@ -373,9 +379,10 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                                 </Button>
                                 </FormControl>
                             </PopoverTrigger>
-                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search employee..." /><CommandList><CommandEmpty>No employee found.</CommandEmpty><CommandGroup>
+                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}><Command><CommandInput placeholder="Search employee..." /><CommandList><CommandEmpty>No employee found.</CommandEmpty><CommandGroup>
                                     {employees.map((employee) => (<CommandItem value={employee.label} key={employee.value} onSelect={() => {
                                           form.setValue("employee", employee.value)
+                                          setEmployeeOpen(false)
                                           }}
                                       >
                                           <Check
@@ -433,10 +440,11 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
             render={({ field }) => (
               <FormItem className="flex flex-col">
                 <FormLabel>Checkout Date *</FormLabel>
-                <Popover>
+                <Popover open={checkoutDateOpen} onOpenChange={setCheckoutDateOpen}>
                   <PopoverTrigger asChild>
                     <FormControl>
                       <Button
+                        type="button"
                         variant={"outline"}
                         className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
                       >
@@ -445,8 +453,17 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                       </Button>
                     </FormControl>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                  <PopoverContent className="w-auto p-0" align="start" portal={false}>
+                    <Calendar
+                      mode="single"
+                      selected={field.value}
+                      onSelect={(date) => {
+                        field.onChange(date);
+                        setCheckoutDateOpen(false);
+                      }}
+                      defaultMonth={field.value || new Date()}
+                      initialFocus
+                    />
                   </PopoverContent>
                 </Popover>
                 <FormMessage />
@@ -459,10 +476,11 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
             render={({ field }) => (
               <FormItem className="flex flex-col">
                 <FormLabel>Expected Return Date</FormLabel>
-                <Popover>
+                <Popover open={returnDateOpen} onOpenChange={setReturnDateOpen}>
                   <PopoverTrigger asChild>
                     <FormControl>
                       <Button
+                        type="button"
                         variant={"outline"}
                         className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
                       >
@@ -471,8 +489,17 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                       </Button>
                     </FormControl>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                  <PopoverContent className="w-auto p-0" align="start" portal={false}>
+                    <Calendar
+                      mode="single"
+                      selected={field.value}
+                      onSelect={(date) => {
+                        field.onChange(date);
+                        setReturnDateOpen(false);
+                      }}
+                      defaultMonth={field.value || new Date()}
+                      initialFocus
+                    />
                   </PopoverContent>
                 </Popover>
                 <FormMessage />
