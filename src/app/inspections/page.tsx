@@ -57,7 +57,7 @@ export default function InspectionsPage() {
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
-        <h1 className="text-2xl font-bold mb-6">Yearly Inspection</h1>
+        <h1 className="text-2xl font-bold mb-6">Asset Inspection</h1>
         <Card className="max-w-2xl mx-auto">
             <CardHeader>
                 <CardTitle>Start an Inspection</CardTitle>
