@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo, useRef } from 'react';
@@ -30,23 +31,30 @@ const MONTHS = [
   { value: '10', label: 'October' }, { value: '11', label: 'November' }, { value: '12', label: 'December' },
 ];
 
-const YEARS = Array.from({ length: 11 }, (_, i) => String(new Date().getFullYear() - 5 + i));
-
 export default function DepreciationReportPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const sessionRef = useRef<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
+  const [mounted, setMounted] = useState(false);
   const [assets, setAssets] = useState<SparePart[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [selectedDay, setSelectedDay] = useState<string>(String(new Date().getDate()));
-  const [selectedMonth, setSelectedMonth] = useState<string>(String(new Date().getMonth() + 1));
-  const [selectedYear, setSelectedYear] = useState<string>(String(new Date().getFullYear()));
+  const [selectedDay, setSelectedDay] = useState<string>('');
+  const [selectedMonth, setSelectedMonth] = useState<string>('');
+  const [selectedYear, setSelectedYear] = useState<string>('');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
+  const [years, setYears] = useState<string[]>([]);
   
   const router = useRouter();
   const { toast } = useToast();
 
   useEffect(() => {
+    setMounted(true);
+    const now = new Date();
+    setSelectedDay(String(now.getDate()));
+    setSelectedMonth(String(now.getMonth() + 1));
+    setSelectedYear(String(now.getFullYear()));
+    setYears(Array.from({ length: 11 }, (_, i) => String(now.getFullYear() - 5 + i)));
+
     const getSessionAndData = async () => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       if (currentSession?.user.id !== sessionRef.current?.user.id) {
@@ -78,17 +86,20 @@ export default function DepreciationReportPage() {
   }, [router]);
 
   const daysArray = useMemo(() => {
+    if (!mounted || !selectedYear || !selectedMonth) return [];
     const count = getDaysInMonth(new Date(parseInt(selectedYear), parseInt(selectedMonth) - 1));
     return Array.from({ length: count }, (_, i) => String(i + 1));
-  }, [selectedMonth, selectedYear]);
+  }, [selectedMonth, selectedYear, mounted]);
 
   useEffect(() => {
-    if (parseInt(selectedDay) > daysArray.length) {
+    if (mounted && selectedDay && daysArray.length > 0 && parseInt(selectedDay) > daysArray.length) {
       setSelectedDay(String(daysArray.length));
     }
-  }, [daysArray, selectedDay]);
+  }, [daysArray, selectedDay, mounted]);
 
   const assetSummaries = useMemo(() => {
+    if (!mounted || !selectedYear || !selectedMonth || !selectedDay) return [];
+    
     const referenceDate = new Date(parseInt(selectedYear), parseInt(selectedMonth) - 1, parseInt(selectedDay));
     const startOfSelectedYear = startOfYear(referenceDate);
     const startOfSelectedMonth = startOfMonth(referenceDate);
@@ -128,7 +139,7 @@ export default function DepreciationReportPage() {
         percentDepr: usdCost > 0 ? (accumulated / usdCost) * 100 : 0,
       };
     });
-  }, [assets, selectedDay, selectedMonth, selectedYear, selectedCategoryId]);
+  }, [assets, selectedDay, selectedMonth, selectedYear, selectedCategoryId, mounted]);
 
   const totals = useMemo(() => {
     return assetSummaries.reduce((acc, curr) => {
@@ -185,7 +196,7 @@ export default function DepreciationReportPage() {
     toast({ title: 'Export Successful' });
   };
 
-  if (loading) return <AppLayout session={session}><div className="p-8 space-y-6"><Skeleton className="h-10 w-48" /><Skeleton className="h-[400px] w-full" /></div></AppLayout>;
+  if (!mounted || loading) return <AppLayout session={session}><div className="p-8 space-y-6"><Skeleton className="h-10 w-48" /><Skeleton className="h-[400px] w-full" /></div></AppLayout>;
 
   return (
     <AppLayout session={session}>
@@ -196,7 +207,7 @@ export default function DepreciationReportPage() {
              <div className="flex items-center bg-white border border-slate-200 rounded-md px-3 h-10 gap-2"><Tag className="h-4 w-4 text-slate-400" /><Select value={selectedCategoryId} onValueChange={setSelectedCategoryId}><SelectTrigger className="border-none shadow-none focus:ring-0 p-0 h-auto w-[150px]"><SelectValue placeholder="All Categories" /></SelectTrigger><SelectContent><SelectItem value="all">All Categories</SelectItem>{categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></div>
              <Select value={selectedDay} onValueChange={setSelectedDay}><SelectTrigger className="w-[80px] bg-white border-slate-200 h-10"><SelectValue /></SelectTrigger><SelectContent>{daysArray.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent></Select>
              <Select value={selectedMonth} onValueChange={setSelectedMonth}><SelectTrigger className="w-[120px] bg-white border-slate-200 h-10"><SelectValue /></SelectTrigger><SelectContent>{MONTHS.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent></Select>
-             <Select value={selectedYear} onValueChange={setSelectedYear}><SelectTrigger className="w-[100px] bg-white border-slate-200 h-10"><SelectValue /></SelectTrigger><SelectContent>{YEARS.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent></Select>
+             <Select value={selectedYear} onValueChange={setSelectedYear}><SelectTrigger className="w-[100px] bg-white border-slate-200 h-10"><SelectValue /></SelectTrigger><SelectContent>{years.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent></Select>
              <Button variant="outline" className="bg-white border-slate-200 h-10" onClick={handleExport}><Download className="mr-2 h-4 w-4" /> Export CSV</Button>
           </div>
         </div>

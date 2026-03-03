@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
@@ -79,6 +80,7 @@ export default function AssetDetailPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const sessionRef = useRef<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
+  const [now, setNow] = useState<Date | null>(null);
   const [asset, setAsset] = useState<Asset | null>(null);
   const [locations, setLocations] = useState<Location[]>([]);
   const [history, setHistory] = useState<Transaction[]>([]);
@@ -158,6 +160,9 @@ export default function AssetDetailPage() {
   }, [assetId]);
 
   useEffect(() => {
+    // Set current time on mount to avoid hydration mismatch
+    setNow(new Date());
+
     const getSession = async () => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       if (currentSession?.user.id !== sessionRef.current?.user.id) {
@@ -355,7 +360,20 @@ export default function AssetDetailPage() {
     }
   };
 
-  if (loading || !session) return <AppLayout session={session}><AssetDetailSkeleton /></AppLayout>;
+  const financialCalculations = useMemo(() => {
+    if (!asset || !now) return null;
+    const usdCost = asset.equivalent_in_usd || asset.purchase_value || 0;
+    const receiveDate = asset.receive_date ? new Date(asset.receive_date) : (asset.purchase_date ? new Date(asset.purchase_date) : new Date());
+    const usefulLifeYears = asset.groups?.useful_life || 5;
+    const yearlyDepr = usefulLifeYears > 0 ? usdCost / usefulLifeYears : 0;
+    const dailyDepr = yearlyDepr / 365;
+    const daysPassed = Math.max(0, differenceInDays(now, receiveDate) + 1);
+    const totalAccumulated = Math.min(usdCost, daysPassed * dailyDepr);
+    const currentValue = usdCost - totalAccumulated;
+    return { usdCost, usefulLifeYears, yearlyDepr, dailyDepr, daysPassed, totalAccumulated, currentValue };
+  }, [asset, now]);
+
+  if (loading || !session || !now) return <AppLayout session={session}><AssetDetailSkeleton /></AppLayout>;
   if (!asset) return <AppLayout session={session}><div className="p-8 text-center"><h2 className="text-2xl font-bold mb-4">Asset Not Found</h2><Button asChild className="mt-4"><Link href="/asset"><ArrowLeft className="mr-2 h-4 w-4" />Back to Assets</Link></Button></div></AppLayout>;
 
   const isDeployed = !!asset.owner;
@@ -367,15 +385,6 @@ export default function AssetDetailPage() {
   const isWarrantyExpired = warrantyExpiryDate ? isPast(warrantyExpiryDate) : false;
   const isVehicleCategory = asset.groups?.categories?.name === 'ພາຫະນະ';
   const disposalAttachments = attachments.filter(att => att.file_name?.startsWith('Disposal - '));
-
-  const usdCost = asset.equivalent_in_usd || asset.purchase_value || 0;
-  const receiveDate = asset.receive_date ? new Date(asset.receive_date) : (asset.purchase_date ? new Date(asset.purchase_date) : new Date());
-  const usefulLifeYears = asset.groups?.useful_life || 5;
-  const yearlyDepr = usefulLifeYears > 0 ? usdCost / usefulLifeYears : 0;
-  const dailyDepr = yearlyDepr / 365;
-  const daysPassed = Math.max(0, differenceInDays(new Date(), receiveDate) + 1);
-  const totalAccumulated = Math.min(usdCost, daysPassed * dailyDepr);
-  const currentValue = usdCost - totalAccumulated;
 
   return (
     <AppLayout session={session}>
@@ -465,24 +474,26 @@ export default function AssetDetailPage() {
                             <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Category</span><span className="font-medium">{asset.groups?.categories?.name}</span></div>
                             <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Manufacturer</span><span className="font-medium">{asset.manufacturer}</span></div>
                             <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Location</span><span className="font-medium">{asset.locations?.name}</span></div>
-                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Useful Life</span><span className="font-medium">{usefulLifeYears} Years</span></div>
+                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Useful Life</span><span className="font-medium">{asset.groups?.useful_life || 5} Years</span></div>
                         </div>
                     </div>
-                    <div className="mt-8 pt-6 border-t">
-                        <h4 className="font-semibold mb-4 text-lg">Daily Pro-rata Depreciation</h4>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
-                            <div>
-                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Cost (USD)</span><span className="font-medium">{formatCurrency(usdCost, 'USD')}</span></div>
-                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Useful Life</span><span className="font-medium">{usefulLifeYears} Years</span></div>
-                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Daily Depreciation</span><span className="font-medium">{formatCurrency(dailyDepr, 'USD')}</span></div>
-                            </div>
-                            <div>
-                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Total Accumulated</span><span className="font-medium text-amber-600">{formatCurrency(totalAccumulated, 'USD')}</span></div>
-                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Net Book Value</span><span className="font-medium text-primary">{formatCurrency(currentValue, 'USD')}</span></div>
-                                <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Days Elapsed</span><span className="font-medium">{daysPassed} days</span></div>
+                    {financialCalculations && (
+                        <div className="mt-8 pt-6 border-t">
+                            <h4 className="font-semibold mb-4 text-lg">Daily Pro-rata Depreciation</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
+                                <div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Cost (USD)</span><span className="font-medium">{formatCurrency(financialCalculations.usdCost, 'USD')}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Useful Life</span><span className="font-medium">{financialCalculations.usefulLifeYears} Years</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Daily Depreciation</span><span className="font-medium">{formatCurrency(financialCalculations.dailyDepr, 'USD')}</span></div>
+                                </div>
+                                <div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Total Accumulated</span><span className="font-medium text-amber-600">{formatCurrency(financialCalculations.totalAccumulated, 'USD')}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Net Book Value</span><span className="font-medium text-primary">{formatCurrency(financialCalculations.currentValue, 'USD')}</span></div>
+                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Days Elapsed</span><span className="font-medium">{financialCalculations.daysPassed} days</span></div>
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    )}
                   </CardContent>
                 </Card>
               </TabsContent>

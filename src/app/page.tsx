@@ -21,7 +21,7 @@ import type { Location } from '@/types';
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
 import { ChartTooltip, ChartTooltipContent, ChartContainer } from '@/components/ui/chart';
 import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import type { DateRange } from 'react-day-picker';
@@ -47,10 +47,7 @@ export default function Home() {
   const [monthlyIssued, setMonthlyIssued] = useState({ spare_parts: 0, inventory_parts: 0, asset_parts: 0 });
   const [monthlySummaryData, setMonthlySummaryData] = useState<MonthlySummaryData[]>([]);
   
-  const [dateRange, setDateRange] = useState<DateRange | undefined>({
-    from: startOfMonth(new Date()),
-    to: endOfMonth(new Date()),
-  });
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
 
   const [allLocations, setAllLocations] = useState<Location[]>([]);
   const [locationFilter, setLocationFilter] = useState('all');
@@ -59,6 +56,12 @@ export default function Home() {
   const sessionRef = useRef<AuthSession | null>(null);
 
   useEffect(() => {
+    // Set default date range on client only to avoid hydration mismatch
+    setDateRange({
+      from: startOfMonth(new Date()),
+      to: endOfMonth(new Date()),
+    });
+
     let cancelled = false;
     const getSession = async () => {
       const {
@@ -81,7 +84,7 @@ export default function Home() {
         if (sessionRef.current?.user?.id === newSession?.user?.id) return;
         sessionRef.current = newSession;
         setSession(newSession);
-        if (!newSession) {
+        if (!session) {
           router.push('/login');
         }
       }
@@ -91,8 +94,7 @@ export default function Home() {
       cancelled = true;
       authListener?.subscription.unsubscribe();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount; router is stable
-  }, []);
+  }, [router]);
   
   useEffect(() => {
     const fetchDashboardData = async () => {
