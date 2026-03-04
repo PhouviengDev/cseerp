@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -233,7 +231,7 @@ export function EditRequestDialog({ request, onRequestUpdated }: EditRequestDial
                       <Input
                         type="number"
                         min="0"
-                        value={item.quantity}
+                        value={item.quantity ?? 0}
                         onChange={(e) => handleItemChange(item.id, 'quantity', e.target.value)}
                         className="w-full"
                         placeholder="0"

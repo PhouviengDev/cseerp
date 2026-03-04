@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -127,7 +126,7 @@ export function ScheduleReportDialog({ isOpen, onOpenChange, onSave, reportToEdi
                 <FormItem>
                   <FormLabel>Report Name *</FormLabel>
                   <FormControl>
-                    <Input placeholder="Report Name" {...field} />
+                    <Input placeholder="Report Name" {...field} value={field.value ?? ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -160,8 +159,16 @@ export function ScheduleReportDialog({ isOpen, onOpenChange, onSave, reportToEdi
                     <FormField control={form.control} name="frequency" render={({ field }) => (<FormItem><FormLabel>Frequency</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="daily">Daily</SelectItem><SelectItem value="weekly">Weekly</SelectItem><SelectItem value="monthly">Monthly</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="time" render={({ field }) => (<FormItem><FormLabel>Time</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent>{timeOptions.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>)} />
                     <FormField control={form.control} name="timezone" render={({ field }) => (<FormItem><FormLabel>Time Zone</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent className="max-h-60">{timezones.map(tz => <SelectItem key={tz.value} value={tz.value}>{tz.label}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="email_subject" render={({ field }) => (<FormItem><FormLabel>Email Subject *</FormLabel><FormControl><Input placeholder="Email Subject" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="email_recipients" render={({ field }) => (<FormItem><FormLabel>Email Recipients *</FormLabel><FormControl><Input placeholder="Comma-separated emails" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="email_subject" render={({ field }) => (<FormItem><FormLabel>Email Subject *</FormLabel><FormControl><Input placeholder="Email Subject" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="email_recipients" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email Recipients *</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Comma-separated emails" {...field} value={field.value ?? ''} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
                 </div>
             )}
             

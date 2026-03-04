@@ -27,7 +27,7 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { useEffect, useState, useCallback, useRef } from 'react';
-import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor } from '@/types';
+import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor, Department } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { cn } from '@/lib/utils';
@@ -387,7 +387,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                     </Select>
                   </FormItem>
                 )} />
-                <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem className="flex-1"><FormLabel>Cost</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>)} />
+                <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem className="flex-1"><FormLabel>Cost</FormLabel><FormControl><Input type="number" step="0.01" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
               </div>
               <FormField control={form.control} name="receive_date" render={({ field }) => (
                 <FormItem className="flex flex-col">
@@ -423,8 +423,8 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
               )} />
               {originalCurrency && originalCurrency !== 'USD' && (
                 <>
-                  <FormField control={form.control} name="exchange_rate" render={({ field }) => (<FormItem><FormLabel>Exchange Rate (1 USD = ? {originalCurrency})</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (<FormItem><FormLabel>Cost USD</FormLabel><FormControl><Input type="number" step="0.01" {...field} readOnly className="bg-muted" /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="exchange_rate" render={({ field }) => (<FormItem><FormLabel>Exchange Rate (1 USD = ? {originalCurrency})</FormLabel><FormControl><Input type="number" step="0.01" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (<FormItem><FormLabel>Cost USD</FormLabel><FormControl><Input type="number" step="0.01" {...field} readOnly className="bg-muted" value={field.value ?? ''} /></FormControl></FormItem>)} />
                 </>
               )}
           </CardContent>

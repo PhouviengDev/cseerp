@@ -279,7 +279,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                     </Select>
                   </FormItem>
                 )} />
-                <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem className="flex-1"><FormLabel>Cost</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>)} />
+                <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem className="flex-1"><FormLabel>Cost</FormLabel><FormControl><Input type="number" step="0.01" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
               </div>
               <FormField control={form.control} name="receive_date" render={({ field }) => (
                 <FormItem className="flex flex-col">
@@ -315,8 +315,8 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
               )} />
               {originalCurrency && originalCurrency !== 'USD' && (
                 <>
-                  <FormField control={form.control} name="exchange_rate" render={({ field }) => (<FormItem><FormLabel>Exchange Rate (1 USD = ? {originalCurrency})</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (<FormItem><FormLabel>Cost USD</FormLabel><FormControl><Input type="number" step="0.01" {...field} readOnly className="bg-muted" /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="exchange_rate" render={({ field }) => (<FormItem><FormLabel>Exchange Rate (1 USD = ? {originalCurrency})</FormLabel><FormControl><Input type="number" step="0.01" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (<FormItem><FormLabel>Cost USD</FormLabel><FormControl><Input type="number" step="0.01" {...field} readOnly className="bg-muted" value={field.value ?? ''} /></FormControl></FormItem>)} />
                 </>
               )}
           </CardContent>
