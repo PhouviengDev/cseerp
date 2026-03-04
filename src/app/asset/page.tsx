@@ -1170,7 +1170,7 @@ export default function AssetPage() {
             </DialogHeader>
             <EditPartForm
               part={selectedPart}
-              onPartUpdated={handleActionComplete}
+              onPartUpdated={handlePartUpdated}
               tableName="asset_parts"
             />
           </DialogContent>
