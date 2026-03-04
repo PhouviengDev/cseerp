@@ -62,7 +62,7 @@ function ScannerComponent() {
         if (!projectId || !batchId || !session) return;
         setLoading(true);
         try {
-            const assetsRes = await supabase.from('asset_parts').select('*, locations(name)').eq('project_id', projectId);
+            const assetsRes = await supabase.from('asset_parts').select('*, locations(name), projects(name)').eq('project_id', projectId);
             if (assetsRes.error) throw assetsRes.error;
             setProjectAssets(assetsRes.data || []);
 
@@ -209,7 +209,7 @@ function ScannerComponent() {
                                     <TableRow>
                                         <TableHead>Status</TableHead>
                                         <TableHead>Asset Info</TableHead>
-                                        <TableHead className="hidden md:table-cell">Location</TableHead>
+                                        <TableHead className="hidden md:table-cell">Project</TableHead>
                                         <TableHead className="text-right">Action</TableHead>
                                     </TableRow>
                                 </TableHeader>
@@ -228,7 +228,7 @@ function ScannerComponent() {
                                                             <span className="text-xs text-muted-foreground font-mono">{asset.item_code}</span>
                                                         </div>
                                                     </TableCell>
-                                                    <TableCell className="hidden md:table-cell text-sm">{asset.locations?.name || 'N/A'}</TableCell>
+                                                    <TableCell className="hidden md:table-cell text-sm">{asset.projects?.name || 'N/A'}</TableCell>
                                                     <TableCell className="text-right"><Button variant="ghost" size="sm" asChild><Link href={`/inspections/asset/${asset.id}?batchId=${batchId}&projectId=${projectId}`}>{isInspected ? 'Review' : 'Inspect'}<ArrowRight className="ml-2 h-3.5 w-3.5" /></Link></Button></TableCell>
                                                 </TableRow>
                                             );
