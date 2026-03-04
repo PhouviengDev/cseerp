@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, Suspense } from 'react';
@@ -388,8 +389,24 @@ function LicensesPageContent() {
       );
       case 'checkout_in': return (
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => openAssignDialog(license)} disabled={available <= 0} className="h-8 px-2 border-green-200 bg-green-50 text-green-700 hover:bg-green-100 shadow-sm">Checkout</Button>
-          <Button variant="outline" size="sm" onClick={() => openAssignDialog(license)} disabled={assigned <= 0} className="h-8 px-2 border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 shadow-sm">Checkin</Button>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => openAssignDialog(license)} 
+            disabled={available <= 0} 
+            className="h-8 px-3 rounded-full border-green-200 bg-green-50/50 text-green-600 hover:bg-green-100 hover:text-green-700 font-semibold transition-all shadow-sm"
+          >
+            Check out
+          </Button>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => openAssignDialog(license)} 
+            disabled={assigned <= 0} 
+            className="h-8 px-3 rounded-full border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-semibold transition-all shadow-sm"
+          >
+            Check in
+          </Button>
         </div>
       );
       case 'expiration_date': return license.expiration_date ? <div className="flex items-center gap-2 text-xs"><CalendarIcon className="h-3 w-3 opacity-50" />{format(new Date(license.expiration_date), 'PP')}</div> : <span className="text-muted-foreground">N/A</span>;

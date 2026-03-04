@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -366,12 +367,24 @@ export default function AccessoriesPage() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Button variant="outline" size="icon" className="h-8 w-8 bg-green-100 hover:bg-green-200 text-green-700" onClick={() => openCheckoutDialog(summary)} disabled={summary.available_count === 0}>
+                    <Button 
+                      variant="outline" 
+                      size="icon" 
+                      className="h-8 w-8 rounded-full border-green-200 bg-green-50/50 text-green-600 hover:bg-green-100 hover:text-green-700 transition-all shadow-sm" 
+                      onClick={() => openCheckoutDialog(summary)} 
+                      disabled={summary.available_count === 0}
+                    >
                       {'>'}
                     </Button>
                   </TableCell>
                   <TableCell>
-                     <Button variant="outline" size="icon" className="h-8 w-8 bg-blue-100 hover:bg-blue-200 text-blue-700" onClick={() => openCheckinDialog(summary)} disabled={summary.available_count === summary.total_count}>
+                     <Button 
+                       variant="outline" 
+                       size="icon" 
+                       className="h-8 w-8 rounded-full border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 transition-all shadow-sm" 
+                       onClick={() => openCheckinDialog(summary)} 
+                       disabled={summary.available_count === summary.total_count}
+                     >
                       {'<'}
                     </Button>
                   </TableCell>

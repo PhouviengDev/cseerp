@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -49,14 +50,14 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
-} from '@dnd-kit/core';
+} from '@get-dnd-kit/core';
 import {
   arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
   horizontalListSortingStrategy,
   useSortable,
-} from '@dnd-kit/sortable';
+} from '@get-dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
@@ -563,7 +564,7 @@ export default function ProductsPage() {
             <Button
               variant="outline"
               size="icon"
-              className="h-8 w-8 bg-green-100 hover:bg-green-200 text-green-700"
+              className="h-8 w-8 rounded-full border-green-200 bg-green-50/50 text-green-600 hover:bg-green-100 hover:text-green-700 transition-all shadow-sm"
               onClick={() => openCheckoutDialog(part)}
               disabled={availableCount === 0}
             >
@@ -572,7 +573,7 @@ export default function ProductsPage() {
             <Button
               variant="outline"
               size="icon"
-              className="h-8 w-8 bg-blue-100 hover:bg-blue-200 text-blue-700"
+              className="h-8 w-8 rounded-full border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 transition-all shadow-sm"
               onClick={() => openCheckinDialog(part)}
               disabled={deployedCount === 0}
             >
