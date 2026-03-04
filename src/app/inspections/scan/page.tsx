@@ -62,7 +62,11 @@ function ScannerComponent() {
         if (!projectId || !batchId || !session) return;
         setLoading(true);
         try {
-            const assetsRes = await supabase.from('asset_parts').select('*, locations(name), projects(name)').eq('project_id', projectId);
+            const assetsRes = await supabase
+                .from('asset_parts')
+                .select('*, locations(name), projects(name), departments(name), floors(name)')
+                .eq('project_id', projectId);
+            
             if (assetsRes.error) throw assetsRes.error;
             setProjectAssets(assetsRes.data || []);
 
@@ -209,13 +213,16 @@ function ScannerComponent() {
                                     <TableRow>
                                         <TableHead>Status</TableHead>
                                         <TableHead>Asset Info</TableHead>
-                                        <TableHead className="hidden md:table-cell">Project</TableHead>
+                                        <TableHead className="hidden lg:table-cell">Project</TableHead>
+                                        <TableHead className="hidden xl:table-cell">Floor</TableHead>
+                                        <TableHead className="hidden xl:table-cell">Department</TableHead>
+                                        <TableHead className="hidden lg:table-cell">Location</TableHead>
                                         <TableHead className="text-right">Action</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {loading ? (
-                                        <TableRow><TableCell colSpan={4} className="text-center py-8"><Loader2 className="h-6 w-6 animate-spin mx-auto"/></TableCell></TableRow>
+                                        <TableRow><TableCell colSpan={7} className="text-center py-8"><Loader2 className="h-6 w-6 animate-spin mx-auto"/></TableCell></TableRow>
                                     ) : paginatedAssets.length > 0 ? (
                                         paginatedAssets.map(asset => {
                                             const isInspected = inspectedIds.has(asset.id);
@@ -228,13 +235,16 @@ function ScannerComponent() {
                                                             <span className="text-xs text-muted-foreground font-mono">{asset.item_code}</span>
                                                         </div>
                                                     </TableCell>
-                                                    <TableCell className="hidden md:table-cell text-sm">{asset.projects?.name || 'N/A'}</TableCell>
+                                                    <TableCell className="hidden lg:table-cell text-sm">{asset.projects?.name || 'N/A'}</TableCell>
+                                                    <TableCell className="hidden xl:table-cell text-sm">{asset.floors?.name || 'N/A'}</TableCell>
+                                                    <TableCell className="hidden xl:table-cell text-sm">{asset.departments?.name || 'N/A'}</TableCell>
+                                                    <TableCell className="hidden lg:table-cell text-sm">{asset.locations?.name || 'N/A'}</TableCell>
                                                     <TableCell className="text-right"><Button variant="ghost" size="sm" asChild><Link href={`/inspections/asset/${asset.id}?batchId=${batchId}&projectId=${projectId}`}>{isInspected ? 'Review' : 'Inspect'}<ArrowRight className="ml-2 h-3.5 w-3.5" /></Link></Button></TableCell>
                                                 </TableRow>
                                             );
                                         })
                                     ) : (
-                                        <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">No assets found.</TableCell></TableRow>
+                                        <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No assets found.</TableCell></TableRow>
                                     )}
                                 </TableBody>
                             </Table>
