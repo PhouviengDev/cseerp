@@ -226,10 +226,10 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                   <CommandGroup>
                                       {departments.map(dept => (
                                           <CommandItem 
-                                              value={`${dept.code || ''} ${dept.name}`} 
-                                              key={dept.id} 
+                                              key={dept.id}
+                                              value={dept.name} 
                                               onSelect={() => {
-                                                  form.setValue("department_id", dept.id, { shouldDirty: true, shouldValidate: true });
+                                                  field.onChange(dept.id);
                                                   setDepartmentOpen(false);
                                               }}
                                           >
@@ -276,10 +276,10 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                   <CommandGroup>
                                       {projects.map(project => (
                                           <CommandItem 
-                                              value={`${project.code || ''} ${project.name}`} 
-                                              key={project.id} 
+                                              key={project.id}
+                                              value={project.name} 
                                               onSelect={() => {
-                                                  form.setValue("project_id", project.id, { shouldDirty: true, shouldValidate: true });
+                                                  field.onChange(project.id);
                                                   setProjectOpen(false);
                                               }}
                                           >
