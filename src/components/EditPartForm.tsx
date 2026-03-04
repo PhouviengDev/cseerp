@@ -169,7 +169,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         const expiryDate = addMonths(baseDate, period);
         const currentExpiry = form.getValues('warranty_expiry');
         
-        if (!currentExpiry || currentExpiry.getTime() !== expiryDate.getTime()) {
+        if (!expiryDate || !currentExpiry || currentExpiry.getTime() !== expiryDate.getTime()) {
           form.setValue('warranty_expiry', expiryDate, { shouldValidate: true });
         }
       } else if (period === 0) {
@@ -507,6 +507,13 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                 </>
               )}
 
+              <FormField control={form.control} name="asset_po_number" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Asset PO Number</FormLabel>
+                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="PO Number" className="bg-muted/10"/></FormControl>
+                </FormItem>
+              )} />
+
               <FormField control={form.control} name="receive_date" render={({ field }) => (
                 <FormItem className="flex flex-col">
                   <FormLabel className="flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Receive Date</FormLabel>
@@ -549,13 +556,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                       <CalendarComponent mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setWarrantyDateOpen(false); }} initialFocus />
                     </PopoverContent>
                   </Popover>
-                </FormItem>
-              )} />
-
-              <FormField control={form.control} name="asset_po_number" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Asset PO Number</FormLabel>
-                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="PO Number" className="bg-muted/10"/></FormControl>
                 </FormItem>
               )} />
           </CardContent>
