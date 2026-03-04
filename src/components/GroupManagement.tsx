@@ -184,7 +184,7 @@ export function GroupManagement() {
           }
         });
         
-        const nextNum = String(maxNum + 1).padStart(2, '0');
+        const nextNum = String(maxNum + 1);
         setCode(`${prefix}-${nextNum}`);
       }
     }
@@ -361,7 +361,7 @@ export function GroupManagement() {
                 <Label htmlFor="code" className="text-right text-xs uppercase font-bold text-muted-foreground">
                   Code
                 </Label>
-                <Input id="code" value={code} onChange={(e) => setCode(e.target.value)} className="col-span-3 font-mono" placeholder="e.g. IT-01" />
+                <Input id="code" value={code} onChange={(e) => setCode(e.target.value)} className="col-span-3 font-mono" placeholder="e.g. IT-1" />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="name" className="text-right text-xs uppercase font-bold text-muted-foreground">
