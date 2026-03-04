@@ -23,14 +23,14 @@ import {
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import { CalendarIcon, Loader2, Save, RefreshCw, Upload, Trash2, Monitor, Car, Settings2, Info } from 'lucide-react';
-import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
-import { Calendar } from './ui/calendar';
+import { Calendar } from '@/components/ui/calendar';
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor, Department } from '@/types';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { Separator } from './ui/separator';
+import { Textarea } from '@/components/ui/textarea';
 
 const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
@@ -140,12 +140,10 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   const watchedTypeId = form.watch('type_id');
   const watchedGroupId = form.watch('group_id');
 
-  // Determine the category type for conditional rendering
   const categoryType = useMemo(() => {
     const cat = allCategories.find(c => c.id === watchedCategoryId);
     if (!cat) return 'general';
     const name = cat.name.toLowerCase();
-    // Use common identifiers for IT/Computers or Vehicles
     if (name.includes('ຄອມພິວເຕີ') || name.includes('computer') || name.includes('it') || name.includes('laptop')) return 'computer';
     if (name.includes('ພາຫະນະ') || name.includes('vehicle') || name.includes('car')) return 'vehicle';
     return 'general';
@@ -316,7 +314,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-        {/* Core Asset Information */}
         <Card className="border-none shadow-none bg-muted/30">
           <CardHeader className="pb-2">
             <CardTitle className="text-lg flex items-center gap-2"><Info className="h-5 w-5 text-primary"/>Basic Identification</CardTitle>
@@ -410,7 +407,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
           </CardContent>
         </Card>
 
-        {/* Dynamic Specification Section */}
         {categoryType === 'computer' && (
           <Card className="border-primary/20 bg-primary/5">
             <CardHeader className="pb-2">

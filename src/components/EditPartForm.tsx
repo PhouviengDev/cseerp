@@ -23,14 +23,14 @@ import {
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import { CalendarIcon, Save, Loader2, Upload, Trash2, Monitor, Car, Settings2, Info } from 'lucide-react';
-import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Calendar } from './ui/calendar';
+import { Calendar } from '@/components/ui/calendar';
 import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor, Department } from '@/types';
 import { useEffect, useState, useRef, useMemo } from 'react';
-import { Textarea } from './ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
@@ -130,7 +130,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const exchangeRate = form.watch('exchange_rate');
   const watchedCategoryId = form.watch('category_id');
 
-  // Determine category type for conditional rendering
   const categoryType = useMemo(() => {
     const cat = allCategories.find(c => c.id === watchedCategoryId);
     if (!cat) return 'general';
@@ -235,7 +234,15 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           <CardHeader className="pb-2"><CardTitle className="text-lg flex items-center gap-2"><Info className="h-5 w-5 text-primary"/>Identity & Categorization</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
               <FormField control={form.control} name="category_id" render={({ field }) => (<FormItem><FormLabel>Category</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger></FormControl><SelectContent>{allCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
-              <FormField control={form.control} name="group_id" render={({ field }) => (<FormItem><FormLabel>Group</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger></FormControl><SelectContent>{filteredGroups.map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+              <FormField control={form.control} name="group_id" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Group</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value ?? ''}>
+                    <FormControl><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger></FormControl>
+                    <SelectContent>{filteredGroups.map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                </FormItem>
+              )} />
               <FormField control={form.control} name="project_id" render={({ field }) => (<FormItem><FormLabel>Project</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger></FormControl><SelectContent>{projects.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
               <FormField control={form.control} name="type_id" render={({ field }) => (<FormItem><FormLabel>Asset Type</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl><SelectContent>{types.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
               
@@ -285,7 +292,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           </Card>
         )}
 
-        {/* Financial Information */}
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-base font-semibold">Finance & Lifecycle</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
@@ -362,7 +368,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           </CardContent>
         </Card>
 
-        {/* Logistics Information */}
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-base font-semibold">Logistics & Storage</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4">
@@ -372,7 +377,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           </CardContent>
         </Card>
 
-        {/* Media & Notes */}
         <Card>
           <CardContent className="pt-6 space-y-6">
               <FormField control={form.control} name="image_url" render={({ field }) => (
