@@ -34,10 +34,11 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 interface AppLayoutProps {
   session: AuthSession | null;
-  children: React.ReactNode;
+  children: React.HealthyNode;
 }
 
 const navItems = [
@@ -45,7 +46,7 @@ const navItems = [
     label: 'Dashboard',
     icon: LayoutDashboard,
     href: '/dashboard',
-    color: 'text-chart-1',
+    color: 'text-primary',
     subItems: [
       { href: '/', label: 'D-I', exact: true },
       { href: '/dashboard/d-s', label: 'D-S' },
@@ -128,7 +129,6 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
   const pathname = usePathname();
   const [session, setSession] = useState<AuthSession | null>(initialSession);
   const sessionRef = useRef<AuthSession | null>(initialSession);
-  const [openSubMenus, setOpenSubMenus] = useState<string[]>([]);
   
   useEffect(() => {
     const getSession = async () => {
@@ -163,78 +163,78 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
     return pathname.startsWith(path);
   }, [pathname]);
 
-  useEffect(() => {
-    const activeMenu = navItems.find(item => item.subItems && isActive(item.href!));
-    if (activeMenu) {
-      setOpenSubMenus(prev => prev.includes(activeMenu.label) ? prev : [...prev, activeMenu.label]);
-    }
-  }, [pathname, isActive]);
-
-  const toggleSubMenu = (label: string) => {
-    setOpenSubMenus(prev =>
-      prev.includes(label)
-        ? prev.filter(item => item !== label)
-        : [...prev, label]
-    );
-  };
-
   return (
     <div className="flex min-h-screen w-full">
-      <Sidebar>
+      <Sidebar collapsible="icon">
         <SidebarRail />
-        <SidebarHeader className="border-b p-0">
-          <Link href="/" className="flex h-14 items-center justify-center gap-2 text-lg font-semibold">
+        <SidebarHeader className="border-b h-14 flex items-center justify-center">
+          <Link href="/" className="flex items-center gap-2 text-lg font-bold">
             <Boxes className="h-6 w-6 text-primary" />
-            <span className="group-data-[collapsible=icon]:hidden">ISA</span>
+            <span className="group-data-[collapsible=icon]:hidden tracking-tight">ISA SYSTEM</span>
           </Link>
         </SidebarHeader>
-        <SidebarContent>
+        <SidebarContent className="py-4">
           <SidebarMenu>
-            {navItems.map((item) => (
-              <SidebarMenuItem key={item.label || item.href}>
-                {item.subItems ? (
-                  <>
-                     <SidebarMenuButton
-                        isActive={isActive(item.href!)}
-                        tooltip={{ children: item.label }}
-                        onClick={() => toggleSubMenu(item.label)}
-                      >
-                        <item.icon className={cn(item.color)} />
-                        <span>{item.label}</span>
-                        <ChevronDown className={cn(
-                            "ml-auto h-4 w-4 shrink-0 transition-transform duration-200",
-                            openSubMenus.includes(item.label) && "rotate-180"
-                        )} />
-                    </SidebarMenuButton>
-                    {openSubMenus.includes(item.label) && (
-                         <SidebarMenuSub className={cn(item.label === 'Data Manage' && "grid grid-cols-2 gap-x-1")}>
-                            {item.subItems.map((subItem) => (
-                                <SidebarMenuSubItem key={subItem.href}>
-                                    <SidebarMenuSubButton asChild isActive={isActive(subItem.href, subItem.exact)}>
-                                        <Link href={subItem.href}>{subItem.label}</Link>
-                                    </SidebarMenuSubButton>
-                                </SidebarMenuSubItem>
-                            ))}
+            {navItems.map((item) => {
+              const isSectionActive = item.subItems ? isActive(item.href!) : isActive(item.href!);
+              
+              if (item.subItems) {
+                return (
+                  <Collapsible
+                    key={item.label}
+                    asChild
+                    defaultOpen={isSectionActive}
+                    className="group/collapsible"
+                  >
+                    <SidebarMenuItem>
+                      <CollapsibleTrigger asChild>
+                        <SidebarMenuButton tooltip={item.label} isActive={isSectionActive}>
+                          <item.icon className={cn(item.color)} />
+                          <span className="font-medium">{item.label}</span>
+                          <ChevronDown className="ml-auto h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
+                        </SidebarMenuButton>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <SidebarMenuSub className={cn(
+                          "transition-all duration-200",
+                          item.label === 'Data Manage' && "lg:grid lg:grid-cols-2 lg:gap-x-1"
+                        )}>
+                          {item.subItems.map((subItem) => (
+                            <SidebarMenuSubItem key={subItem.href}>
+                              <SidebarMenuSubButton asChild isActive={isActive(subItem.href, subItem.exact)}>
+                                <Link href={subItem.href}>
+                                  <span className="truncate">{subItem.label}</span>
+                                </Link>
+                              </SidebarMenuSubButton>
+                            </SidebarMenuSubItem>
+                          ))}
                         </SidebarMenuSub>
-                    )}
-                  </>
-                ) : (
-                  <SidebarMenuButton asChild isActive={isActive(item.href!, item.exact)} tooltip={{ children: item.label }}>
+                      </CollapsibleContent>
+                    </SidebarMenuItem>
+                  </Collapsible>
+                );
+              }
+
+              return (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton asChild isActive={isActive(item.href!)} tooltip={item.label}>
                     <Link href={item.href!}>
                       <item.icon className={cn(item.color)} />
-                      <span>{item.label}</span>
+                      <span className="font-medium">{item.label}</span>
                     </Link>
                   </SidebarMenuButton>
-                )}
-              </SidebarMenuItem>
-            ))}
+                </SidebarMenuItem>
+              );
+            })}
           </SidebarMenu>
         </SidebarContent>
       </Sidebar>
 
       <div className="flex flex-1 flex-col overflow-hidden h-screen">
         <Header session={session} />
-        <SidebarInset className="flex-1 min-h-0 overflow-y-auto">{children}</SidebarInset>
+        <SidebarInset className="flex-1 min-h-0 overflow-y-auto bg-background/50">
+          {children}
+        </SidebarInset>
       </div>
     </div>
   );
