@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import { ScanLine, ClipboardList, Search, ArrowRight, Loader2 } from 'lucide-react';
+import { ScanLine, ClipboardList, Search, ArrowRight, Loader2, Filter, X, Check, ChevronsUpDown } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
@@ -20,6 +20,137 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
+
+interface MultiSelectFilterProps {
+  title: string;
+  options: string[];
+  selectedValues: string[];
+  onChange: (values: string[]) => void;
+}
+
+function MultiSelectFilter({ title, options, selectedValues, onChange }: MultiSelectFilterProps) {
+  const [open, setOpen] = useState(false);
+
+  const toggleValue = (value: string) => {
+    if (selectedValues.includes(value)) {
+      onChange(selectedValues.filter((v) => v !== value));
+    } else {
+      onChange([...selectedValues, value]);
+    }
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          className={cn(
+            "h-10 border-dashed",
+            selectedValues.length > 0 && "bg-primary/5 border-primary/20 border-solid"
+          )}
+        >
+          <Filter className="mr-2 h-4 w-4" />
+          {title}
+          {selectedValues.length > 0 && (
+            <>
+              <Separator orientation="vertical" className="mx-2 h-4" />
+              <Badge
+                variant="secondary"
+                className="rounded-sm px-1 font-normal lg:hidden"
+              >
+                {selectedValues.length}
+              </Badge>
+              <div className="hidden space-x-1 lg:flex">
+                {selectedValues.length > 2 ? (
+                  <Badge
+                    variant="secondary"
+                    className="rounded-sm px-1 font-normal"
+                  >
+                    {selectedValues.length} selected
+                  </Badge>
+                ) : (
+                  options
+                    .filter((option) => selectedValues.includes(option))
+                    .map((option) => (
+                      <Badge
+                        variant="secondary"
+                        key={option}
+                        className="rounded-sm px-1 font-normal"
+                      >
+                        {option}
+                      </Badge>
+                    ))
+                )}
+              </div>
+            </>
+          )}
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[200px] p-0" align="start">
+        <Command>
+          <CommandInput placeholder={title} />
+          <CommandList>
+            <CommandEmpty>No results found.</CommandEmpty>
+            <CommandGroup>
+              {options.map((option) => {
+                const isSelected = selectedValues.includes(option);
+                return (
+                  <CommandItem
+                    key={option}
+                    onSelect={() => toggleValue(option)}
+                  >
+                    <div
+                      className={cn(
+                        "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
+                        isSelected
+                          ? "bg-primary text-primary-foreground"
+                          : "opacity-50 [&_svg]:invisible"
+                      )}
+                    >
+                      <Check className={cn("h-4 w-4")} />
+                    </div>
+                    <span>{option}</span>
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+            {selectedValues.length > 0 && (
+              <>
+                <CommandSeparator />
+                <CommandGroup>
+                  <CommandItem
+                    onSelect={() => onChange([])}
+                    className="justify-center text-center"
+                  >
+                    Clear filters
+                  </CommandItem>
+                </CommandGroup>
+              </>
+            )}
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+import { Separator } from '@/components/ui/separator';
+import { CommandSeparator } from '@/components/ui/command';
 
 function ScannerComponent() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -40,6 +171,12 @@ function ScannerComponent() {
   const [inspections, setInspections] = useState<AssetInspection[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+
+  // Filter States
+  const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
+  const [selectedDepartments, setSelectedDepartments] = useState<string[]>([]);
+  const [selectedFloors, setSelectedFloors] = useState<string[]>([]);
+  const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
 
   // Pagination state
   const [page, setPage] = useState(1);
@@ -70,7 +207,6 @@ function ScannerComponent() {
             if (assetsRes.error) throw assetsRes.error;
             setProjectAssets(assetsRes.data || []);
 
-            // Fetch inspections - handle table missing gracefully
             try {
                 const { data: batchInspections, error: inspectionError } = await supabase
                     .from('asset_inspections')
@@ -142,13 +278,40 @@ function ScannerComponent() {
   const inspectedIds = useMemo(() => new Set(inspections.map(i => i.asset_id)), [inspections]);
   const progressPercent = projectAssets.length > 0 ? (inspectedIds.size / projectAssets.length) * 100 : 0;
 
+  // Derive filter options from unique data
+  const filterOptions = useMemo(() => {
+    return {
+      projects: Array.from(new Set(projectAssets.map(a => a.projects?.name).filter(Boolean))) as string[],
+      departments: Array.from(new Set(projectAssets.map(a => a.departments?.name).filter(Boolean))) as string[],
+      floors: Array.from(new Set(projectAssets.map(a => a.floors?.name).filter(Boolean))) as string[],
+      locations: Array.from(new Set(projectAssets.map(a => a.locations?.name).filter(Boolean))) as string[],
+    };
+  }, [projectAssets]);
+
   const filteredAssets = useMemo(() => {
-    return projectAssets.filter(asset => 
-        (asset.asset_name || asset.item_name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (asset.item_code || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (asset.serial_number || '').toLowerCase().includes(searchQuery.toLowerCase())
-    );
-  }, [projectAssets, searchQuery]);
+    return projectAssets.filter(asset => {
+        const searchMatch = (asset.asset_name || asset.item_name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+            (asset.item_code || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+            (asset.serial_number || '').toLowerCase().includes(searchQuery.toLowerCase());
+        
+        const projectMatch = selectedProjects.length === 0 || selectedProjects.includes(asset.projects?.name || '');
+        const deptMatch = selectedDepartments.length === 0 || selectedDepartments.includes(asset.departments?.name || '');
+        const floorMatch = selectedFloors.length === 0 || selectedFloors.includes(asset.floors?.name || '');
+        const locMatch = selectedLocations.length === 0 || selectedLocations.includes(asset.locations?.name || '');
+
+        return searchMatch && projectMatch && deptMatch && floorMatch && locMatch;
+    });
+  }, [projectAssets, searchQuery, selectedProjects, selectedDepartments, selectedFloors, selectedLocations]);
+
+  const isFiltered = selectedProjects.length > 0 || selectedDepartments.length > 0 || selectedFloors.length > 0 || selectedLocations.length > 0;
+
+  const resetAllFilters = () => {
+    setSelectedProjects([]);
+    setSelectedDepartments([]);
+    setSelectedFloors([]);
+    setSelectedLocations([]);
+    setSearchQuery('');
+  };
 
   // Pagination logic
   const paginatedAssets = useMemo(() => {
@@ -158,10 +321,10 @@ function ScannerComponent() {
 
   const totalPages = Math.ceil(filteredAssets.length / rowsPerPage);
 
-  // Reset page when search query changes
+  // Reset page when search or filters change
   useEffect(() => {
     setPage(1);
-  }, [searchQuery]);
+  }, [searchQuery, selectedProjects, selectedDepartments, selectedFloors, selectedLocations]);
 
   return (
     <AppLayout session={session}>
@@ -197,12 +360,28 @@ function ScannerComponent() {
 
             <TabsContent value="list" className="pt-4">
                 <Card>
-                    <CardHeader className="pb-3">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <CardHeader className="pb-3 border-b mb-4">
+                        <div className="flex flex-col gap-4">
                             <div><CardTitle>Project Asset List</CardTitle></div>
-                            <div className="relative w-full sm:w-64">
-                                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                <Input placeholder="Filter assets..." className="pl-8" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+                            <div className="flex flex-wrap items-center gap-2">
+                                <div className="relative w-full sm:w-64">
+                                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                    <Input placeholder="Filter assets..." className="pl-8" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+                                </div>
+                                <MultiSelectFilter title="Project" options={filterOptions.projects} selectedValues={selectedProjects} onChange={setSelectedProjects} />
+                                <MultiSelectFilter title="Department" options={filterOptions.departments} selectedValues={selectedDepartments} onChange={setSelectedDepartments} />
+                                <MultiSelectFilter title="Floor" options={filterOptions.floors} selectedValues={selectedFloors} onChange={setSelectedFloors} />
+                                <MultiSelectFilter title="Location" options={filterOptions.locations} selectedValues={selectedLocations} onChange={setSelectedLocations} />
+                                {isFiltered && (
+                                  <Button
+                                    variant="ghost"
+                                    onClick={resetAllFilters}
+                                    className="h-8 px-2 lg:px-3 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                  >
+                                    Reset
+                                    <X className="ml-2 h-4 w-4" />
+                                  </Button>
+                                )}
                             </div>
                         </div>
                     </CardHeader>
@@ -250,7 +429,6 @@ function ScannerComponent() {
                             </Table>
                         </div>
 
-                        {/* Pagination Controls */}
                         {!loading && filteredAssets.length > 0 && (
                             <div className="flex items-center justify-between mt-4">
                                 <div className="text-sm text-muted-foreground">
