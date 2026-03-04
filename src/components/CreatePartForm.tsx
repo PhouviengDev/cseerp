@@ -138,6 +138,9 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   const watchedCategoryId = form.watch('category_id');
   const watchedReceiveDate = form.watch('receive_date');
   const watchedWarrantyPeriod = form.watch('warranty_period');
+  const watchedProjectId = form.watch('project_id');
+  const watchedTypeId = form.watch('type_id');
+  const watchedGroupId = form.watch('group_id');
 
   useEffect(() => {
     if (watchedReceiveDate && watchedWarrantyPeriod && watchedWarrantyPeriod > 0) {
@@ -190,13 +193,15 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         
         if (partToClone?.groups?.category_id) {
             setFilteredGroups((grpRes.data || []).filter(g => g.category_id === partToClone.groups?.category_id));
+        } else if (watchedCategoryId) {
+            setFilteredGroups((grpRes.data || []).filter(g => g.category_id === watchedCategoryId));
         }
       } catch (error) {
         console.error(error);
       }
     };
     fetchFormData();
-  }, [partToClone]);
+  }, [partToClone, watchedCategoryId]);
 
   const handleCategoryChange = (val: string) => {
     setFilteredGroups(allGroups.filter(g => g.category_id === val));
