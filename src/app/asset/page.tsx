@@ -31,11 +31,14 @@ import {
   MapPin, 
   Save, 
   List,
-  X
+  X,
+  ChevronDown
 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu';
@@ -232,7 +235,7 @@ export default function AssetPage() {
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [projectFilter, setProjectFilter] = useState('all');
-  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [categoryFilter, setProjectCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const router = useRouter();
   const { toast } = useToast();
@@ -929,10 +932,10 @@ export default function AssetPage() {
                     className="pl-10 w-full max-w-sm"
                 />
             </div>
-            <div className="w-full max-w-xs">
+            <div className="w-full max-w-[200px]">
               <Select value={projectFilter} onValueChange={setProjectFilter}>
                   <SelectTrigger>
-                      <SelectValue placeholder="Filter by Project" />
+                      <SelectValue placeholder="All Projects" />
                   </SelectTrigger>
                   <SelectContent>
                       <SelectItem value="all">All Projects</SelectItem>
@@ -944,10 +947,10 @@ export default function AssetPage() {
                   </SelectContent>
               </Select>
             </div>
-            <div className="w-full max-w-xs">
-              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <div className="w-full max-w-[200px]">
+              <Select value={categoryFilter} onValueChange={setProjectCategoryFilter}>
                   <SelectTrigger>
-                      <SelectValue placeholder="Filter by Category" />
+                      <SelectValue placeholder="All Categories" />
                   </SelectTrigger>
                   <SelectContent>
                       <SelectItem value="all">All Categories</SelectItem>
@@ -959,10 +962,10 @@ export default function AssetPage() {
                   </SelectContent>
               </Select>
             </div>
-             <div className="w-full max-w-xs">
+             <div className="w-full max-w-[200px]">
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                   <SelectTrigger>
-                      <SelectValue placeholder="Filter by Status" />
+                      <SelectValue placeholder="All Statuses" />
                   </SelectTrigger>
                   <SelectContent>
                       <SelectItem value="all">All Statuses</SelectItem>
@@ -976,29 +979,48 @@ export default function AssetPage() {
               </Select>
             </div>
             <div className="flex items-center gap-2">
-              <Select value={selectedTemplateId} onValueChange={handleApplyTemplate}>
-                <SelectTrigger className="w-[200px]">
-                  <List className="h-4 w-4 mr-2 text-muted-foreground" />
-                  <SelectValue placeholder="Column Template" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="default">Default View</SelectItem>
-                  {selectedTemplateId === 'custom' && <SelectItem value="custom">Custom (Unsaved)</SelectItem>}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="w-[200px] justify-between font-normal">
+                    <div className="flex items-center">
+                      <List className="h-4 w-4 mr-2 text-muted-foreground" />
+                      <span className="truncate">
+                        {selectedTemplateId === 'default' ? 'Default View' : 
+                         selectedTemplateId === 'custom' ? 'Custom (Unsaved)' : 
+                         savedTemplates.find(t => t.id === selectedTemplateId)?.name || 'Select Template'}
+                      </span>
+                    </div>
+                    <ChevronDown className="h-4 w-4 opacity-50" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-[200px]">
+                  <DropdownMenuItem onClick={() => handleApplyTemplate('default')}>
+                    Default View
+                  </DropdownMenuItem>
+                  {selectedTemplateId === 'custom' && (
+                    <DropdownMenuItem disabled className="text-xs italic text-muted-foreground">
+                      Custom (Unsaved)
+                    </DropdownMenuItem>
+                  )}
+                  {savedTemplates.length > 0 && <DropdownMenuSeparator />}
                   {savedTemplates.map(tmpl => (
-                    <div key={tmpl.id} className="flex items-center justify-between group">
-                      <SelectItem value={tmpl.id} className="flex-grow">{tmpl.name}</SelectItem>
+                    <div key={tmpl.id} className="flex items-center justify-between group px-2 py-1.5 hover:bg-accent hover:text-accent-foreground cursor-pointer rounded-sm" onClick={() => handleApplyTemplate(tmpl.id)}>
+                      <span className="flex-grow truncate text-sm">{tmpl.name}</span>
                       <Button 
                         variant="ghost" 
                         size="icon" 
-                        className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity text-destructive"
-                        onClick={(e) => handleDeleteTemplate(e, tmpl.id)}
+                        className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/20"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteTemplate(e, tmpl.id);
+                        }}
                       >
                         <Trash2 className="h-3 w-3" />
                       </Button>
                     </div>
                   ))}
-                </SelectContent>
-              </Select>
+                </DropdownMenuContent>
+              </DropdownMenu>
               <Button 
                 variant="outline" 
                 size="icon" 
