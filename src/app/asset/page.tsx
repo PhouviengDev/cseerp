@@ -86,7 +86,7 @@ import {
   sortableKeyboardCoordinates,
   horizontalListSortingStrategy,
   useSortable,
-} from '@dnd-kit/sortable';
+} from '@adnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Link from 'next/link';
@@ -858,50 +858,31 @@ export default function AssetPage() {
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
-        <div className="flex justify-between items-center mb-4 gap-4">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+          <div className="space-y-2">
             <h1 className="text-2xl font-bold">All Assets ({filteredAndSortedParts.length})</h1>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Badge variant="outline" className="border-transparent bg-success/10 text-success hover:bg-success/20">Available: {availableCount}</Badge>
               <Badge variant="outline" className="border-transparent bg-primary/10 text-primary hover:bg-primary/20">Deployed: {deployedCount}</Badge>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button onClick={() => setCreateDialogOpen(true)}>
-              <PlusCircle className="mr-2" />
+          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+            <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 md:flex-none">
+              <PlusCircle className="mr-2 h-4 w-4" />
               Create
             </Button>
-            <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                  <DialogTitle>Create New Asset Part</DialogTitle>
-                  <DialogDescription>
-                    Fill out the form below to add a new asset part.
-                  </DialogDescription>
-                </DialogHeader>
-                <CreatePartForm onPartCreated={handlePartCreated} tableName="asset_parts" />
-              </DialogContent>
-            </Dialog>
-            <Button variant="outline" onClick={() => setImportDialogOpen(true)}>
-              <Upload className="mr-2" />
+            <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="flex-1 md:flex-none">
+              <Upload className="mr-2 h-4 w-4" />
               Import
             </Button>
-            <ImportDialog 
-                isOpen={isImportDialogOpen} 
-                onOpenChange={setImportDialogOpen} 
-                onImported={handlePartsImported}
-                tableName="asset_parts"
-                templateFileName="asset_parts_template.csv"
-                columns={visibleColumns}
-            />
-            <Button variant="outline" onClick={handleExport}>
-              <Download className="mr-2" />
+            <Button variant="outline" onClick={handleExport} className="flex-1 md:flex-none">
+              <Download className="mr-2 h-4 w-4" />
               Export
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline">
-                  <Columns className="mr-2" />
+                <Button variant="outline" className="flex-1 md:flex-none">
+                  <Columns className="mr-2 h-4 w-4" />
                   Columns
                 </Button>
               </DropdownMenuTrigger>
