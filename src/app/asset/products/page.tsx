@@ -24,7 +24,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -721,13 +720,11 @@ export default function ProductsPage() {
               <Download className="mr-2 h-4 w-4" />
               Export
             </Button>
+            <Button onClick={() => setCreateDialogOpen(true)}>
+              <PlusCircle className="mr-2" />
+              New
+            </Button>
             <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <PlusCircle className="mr-2" />
-                  New
-                </Button>
-              </DialogTrigger>
               <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>Create New Purchase Order</DialogTitle>

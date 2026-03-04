@@ -1,5 +1,3 @@
-
-      
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -18,12 +16,10 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Upload, Download, Search, Columns, ArrowUpDown, GripVertical } from 'lucide-react';
+import { PlusCircle, Upload, Download, Search, Columns, ArrowUpDown, GripVertical, Edit, Trash2 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuTrigger,
   DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu';
@@ -35,7 +31,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -453,11 +448,9 @@ export default function CatalogPage() {
     return filtered;
   }, [parts, searchQuery, locationFilter, statusFilter, sortColumn, sortDirection]);
 
-  // Pagination logic
-  const paginatedParts = useMemo(() => {
-    const startIndex = (page - 1) * rowsPerPage;
-    return filteredAndSortedParts.slice(startIndex, startIndex + rowsPerPage);
-  }, [filteredAndSortedParts, page, rowsPerPage]);
+  // Pagination state
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
 
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
 
@@ -526,13 +519,11 @@ export default function CatalogPage() {
         <div className="flex justify-between items-center mb-4 gap-4">
           <h1 className="text-2xl font-bold">Spare Parts Catalog</h1>
           <div className="flex items-center gap-2">
+            <Button onClick={() => setCreateDialogOpen(true)}>
+              <PlusCircle className="mr-2" />
+              Create
+            </Button>
             <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <PlusCircle className="mr-2" />
-                  Create
-                </Button>
-              </DialogTrigger>
               <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>Create New Spare Part</DialogTitle>
@@ -553,6 +544,7 @@ export default function CatalogPage() {
                 onImported={handlePartsImported}
                 tableName="spare_parts"
                 templateFileName="spare_parts_template.csv"
+                columns={visibleColumns}
             />
             <Button variant="outline" onClick={handleExport}>
               <Download className="mr-2" />
@@ -631,9 +623,7 @@ export default function CatalogPage() {
                       <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
                     ))}
                   </SortableContext>
-                  <TableHead>
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -651,20 +641,15 @@ export default function CatalogPage() {
                           {renderCellContent(part, column.id)}
                         </TableCell>
                       ))}
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button aria-haspopup="true" size="icon" variant="ghost">
-                              <MoreHorizontal className="h-4 w-4" />
-                              <span className="sr-only">Toggle menu</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => openEditDialog(part)}>Edit</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => openDeleteDialog(part)} className="text-destructive">Delete</DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)}>
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="text-destructive hover:text-destructive">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
@@ -763,7 +748,3 @@ export default function CatalogPage() {
     </AppLayout>
   );
 }
-
-    
-
-    

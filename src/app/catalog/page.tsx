@@ -524,13 +524,11 @@ export default function CatalogPage() {
         <div className="flex justify-between items-center mb-4 gap-4">
           <h1 className="text-2xl font-bold">Spare Parts Catalog</h1>
           <div className="flex items-center gap-2">
+            <Button onClick={() => setCreateDialogOpen(true)}>
+              <PlusCircle className="mr-2" />
+              Create
+            </Button>
             <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <PlusCircle className="mr-2" />
-                  Create
-                </Button>
-              </DialogTrigger>
               <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>Create New Spare Part</DialogTitle>

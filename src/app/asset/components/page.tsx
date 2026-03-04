@@ -25,7 +25,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -308,10 +307,8 @@ export default function ComponentsPage() {
             <Button variant="outline" disabled><Columns className="mr-2 h-4 w-4"/>Columns</Button>
             <Button variant="outline" disabled><Filter className="mr-2 h-4 w-4"/>Filter</Button>
             <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
+            <Button onClick={() => setCreateDialogOpen(true)}><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
             <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-              <DialogTrigger asChild>
-                <Button><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
-              </DialogTrigger>
               <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>Create Component</DialogTitle>

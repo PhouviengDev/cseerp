@@ -309,13 +309,11 @@ export default function OrdersPage() {
          <div className="flex flex-wrap justify-between items-center mb-4 gap-4">
           <h1 className="text-2xl font-bold">Purchase Orders</h1>
           <div className="flex items-center gap-2 flex-wrap">
+            <Button onClick={() => setCreateDialogOpen(true)}>
+              <PlusCircle className="mr-2" />
+              Create Order
+            </Button>
             <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <PlusCircle className="mr-2" />
-                  Create Order
-                </Button>
-              </DialogTrigger>
               <DialogContent className="max-w-6xl max-h-[90vh] flex flex-col">
                 <DialogHeader>
                   <DialogTitle>Create New Purchase Order</DialogTitle>
@@ -453,7 +451,7 @@ export default function OrdersPage() {
                 <Button
                   variant="outline"
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  disabled={page === totalPages}
+                  disabled={page >= totalPages}
                 >
                   Next
                 </Button>

@@ -32,7 +32,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -771,13 +770,11 @@ export default function AssetPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <Button onClick={() => setCreateDialogOpen(true)}>
+              <PlusCircle className="mr-2" />
+              Create
+            </Button>
             <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <PlusCircle className="mr-2" />
-                  Create
-                </Button>
-              </DialogTrigger>
               <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>Create New Asset Part</DialogTitle>
