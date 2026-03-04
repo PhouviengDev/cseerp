@@ -559,6 +559,16 @@ export interface AssetAttachment {
   notes?: string;
 }
 
+export interface LicenseAttachment {
+  id: string;
+  created_at: string;
+  user_id: string;
+  license_id: string;
+  file_name: string;
+  file_url: string;
+  notes?: string;
+}
+
 export interface AssetInspection {
   id: string;
   created_at: string;
