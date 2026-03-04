@@ -305,13 +305,11 @@ export default function RequestsPage() {
         <div className="flex flex-wrap justify-between items-center mb-4 gap-4">
           <h1 className="text-2xl font-bold">Purchase Requests</h1>
           <div className="flex items-center gap-2 flex-wrap">
+            <Button onClick={() => setCreateDialogOpen(true)}>
+              <PlusCircle className="mr-2" />
+              Create Request
+            </Button>
             <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <PlusCircle className="mr-2" />
-                  Create Request
-                </Button>
-              </DialogTrigger>
               <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col">
                 <DialogHeader>
                   <DialogTitle>Create New Purchase Request</DialogTitle>
