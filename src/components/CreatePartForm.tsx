@@ -413,7 +413,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                       <FormLabel className="flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Category</FormLabel>
                       <Select onValueChange={v => { handleCategoryChange(v); field.onChange(v); }} value={field.value ?? ''}>
                         <FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select category" /></SelectTrigger></FormControl>
-                        <SelectContent>{allCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+                        <SelectContent>{allCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.code} — {c.name}</SelectItem>)}</SelectContent>
                       </Select>
                     </FormItem>
                   )} />
@@ -422,7 +422,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                       <FormLabel className="flex items-center gap-2"><Package className="h-3.5 w-3.5" />Group</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value ?? ''} disabled={!watchedCategoryId}>
                         <FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder={watchedCategoryId ? "Select group" : "Select category first"} /></SelectTrigger></FormControl>
-                        <SelectContent>{filteredGroups.map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent>
+                        <SelectContent>{filteredGroups.map(g => <SelectItem key={g.id} value={g.id}>{g.code} — {g.name}</SelectItem>)}</SelectContent>
                       </Select>
                     </FormItem>
                   )} />
