@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -73,7 +74,7 @@ export default function LicenseDetailPage() {
     try {
       const { data, error } = await supabase
         .from('licenses')
-        .select('*, license_assignments(*)')
+        .select('*, assignments:license_assignments(*)')
         .eq('id', licenseId)
         .single();
       
@@ -104,9 +105,9 @@ export default function LicenseDetailPage() {
 
   useEffect(() => {
     const getSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      setSession(session);
-      if (!session) {
+      const { data: { session: currentSession } } = await supabase.auth.getSession();
+      setSession(currentSession);
+      if (!currentSession) {
         router.push('/login');
       }
     };
