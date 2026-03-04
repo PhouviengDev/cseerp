@@ -72,6 +72,7 @@ export default function LicenseDetailPage() {
     if (!licenseId) return;
     setLoading(true);
     try {
+      // Fetch License with assignments
       const { data, error } = await supabase
         .from('licenses')
         .select('*, assignments:license_assignments(*)')
@@ -81,6 +82,8 @@ export default function LicenseDetailPage() {
       if (error) throw error;
       setLicense(data as any);
       
+      // Fetch historical transactions specifically for this license
+      // item_code stores the license UUID for these logs
       const { data: transactionsData, error: transactionsError } = await supabase
         .from('transactions')
         .select('*')
@@ -115,7 +118,7 @@ export default function LicenseDetailPage() {
   }, [router]);
   
   useEffect(() => {
-    if (session) {
+    if (session && licenseId) {
       fetchLicenseData();
     }
   }, [session, licenseId]);
@@ -138,6 +141,8 @@ export default function LicenseDetailPage() {
         if (error) throw error;
 
         const checkinFrom = assignmentToUnassign.employee_name || `Computer ${assignmentToUnassign.asset_id?.substring(0,8)}`;
+        
+        // Log the check-in transaction
         await supabase.from('transactions').insert({
             transaction_type: TransactionType.Receive,
             part_type: 'licenses',
@@ -151,7 +156,7 @@ export default function LicenseDetailPage() {
             remarks: `License seat returned from ${checkinFrom}`,
         });
 
-        toast({ title: 'Success', description: 'License assignment has been removed.' });
+        toast({ title: 'Success', description: 'License seat returned' });
         fetchLicenseData();
     } catch (error) {
         toast({ title: 'Error unassigning license', description: (error as Error).message, variant: 'destructive' });
@@ -182,7 +187,7 @@ export default function LicenseDetailPage() {
   }
 
   const assignedSeats = license.assignments?.length || 0;
-  const availableSeats = license.total_seats - assignedSeats;
+  const availableSeats = Math.max(0, license.total_seats - assignedSeats);
 
   return (
     <AppLayout session={session}>
@@ -195,9 +200,16 @@ export default function LicenseDetailPage() {
 
         <div className="flex flex-col md:flex-row justify-between items-start gap-4">
           <div className="flex items-center gap-4">
-            <img src={license.image_url || 'https://placehold.co/100'} alt={license.name || 'License'} className="w-20 h-20 object-cover rounded-md border" />
+            <div className="h-20 w-20 rounded-md border bg-muted/20 flex items-center justify-center overflow-hidden">
+              {license.image_url ? (
+                <img src={license.image_url} alt={license.name} className="h-full w-full object-contain p-2" />
+              ) : (
+                <LinkIcon className="h-8 w-8 text-muted-foreground/30" />
+              )}
+            </div>
             <div>
               <h1 className="text-3xl font-bold">{license.name}</h1>
+              <p className="text-sm text-muted-foreground">{license.product} | {license.manufacturer || 'Unknown Manufacturer'}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -210,18 +222,21 @@ export default function LicenseDetailPage() {
           <div className="lg:order-2">
              <Card>
                 <CardHeader>
-                    <CardTitle>Remaining</CardTitle>
+                    <CardTitle className="text-lg">Seat Inventory</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div>
-                    <p className="text-2xl font-bold">{availableSeats} / {license.total_seats}</p>
-                    <Progress value={(availableSeats / license.total_seats) * 100} className="mt-2" />
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-end">
+                      <p className="text-3xl font-bold">{availableSeats}</p>
+                      <p className="text-sm text-muted-foreground mb-1">of {license.total_seats} seats available</p>
+                    </div>
+                    <Progress value={(availableSeats / license.total_seats) * 100} className="h-2" />
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
-                     <Button onClick={() => setCheckoutOpen(true)} disabled={availableSeats <= 0}>
+                  <div className="grid grid-cols-2 gap-2 pt-2">
+                     <Button onClick={() => setCheckoutOpen(true)} disabled={availableSeats <= 0} className="w-full">
                         Checkout
                      </Button>
-                     <Button variant="secondary" onClick={() => setCheckoutOpen(true)} disabled={assignedSeats <= 0}>
+                     <Button variant="outline" onClick={() => setCheckoutOpen(true)} disabled={assignedSeats <= 0} className="w-full">
                         Checkin
                      </Button>
                   </div>
@@ -230,56 +245,58 @@ export default function LicenseDetailPage() {
           </div>
           <div className="lg:col-span-2 lg:order-1">
             <Tabs defaultValue="about">
-              <TabsList>
-                <TabsTrigger value="about">About</TabsTrigger>
-                <TabsTrigger value="seats">Seats ({assignedSeats})</TabsTrigger>
-                <TabsTrigger value="checkoutLog">Checkout Log</TabsTrigger>
-                <TabsTrigger value="attachments">Attachments (0)</TabsTrigger>
+              <TabsList className="w-full justify-start border-b rounded-none bg-transparent h-auto p-0">
+                <TabsTrigger value="about" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">About</TabsTrigger>
+                <TabsTrigger value="seats" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Seats ({assignedSeats})</TabsTrigger>
+                <TabsTrigger value="checkoutLog" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Checkout Log</TabsTrigger>
+                <TabsTrigger value="attachments" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Attachments (0)</TabsTrigger>
               </TabsList>
               <TabsContent value="about" className="mt-4">
                 <Card>
                   <CardHeader>
-                    <CardTitle>About License</CardTitle>
+                    <CardTitle className="text-lg">License Information</CardTitle>
                   </CardHeader>
                   <CardContent>
-                     <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
                         <div>
-                            <h4 className="font-semibold mb-2 text-lg">Details</h4>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">License Type</span><span className="font-medium">Seat-based</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Expiration Date</span><span className="font-medium">{license.expiration_date ? format(new Date(license.expiration_date), 'PPP') : 'N/A'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Date</span><span className="font-medium">{license.purchase_date ? format(new Date(license.purchase_date), 'PPP') : 'N/A'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{license.purchase_cost ? `USD ${license.purchase_cost.toLocaleString()}` : 'N/A'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Order Number</span><span className="font-medium">{license.order_number || 'N/A'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Minimum Seats</span><span className="font-medium">{license.reorder_threshold || 'N/A'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Auto-Renewal Enabled</span><span className="font-medium">{license.auto_renewal_enabled ? 'Yes' : 'No'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Notes</span><span className="font-medium">{license.notes || 'N/A'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Created</span><span className="font-medium">{format(new Date(license.created_at), 'PPP')}</span></div>
+                            <h4 className="font-semibold mb-2 text-primary border-b pb-1">Entitlement Details</h4>
+                            <div className="flex justify-between py-2 border-b last:border-0"><span className="text-muted-foreground">License Key</span><span className="font-mono font-medium">{license.license_key || 'N/A'}</span></div>
+                            <div className="flex justify-between py-2 border-b last:border-0"><span className="text-muted-foreground">Expiration Date</span><span className="font-medium text-destructive">{license.expiration_date ? format(new Date(license.expiration_date), 'PPP') : 'Indefinite'}</span></div>
+                            <div className="flex justify-between py-2 border-b last:border-0"><span className="text-muted-foreground">Auto-Renewal</span><span className="font-medium">{license.auto_renewal_enabled ? 'Enabled' : 'Disabled'}</span></div>
+                            <div className="flex justify-between py-2 border-b last:border-0"><span className="text-muted-foreground">Reorder Threshold</span><span className="font-medium">{license.reorder_threshold || 'None'}</span></div>
                         </div>
 
                         <div>
-                             <h4 className="font-semibold mb-2 text-lg text-transparent select-none">.</h4>
-                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Manufacturer</span><div className="flex items-center gap-2"><span className="font-medium">{license.manufacturer || '-'}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
-                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Supplier</span><div className="flex items-center gap-2"><span className="font-medium">{license.supplier || '-'}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
+                            <h4 className="font-semibold mb-2 text-primary border-b pb-1">Purchase Details</h4>
+                            <div className="flex justify-between py-2 border-b last:border-0"><span className="text-muted-foreground">Purchase Date</span><span className="font-medium">{license.purchase_date ? format(new Date(license.purchase_date), 'PPP') : 'N/A'}</span></div>
+                            <div className="flex justify-between py-2 border-b last:border-0"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{license.purchase_cost ? `${license.purchase_currency} ${license.purchase_cost.toLocaleString()}` : 'N/A'}</span></div>
+                            <div className="flex justify-between py-2 border-b last:border-0"><span className="text-muted-foreground">Order Number</span><span className="font-medium">{license.order_number || 'N/A'}</span></div>
+                            <div className="flex justify-between py-2 border-b last:border-0"><span className="text-muted-foreground">Supplier</span><span className="font-medium text-primary hover:underline cursor-pointer">{license.supplier || 'N/A'}</span></div>
                         </div>
                     </div>
+                    {license.notes && (
+                      <div className="mt-6">
+                        <h4 className="font-semibold mb-2 text-primary border-b pb-1">Notes</h4>
+                        <p className="text-sm text-muted-foreground bg-muted/20 p-3 rounded-md whitespace-pre-wrap">{license.notes}</p>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               </TabsContent>
                <TabsContent value="seats" className="mt-4">
                  <Card>
-                    <CardHeader>
-                        <CardTitle>Seats</CardTitle>
-                        <CardDescription>
-                            {assignedSeats} out of {license.total_seats} seats currently in use.
-                        </CardDescription>
-                        <div className="flex gap-2 pt-2">
-                            <Button onClick={() => setCheckoutOpen(true)} className="bg-green-600 hover:bg-green-700 text-white">
-                                Checkout
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0">
+                        <div>
+                          <CardTitle className="text-lg">Assigned Seats</CardTitle>
+                          <CardDescription>
+                              Currently assigning {assignedSeats} of {license.total_seats} available seats.
+                          </CardDescription>
+                        </div>
+                        <div className="flex gap-2">
+                            <Button size="sm" onClick={() => setCheckoutOpen(true)} className="bg-success hover:bg-success/90">
+                                <User className="h-4 w-4 mr-2" /> Checkout
                             </Button>
-                            <Button variant="secondary" disabled>
-                                Bulk Checkin All
-                            </Button>
-                            <Button variant="outline" disabled>
+                            <Button variant="outline" size="sm" disabled>
                                 <Download className="mr-2 h-4 w-4" /> Export
                             </Button>
                         </div>
@@ -292,8 +309,7 @@ export default function LicenseDetailPage() {
                                   <TableHead>TYPE</TableHead>
                                   <TableHead>DATE</TableHead>
                                   <TableHead>USER</TableHead>
-                                  <TableHead>NOTES</TableHead>
-                                  <TableHead className="text-right">CHECKIN</TableHead>
+                                  <TableHead className="text-right">ACTIONS</TableHead>
                               </TableRow>
                           </TableHeader>
                           <TableBody>
@@ -314,7 +330,6 @@ export default function LicenseDetailPage() {
                                           <TableCell className="text-xs text-muted-foreground">{assignment.employee_name ? 'Employee' : 'Computer'}</TableCell>
                                           <TableCell className="text-xs">{issueTx ? format(new Date(issueTx.created_at), 'PPP') : format(new Date(assignment.created_at), 'PPP')}</TableCell>
                                           <TableCell className="text-xs">{issueTx?.issued_by || 'N/A'}</TableCell>
-                                          <TableCell className="text-xs max-w-[200px] truncate">{issueTx?.remarks || '-'}</TableCell>
                                           <TableCell className="text-right">
                                               <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => setAssignmentToUnassign(assignment)}><Trash2 className="h-4 w-4"/></Button>
                                           </TableCell>
@@ -322,7 +337,7 @@ export default function LicenseDetailPage() {
                                     )
                                   })
                               ) : (
-                                  <TableRow><TableCell colSpan={6} className="text-center h-24">No seats assigned.</TableCell></TableRow>
+                                  <TableRow><TableCell colSpan={5} className="text-center h-24 text-muted-foreground">No seats assigned.</TableCell></TableRow>
                               )}
                           </TableBody>
                       </Table>
@@ -332,30 +347,34 @@ export default function LicenseDetailPage() {
                <TabsContent value="checkoutLog" className="mt-4">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Checkout Log</CardTitle>
+                    <CardTitle className="text-lg">Checkout Log</CardTitle>
+                    <CardDescription>Historical record of all seat assignments and returns.</CardDescription>
                   </CardHeader>
                   <CardContent>
                     {transactions.length > 0 ? (
                       <div className="relative pl-6 after:absolute after:inset-y-0 after:left-3 after:w-px after:bg-muted-foreground/20">
                         {transactions.map((entry) => (
                           <div key={entry.id} className="relative mb-8 grid grid-cols-[auto_1fr] items-start gap-x-4">
-                             <div className="relative z-10 flex size-3 items-center justify-center">
-                               <div className="size-2 rounded-full bg-muted-foreground" />
-                             </div>
+                             <div className={cn(
+                               "relative z-10 flex size-3 items-center justify-center rounded-full ring-4 ring-background",
+                               entry.transaction_type === 'Issue' ? "bg-primary" : "bg-success"
+                             )} />
                              <div className="space-y-1.5">
                                 <p className="font-semibold">
                                   {entry.transaction_type === TransactionType.Issue ? 'Checked out to' : 'Checked in from'}{' '}
                                   <span className="text-primary">{entry.requested_by || 'N/A'}</span>
                                 </p>
-                                <time className="text-sm text-muted-foreground">
-                                  {format(new Date(entry.created_at), 'PPP p')} by {entry.issued_by || entry.received_by || 'N/A'}
+                                <time className="text-sm text-muted-foreground flex items-center gap-2">
+                                  {format(new Date(entry.created_at), 'PPP p')}
+                                  <span className="h-1 w-1 rounded-full bg-muted-foreground/30" />
+                                  by {entry.issued_by || entry.received_by || 'System'}
                                 </time>
-                                <div className="text-sm text-muted-foreground">
-                                  {entry.remarks ? <p>Notes: {entry.remarks}</p> : <p>Notes: -</p>}
-                                  {entry.condition && <p className="mt-1">Condition: {entry.condition}</p>}
+                                <div className="text-sm text-muted-foreground bg-muted/10 p-2 rounded-md border border-dashed mt-2">
+                                  {entry.remarks ? <p>{entry.remarks}</p> : <p className="italic">No notes provided</p>}
+                                  {entry.condition && <p className="mt-1 font-medium">Condition: {entry.condition}</p>}
                                   {entry.photo_url && (
-                                      <a href={entry.photo_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-primary hover:underline">
-                                        <LinkIcon className="h-4 w-4" />
+                                      <a href={entry.photo_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-primary hover:underline font-medium">
+                                        <LinkIcon className="h-3.5 w-3.5" />
                                         View Attachment
                                       </a>
                                   )}
@@ -365,8 +384,9 @@ export default function LicenseDetailPage() {
                         ))}
                       </div>
                     ) : (
-                      <div className="text-center text-muted-foreground py-8">
-                        No checkout history for this license.
+                      <div className="text-center text-muted-foreground py-12 border-2 border-dashed rounded-lg">
+                        <History className="h-8 w-8 mx-auto mb-2 opacity-20" />
+                        <p>No checkout history found for this license.</p>
                       </div>
                     )}
                   </CardContent>
@@ -375,17 +395,16 @@ export default function LicenseDetailPage() {
                <TabsContent value="attachments" className="mt-4">
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between gap-4">
-                    <CardTitle>Attachments</CardTitle>
-                    <div className="flex items-center gap-2">
-                      <Button variant="outline">
-                        <Upload className="mr-2 h-4 w-4" />
-                        Upload File
-                      </Button>
-                    </div>
+                    <CardTitle className="text-lg">Attachments</CardTitle>
+                    <Button variant="outline" size="sm">
+                      <Upload className="mr-2 h-4 w-4" />
+                      Upload File
+                    </Button>
                   </CardHeader>
                   <CardContent>
-                    <div className="rounded-md border h-48 flex items-center justify-center text-muted-foreground">
-                      No data to show
+                    <div className="rounded-md border-2 border-dashed h-48 flex flex-col items-center justify-center text-muted-foreground bg-muted/5">
+                      <Upload className="h-8 w-8 mb-2 opacity-20" />
+                      <p>Drop files here to upload</p>
                     </div>
                   </CardContent>
                 </Card>
@@ -399,7 +418,7 @@ export default function LicenseDetailPage() {
             <DialogHeader>
             <DialogTitle>Manage Seats for: {license.name}</DialogTitle>
             <DialogDescription>
-                {availableSeats} of {license.total_seats} seats available.
+                {availableSeats} of {license.total_seats} seats available for assignment.
             </DialogDescription>
             </DialogHeader>
             <AssignLicenseDialog license={license} onAssignmentChanged={handleAssignmentChanged} />
@@ -410,12 +429,12 @@ export default function LicenseDetailPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will check in the license from {assignmentToUnassign?.employee_name || 'the selected computer'}. This action cannot be undone.
+              This will check in the license from {assignmentToUnassign?.employee_name || 'the selected computer'}. This action cannot be undone and will be logged in the history.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleUnassignConfirm}>Check-in</AlertDialogAction>
+            <AlertDialogAction onClick={handleUnassignConfirm} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Check-in</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
