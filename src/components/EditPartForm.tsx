@@ -551,6 +551,13 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                   </Popover>
                 </FormItem>
               )} />
+
+              <FormField control={form.control} name="asset_po_number" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Asset PO Number</FormLabel>
+                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="PO Number" className="bg-muted/10"/></FormControl>
+                </FormItem>
+              )} />
           </CardContent>
         </Card>
 

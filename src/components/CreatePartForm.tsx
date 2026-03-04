@@ -654,6 +654,13 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                   </Popover>
                 </FormItem>
               )} />
+
+              <FormField control={form.control} name="asset_po_number" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Asset PO Number</FormLabel>
+                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="PO Number" className="bg-muted/10"/></FormControl>
+                </FormItem>
+              )} />
           </CardContent>
         </Card>
 
@@ -675,8 +682,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                     <MessageSquare className="h-3.5 w-3.5" />
                     Additional Notes
                   </FormLabel>
-                  <FormControl><Textarea placeholder="Any other relevant information..." className="min-h-[120px] resize-none bg-muted/10 focus:bg-background transition-colors" {...field} value={field.value ?? ''}/></FormControl>
-                </FormItem>
+                  <FormControl><Textarea placeholder="Any other relevant information..." className="min-h-[120px] resize-none bg-muted/10 focus:bg-background transition-colors" {...field} value={field.value ?? ''}/></FormItem>
               )} />
           </CardContent>
         </Card>
