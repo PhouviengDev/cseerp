@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -165,112 +166,128 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
               Personal Identity
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-            <FormField control={form.control} name="name" render={({ field }) => (
-              <FormItem>
-                <FormLabel className="flex items-center gap-2">
-                  <User className="h-3.5 w-3.5" /> Full Name *
-                </FormLabel>
-                <FormControl><Input placeholder="John Doe" {...field} value={field.value ?? ''} /></FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
-            <FormField control={form.control} name="email" render={({ field }) => (
-              <FormItem>
-                <FormLabel className="flex items-center gap-2">
-                  <Mail className="h-3.5 w-3.5" /> Email Address *
-                </FormLabel>
-                <FormControl><Input type="email" placeholder="john.doe@company.com" {...field} value={field.value ?? ''} /></FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
-            <FormField control={form.control} name="title" render={({ field }) => (
-              <FormItem>
-                <FormLabel className="flex items-center gap-2">
-                  <Briefcase className="h-3.5 w-3.5" /> Job Title
-                </FormLabel>
-                <FormControl><Input placeholder="e.g. Senior Software Engineer" {...field} value={field.value || ''} /></FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
-            <FormField control={form.control} name="department_id" render={({ field }) => (
-              <FormItem className="flex flex-col">
-                <FormLabel className="flex items-center gap-2"><Building className="h-3.5 w-3.5" />Department</FormLabel>
-                <Popover open={departmentOpen} onOpenChange={setDepartmentOpen}>
-                    <PopoverTrigger asChild>
-                        <FormControl>
-                            <Button variant="outline" role="combobox" className={cn('w-full justify-between font-normal', !field.value && 'text-muted-foreground')}>
-                                {field.value ? (departments.find(dept => dept.id === field.value)?.name || 'Select Department') : 'Select Department'}
-                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                            </Button>
-                        </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                        <Command>
-                            <CommandInput placeholder="Search departments..." />
-                            <CommandList>
-                                <CommandEmpty>{loadingData ? 'Loading...' : 'No department found.'}</CommandEmpty>
-                                <CommandGroup>
-                                    {departments.map(dept => (
-                                        <CommandItem 
-                                            value={dept.name} 
-                                            key={dept.id} 
-                                            onSelect={() => {
-                                                form.setValue('department_id', dept.id);
-                                                setDepartmentOpen(false);
-                                            }}
-                                        >
-                                            <Check className={cn('mr-2 h-4 w-4', dept.id === field.value ? 'opacity-100' : 'opacity-0')}/>
-                                            {dept.code ? `${dept.code} - ${dept.name}` : dept.name}
-                                        </CommandItem>
-                                    ))}
-                                </CommandGroup>
-                            </CommandList>
-                        </Command>
-                    </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            )} />
-            <FormField control={form.control} name="project_id" render={({ field }) => (
-              <FormItem className="flex flex-col">
-                <FormLabel className="flex items-center gap-2"><Settings2 className="h-3.5 w-3.5" />Project</FormLabel>
-                <Popover open={projectOpen} onOpenChange={setProjectOpen}>
-                    <PopoverTrigger asChild>
-                        <FormControl>
-                            <Button variant="outline" role="combobox" className={cn('w-full justify-between font-normal', !field.value && 'text-muted-foreground')}>
-                                {field.value ? (projects.find(p => p.id === field.value)?.name || 'Select Project') : 'Select Project'}
-                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                            </Button>
-                        </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                        <Command>
-                            <CommandInput placeholder="Search projects..." />
-                            <CommandList>
-                                <CommandEmpty>{loadingData ? 'Loading...' : 'No project found.'}</CommandEmpty>
-                                <CommandGroup>
-                                    {projects.map(project => (
-                                        <CommandItem 
-                                            value={project.name} 
-                                            key={project.id} 
-                                            onSelect={() => {
-                                                form.setValue('project_id', project.id);
-                                                setProjectOpen(false);
-                                            }}
-                                        >
-                                            <Check className={cn('mr-2 h-4 w-4', project.id === field.value ? 'opacity-100' : 'opacity-0')}/>
-                                            {project.name}
-                                        </CommandItem>
-                                    ))}
-                                </CommandGroup>
-                            </CommandList>
-                        </Command>
-                    </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            )} />
+          <CardContent className="p-6 space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <FormField control={form.control} name="name" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-2">
+                    <User className="h-3.5 w-3.5" /> Full Name *
+                  </FormLabel>
+                  <FormControl><Input placeholder="John Doe" {...field} value={field.value ?? ''} /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="email" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-2">
+                    <Mail className="h-3.5 w-3.5" /> Email Address *
+                  </FormLabel>
+                  <FormControl><Input type="email" placeholder="john.doe@company.com" {...field} value={field.value ?? ''} /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="title" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-2">
+                    <Briefcase className="h-3.5 w-3.5" /> Job Title
+                  </FormLabel>
+                  <FormControl><Input placeholder="e.g. Senior Software Engineer" {...field} value={field.value || ''} /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="department_id" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="flex items-center gap-2"><Building className="h-3.5 w-3.5" />Department</FormLabel>
+                  <Popover open={departmentOpen} onOpenChange={setDepartmentOpen}>
+                      <PopoverTrigger asChild>
+                          <FormControl>
+                              <Button 
+                                type="button"
+                                variant="outline" 
+                                role="combobox" 
+                                className={cn('w-full justify-between font-normal', !field.value && 'text-muted-foreground')}
+                              >
+                                  {field.value 
+                                    ? (departments.find(dept => dept.id === field.value)?.name || 'Select Department') 
+                                    : 'Select Department'}
+                                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                          </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                          <Command>
+                              <CommandInput placeholder="Search departments..." />
+                              <CommandList>
+                                  <CommandEmpty>{loadingData ? 'Loading...' : 'No department found.'}</CommandEmpty>
+                                  <CommandGroup>
+                                      {departments.map(dept => (
+                                          <CommandItem 
+                                              value={`${dept.code} ${dept.name}`} 
+                                              key={dept.id} 
+                                              onSelect={() => {
+                                                  field.onChange(dept.id);
+                                                  setDepartmentOpen(false);
+                                              }}
+                                          >
+                                              <Check className={cn('mr-2 h-4 w-4', dept.id === field.value ? 'opacity-100' : 'opacity-0')}/>
+                                              {dept.code ? `${dept.code} - ${dept.name}` : dept.name}
+                                          </CommandItem>
+                                      ))}
+                                  </CommandGroup>
+                              </CommandList>
+                          </Command>
+                      </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="project_id" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="flex items-center gap-2"><Settings2 className="h-3.5 w-3.5" />Project</FormLabel>
+                  <Popover open={projectOpen} onOpenChange={setProjectOpen}>
+                      <PopoverTrigger asChild>
+                          <FormControl>
+                              <Button 
+                                type="button"
+                                variant="outline" 
+                                role="combobox" 
+                                className={cn('w-full justify-between font-normal', !field.value && 'text-muted-foreground')}
+                              >
+                                  {field.value 
+                                    ? (projects.find(p => p.id === field.value)?.name || 'Select Project') 
+                                    : 'Select Project'}
+                                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                          </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                          <Command>
+                              <CommandInput placeholder="Search projects..." />
+                              <CommandList>
+                                  <CommandEmpty>{loadingData ? 'Loading...' : 'No project found.'}</CommandEmpty>
+                                  <CommandGroup>
+                                      {projects.map(project => (
+                                          <CommandItem 
+                                              value={`${project.code || ''} ${project.name}`} 
+                                              key={project.id} 
+                                              onSelect={() => {
+                                                  field.onChange(project.id);
+                                                  setProjectOpen(false);
+                                              }}
+                                          >
+                                              <Check className={cn('mr-2 h-4 w-4', project.id === field.value ? 'opacity-100' : 'opacity-0')}/>
+                                              {project.name}
+                                          </CommandItem>
+                                      ))}
+                                  </CommandGroup>
+                              </CommandList>
+                          </Command>
+                      </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )} />
+            </div>
           </CardContent>
         </Card>
 
