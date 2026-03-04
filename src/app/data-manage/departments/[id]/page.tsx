@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -6,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { Department, SparePart, Location, Accessory, Component, License, Employee, Project } from '@/types';
+import type { Department, SparePart, Location, Component, License, Employee, Project } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -25,8 +24,6 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { CheckoutForm } from '@/components/CheckoutForm';
 import { CheckinForm } from '@/components/CheckinForm';
 import { EditPartForm } from '@/components/EditPartForm';
-import { CreateAccessoryForm } from '@/components/CreateAccessoryForm';
-import { EditAccessoryForm } from '@/components/EditAccessoryForm';
 import { CreateComponentForm } from '@/components/CreateComponentForm';
 import { EditComponentForm } from '@/components/EditComponentForm';
 import { LicenseForm } from '@/components/LicenseForm';
@@ -45,18 +42,12 @@ const formatCurrency = (amount: number | null | undefined, currency?: string | n
 
 type DepartmentDetails = Department & {
   assets_count: number;
-  accessories_count: number;
   components_count: number;
   consumables_count: number;
   licenses_count: number;
   employees_count: number;
   email?: string;
   phone?: string;
-};
-
-type AccessorySummary = Accessory & {
-  total_count: number;
-  available_count: number;
 };
 
 type ComponentSummary = Component & {
@@ -108,14 +99,6 @@ export default function DepartmentDetailPage() {
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-  const [accessories, setAccessories] = useState<AccessorySummary[]>([]);
-  const [accessoriesSearchQuery, setAccessoriesSearchQuery] = useState('');
-  const [accessoriesPage, setAccessoriesPage] = useState(1);
-  const [accessoriesRowsPerPage, setAccessoriesRowsPerPage] = useState(20);
-  const [isAccessoryFormOpen, setIsAccessoryFormOpen] = useState(false);
-  const [selectedAccessory, setSelectedAccessory] = useState<AccessorySummary | null>(null);
-  const [isAccessoryDeleteDialogOpen, setIsAccessoryDeleteDialogOpen] = useState(false);
-
   const [components, setComponents] = useState<ComponentSummary[]>([]);
   const [componentsSearchQuery, setComponentsSearchQuery] = useState('');
   const [componentsPage, setComponentsPage] = useState(1);
@@ -160,7 +143,6 @@ export default function DepartmentDetailPage() {
 
       const [
         { data: assetsData, count: assets_count },
-        { data: accessoriesData, error: accessoriesError },
         { data: componentsData, error: componentsError },
         { data: licensesData, error: licensesError },
         { data: employeesData, error: employeesError },
@@ -168,7 +150,6 @@ export default function DepartmentDetailPage() {
         { data: locationsData },
       ] = await Promise.all([
         supabase.from('asset_parts').select('*, groups(*, categories(*)), types(*), departments(*), locations(*)').eq('department_id', departmentId),
-        supabase.from('accessories').select('*, groups(*, categories(*)), departments(name)').eq('department_id', departmentId),
         supabase.from('components').select('*, groups(*, categories(*)), departments(name)').eq('department_id', departmentId),
         supabase.from('licenses').select('*, categories(*), departments(*), assignments:license_assignments(*)').eq('department_id', departmentId),
         supabase.from('employees').select('*, departments(name), locations(name), manager:manager_id(name)').eq('department_id', departmentId),
@@ -176,7 +157,6 @@ export default function DepartmentDetailPage() {
         supabase.from('locations').select('*')
       ]);
       
-      if (accessoriesError) throw accessoriesError;
       if (componentsError) throw componentsError;
       if (licensesError) throw licensesError;
       if (employeesError) throw employeesError;
@@ -225,28 +205,6 @@ export default function DepartmentDetailPage() {
         setEmployees(employeesWithCounts as any);
       }
 
-
-      const aggregatedAccessories = new Map<string, { representative: SparePart, total_count: number, available_count: number }>();
-      for (const item of (accessoriesData as SparePart[] || [])) {
-          if (!item.item_code) continue;
-          if (aggregatedAccessories.has(item.item_code)) {
-              const entry = aggregatedAccessories.get(item.item_code)!;
-              entry.total_count += 1;
-              if (!item.owner) entry.available_count += 1;
-          } else {
-              aggregatedAccessories.set(item.item_code, {
-                  representative: item,
-                  total_count: 1,
-                  available_count: item.owner ? 0 : 1,
-              });
-          }
-      }
-      setAccessories(Array.from(aggregatedAccessories.values()).map(summary => ({
-          ...summary.representative,
-          total_count: summary.total_count,
-          available_count: summary.available_count,
-      })) as any);
-
       const aggregatedComponents = new Map<string, { representative: SparePart, total_count: number, available_count: number }>();
       for (const item of (componentsData as SparePart[] || [])) {
           if (!item.item_code) continue;
@@ -272,7 +230,6 @@ export default function DepartmentDetailPage() {
       setDepartment({
         ...departmentData,
         assets_count: assets_count || 0,
-        accessories_count: accessoriesData?.length || 0,
         components_count: componentsData?.length || 0,
         consumables_count: 0,
         licenses_count: licensesData?.length || 0,
@@ -307,43 +264,6 @@ export default function DepartmentDetailPage() {
     setCheckoutOpen(false);
     setEditDialogOpen(false);
     setSelectedAsset(null);
-  };
-  
-  const handleAccessoryFormSubmitted = () => {
-    fetchDepartmentData();
-    setIsAccessoryFormOpen(false);
-    setSelectedAccessory(null);
-  };
-  
-  const openAccessoryFormDialog = (accessory: AccessorySummary | null) => {
-    setSelectedAccessory(accessory);
-    setIsAccessoryFormOpen(true);
-  };
-
-  const openAccessoryDeleteDialog = (accessory: AccessorySummary) => {
-    setSelectedAccessory(accessory);
-    setIsAccessoryDeleteDialogOpen(true);
-  };
-  
-  const handleAccessoryDeleteConfirm = async () => {
-    if (!selectedAccessory || !selectedAccessory.item_code) return;
-
-    try {
-      const { error } = await supabase
-        .from('accessories')
-        .delete()
-        .eq('item_code', selectedAccessory.item_code);
-
-      if (error) throw error;
-
-      toast({ title: 'Success!', description: `Accessory "${selectedAccessory.item_name}" and all its items have been deleted.` });
-      fetchDepartmentData();
-    } catch (error) {
-      toast({ title: 'Error deleting accessory', description: (error as Error).message, variant: 'destructive' });
-    } finally {
-      setIsAccessoryDeleteDialogOpen(false);
-      setSelectedAccessory(null);
-    }
   };
   
   const handleComponentFormSubmitted = () => {
@@ -495,17 +415,6 @@ export default function DepartmentDetailPage() {
   const availableCount = useMemo(() => filteredAssets.filter(a => !a.owner).length, [filteredAssets]);
   const deployedCount = useMemo(() => filteredAssets.filter(a => !!a.owner).length, [filteredAssets]);
   
-  const filteredAccessories = useMemo(() => {
-    return accessories.filter(acc => acc.item_name?.toLowerCase().includes(accessoriesSearchQuery.toLowerCase()));
-  }, [accessories, accessoriesSearchQuery]);
-
-  const paginatedAccessories = useMemo(() => {
-    const startIndex = (accessoriesPage - 1) * accessoriesRowsPerPage;
-    return filteredAccessories.slice(startIndex, startIndex + accessoriesRowsPerPage);
-  }, [filteredAccessories, accessoriesPage, accessoriesRowsPerPage]);
-
-  const totalAccessoriesPages = Math.ceil(filteredAccessories.length / accessoriesRowsPerPage);
-  
   const filteredComponents = useMemo(() => {
     return components.filter(comp => comp.item_name?.toLowerCase().includes(componentsSearchQuery.toLowerCase()));
   }, [components, componentsSearchQuery]);
@@ -575,7 +484,6 @@ export default function DepartmentDetailPage() {
           <TabsList>
             <TabsTrigger value="about">About</TabsTrigger>
             <TabsTrigger value="assets">Assets ({department.assets_count})</TabsTrigger>
-            <TabsTrigger value="accessories">Accessories ({accessories.length})</TabsTrigger>
             <TabsTrigger value="components">Components ({components.length})</TabsTrigger>
             <TabsTrigger value="consumables">Consumables ({department.consumables_count})</TabsTrigger>
             <TabsTrigger value="licenses">Licenses ({licenses.length})</TabsTrigger>
@@ -704,107 +612,10 @@ export default function DepartmentDetailPage() {
                   </Table>
                 </div>
                  <div className="flex items-center justify-between mt-4">
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground"><span>Show</span><Select value={String(assetsRowsPerPage)} onValueChange={(value) => { setAssetsRowsPerPage(Number(value)); setAssetsPage(1); }}><SelectTrigger className="w-20"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="10">10</SelectItem><SelectItem value="20">20</SelectItem><SelectItem value="50">50</SelectItem></SelectContent></Select><span>items per page</span></div>
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground"><span>Show</span><Select value={String(assetsRowsPerPage)} onValueChange={(value) => { setAssetsRowsPerPage(Number(value)); setAssetsPage(1); }}><SelectTrigger className="w-20"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="10">10</SelectItem><SelectItem value="20">20</SelectItem><SelectItem value="50">50</SelectItem></Select><span>items per page</span></div>
                     <div className="flex items-center gap-2"><Button variant="outline" onClick={() => setAssetsPage(p => Math.max(1, p - 1))} disabled={assetsPage === 1}>&lt; Prev</Button><span>{assetsPage} of {totalAssetsPages || 1}</span><Button variant="outline" onClick={() => setAssetsPage(p => Math.min(totalAssetsPages, p + 1))} disabled={assetsPage >= totalAssetsPages}>Next &gt;</Button></div>
                 </div>
               </CardContent>
-            </Card>
-          </TabsContent>
-          <TabsContent value="accessories" className="mt-4">
-            <Card>
-                <CardHeader>
-                    <div className="flex flex-wrap justify-between items-center gap-4">
-                        <CardTitle>Accessories ({filteredAccessories.length})</CardTitle>
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <div className="relative">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                <Input placeholder="Search..." value={accessoriesSearchQuery} onChange={(e) => setAccessoriesSearchQuery(e.target.value)} className="pl-10 w-full sm:w-auto"/>
-                            </div>
-                            <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
-                            <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
-                            <Dialog open={isAccessoryFormOpen} onOpenChange={setIsAccessoryFormOpen}>
-                              <DialogTrigger asChild>
-                                <Button onClick={() => openAccessoryFormDialog(null)}><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
-                              </DialogTrigger>
-                              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                                <DialogHeader>
-                                    <DialogTitle>Create Accessory</DialogTitle>
-                                    <DialogDescription>Fill out the form below to add a new accessory for this department.</DialogDescription>
-                                </DialogHeader>
-                                <CreateAccessoryForm onAccessoryCreated={handleAccessoryFormSubmitted} />
-                              </DialogContent>
-                            </Dialog>
-                        </div>
-                    </div>
-                </CardHeader>
-                 <CardContent>
-                    <div className="rounded-md border">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Image</TableHead>
-                                    <TableHead>Name</TableHead>
-                                    <TableHead>Available</TableHead>
-                                    <TableHead>Total</TableHead>
-                                    <TableHead>Category</TableHead>
-                                    <TableHead>Manufacturer</TableHead>
-                                    <TableHead>Model No.</TableHead>
-                                    <TableHead>Purchase Cost</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {paginatedAccessories.length > 0 ? (
-                                    paginatedAccessories.map((acc) => (
-                                    <TableRow key={acc.id}>
-                                        <TableCell><img src={acc.image_url || 'https://placehold.co/60'} alt={acc.item_name || 'Accessory'} className="w-10 h-10 object-cover rounded-md" /></TableCell>
-                                        <TableCell>
-                                            <Link href={`/asset/accessories/${acc.item_code}`} className="font-medium text-primary hover:underline">
-                                                {acc.item_name}
-                                            </Link>
-                                        </TableCell>
-                                        <TableCell>{acc.available_count}</TableCell>
-                                        <TableCell>{acc.total_count}</TableCell>
-                                        <TableCell>{(acc as any).groups?.categories?.name || '-'}</TableCell>
-                                        <TableCell>{acc.manufacturer || '-'}</TableCell>
-                                        <TableCell>{acc.model_number || '-'}</TableCell>
-                                        <TableCell>{formatCurrency(acc.purchase_value, acc.original_currency)}</TableCell>
-                                        <TableCell className="text-right">
-                                          <div className="flex items-center justify-end gap-1">
-                                            <Button variant="ghost" size="icon" onClick={() => openAccessoryFormDialog(acc)}><Edit className="h-4 w-4" /></Button>
-                                            <Button variant="ghost" size="icon" onClick={() => openAccessoryDeleteDialog(acc)} className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
-                                          </div>
-                                        </TableCell>
-                                    </TableRow>
-                                    ))
-                                ) : (
-                                    <TableRow>
-                                        <TableCell colSpan={9} className="h-24 text-center">No accessories found.</TableCell>
-                                    </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
-                    </div>
-                     <div className="flex items-center justify-between mt-4">
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <span>Show</span>
-                            <Select value={String(accessoriesRowsPerPage)} onValueChange={(value) => { setAccessoriesRowsPerPage(Number(value)); setAccessoriesPage(1); }}>
-                            <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="10">10</SelectItem>
-                                <SelectItem value="20">20</SelectItem>
-                                <SelectItem value="50">50</SelectItem>
-                            </SelectContent>
-                            </Select>
-                            <span>items per page</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <Button variant="outline" onClick={() => setAccessoriesPage(p => Math.max(1, p - 1))} disabled={accessoriesPage === 1}>&lt; Prev</Button>
-                            <span>{accessoriesPage} of {totalAccessoriesPages || 1}</span>
-                            <Button variant="outline" onClick={() => setAccessoriesPage(p => Math.min(totalAccessoriesPages, p + 1))} disabled={accessoriesPage >= totalAccessoriesPages}>Next &gt;</Button>
-                        </div>
-                    </div>
-                 </CardContent>
             </Card>
           </TabsContent>
            <TabsContent value="components" className="mt-4">
@@ -1162,33 +973,6 @@ export default function DepartmentDetailPage() {
             </>
         )}
       
-        <Dialog open={isAccessoryFormOpen} onOpenChange={setIsAccessoryFormOpen}>
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-                <DialogTitle>{selectedAccessory ? 'Edit Accessory' : 'Create Accessory'}</DialogTitle>
-            </DialogHeader>
-            {selectedAccessory ? (
-                <EditAccessoryForm accessory={selectedAccessory} onAccessoryUpdated={handleAccessoryFormSubmitted} />
-            ) : (
-                <CreateAccessoryForm onAccessoryCreated={handleAccessoryFormSubmitted} />
-            )}
-            </DialogContent>
-        </Dialog>
-        <AlertDialog open={isAccessoryDeleteDialogOpen} onOpenChange={setIsAccessoryDeleteDialogOpen}>
-            <AlertDialogContent>
-            <AlertDialogHeader>
-                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                <AlertDialogDescription>
-                    This action will permanently delete "{selectedAccessory?.item_name}" and all its items.
-                </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleAccessoryDeleteConfirm}>Delete</AlertDialogAction>
-            </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
-
         <Dialog open={isComponentFormOpen} onOpenChange={setIsComponentFormOpen}>
             <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
