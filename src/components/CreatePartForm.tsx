@@ -682,7 +682,10 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                     <MessageSquare className="h-3.5 w-3.5" />
                     Additional Notes
                   </FormLabel>
-                  <FormControl><Textarea placeholder="Any other relevant information..." className="min-h-[120px] resize-none bg-muted/10 focus:bg-background transition-colors" {...field} value={field.value ?? ''}/></FormItem>
+                  <FormControl>
+                    <Textarea placeholder="Any other relevant information..." className="min-h-[120px] resize-none bg-muted/10 focus:bg-background transition-colors" {...field} value={field.value ?? ''}/>
+                  </FormControl>
+                </FormItem>
               )} />
           </CardContent>
         </Card>
