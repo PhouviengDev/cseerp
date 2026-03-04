@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -5,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { Department, SparePart, Location, Accessory, Component, License, Employee } from '@/types';
+import type { Department, SparePart, Location, Accessory, Component, License, Employee, Project } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -70,6 +71,7 @@ type EmployeeWithCounts = Employee & {
     licenses_count: number;
     departments: Department | null;
     locations: Location | null;
+    projects?: Project | null;
     manager: { name: string } | null;
 }
 
@@ -168,7 +170,7 @@ export default function DepartmentDetailPage() {
         supabase.from('accessories').select('*, groups(*, categories(*)), departments(name)').eq('department_id', departmentId),
         supabase.from('components').select('*, groups(*, categories(*)), departments(name)').eq('department_id', departmentId),
         supabase.from('licenses').select('*, categories(*), departments(*), assignments:license_assignments(*)').eq('department_id', departmentId),
-        supabase.from('employees').select('*, departments(name), locations(name), manager:manager_id(name)').eq('department_id', departmentId),
+        supabase.from('employees').select('*, departments(name), locations(name), projects(*), manager:manager_id(name)').eq('department_id', departmentId),
         supabase.from('locations').select('*')
       ]);
       
@@ -213,7 +215,7 @@ export default function DepartmentDetailPage() {
           ...employee,
           assets_count: assetCounts[employee.name] || 0,
           accessories_count: accessoryCounts[employee.name] || 0,
-          consumables_count: 0, // Placeholder
+          consumables_count: 0,
           licenses_count: licenseCounts[employee.name] || 0,
         }));
         setEmployees(employeesWithCounts as any);
@@ -268,7 +270,7 @@ export default function DepartmentDetailPage() {
         assets_count: assets_count || 0,
         accessories_count: accessoriesData?.length || 0,
         components_count: componentsData?.length || 0,
-        consumables_count: 0, // Placeholder
+        consumables_count: 0,
         licenses_count: licensesData?.length || 0,
         employees_count: employeesData?.length || 0,
       });
@@ -587,8 +589,8 @@ export default function DepartmentDetailPage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
                     <div><p className="text-muted-foreground">Email Address</p><p>{department.email || '-'}</p></div>
                     <div><p className="text-muted-foreground">Phone Number</p><p>{department.phone || '-'}</p></div>
-                    <div><p className="text-muted-foreground">Created</p><p>{format(new Date(department.created_at!), 'PPP')}</p></div>
-                    <div><p className="text-muted-foreground">Updated</p><p>{format(new Date(department.created_at!), 'PPP')}</p></div>
+                    <div><p className="text-muted-foreground">Created</p><p>{department.created_at ? format(new Date(department.created_at), 'PPP') : '-'}</p></div>
+                    <div><p className="text-muted-foreground">Updated</p><p>{department.created_at ? format(new Date(department.created_at), 'PPP') : '-'}</p></div>
                   </div>
                 </div>
               </CardContent>
@@ -1020,7 +1022,7 @@ export default function DepartmentDetailPage() {
                                     <TableHead>NAME</TableHead>
                                     <TableHead>EMAIL</TableHead>
                                     <TableHead>TITLE</TableHead>
-                                    <TableHead>LOCATION</TableHead>
+                                    <TableHead>PROJECT</TableHead>
                                     <TableHead>MANAGER</TableHead>
                                     <TableHead>NOTES</TableHead>
                                     <TableHead>BADGE NUMBER</TableHead>
@@ -1047,7 +1049,7 @@ export default function DepartmentDetailPage() {
                                         </TableCell>
                                         <TableCell>{employee.email || 'N/A'}</TableCell>
                                         <TableCell>{employee.title || 'N/A'}</TableCell>
-                                        <TableCell>{employee.locations?.name || 'N/A'}</TableCell>
+                                        <TableCell>{employee.projects?.name || 'N/A'}</TableCell>
                                         <TableCell>{employee.manager?.name || 'N/A'}</TableCell>
                                         <TableCell>{employee.notes || '-'}</TableCell>
                                         <TableCell>{employee.badge_number || 'N/A'}</TableCell>

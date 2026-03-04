@@ -1,8 +1,9 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { Employee, Department, Location } from '@/types';
+import type { Employee, Department, Location, Project } from '@/types';
 import {
   Table,
   TableBody,
@@ -75,6 +76,7 @@ function EmployeesSkeleton() {
 type EmployeeWithRelations = Employee & {
     departments: Department | null;
     locations: Location | null;
+    projects?: Project | null;
     manager: { name: string } | null;
     assets_count: number;
     accessories_count: number;
@@ -100,7 +102,7 @@ export function EmployeeManagement() {
       setLoading(true);
       const { data: employeesData, error: employeesError } = await supabase
         .from('employees')
-        .select('*, departments(*), locations(*), manager:manager_id(name)')
+        .select('*, departments(*), locations(*), projects(*), manager:manager_id(name)')
         .order('name', { ascending: true });
 
       if (employeesError) throw employeesError;
@@ -123,7 +125,7 @@ export function EmployeeManagement() {
       ]);
 
       if (assetsError || accessoriesError || consumablesError || licenseAssignmentsError) {
-          console.warn('One or more count queries failed. This may be expected if tables like "consumables" do not exist yet.');
+          console.warn('One or more count queries failed.');
       }
       
       const assetCounts = (assetsData || []).reduce((acc, { owner }) => {
@@ -283,7 +285,7 @@ export function EmployeeManagement() {
             <Button onClick={openCreateDialog}><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
           </div>
       </div>
-        <div className="rounded-md border">
+        <div className="rounded-md border bg-card">
           <Table>
             <TableHeader>
               <TableRow>
@@ -296,7 +298,7 @@ export function EmployeeManagement() {
                 <TableHead>NAME</TableHead>
                 <TableHead>EMAIL</TableHead>
                 <TableHead>TITLE</TableHead>
-                <TableHead>LOCATION</TableHead>
+                <TableHead>PROJECT</TableHead>
                 <TableHead>DEPARTMENT</TableHead>
                 <TableHead>MANAGER</TableHead>
                 <TableHead>NOTES</TableHead>
@@ -329,7 +331,7 @@ export function EmployeeManagement() {
                     </TableCell>
                     <TableCell>{employee.email || 'N/A'}</TableCell>
                     <TableCell>{employee.title || 'N/A'}</TableCell>
-                    <TableCell>{employee.locations?.name || 'N/A'}</TableCell>
+                    <TableCell>{employee.projects?.name || 'N/A'}</TableCell>
                     <TableCell>{employee.departments?.name || 'N/A'}</TableCell>
                     <TableCell>{employee.manager?.name || 'N/A'}</TableCell>
                     <TableCell>{employee.notes || '-'}</TableCell>

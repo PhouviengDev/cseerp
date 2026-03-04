@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { Employee, Location, Department, SparePart, License, Transaction, PartType, LicenseAssignment } from '@/types';
+import type { Employee, Location, Department, SparePart, License, Transaction, PartType, LicenseAssignment, Project } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -44,6 +44,7 @@ import {
 type EmployeeDetails = Employee & {
   locations: Location | null;
   departments: Department | null;
+  projects: Project | null;
   manager: Employee | null;
 };
 
@@ -113,7 +114,7 @@ export default function EmployeeDetailPage() {
       try {
         const { data, error } = await supabase
           .from('employees')
-          .select('*, locations(*), departments(*), manager:manager_id(*)')
+          .select('*, locations(*), departments(*), projects(*), manager:manager_id(*)')
           .eq('id', employeeId)
           .single();
 
@@ -159,21 +160,20 @@ export default function EmployeeDetailPage() {
 
   useEffect(() => {
     const getSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      setSession(session);
-      if (!session) {
+      const { data: { session: currentSession } } = await supabase.auth.getSession();
+      setSession(currentSession);
+      if (!currentSession) {
         router.push('/login');
       }
     };
     getSession();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     if (session && employeeId) {
       fetchEmployeeData();
     }
-  }, [session, employeeId, toast]);
+  }, [session, employeeId]);
   
   const getPartLink = (item: Transaction) => {
     if (!item.item_code) return '#';
@@ -311,7 +311,7 @@ export default function EmployeeDetailPage() {
                   </div>
                   <div>
                     <h4 className="font-semibold mb-2 text-lg text-transparent select-none">.</h4>
-                    <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Location</span><div className="flex items-center gap-2"><span className="font-medium text-primary">{employee.locations?.name || '-'}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
+                    <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Project</span><div className="flex items-center gap-2"><span className="font-medium text-primary">{employee.projects?.name || '-'}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
                     <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Department</span><div className="flex items-center gap-2"><span className="font-medium text-primary">{employee.departments?.name || '-'}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
                     <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Manager</span><div className="flex items-center gap-2"><span className="font-medium text-primary">{employee.manager?.name || '-'}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
                   </div>

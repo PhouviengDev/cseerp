@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -16,7 +17,7 @@ import { Input } from '@/components/ui/input';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useState } from 'react';
-import type { Department, Employee } from '@/types';
+import type { Department, Employee, Project } from '@/types';
 import { Alert, AlertDescription } from './ui/alert';
 import { 
   Lightbulb, 
@@ -27,7 +28,8 @@ import {
   Briefcase, 
   Building, 
   Save, 
-  Loader2 
+  Loader2,
+  Settings2
 } from 'lucide-react';
 import { Popover, PopoverTrigger, PopoverContent } from './ui/popover';
 import { 
@@ -46,6 +48,7 @@ const formSchema = z.object({
   email: z.string().email('A valid Email Address is required.'),
   title: z.string().optional(),
   department_id: z.string().optional(),
+  project_id: z.string().optional(),
 });
 
 type EmployeeFormValues = z.infer<typeof formSchema>;
@@ -58,10 +61,12 @@ interface EmployeeFormProps {
 export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
   const { toast } = useToast();
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [loadingData, setLoadingData] = useState(true);
 
   // Controlled Popover states
   const [departmentOpen, setDepartmentOpen] = useState(false);
+  const [projectOpen, setProjectOpen] = useState(false);
 
   const form = useForm<EmployeeFormValues>({
     resolver: zodResolver(formSchema),
@@ -70,6 +75,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
       email: employee?.email || '',
       title: employee?.title || '',
       department_id: employee?.department_id || '',
+      project_id: employee?.project_id || '',
     },
   });
 
@@ -80,6 +86,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
         email: employee.email || '',
         title: employee.title || '',
         department_id: employee.department_id || '',
+        project_id: employee.project_id || '',
       });
     }
   }, [employee, form]);
@@ -88,15 +95,15 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
     async function fetchData() {
         setLoadingData(true);
         try {
-            const { data: deptData, error: deptErr } = await supabase
-                .from('departments')
-                .select('*')
-                .order('name');
+            const [deptRes, projRes] = await Promise.all([
+                supabase.from('departments').select('*').order('name'),
+                supabase.from('projects').select('*').order('name')
+            ]);
             
-            if(deptErr) throw deptErr;
-            setDepartments(deptData || []);
+            setDepartments(deptRes.data || []);
+            setProjects(projRes.data || []);
         } catch (error) {
-            console.error('Error fetching department data:', error);
+            console.error('Error fetching form data:', error);
         } finally {
             setLoadingData(false);
         }
@@ -112,6 +119,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
       const submissionValues = {
         ...values,
         department_id: values.department_id || null,
+        project_id: values.project_id || null,
       };
       
       if (employee) {
@@ -183,6 +191,45 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                   <Briefcase className="h-3.5 w-3.5" /> Job Title
                 </FormLabel>
                 <FormControl><Input placeholder="e.g. Senior Software Engineer" {...field} value={field.value || ''} /></FormControl>
+                <FormMessage />
+              </FormItem>
+            )} />
+            <FormField control={form.control} name="project_id" render={({ field }) => (
+              <FormItem className="flex flex-col">
+                <FormLabel className="flex items-center gap-2"><Settings2 className="h-3.5 w-3.5" />Project</FormLabel>
+                <Popover open={projectOpen} onOpenChange={setProjectOpen}>
+                    <PopoverTrigger asChild>
+                        <FormControl>
+                            <Button variant="outline" role="combobox" className={cn('w-full justify-between font-normal', !field.value && 'text-muted-foreground')}>
+                                {field.value ? (projects.find(p => p.id === field.value)?.name || 'Select Project') : 'Select Project'}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                        </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                        <Command>
+                            <CommandInput placeholder="Search projects..." />
+                            <CommandList>
+                                <CommandEmpty>{loadingData ? 'Loading...' : 'No project found.'}</CommandEmpty>
+                                <CommandGroup>
+                                    {projects.map(project => (
+                                        <CommandItem 
+                                            value={project.name} 
+                                            key={project.id} 
+                                            onSelect={() => {
+                                                form.setValue('project_id', project.id);
+                                                setProjectOpen(false);
+                                            }}
+                                        >
+                                            <Check className={cn('mr-2 h-4 w-4', project.id === field.value ? 'opacity-100' : 'opacity-0')}/>
+                                            {project.name}
+                                        </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                            </CommandList>
+                        </Command>
+                    </PopoverContent>
+                </Popover>
                 <FormMessage />
               </FormItem>
             )} />

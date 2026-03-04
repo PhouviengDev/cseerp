@@ -183,6 +183,7 @@ export interface Employee {
   name: string;
   email: string;
   department_id?: string;
+  project_id?: string;
   title?: string;
   location_id?: string;
   manager_id?: string;
