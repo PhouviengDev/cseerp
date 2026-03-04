@@ -408,7 +408,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                                     </Button>
                                     </FormControl>
                                 </PopoverTrigger>
-                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                                   <Command>
                                     <CommandInput placeholder="Search employee..." />
                                     <CommandList>
@@ -505,7 +505,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
+                      <PopoverContent className="w-auto p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                         <Calendar
                           mode="single"
                           selected={field.value}
@@ -544,7 +544,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
+                      <PopoverContent className="w-auto p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                         <Calendar
                           mode="single"
                           selected={field.value}

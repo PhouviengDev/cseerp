@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -250,7 +249,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                               </Button>
                           </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" portal={false}>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                           <Command>
                               <CommandInput placeholder="Search departments..." />
                               <CommandList>
@@ -301,7 +300,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                               </Button>
                           </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" portal={false}>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                           <Command>
                               <CommandInput placeholder="Search projects..." />
                               <CommandList>
@@ -352,7 +351,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                               </Button>
                           </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" portal={false}>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                           <Command>
                               <CommandInput placeholder="Search locations..." />
                               <CommandList>
@@ -403,7 +402,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                               </Button>
                           </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" portal={false}>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                           <Command>
                               <CommandInput placeholder="Search employees..." />
                               <CommandList>
