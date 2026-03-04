@@ -8,7 +8,7 @@ import { AppLayout } from '@/components/AppLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
-import { format, startOfYear, startOfMonth, isAfter, differenceInDays, getDaysInMonth } from 'date-fns';
+import { format, startOfYear, startOfMonth, isAfter, differenceInDays, getDaysInMonth, endOfYear } from 'date-fns';
 import type { SparePart, Category } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -42,6 +42,10 @@ export default function DepreciationReportPage() {
   const [selectedYear, setSelectedYear] = useState<string>('');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [years, setYears] = useState<string[]>([]);
+  
+  // Pagination state
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(25);
   
   const router = useRouter();
   const { toast } = useToast();
@@ -95,6 +99,11 @@ export default function DepreciationReportPage() {
       setSelectedDay(String(daysArray.length));
     }
   }, [daysArray, selectedDay, mounted]);
+
+  // Reset page when filters change
+  useEffect(() => {
+    setPage(1);
+  }, [selectedCategoryId, selectedDay, selectedMonth, selectedYear]);
 
   const assetSummaries = useMemo(() => {
     if (!mounted || !selectedYear || !selectedMonth || !selectedDay) return [];
@@ -187,6 +196,13 @@ export default function DepreciationReportPage() {
     return Array.from(aggregates.entries()).map(([name, stats]) => ({ name, ...stats })).sort((a, b) => a.name.localeCompare(b.name));
   }, [assetSummaries]);
 
+  const paginatedAssetSummaries = useMemo(() => {
+    const startIndex = (page - 1) * rowsPerPage;
+    return assetSummaries.slice(startIndex, startIndex + rowsPerPage);
+  }, [assetSummaries, page, rowsPerPage]);
+
+  const totalPages = Math.ceil(assetSummaries.length / rowsPerPage);
+
   const handleExport = () => {
     if (categoryAggregates.length === 0) {
       toast({ title: 'No data to export' });
@@ -232,16 +248,99 @@ export default function DepreciationReportPage() {
         <Card className="bg-slate-50 border-slate-200 border-dashed"><CardContent className="py-4 flex items-start gap-3"><Calculator className="h-5 w-5 text-slate-400 mt-0.5" /><div className="text-xs text-slate-600 space-y-1"><p className="font-bold uppercase tracking-wider text-slate-500">Method: Straight-Line (Standard)</p><p>• Opening Accum. represents depreciation from the receive date until the end of the previous fiscal year.</p></div></CardContent></Card>
 
         <Tabs defaultValue="groups" className="w-full">
-          <TabsList className="bg-slate-200/50 p-1"><TabsTrigger value="groups" className="gap-2"><Layers className="h-4 w-4" /> Category Groups</TabsTrigger><TabsTrigger value="details" className="gap-2"><List className="h-4 w-4" /> Asset Details</TabsTrigger></TabsList>
+          <TabsList className="bg-slate-200/50 p-1"><TabsTrigger value="groups" className="gap-2"><Layers className="h-4 w-4" /> Category Groups</TabsTrigger><TabsTrigger value="details" className="gap-2"><List className="h-4 w-4" /> Asset Details ({assets.length})</TabsTrigger></TabsList>
           <TabsContent value="groups" className="pt-4">
             <Card className="border-slate-200 shadow-sm overflow-hidden bg-white"><CardContent className="p-0"><Table><TableHeader className="bg-[#EBE6DE]/50"><TableRow className="hover:bg-transparent border-none"><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">CATEGORY</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">TOTAL COST (USD)</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">OPENING ACCUM.</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">CY ACCUM.</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">MONTH DEPR.</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">TOTAL ACCUM.</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">TOTAL NBV</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-center">% DEPR.</TableHead></TableRow></TableHeader><TableBody>{categoryAggregates.map(row => (
                 <TableRow key={row.name} className="hover:bg-slate-50 border-slate-100 h-14"><TableCell className="text-xs font-semibold text-slate-800">{row.name}</TableCell><TableCell className="text-right text-xs">{formatUSD(row.usdCost)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(row.prevAccum)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(row.cyAccum)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(row.cmAccum)}</TableCell><TableCell className="text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell><TableCell className="text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell><TableCell className="text-center text-[10px] font-bold">{row.usdCost > 0 ? ((row.accumulated / row.usdCost) * 100).toFixed(1) : 0}%</TableCell></TableRow>
               ))}</TableBody><TableFooter className="bg-slate-50 font-bold"><TableRow><TableCell className="h-12">GRAND TOTAL</TableCell><TableCell className="text-right text-xs">{formatUSD(totals.usdCost)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.prevAccum)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.cyAccum)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.cmAccum)}</TableCell><TableCell className="text-right text-xs">{formatUSD(totals.accumulated)}</TableCell><TableCell className="text-right text-xs text-primary">{formatUSD(totals.nbv)}</TableCell><TableCell className="text-center text-xs">{totals.usdCost > 0 ? (totals.accumulated / totals.usdCost * 100).toFixed(1) : 0}%</TableCell></TableRow></TableFooter></Table></CardContent></Card>
           </TabsContent>
           <TabsContent value="details" className="pt-4">
-            <Card className="border-slate-200 shadow-sm overflow-hidden bg-white"><CardContent className="p-0"><div className="overflow-x-auto"><Table><TableHeader className="bg-[#EBE6DE]/50"><TableRow className="hover:bg-transparent border-none"><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">CODE</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">NAME</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">RECEIVE DATE</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">COST (USD)</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">LIFE</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">OPENING ACCUM.</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">CY ACCUM.</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">MONTH DEPR.</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">TOTAL ACCUM.</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">NBV</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-center">%</TableHead></TableRow></TableHeader><TableBody>{assetSummaries.map(row => (
-                <TableRow key={row.id} className="hover:bg-slate-50 border-slate-100 h-14"><TableCell className="text-[11px] font-medium text-slate-600"><Link href={`/asset/${row.id}`} className="hover:underline text-primary">{row.item_code}</Link></TableCell><TableCell className="text-xs font-semibold">{row.asset_name || row.item_name}</TableCell><TableCell className="text-[11px] font-medium text-slate-600">{row.receive_date ? format(new Date(row.receive_date), 'dd/MM/yyyy') : '-'}</TableCell><TableCell className="text-right text-xs">{formatUSD(row.usdCost)}</TableCell><TableCell className="text-right text-xs">{row.usefulLifeDisplay}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(row.prevAccum)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(row.cyAccum)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(row.cmAccum)}</TableCell><TableCell className="text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell><TableCell className="text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell><TableCell className="text-center text-[10px] font-bold">{row.percentDepr.toFixed(1)}%</TableCell></TableRow>
-              ))}</TableBody><TableFooter className="bg-slate-50 font-bold"><TableRow><TableCell colSpan={3} className="h-12">GRAND TOTAL</TableCell><TableCell className="text-right text-xs">{formatUSD(totals.usdCost)}</TableCell><TableCell /><TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.prevAccum)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.cyAccum)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.cmAccum)}</TableCell><TableCell className="text-right text-xs">{formatUSD(totals.accumulated)}</TableCell><TableCell className="text-right text-xs text-primary">{formatUSD(totals.nbv)}</TableCell><TableCell /></TableRow></TableFooter></Table></div></CardContent></Card>
+            <div className="space-y-4">
+              <Card className="border-slate-200 shadow-sm overflow-hidden bg-white">
+                <CardContent className="p-0">
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader className="bg-[#EBE6DE]/50">
+                        <TableRow className="hover:bg-transparent border-none">
+                          <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">CODE</TableHead>
+                          <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">NAME</TableHead>
+                          <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">RECEIVE DATE</TableHead>
+                          <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">COST (USD)</TableHead>
+                          <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">LIFE</TableHead>
+                          <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">OPENING ACCUM.</TableHead>
+                          <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">CY ACCUM.</TableHead>
+                          <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">MONTH DEPR.</TableHead>
+                          <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">TOTAL ACCUM.</TableHead>
+                          <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">NBV</TableHead>
+                          <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-center">%</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {paginatedAssetSummaries.map(row => (
+                          <TableRow key={row.id} className="hover:bg-slate-50 border-slate-100 h-14">
+                            <TableCell className="text-[11px] font-medium text-slate-600"><Link href={`/asset/${row.id}`} className="hover:underline text-primary">{row.item_code}</Link></TableCell>
+                            <TableCell className="text-xs font-semibold">{row.asset_name || row.item_name}</TableCell>
+                            <TableCell className="text-[11px] font-medium text-slate-600">{row.receive_date ? format(new Date(row.receive_date), 'dd/MM/yyyy') : '-'}</TableCell>
+                            <TableCell className="text-right text-xs">{formatUSD(row.usdCost)}</TableCell>
+                            <TableCell className="text-right text-xs">{row.usefulLifeDisplay}</TableCell>
+                            <TableCell className="text-right text-xs text-amber-600">{formatUSD(row.prevAccum)}</TableCell>
+                            <TableCell className="text-right text-xs text-amber-600">{formatUSD(row.cyAccum)}</TableCell>
+                            <TableCell className="text-right text-xs text-amber-600">{formatUSD(row.cmAccum)}</TableCell>
+                            <TableCell className="text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell>
+                            <TableCell className="text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell>
+                            <TableCell className="text-center text-[10px] font-bold">{row.percentDepr.toFixed(1)}%</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                      <TableFooter className="bg-slate-50 font-bold">
+                        <TableRow>
+                          <TableCell colSpan={3} className="h-12">GRAND TOTAL (ALL PAGES)</TableCell>
+                          <TableCell className="text-right text-xs">{formatUSD(totals.usdCost)}</TableCell>
+                          <TableCell />
+                          <TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.prevAccum)}</TableCell>
+                          <TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.cyAccum)}</TableCell>
+                          <TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.cmAccum)}</TableCell>
+                          <TableCell className="text-right text-xs">{formatUSD(totals.accumulated)}</TableCell>
+                          <TableCell className="text-right text-xs text-primary">{formatUSD(totals.nbv)}</TableCell>
+                          <TableCell />
+                        </TableRow>
+                      </TableFooter>
+                    </Table>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Pagination Controls */}
+              <div className="flex items-center justify-between bg-white p-4 rounded-lg border border-slate-200">
+                <div className="text-sm text-slate-500">
+                  Showing {Math.min(assetSummaries.length, (page - 1) * rowsPerPage + 1)} to {Math.min(assetSummaries.length, page * rowsPerPage)} of {assetSummaries.length} assets
+                </div>
+                <div className="flex flex-wrap items-center gap-6">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm text-slate-500 font-medium">Rows per page:</p>
+                    <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
+                      <SelectTrigger className="w-20 h-9 bg-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="10">10</SelectItem>
+                        <SelectItem value="25">25</SelectItem>
+                        <SelectItem value="50">50</SelectItem>
+                        <SelectItem value="100">100</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" className="h-9 px-4 bg-white" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
+                      Previous
+                    </Button>
+                    <Button variant="outline" size="sm" className="h-9 px-4 bg-white" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </TabsContent>
         </Tabs>
       </div>
