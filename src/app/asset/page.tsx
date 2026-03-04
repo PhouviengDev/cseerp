@@ -793,7 +793,7 @@ export default function AssetPage() {
       case 'brand': return part.brand || 'N/A';
       case 'vehicle_model': return part.vehicle_model || 'N/A';
       case 'year': return part.year || 'N/A';
-      case 'mileage': value = part.mileage ? `${part.mileage.toLocaleString()} km` : 'N/A';
+      case 'mileage': return part.mileage ? `${part.mileage.toLocaleString()} km` : 'N/A';
       case 'checkout_in': {
         if (part.owner) {
           return (

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -261,7 +262,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                               value={dept.name} 
                                               onPointerDown={(e) => e.preventDefault()}
                                               onSelect={() => {
-                                                  form.setValue("department_id", dept.id, { shouldValidate: true });
+                                                  form.setValue("department_id", dept.id, { shouldValidate: true, shouldDirty: true });
                                                   setDepartmentOpen(false);
                                               }}
                                           >
@@ -312,7 +313,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                               value={project.name} 
                                               onPointerDown={(e) => e.preventDefault()}
                                               onSelect={() => {
-                                                  form.setValue("project_id", project.id, { shouldValidate: true });
+                                                  form.setValue("project_id", project.id, { shouldValidate: true, shouldDirty: true });
                                                   setProjectOpen(false);
                                               }}
                                           >
@@ -363,7 +364,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                               value={loc.name} 
                                               onPointerDown={(e) => e.preventDefault()}
                                               onSelect={() => {
-                                                  form.setValue("location_id", loc.id, { shouldValidate: true });
+                                                  form.setValue("location_id", loc.id, { shouldValidate: true, shouldDirty: true });
                                                   setLocationOpen(false);
                                               }}
                                           >
@@ -414,7 +415,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                               value={emp.name} 
                                               onPointerDown={(e) => e.preventDefault()}
                                               onSelect={() => {
-                                                  form.setValue("manager_id", emp.id, { shouldValidate: true });
+                                                  form.setValue("manager_id", emp.id, { shouldValidate: true, shouldDirty: true });
                                                   setManagerOpen(false);
                                               }}
                                           >
