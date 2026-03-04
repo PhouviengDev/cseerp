@@ -59,7 +59,6 @@ const formSchema = z.object({
   product: z.string().min(1, 'Product Name is required.'),
   manufacturer: z.string().optional(),
   license_key: z.string().optional(),
-  serial_number: z.string().optional(),
   total_seats: z.coerce.number().min(1, 'Total seats must be at least 1.'),
   reorder_threshold: z.coerce.number().optional(),
   auto_renewal_enabled: z.boolean().default(false),
@@ -101,7 +100,6 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
       product: license?.product || '',
       manufacturer: license?.manufacturer || '',
       license_key: license?.license_key || '',
-      serial_number: license?.serial_number || '',
       total_seats: license?.total_seats || 1,
       reorder_threshold: license?.reorder_threshold || 0,
       auto_renewal_enabled: license?.auto_renewal_enabled || false,
@@ -273,7 +271,7 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="manufacturer" render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="md:col-span-2">
                       <FormLabel className="flex items-center gap-2"><Building className="h-3.5 w-3.5" />Manufacturer</FormLabel>
                       <FormControl><Input {...field} placeholder="e.g. Adobe" className="bg-muted/10"/></FormControl>
                     </FormItem>
@@ -291,15 +289,9 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
           </CardHeader>
           <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
               <FormField control={form.control} name="license_key" render={({ field }) => (
-                <FormItem>
+                <FormItem className="md:col-span-2">
                   <FormLabel className="flex items-center gap-2"><KeyRound className="h-3.5 w-3.5" />License Key</FormLabel>
                   <FormControl><Input {...field} placeholder="XXXXX-XXXXX-XXXXX" className="font-mono bg-muted/10"/></FormControl>
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="serial_number" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Serial Number</FormLabel>
-                  <FormControl><Input {...field} placeholder="S/N or Activation Code" className="bg-muted/10"/></FormControl>
                 </FormItem>
               )} />
               <FormField control={form.control} name="total_seats" render={({ field }) => (
