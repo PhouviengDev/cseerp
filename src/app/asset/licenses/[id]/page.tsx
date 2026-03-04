@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -12,10 +11,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Download, User, HardDrive, Search, Upload, Link as LinkIcon } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Download, User, Monitor, Search, Upload, Link as LinkIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
-import { format, formatDistanceToNowStrict } from 'date-fns';
+import { format } from 'date-fns';
 import { Progress } from '@/components/ui/progress';
 import { AssignLicenseDialog } from '@/components/AssignLicenseDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -74,7 +73,7 @@ export default function LicenseDetailPage() {
     try {
       const { data, error } = await supabase
         .from('licenses')
-        .select('*, categories(*), locations(*), departments(*), license_assignments(*)')
+        .select('*, license_assignments(*)')
         .eq('id', licenseId)
         .single();
       
@@ -112,8 +111,7 @@ export default function LicenseDetailPage() {
       }
     };
     getSession();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
-  }, []);
+  }, [router]);
   
   useEffect(() => {
     if (session) {
@@ -138,7 +136,7 @@ export default function LicenseDetailPage() {
         const { error } = await supabase.from('license_assignments').delete().eq('id', assignmentToUnassign.id);
         if (error) throw error;
 
-        const checkinFrom = assignmentToUnassign.employee_name || `Asset ${assignmentToUnassign.asset_id?.substring(0,8)}`;
+        const checkinFrom = assignmentToUnassign.employee_name || `Computer ${assignmentToUnassign.asset_id?.substring(0,8)}`;
         await supabase.from('transactions').insert({
             transaction_type: TransactionType.Receive,
             part_type: 'licenses',
@@ -150,7 +148,6 @@ export default function LicenseDetailPage() {
             requested_by: checkinFrom,
             receiving_datetime: new Date().toISOString(),
             remarks: `License seat returned from ${checkinFrom}`,
-            location_id: license.location_id
         });
 
         toast({ title: 'Success', description: 'License assignment has been removed.' });
@@ -221,10 +218,10 @@ export default function LicenseDetailPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                      <Button onClick={() => setCheckoutOpen(true)} disabled={availableSeats <= 0}>
-                        &gt; Checkout
+                        Checkout
                      </Button>
                      <Button variant="secondary" onClick={() => setCheckoutOpen(true)} disabled={assignedSeats <= 0}>
-                        &lt; Checkin
+                        Checkin
                      </Button>
                   </div>
                 </CardContent>
@@ -236,7 +233,6 @@ export default function LicenseDetailPage() {
                 <TabsTrigger value="about">About</TabsTrigger>
                 <TabsTrigger value="seats">Seats ({assignedSeats})</TabsTrigger>
                 <TabsTrigger value="checkoutLog">Checkout Log</TabsTrigger>
-                <TabsTrigger value="changelog">Change Log</TabsTrigger>
                 <TabsTrigger value="attachments">Attachments (0)</TabsTrigger>
               </TabsList>
               <TabsContent value="about" className="mt-4">
@@ -246,13 +242,12 @@ export default function LicenseDetailPage() {
                   </CardHeader>
                   <CardContent>
                      <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
-                        {/* Left Column */}
                         <div>
                             <h4 className="font-semibold mb-2 text-lg">Details</h4>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">License Type</span><span className="font-medium">Seat-based</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Expiration Date</span><span className="font-medium">{license.expiration_date ? format(new Date(license.expiration_date), 'PPP') : 'N/A'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Date</span><span className="font-medium">{license.purchase_date ? format(new Date(license.purchase_date), 'PPP') : 'N/A'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{license.purchase_cost ? `USD ${license.purchase_cost.toFixed(2)}` : 'N/A'}</span></div>
+                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{license.purchase_cost ? `USD ${license.purchase_cost.toLocaleString()}` : 'N/A'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Order Number</span><span className="font-medium">{license.order_number || 'N/A'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Minimum Seats</span><span className="font-medium">{license.reorder_threshold || 'N/A'}</span></div>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Auto-Renewal Enabled</span><span className="font-medium">{license.auto_renewal_enabled ? 'Yes' : 'No'}</span></div>
@@ -260,15 +255,10 @@ export default function LicenseDetailPage() {
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Created</span><span className="font-medium">{format(new Date(license.created_at), 'PPP')}</span></div>
                         </div>
 
-                        {/* Right Column */}
                         <div>
                              <h4 className="font-semibold mb-2 text-lg text-transparent select-none">.</h4>
-                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Category</span><div className="flex items-center gap-2"><span className="font-medium">{license.categories?.name || '-'}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
                             <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Manufacturer</span><div className="flex items-center gap-2"><span className="font-medium">{license.manufacturer || '-'}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
                             <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Supplier</span><div className="flex items-center gap-2"><span className="font-medium">{license.supplier || '-'}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
-                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Location</span><div className="flex items-center gap-2"><span className="font-medium">{license.locations?.name || '-'}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
-                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Depreciation</span><div className="flex items-center gap-2"><span className="font-medium">{license.depreciation ? `${license.depreciation}%` : 'N/A'}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
-                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Department</span><div className="flex items-center gap-2"><span className="font-medium">{license.departments?.name || '-'}</span><Button variant="link" size="sm" className="p-0 h-auto text-xs">Edit</Button></div></div>
                         </div>
                     </div>
                   </CardContent>
@@ -283,10 +273,10 @@ export default function LicenseDetailPage() {
                         </CardDescription>
                         <div className="flex gap-2 pt-2">
                             <Button onClick={() => setCheckoutOpen(true)} className="bg-green-600 hover:bg-green-700 text-white">
-                                &gt; Checkout
+                                Checkout
                             </Button>
                             <Button variant="secondary" disabled>
-                                &lt; Bulk Checkin All
+                                Bulk Checkin All
                             </Button>
                             <Button variant="outline" disabled>
                                 <Download className="mr-2 h-4 w-4" /> Export
@@ -297,16 +287,12 @@ export default function LicenseDetailPage() {
                        <Table>
                           <TableHeader>
                               <TableRow>
-                                  <TableHead>CHECKOUT DATE</TableHead>
-                                  <TableHead>EXPECTED RETURN DATE</TableHead>
+                                  <TableHead>ASSIGNED TO</TableHead>
+                                  <TableHead>TYPE</TableHead>
+                                  <TableHead>DATE</TableHead>
                                   <TableHead>USER</TableHead>
-                                  <TableHead>CHECKED OUT TO</TableHead>
                                   <TableHead>NOTES</TableHead>
-                                  <TableHead>CHECKIN</TableHead>
-                                  <TableHead>CONFIRMATION EMAIL SENT</TableHead>
-                                  <TableHead>CONFIRMATION EMAIL NOTE</TableHead>
-                                  <TableHead>DIGITAL SIGNATURE</TableHead>
-                                  <TableHead>DIGITAL SIGNATURE COMPLETED</TableHead>
+                                  <TableHead className="text-right">CHECKIN</TableHead>
                               </TableRow>
                           </TableHeader>
                           <TableBody>
@@ -318,32 +304,24 @@ export default function LicenseDetailPage() {
 
                                     return (
                                       <TableRow key={assignment.id}>
-                                          <TableCell>{issueTx ? format(new Date(issueTx.created_at), 'PPP') : format(new Date(assignment.created_at), 'PPP')}</TableCell>
-                                          <TableCell>N/A</TableCell>
-                                          <TableCell>{issueTx?.issued_by || 'N/A'}</TableCell>
                                           <TableCell>
-                                            <div className="flex items-center gap-2">
-                                                {assignment.employee_name ? <User className="h-4 w-4 text-muted-foreground" /> : <HardDrive className="h-4 w-4 text-muted-foreground" />}
+                                            <div className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
+                                                {assignment.employee_name ? <User className="h-3.5 w-3.5" /> : <Monitor className="h-3.5 w-3.5" />}
                                                 {assignment.employee_name || assignment.asset_id?.substring(0, 8) || 'N/A'}
                                             </div>
                                           </TableCell>
-                                          <TableCell>{issueTx?.remarks || '-'}</TableCell>
-                                          <TableCell>
-                                              <Button size="icon" variant="outline" className="h-8 w-8" onClick={() => setAssignmentToUnassign(assignment)}>&lt;</Button>
+                                          <TableCell className="text-xs text-muted-foreground">{assignment.employee_name ? 'Employee' : 'Computer'}</TableCell>
+                                          <TableCell className="text-xs">{issueTx ? format(new Date(issueTx.created_at), 'PPP') : format(new Date(assignment.created_at), 'PPP')}</TableCell>
+                                          <TableCell className="text-xs">{issueTx?.issued_by || 'N/A'}</TableCell>
+                                          <TableCell className="text-xs max-w-[200px] truncate">{issueTx?.remarks || '-'}</TableCell>
+                                          <TableCell className="text-right">
+                                              <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => setAssignmentToUnassign(assignment)}><Trash2 className="h-4 w-4"/></Button>
                                           </TableCell>
-                                          <TableCell>Yes</TableCell>
-                                          <TableCell>-</TableCell>
-                                          <TableCell>
-                                            <div className="flex items-center gap-1">
-                                                <Checkbox checked disabled /> Enabled
-                                            </div>
-                                          </TableCell>
-                                          <TableCell>No</TableCell>
                                       </TableRow>
                                     )
                                   })
                               ) : (
-                                  <TableRow><TableCell colSpan={10} className="text-center h-24">No seats assigned.</TableCell></TableRow>
+                                  <TableRow><TableCell colSpan={6} className="text-center h-24">No seats assigned.</TableCell></TableRow>
                               )}
                           </TableBody>
                       </Table>
@@ -393,41 +371,20 @@ export default function LicenseDetailPage() {
                   </CardContent>
                 </Card>
               </TabsContent>
-               <TabsContent value="changelog" className="mt-4"><Card><CardHeader><CardTitle>Change Log</CardTitle></CardHeader><CardContent><p className="text-muted-foreground">No change history for this license.</p></CardContent></Card></TabsContent>
                <TabsContent value="attachments" className="mt-4">
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between gap-4">
                     <CardTitle>Attachments</CardTitle>
                     <div className="flex items-center gap-2">
-                      <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input placeholder="Search..." className="pl-10 w-full sm:w-auto" disabled />
-                      </div>
-                      <Button>
+                      <Button variant="outline">
                         <Upload className="mr-2 h-4 w-4" />
-                        Upload
+                        Upload File
                       </Button>
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <div className="rounded-md border">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>UPLOADED</TableHead>
-                            <TableHead>FILE</TableHead>
-                            <TableHead>NOTES</TableHead>
-                            <TableHead className="text-right">DELETE</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          <TableRow>
-                            <TableCell colSpan={4} className="h-48 text-center text-muted-foreground">
-                              No data to show
-                            </TableCell>
-                          </TableRow>
-                        </TableBody>
-                      </Table>
+                    <div className="rounded-md border h-48 flex items-center justify-center text-muted-foreground">
+                      No data to show
                     </div>
                   </CardContent>
                 </Card>
@@ -437,7 +394,7 @@ export default function LicenseDetailPage() {
         </div>
       </div>
       <Dialog open={isCheckoutOpen} onOpenChange={setCheckoutOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-3xl">
             <DialogHeader>
             <DialogTitle>Manage Seats for: {license.name}</DialogTitle>
             <DialogDescription>
@@ -452,7 +409,7 @@ export default function LicenseDetailPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will check in the license from {assignmentToUnassign?.employee_name || 'the selected asset'}. This action cannot be undone.
+              This will check in the license from {assignmentToUnassign?.employee_name || 'the selected computer'}. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -28,11 +28,9 @@ import {
   Ticket,
   Check,
   Package,
-  Layers,
-  Building,
-  MapPin,
-  Briefcase,
-  Calendar as CalendarIcon
+  Calendar as CalendarIcon,
+  User,
+  Monitor
 } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -98,18 +96,15 @@ type LicenseWithRelations = License & {
 const initialColumns = [
   { id: 'image_url', label: 'Image', visible: true, sortable: false },
   { id: 'name', label: 'License Name', visible: true, sortable: true },
+  { id: 'checked_out_to', label: 'Checked Out To', visible: true, sortable: false },
   { id: 'seats', label: 'Availability', visible: true, sortable: true },
   { id: 'checkout_in', label: 'Checkout/In', visible: true, sortable: false },
   { id: 'product', label: 'Product', visible: true, sortable: true },
   { id: 'expiration_date', label: 'Expiration', visible: true, sortable: true },
-  { id: 'category_name', label: 'Category', visible: true, sortable: true },
   { id: 'manufacturer', label: 'Manufacturer', visible: true, sortable: true },
   { id: 'supplier', label: 'Supplier', visible: false, sortable: true },
-  { id: 'location_name', label: 'Location', visible: false, sortable: true },
-  { id: 'department_name', label: 'Department', visible: false, sortable: true },
   { id: 'purchase_cost', label: 'Purchase Cost', visible: true, sortable: true },
   { id: 'order_number', label: 'Order #', visible: false, sortable: true },
-  { id: 'serial_number', label: 'Serial #', visible: false, sortable: true },
   { id: 'license_key', label: 'License Key', visible: false, sortable: true },
   { id: 'auto_renewal', label: 'Auto-Renewal', visible: true, sortable: true },
 ];
@@ -176,20 +171,18 @@ function LicensesPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [licenses, setLicenses] = useState<LicenseWithRelations[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const [isAssignDialogOpen, setAssignDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedLicense, setSelectedLicense] = useState<LicenseWithRelations | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('all');
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(20);
   const router = useRouter();
   const { toast } = useToast();
 
-  const COLUMN_STORAGE_KEY = 'licenseColumnsOrder_v1';
+  const COLUMN_STORAGE_KEY = 'licenseColumnsOrder_v2';
   const [columns, setColumns] = useState(initialColumns);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
 
@@ -231,19 +224,13 @@ function LicensesPageContent() {
   const fetchLicenses = async () => {
     setLoading(true);
     try {
-      const [licRes, catRes] = await Promise.all([
-        supabase
-          .from('licenses')
-          .select('*, categories(*), locations(*), departments(*), assignments:license_assignments(id, employee_name, asset_id)')
-          .order('created_at', { ascending: false }),
-        supabase.from('categories').select('*').order('name', { ascending: true })
-      ]);
+      const { data, error } = await supabase
+        .from('licenses')
+        .select('*, assignments:license_assignments(id, employee_name, asset_id)')
+        .order('created_at', { ascending: false });
 
-      if (licRes.error) throw licRes.error;
-      if (catRes.error) throw catRes.error;
-
-      setLicenses(licRes.data as any[] || []);
-      setCategories(catRes.data || []);
+      if (error) throw error;
+      setLicenses(data as any[] || []);
     } catch (error) {
       toast({ title: 'Error fetching licenses', description: (error as Error).message, variant: 'destructive' });
     } finally {
@@ -314,13 +301,11 @@ function LicensesPageContent() {
   const filteredAndSortedLicenses = useMemo(() => {
     let filtered = licenses.filter(license => {
       const query = searchQuery.toLowerCase();
-      const searchMatch = (
+      return (
         license.name?.toLowerCase().includes(query) ||
         license.product?.toLowerCase().includes(query) ||
         license.manufacturer?.toLowerCase().includes(query)
       );
-      const catMatch = categoryFilter === 'all' || license.category_id === categoryFilter;
-      return searchMatch && catMatch;
     });
 
     if (sortColumn) {
@@ -329,9 +314,6 @@ function LicensesPageContent() {
         let bValue: any;
 
         switch(sortColumn) {
-          case 'category_name': aValue = a.categories?.name; bValue = b.categories?.name; break;
-          case 'location_name': aValue = a.locations?.name; bValue = b.locations?.name; break;
-          case 'department_name': aValue = a.departments?.name; bValue = b.departments?.name; break;
           case 'seats': aValue = a.total_seats - (a.assignments?.length || 0); bValue = b.total_seats - (b.assignments?.length || 0); break;
           default: aValue = (a as any)[sortColumn]; bValue = (b as any)[sortColumn];
         }
@@ -346,7 +328,7 @@ function LicensesPageContent() {
     }
 
     return filtered;
-  }, [licenses, searchQuery, categoryFilter, sortColumn, sortDirection]);
+  }, [licenses, searchQuery, sortColumn, sortDirection]);
 
   const paginatedLicenses = useMemo(() => {
     const startIndex = (page - 1) * rowsPerPage;
@@ -374,13 +356,27 @@ function LicensesPageContent() {
   };
 
   const renderCellContent = (license: LicenseWithRelations, columnId: string) => {
-    const assigned = license.assignments?.length || 0;
+    const assignments = license.assignments || [];
+    const assigned = assignments.length;
     const available = license.total_seats - assigned;
 
     switch (columnId) {
       case 'image_url': return <Link href={`/asset/licenses/${license.id}`}><img src={license.image_url || 'https://placehold.co/60'} alt={license.name} className="w-10 h-10 object-cover rounded-md hover:opacity-80 transition-opacity" /></Link>;
       case 'name': return <Link href={`/asset/licenses/${license.id}`} className="font-bold text-primary hover:underline">{license.name}</Link>;
       case 'product': return <span className="font-medium">{license.product}</span>;
+      case 'checked_out_to': {
+        if (assignments.length === 0) return <span className="text-muted-foreground text-[10px] italic">Available</span>;
+        return (
+          <div className="flex flex-wrap gap-1 max-w-[200px]">
+            {assignments.map(a => (
+              <div key={a.id} className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                {a.employee_name ? <User className="h-3 w-3" /> : <Monitor className="h-3 w-3" />}
+                <span>{a.employee_name || a.asset_id?.substring(0, 8)}</span>
+              </div>
+            ))}
+          </div>
+        );
+      }
       case 'seats': return (
         <div className="min-w-[120px] space-y-1.5">
           <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -391,20 +387,15 @@ function LicensesPageContent() {
         </div>
       );
       case 'checkout_in': return (
-        <div className="flex items-center gap-1">
-          <Button variant="outline" size="sm" onClick={() => openAssignDialog(license)} disabled={available <= 0} className="h-8 px-2 border-green-200 bg-green-50 text-green-700 hover:bg-green-100">&gt;</Button>
-          <Button variant="outline" size="sm" onClick={() => openAssignDialog(license)} disabled={assigned <= 0} className="h-8 px-2 border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100">&lt;</Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => openAssignDialog(license)} disabled={available <= 0} className="h-8 px-2 border-green-200 bg-green-50 text-green-700 hover:bg-green-100 shadow-sm">Checkout</Button>
+          <Button variant="outline" size="sm" onClick={() => openAssignDialog(license)} disabled={assigned <= 0} className="h-8 px-2 border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 shadow-sm">Checkin</Button>
         </div>
       );
       case 'expiration_date': return license.expiration_date ? <div className="flex items-center gap-2 text-xs"><CalendarIcon className="h-3 w-3 opacity-50" />{format(new Date(license.expiration_date), 'PP')}</div> : <span className="text-muted-foreground">N/A</span>;
-      case 'category_name': return license.categories?.name || 'N/A';
       case 'manufacturer': return license.manufacturer || 'N/A';
-      case 'supplier': return license.supplier || 'N/A';
-      case 'location_name': return license.locations?.name || 'N/A';
-      case 'department_name': return license.departments?.name || 'N/A';
       case 'purchase_cost': return license.purchase_cost ? <span className="font-mono text-xs">${license.purchase_cost.toLocaleString()}</span> : 'N/A';
       case 'order_number': return <span className="font-mono text-xs">{license.order_number || 'N/A'}</span>;
-      case 'serial_number': return <span className="font-mono text-xs">{license.serial_number || 'N/A'}</span>;
       case 'license_key': return <span className="font-mono text-[10px] opacity-50">{license.license_key ? `${license.license_key.substring(0,8)}...` : 'N/A'}</span>;
       case 'auto_renewal': return license.auto_renewal_enabled ? <Badge variant="success" className="text-[10px] uppercase font-bold">Auto</Badge> : <Badge variant="outline" className="text-[10px] opacity-50">Manual</Badge>;
       default: return null;
@@ -449,15 +440,6 @@ function LicensesPageContent() {
             <div className="relative flex-1 min-w-[240px]">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input placeholder="Search name, product, manufacturer..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 bg-background" />
-            </div>
-            <div className="w-[200px]">
-              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                  <SelectTrigger className="bg-background"><SelectValue placeholder="All Categories" /></SelectTrigger>
-                  <SelectContent>
-                      <SelectItem value="all">All Categories</SelectItem>
-                      {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                  </SelectContent>
-              </Select>
             </div>
         </div>
 

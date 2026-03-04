@@ -29,7 +29,6 @@ import {
   Upload, 
   Trash2, 
   Banknote, 
-  MapPin, 
   MessageSquare, 
   Image as ImageIcon,
   Tag,
@@ -39,17 +38,14 @@ import {
   Building,
   KeyRound,
   Users,
-  Bell,
-  RefreshCw,
-  Briefcase,
-  ShieldCheck
+  RefreshCw
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import { format, addMonths, isValid } from 'date-fns';
+import { format } from 'date-fns';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { useEffect, useState, useRef } from 'react';
-import type { License, Location, Department, Supplier } from '@/types';
+import type { License, Supplier } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
@@ -70,8 +66,6 @@ const formSchema = z.object({
   equivalent_in_usd: z.coerce.number().optional(),
   order_number: z.string().optional(),
   supplier: z.string().optional(),
-  location_id: z.string().optional(),
-  department_id: z.string().optional(),
   notes: z.string().optional(),
   image_url: z.string().url().optional().or(z.literal('')),
 });
@@ -85,8 +79,6 @@ interface LicenseFormProps {
 
 export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
   const { toast } = useToast();
-  const [locations, setLocations] = useState<Location[]>([]);
-  const [departments, setDepartments] = useState<Department[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [purchaseDateOpen, setPurchaseDateOpen] = useState(false);
@@ -111,8 +103,6 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
       equivalent_in_usd: license?.equivalent_in_usd || 0,
       order_number: license?.order_number || '',
       supplier: license?.supplier || '',
-      location_id: license?.location_id || '',
-      department_id: license?.department_id || '',
       notes: license?.notes || '',
       image_url: license?.image_url || '',
     },
@@ -134,16 +124,10 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
   useEffect(() => {
     async function fetchData() {
       try {
-        const [locRes, depRes, supRes] = await Promise.all([
-          supabase.from('locations').select('*').order('name'),
-          supabase.from('departments').select('*').order('name'),
-          supabase.from('suppliers').select('*').order('supplier_company_name'),
-        ]);
-        setLocations(locRes.data || []);
-        setDepartments(depRes.data || []);
-        setSuppliers(supRes.data || []);
+        const { data: supRes } = await supabase.from('suppliers').select('*').order('supplier_company_name');
+        setSuppliers(supRes || []);
       } catch (error) {
-        console.error('Error fetching form data:', error);
+        console.error('Error fetching suppliers:', error);
       }
     }
     fetchData();
@@ -185,12 +169,6 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
         purchase_date: values.purchase_date?.toISOString(),
         expiration_date: values.expiration_date?.toISOString(),
       };
-
-      // Clean empty strings for UUID fields
-      const uuidFields = ['location_id', 'department_id'];
-      uuidFields.forEach(field => {
-        if (submissionValues[field] === '') submissionValues[field] = null;
-      });
 
       if (license) {
         const { error } = await supabase.from('licenses').update(submissionValues).eq('id', license.id);
@@ -303,7 +281,7 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
               )} />
               <FormField control={form.control} name="reorder_threshold" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-center gap-2"><Bell className="h-3.5 w-3.5" />Reorder Threshold</FormLabel>
+                  <FormLabel className="flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Reorder Threshold</FormLabel>
                   <FormControl><Input type="number" {...field} placeholder="Notify when seats reach..." className="bg-muted/10"/></FormControl>
                 </FormItem>
               )} />
@@ -427,35 +405,6 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
                   <Select onValueChange={field.onChange} value={field.value ?? ''}>
                     <FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select supplier" /></SelectTrigger></FormControl>
                     <SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.supplier_company_name!}>{s.supplier_company_name}</SelectItem>)}</SelectContent>
-                  </Select>
-                </FormItem>
-              )} />
-          </CardContent>
-        </Card>
-
-        <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-muted/50 pb-4">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <MapPin className="h-5 w-5 text-primary"/>
-              Logistics
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-              <FormField control={form.control} name="location_id" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Primary Location</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value ?? ''}>
-                    <FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select location" /></SelectTrigger></FormControl>
-                    <SelectContent>{locations.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent>
-                  </Select>
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="department_id" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-2"><Briefcase className="h-3.5 w-3.5" />Department</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value ?? ''}>
-                    <FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select department" /></SelectTrigger></FormControl>
-                    <SelectContent>{departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
                   </Select>
                 </FormItem>
               )} />

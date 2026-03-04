@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -7,7 +6,7 @@ import type { License, Employee, SparePart, LicenseAssignment, PartType } from '
 import { TransactionType } from '@/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { UserPlus, Trash2, Loader2, User, HardDrive } from 'lucide-react';
+import { UserPlus, Trash2, Loader2, User, Monitor } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -30,6 +29,7 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { formatDistanceToNowStrict } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 interface AssignLicenseDialogProps {
   license: License;
@@ -106,7 +106,6 @@ export function AssignLicenseDialog({ license, onAssignmentChanged }: AssignLice
             requested_by: name,
             issue_date: new Date().toISOString(),
             remarks: `License seat assigned to ${name}`,
-            location_id: license.location_id
         });
         
         toast({ title: 'Success', description: `License assigned to ${name}` });
@@ -130,7 +129,7 @@ export function AssignLicenseDialog({ license, onAssignmentChanged }: AssignLice
         const { error } = await supabase.from('license_assignments').delete().eq('id', assignment.id);
         if (error) throw error;
 
-        const checkinFrom = assignment.employee_name || `Asset ${assignment.asset_id?.substring(0,8)}`;
+        const checkinFrom = assignment.employee_name || `Computer ${assignment.asset_id?.substring(0,8)}`;
         await supabase.from('transactions').insert({
             transaction_type: TransactionType.Receive,
             part_type: 'licenses' as PartType,
@@ -139,10 +138,9 @@ export function AssignLicenseDialog({ license, onAssignmentChanged }: AssignLice
             image_url: license.image_url,
             received_quantity: 1,
             received_by: user.email,
-            requested_by: checkinFrom, // Person who had it
+            requested_by: checkinFrom,
             receiving_datetime: new Date().toISOString(),
             remarks: `License seat returned from ${checkinFrom}`,
-            location_id: license.location_id
         });
 
         toast({ title: 'Success', description: 'License assignment has been removed.' });
@@ -172,14 +170,16 @@ export function AssignLicenseDialog({ license, onAssignmentChanged }: AssignLice
             ) : assignments.length > 0 ? (
               assignments.map(a => (
                 <TableRow key={a.id}>
-                  <TableCell>{a.employee_name || a.asset_id?.substring(0,8) || 'N/A'}</TableCell>
                   <TableCell>
-                      <span className="flex items-center gap-1.5">
-                        {a.employee_name ? <User className="h-4 w-4"/> : <HardDrive className="h-4 w-4"/>}
-                        {a.employee_name ? 'Person' : 'Asset'}
-                      </span>
+                    <div className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
+                      {a.employee_name ? <User className="h-3.5 w-3.5" /> : <Monitor className="h-3.5 w-3.5" />}
+                      <span>{a.employee_name || `Computer ${a.asset_id?.substring(0,8)}`}</span>
+                    </div>
                   </TableCell>
-                  <TableCell>{formatDistanceToNowStrict(new Date(a.created_at), {addSuffix: true})}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground">
+                      {a.employee_name ? 'Employee' : 'Computer'}
+                  </TableCell>
+                  <TableCell className="text-xs">{formatDistanceToNowStrict(new Date(a.created_at), {addSuffix: true})}</TableCell>
                   <TableCell className="text-right">
                     <Button variant="ghost" size="icon" onClick={() => handleUnassign(a)} disabled={!!isDeleting}>
                       {isDeleting === a.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <Trash2 className="h-4 w-4 text-destructive" />}
@@ -205,19 +205,21 @@ export function AssignLicenseDialog({ license, onAssignmentChanged }: AssignLice
         </PopoverTrigger>
         <PopoverContent className="w-80 p-0">
           <Command>
-            <CommandInput placeholder="Search employee or asset..." />
+            <CommandInput placeholder="Search employee or computer..." />
             <CommandList>
                 <CommandEmpty>No results found.</CommandEmpty>
                 <CommandGroup heading="Employees">
                     {employees.map(emp => (
                         <CommandItem key={`emp-${emp.id}`} onSelect={() => handleAssign('employee', emp.id, emp.name)}>
+                            <User className="mr-2 h-4 w-4 opacity-50" />
                             {emp.name}
                         </CommandItem>
                     ))}
                 </CommandGroup>
-                <CommandGroup heading="Assets">
+                <CommandGroup heading="Computers">
                      {assets.map(asset => (
                         <CommandItem key={`asset-${asset.id}`} onSelect={() => handleAssign('asset', asset.id, asset.asset_name || `Asset ${asset.id.substring(0,8)}`)}>
+                           <Monitor className="mr-2 h-4 w-4 opacity-50" />
                            {asset.asset_name || `Asset ${asset.id.substring(0,8)}`} ({asset.serial_number})
                         </CommandItem>
                     ))}
