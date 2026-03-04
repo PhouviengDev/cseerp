@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Copy, User, MapPin, RefreshCw, Save, Upload, PlusCircle, Link as LinkIcon, DownloadCloud, Loader2, Archive } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Copy, User, MapPin, RefreshCw, Save, Upload, PlusCircle, Link as LinkIcon, DownloadCloud, Loader2, Archive, Info, Cpu, Car, Banknote, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { CheckinForm } from '@/components/CheckinForm';
@@ -372,6 +372,14 @@ export default function AssetDetailPage() {
     return { usdCost, usefulLifeYears, yearlyDepr, dailyDepr, daysPassed, totalAccumulated, currentValue };
   }, [asset, now]);
 
+  const categoryType = useMemo(() => {
+    if (!asset?.groups?.categories?.name) return 'general';
+    const name = asset.groups.categories.name.toLowerCase();
+    if (name.includes('ຄອມພິວເຕີ') || name.includes('computer') || name.includes('it') || name.includes('laptop')) return 'computer';
+    if (name.includes('ພາຫະນະ') || name.includes('vehicle') || name.includes('car')) return 'vehicle';
+    return 'general';
+  }, [asset]);
+
   if (loading || !session || !now) return <AppLayout session={session}><AssetDetailSkeleton /></AppLayout>;
   if (!asset) return <AppLayout session={session}><div className="p-8 text-center"><h2 className="text-2xl font-bold mb-4">Asset Not Found</h2><Button asChild className="mt-4"><Link href="/asset"><ArrowLeft className="mr-2 h-4 w-4" />Back to Assets</Link></Button></div></AppLayout>;
 
@@ -382,8 +390,20 @@ export default function AssetDetailPage() {
   const isEolPast = eolDate ? isPast(eolDate) : false;
   const warrantyExpiryDate = asset.warranty_expiry ? new Date(asset.warranty_expiry) : null;
   const isWarrantyExpired = warrantyExpiryDate ? isPast(warrantyExpiryDate) : false;
-  const isVehicleCategory = asset.groups?.categories?.name === 'ພາຫະນະ';
   const disposalAttachments = attachments.filter(att => att.file_name?.startsWith('Disposal - '));
+
+  const DetailRow = ({ label, value, icon: Icon, color }: { label: string, value: string | number | null | undefined, icon?: any, color?: string }) => {
+    if (value === null || value === undefined || value === '') return null;
+    return (
+      <div className="flex justify-between py-2 border-b last:border-0 items-center">
+        <span className="text-muted-foreground flex items-center gap-2">
+          {Icon && <Icon className="h-3.5 w-3.5" />}
+          {label}
+        </span>
+        <span className={cn("font-medium", color)}>{value}</span>
+      </div>
+    );
+  };
 
   return (
     <AppLayout session={session}>
@@ -405,7 +425,7 @@ export default function AssetDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:order-2">
              <Card>
-                <CardHeader><CardTitle>Current Status</CardTitle></CardHeader>
+                <CardHeader><CardTitle className="text-lg">Current Status</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
                     {isDeployed ? (
                         <>
@@ -436,46 +456,79 @@ export default function AssetDetailPage() {
               <TabsList><TabsTrigger value="about">About</TabsTrigger><TabsTrigger value="checkout">Checkout Log</TabsTrigger><TabsTrigger value="changelog">Change Log</TabsTrigger><TabsTrigger value="attachments">Attachments</TabsTrigger><TabsTrigger value="maintenances">Maintenances</TabsTrigger></TabsList>
               <TabsContent value="about" className="mt-4">
                 <Card>
-                  <CardHeader><CardTitle>About Asset</CardTitle></CardHeader>
+                  <CardHeader><CardTitle className="text-lg">General Information</CardTitle></CardHeader>
                   <CardContent>
-                    <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
                         <div>
-                            <h4 className="font-semibold mb-2 text-lg">Details</h4>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Serial Number</span><span className="font-medium">{asset.serial_number || 'N/A'}</span></div>
-                            <div className="flex justify-between items-start py-1.5 border-b"><span className="text-muted-foreground">End of Life</span>{eolDate ? (<div className="text-right">{isEolPast ? <span className="font-medium text-destructive">Expired on {format(eolDate, 'PPP')}</span> : <><span className="font-medium">{formatDistanceToNowStrict(eolDate, { addSuffix: true })}</span><p className="text-xs text-muted-foreground">({format(eolDate, 'PPP')})</p></>}</div>) : <span className="font-medium">N/A</span>}</div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Date</span><span className="font-medium">{asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : 'N/A'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{formatCurrency(asset.purchase_value, asset.original_currency)}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Size</span><span className="font-medium">{asset.size || 'N/A'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Color</span><span className="font-medium">{asset.colors?.name || 'N/A'}</span></div>
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Condition</span><span className="font-medium">{asset.condition || 'N/A'}</span></div>
-                            {isVehicleCategory ? (
-                                <>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Brand</span><span className="font-medium">{asset.brand || 'N/A'}</span></div>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Model</span><span className="font-medium">{asset.vehicle_model || 'N/A'}</span></div>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">License Plate</span><span className="font-medium">{asset.license_plate || 'N/A'}</span></div>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Engine No</span><span className="font-medium">{asset.engine_no || 'N/A'}</span></div>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">VIN</span><span className="font-medium">{asset.vin || 'N/A'}</span></div>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Year</span><span className="font-medium">{asset.year || 'N/A'}</span></div>
-                                </>
-                            ) : (
-                                <>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">CPU</span><span className="font-medium">{asset.cpu || 'N/A'}</span></div>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">GPU</span><span className="font-medium">{asset.gpu || 'N/A'}</span></div>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">RAM</span><span className="font-medium">{asset.ram || 'N/A'}</span></div>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Storage</span><span className="font-medium">{asset.storage_size || 'N/A'}</span></div>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Screen Size</span><span className="font-medium">{asset.screen_size || 'N/A'}</span></div>
-                                </>
-                            )}
-                            <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Notes</span><span className="font-medium">{asset.notes || 'N/A'}</span></div>
+                            <h4 className="font-semibold mb-2 text-primary flex items-center gap-2"><Info className="h-4 w-4"/>Identity Details</h4>
+                            <DetailRow label="Serial Number" value={asset.serial_number} icon={Archive} />
+                            <DetailRow label="Asset Name" value={asset.asset_name} icon={Info} />
+                            <DetailRow label="Purchase Date" value={asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : null} icon={Save} />
+                            <DetailRow label="Purchase Cost" value={formatCurrency(asset.purchase_value, asset.original_currency)} icon={Banknote} />
+                            <DetailRow label="Color" value={asset.colors?.name} icon={Palette} />
+                            <DetailRow label="Condition" value={asset.condition} icon={CheckCircle2} />
+                            <div className="flex justify-between py-2 border-b last:border-0 items-start">
+                                <span className="text-muted-foreground flex items-center gap-2"><RefreshCw className="h-3.5 w-3.5" />End of Life</span>
+                                {eolDate ? (<div className="text-right">{isEolPast ? <span className="font-medium text-destructive">Expired on {format(eolDate, 'PPP')}</span> : <><span className="font-medium">{formatDistanceToNowStrict(eolDate, { addSuffix: true })}</span><p className="text-xs text-muted-foreground">({format(eolDate, 'PPP')})</p></>}</div>) : <span className="font-medium">N/A</span>}
+                            </div>
                         </div>
                         <div>
-                             <h4 className="font-semibold mb-2 text-lg text-transparent select-none">.</h4>
-                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Category</span><span className="font-medium">{asset.groups?.categories?.name}</span></div>
-                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Manufacturer</span><span className="font-medium">{asset.manufacturer}</span></div>
-                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Location</span><span className="font-medium">{asset.locations?.name}</span></div>
-                            <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Useful Life</span><span className="font-medium">{asset.groups?.useful_life || 5} Years</span></div>
+                            <h4 className="font-semibold mb-2 text-primary flex items-center gap-2"><MapPin className="h-4 w-4"/>Classification</h4>
+                            <DetailRow label="Category" value={asset.groups?.categories?.name} icon={Layers} />
+                            <DetailRow label="Group" value={asset.groups?.name} icon={Package} />
+                            <DetailRow label="Type" value={asset.types?.name} icon={Tag} />
+                            <DetailRow label="Manufacturer" value={asset.manufacturer} icon={Building} />
+                            <DetailRow label="Current Location" value={asset.locations?.name} icon={MapPin} />
+                            <DetailRow label="Department" value={asset.departments?.name} icon={Briefcase} />
+                            <DetailRow label="Useful Life" value={asset.groups?.useful_life ? `${asset.groups.useful_life} Years` : null} icon={RefreshCw} />
                         </div>
                     </div>
+
+                    {categoryType === 'computer' && (
+                        <div className="mt-8 pt-6 border-t">
+                            <h4 className="font-semibold mb-4 text-primary flex items-center gap-2"><Cpu className="h-4 w-4"/>Technical Specifications</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
+                                <DetailRow label="CPU" value={asset.cpu} icon={Cpu} />
+                                <DetailRow label="GPU" value={asset.gpu} icon={Cpu} />
+                                <DetailRow label="RAM" value={asset.ram} icon={Layers} />
+                                <DetailRow label="Storage" value={asset.storage_size} icon={HardDrive} />
+                                <DetailRow label="OS" value={asset.operating_system} icon={Settings} />
+                                <DetailRow label="Screen Size" value={asset.screen_size} icon={Monitor} />
+                            </div>
+                        </div>
+                    )}
+
+                    {categoryType === 'vehicle' && (
+                        <div className="mt-8 pt-6 border-t">
+                            <h4 className="font-semibold mb-4 text-primary flex items-center gap-2"><Car className="h-4 w-4"/>Vehicle Details</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
+                                <DetailRow label="Brand" value={asset.brand} icon={Car} />
+                                <DetailRow label="Model" value={asset.vehicle_model} icon={Car} />
+                                <DetailRow label="License Plate" value={asset.license_plate} icon={Hash} />
+                                <DetailRow label="Engine No" value={asset.engine_no} icon={Hash} />
+                                <DetailRow label="VIN" value={asset.vin} icon={Hash} />
+                                <DetailRow label="Year" value={asset.year} icon={Save} />
+                                <DetailRow label="Mileage" value={asset.mileage ? `${asset.mileage.toLocaleString()} km` : null} icon={Gauge} />
+                            </div>
+                        </div>
+                    )}
+
+                    {categoryType === 'general' && asset.size && (
+                        <div className="mt-8 pt-6 border-t">
+                            <h4 className="font-semibold mb-4 text-primary flex items-center gap-2"><Settings2 className="h-4 w-4"/>Attributes</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
+                                <DetailRow label="Size" value={asset.size} icon={Maximize} />
+                            </div>
+                        </div>
+                    )}
+
+                    {asset.notes && (
+                        <div className="mt-8 pt-6 border-t text-sm">
+                            <h4 className="font-semibold mb-2 text-primary flex items-center gap-2"><MessageSquare className="h-4 w-4"/>Notes</h4>
+                            <p className="bg-muted/30 p-4 rounded-md text-muted-foreground whitespace-pre-wrap">{asset.notes}</p>
+                        </div>
+                    )}
+
                     {financialCalculations && (
                         <div className="mt-8 pt-6 border-t">
                             <h4 className="font-semibold mb-4 text-lg">Daily Pro-rata Depreciation</h4>
@@ -583,18 +636,330 @@ export default function AssetDetailPage() {
         </div>
       </div>
 
-      <Dialog open={isCheckinOpen} onOpenChange={setCheckinOpen}><DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>Check-in Asset: {asset.item_name}</DialogTitle></DialogHeader><CheckinForm part={asset} onCheckin={handleCheckin} tableName="asset_parts" /></DialogContent></Dialog>
-      <Dialog open={isCloneDialogOpen} onOpenChange={setCloneDialogOpen}><DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>Clone Asset: {asset.item_name}</DialogTitle></DialogHeader><CreatePartForm onPartCreated={handleCloneSuccess} tableName="asset_parts" partToClone={asset} /></DialogContent></Dialog>
-      <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}><DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>Edit Asset: {asset.item_name}</DialogTitle></DialogHeader><EditPartForm part={asset} onPartUpdated={handleAssetUpdated} tableName="asset_parts" /></DialogContent></Dialog>
+      <Dialog open={isCheckinOpen} onOpenChange={setCheckinOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Check-in Asset: {asset.item_name}</DialogTitle></DialogHeader>
+          <CheckinForm part={asset} onCheckin={handleCheckin} tableName="asset_parts" />
+        </DialogContent>
+      </Dialog>
+      
+      <Dialog open={isCloneDialogOpen} onOpenChange={setCloneDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Clone Asset: {asset.item_name}</DialogTitle></DialogHeader>
+          <CreatePartForm onPartCreated={handleCloneSuccess} tableName="asset_parts" partToClone={asset} />
+        </DialogContent>
+      </Dialog>
+      
+      <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Edit Asset: {asset.item_name}</DialogTitle></DialogHeader>
+          <EditPartForm part={asset} onPartUpdated={handleAssetUpdated} tableName="asset_parts" />
+        </DialogContent>
+      </Dialog>
       
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle><AlertDialogDescription>This action cannot be undone.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
       </AlertDialog>
-      <Dialog open={isDisposeDialogOpen} onOpenChange={setDisposeDialogOpen}><DialogContent><DialogHeader><DialogTitle>Dispose Asset</DialogTitle></DialogHeader><div className="grid gap-4 py-4"><Label>Notes</Label><Textarea value={disposalNotes} onChange={(e) => setDisposalNotes(e.target.value)} /><Label>Attachment</Label><Input type="file" onChange={(e) => setDisposalFile(e.target.files ? e.target.files[0] : null)} /></div><DialogFooter><Button variant="outline" onClick={() => setDisposeDialogOpen(false)}>Cancel</Button><Button onClick={handleDispose} disabled={isDisposing}>{isDisposing && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Confirm</Button></DialogFooter></DialogContent></Dialog>
-      <Dialog open={isUploadDialogOpen} onOpenChange={setUploadDialogOpen}><DialogContent><DialogHeader><DialogTitle>Upload Attachment</DialogTitle></DialogHeader><div className="grid gap-4 py-4"><Label>File</Label><Input type="file" onChange={(e) => setFileToUpload(e.target.files ? e.target.files[0] : null)} /><Label>Notes</Label><Textarea value={uploadNotes} onChange={(e) => setUploadNotes(e.target.value)} /></div><DialogFooter><Button variant="outline" onClick={() => setUploadDialogOpen(false)}>Cancel</Button><Button onClick={handleUploadFile} disabled={isUploading || !fileToUpload}>{isUploading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Upload</Button></DialogFooter></DialogContent></Dialog>
-      <AlertDialog open={!!attachmentToDelete} onOpenChange={() => setAttachmentToDelete(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleDeleteAttachment}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
-      <Dialog open={!!maintenanceToEdit} onOpenChange={() => setMaintenanceToEdit(null)}><DialogContent className="max-w-3xl"><DialogHeader><DialogTitle>Edit Maintenance</DialogTitle></DialogHeader>{maintenanceToEdit && <MaintenanceForm maintenance={maintenanceToEdit} onFormSubmitted={handleMaintenanceUpdated} />}</DialogContent></Dialog>
-      <AlertDialog open={!!maintenanceToDelete} onOpenChange={() => setMaintenanceToDelete(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleDeleteMaintenance}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+      
+      <Dialog open={isDisposeDialogOpen} onOpenChange={setDisposeDialogOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Dispose Asset</DialogTitle></DialogHeader>
+          <div className="grid gap-4 py-4">
+            <Label>Notes</Label>
+            <Textarea value={disposalNotes} onChange={(e) => setDisposalNotes(e.target.value)} />
+            <Label>Attachment</Label>
+            <Input type="file" onChange={(e) => setDisposalFile(e.target.files ? e.target.files[0] : null)} />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDisposeDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleDispose} disabled={isDisposing}>{isDisposing && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Confirm</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      <Dialog open={isUploadDialogOpen} onOpenChange={setUploadDialogOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Upload Attachment</DialogTitle></DialogHeader>
+          <div className="grid gap-4 py-4">
+            <Label>File</Label>
+            <Input type="file" onChange={(e) => setFileToUpload(e.target.files ? e.target.files[0] : null)} />
+            <Label>Notes</Label>
+            <Textarea value={uploadNotes} onChange={(e) => setUploadNotes(e.target.value)} />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setUploadDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleUploadFile} disabled={isUploading || !fileToUpload}>{isUploading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Upload</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      <AlertDialog open={!!attachmentToDelete} onOpenChange={() => setAttachmentToDelete(null)}>
+        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleDeleteAttachment}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+      </AlertDialog>
+      
+      <Dialog open={!!maintenanceToEdit} onOpenChange={() => setMaintenanceToEdit(null)}>
+        <DialogContent className="max-w-3xl"><DialogHeader><DialogTitle>Edit Maintenance</DialogTitle></DialogHeader>{maintenanceToEdit && <MaintenanceForm maintenance={maintenanceToEdit} onFormSubmitted={handleMaintenanceUpdated} />}</DialogContent>
+      </Dialog>
+      
+      <AlertDialog open={!!maintenanceToDelete} onOpenChange={() => setMaintenanceToDelete(null)}>
+        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleDeleteMaintenance}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+      </AlertDialog>
     </AppLayout>
   );
 }
+
+const Palette = (props: any) => (
+  <svg
+    {...props}
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+    <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+    <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+    <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+    <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.5 2-1.2l.1-.1c.4-.7 1.2-1.2 2.1-1.2H19c2.8 0 4-2.2 4-5 0-4.4-4.5-8-11-8Z" />
+  </svg>
+);
+
+const Building = (props: any) => (
+  <svg
+    {...props}
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
+    <path d="M9 22v-4h6v4" />
+    <path d="M8 6h.01" />
+    <path d="M16 6h.01" />
+    <path d="M12 6h.01" />
+    <path d="M12 10h.01" />
+    <path d="M12 14h.01" />
+    <path d="M16 10h.01" />
+    <path d="M16 14h.01" />
+    <path d="M8 10h.01" />
+    <path d="M8 14h.01" />
+  </svg>
+);
+
+const CheckCircle2 = (props: any) => (
+  <svg
+    {...props}
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" />
+    <path d="m9 12 2 2 4-4" />
+  </svg>
+);
+
+const Settings2 = (props: any) => (
+  <svg
+    {...props}
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M20 7h-9" />
+    <path d="M14 17H5" />
+    <circle cx="17" cy="17" r="3" />
+    <circle cx="7" cy="7" r="3" />
+  </svg>
+);
+
+const Maximize = (props: any) => (
+  <svg
+    {...props}
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+    <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+    <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+    <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+  </svg>
+);
+
+const Monitor = (props: any) => (
+  <svg
+    {...props}
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <rect width="20" height="14" x="2" y="3" rx="2" />
+    <line x1="8" x2="16" y1="21" y2="21" />
+    <line x1="12" x2="12" y1="17" y2="21" />
+  </svg>
+);
+
+const HardDrive = (props: any) => (
+  <svg
+    {...props}
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <line x1="22" x2="2" y1="12" y2="12" />
+    <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+    <line x1="6" x2="6.01" y1="16" y2="16" />
+    <line x1="10" x2="10.01" y1="16" y2="16" />
+  </svg>
+);
+
+const Settings = (props: any) => (
+  <svg
+    {...props}
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+
+const Gauge = (props: any) => (
+  <svg
+    {...props}
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="m12 14 4-4" />
+    <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+  </svg>
+);
+
+const Layers = (props: any) => (
+  <svg
+    {...props}
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.27a2 2 0 0 0 0 3.66l8.57 4.09a2 2 0 0 0 1.66 0l8.57-4.09a2 2 0 0 0 0-3.66z" />
+    <path d="m2 12.41 8.57 4.09a2 2 0 0 0 1.66 0L22 12.41" />
+    <path d="m2 15.82 8.57 4.09a2 2 0 0 0 1.66 0L22 15.82" />
+  </svg>
+);
+
+const Package = (props: any) => (
+  <svg
+    {...props}
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M16.5 9.4 7.5 4.21" />
+    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+    <polyline points="3.29 7 12 12 20.71 7" />
+    <line x1="12" x2="12" y1="22" y2="12" />
+  </svg>
+);
+
+const Tag = (props: any) => (
+  <svg
+    {...props}
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z" />
+    <path d="M7 7h.01" />
+  </svg>
+);
+
+const Briefcase = (props: any) => (
+  <svg
+    {...props}
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <rect width="20" height="14" x="2" y="7" rx="2" ry="2" />
+    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+  </svg>
+);
