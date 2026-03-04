@@ -249,7 +249,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                               </Button>
                           </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" portal={false}>
                           <Command>
                               <CommandInput placeholder="Search departments..." />
                               <CommandList>
@@ -259,6 +259,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                           <CommandItem 
                                               key={dept.id}
                                               value={dept.name} 
+                                              onPointerDown={(e) => e.preventDefault()}
                                               onSelect={() => {
                                                   form.setValue("department_id", dept.id, { shouldValidate: true });
                                                   setDepartmentOpen(false);
@@ -299,7 +300,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                               </Button>
                           </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" portal={false}>
                           <Command>
                               <CommandInput placeholder="Search projects..." />
                               <CommandList>
@@ -309,6 +310,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                           <CommandItem 
                                               key={project.id}
                                               value={project.name} 
+                                              onPointerDown={(e) => e.preventDefault()}
                                               onSelect={() => {
                                                   form.setValue("project_id", project.id, { shouldValidate: true });
                                                   setProjectOpen(false);
@@ -349,7 +351,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                               </Button>
                           </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" portal={false}>
                           <Command>
                               <CommandInput placeholder="Search locations..." />
                               <CommandList>
@@ -359,6 +361,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                           <CommandItem 
                                               key={loc.id}
                                               value={loc.name} 
+                                              onPointerDown={(e) => e.preventDefault()}
                                               onSelect={() => {
                                                   form.setValue("location_id", loc.id, { shouldValidate: true });
                                                   setLocationOpen(false);
@@ -399,7 +402,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                               </Button>
                           </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" portal={false}>
                           <Command>
                               <CommandInput placeholder="Search employees..." />
                               <CommandList>
@@ -409,6 +412,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                           <CommandItem 
                                               key={emp.id}
                                               value={emp.name} 
+                                              onPointerDown={(e) => e.preventDefault()}
                                               onSelect={() => {
                                                   form.setValue("manager_id", emp.id, { shouldValidate: true });
                                                   setManagerOpen(false);
