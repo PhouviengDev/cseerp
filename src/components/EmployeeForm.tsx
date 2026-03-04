@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/input';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import { useEffect, useState } from 'react';
-import type { Department, Employee, Project } from '@/types';
+import type { Department, Employee, Project, Location } from '@/types';
 import { Alert, AlertDescription } from './ui/alert';
 import { 
   Lightbulb, 
@@ -28,7 +28,11 @@ import {
   Building, 
   Save, 
   Loader2,
-  Settings2
+  Settings2,
+  MapPin,
+  Hash,
+  MessageSquare,
+  Archive
 } from 'lucide-react';
 import { Popover, PopoverTrigger, PopoverContent } from './ui/popover';
 import { 
@@ -41,6 +45,8 @@ import {
 } from '@/components/ui/command';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Textarea } from './ui/textarea';
+import { Switch } from './ui/switch';
 
 const formSchema = z.object({
   name: z.string().min(1, 'Employee Name is required.'),
@@ -48,6 +54,11 @@ const formSchema = z.object({
   title: z.string().optional(),
   department_id: z.string().optional(),
   project_id: z.string().optional(),
+  location_id: z.string().optional(),
+  manager_id: z.string().optional(),
+  badge_number: z.string().optional(),
+  notes: z.string().optional(),
+  archived: z.boolean().default(false),
 });
 
 type EmployeeFormValues = z.infer<typeof formSchema>;
@@ -61,11 +72,15 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
   const { toast } = useToast();
   const [departments, setDepartments] = useState<Department[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [locations, setLocations] = useState<Location[]>([]);
+  const [allEmployees, setAllEmployees] = useState<Employee[]>([]);
   const [loadingData, setLoadingData] = useState(true);
 
-  // Controlled Popover states for selection dropdowns
+  // Controlled Popover states
   const [departmentOpen, setDepartmentOpen] = useState(false);
   const [projectOpen, setProjectOpen] = useState(false);
+  const [locationOpen, setLocationOpen] = useState(false);
+  const [managerOpen, setManagerOpen] = useState(false);
 
   const form = useForm<EmployeeFormValues>({
     resolver: zodResolver(formSchema),
@@ -75,6 +90,11 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
       title: employee?.title || '',
       department_id: employee?.department_id || '',
       project_id: employee?.project_id || '',
+      location_id: employee?.location_id || '',
+      manager_id: employee?.manager_id || '',
+      badge_number: employee?.badge_number || '',
+      notes: employee?.notes || '',
+      archived: employee?.archived || false,
     },
   });
 
@@ -86,6 +106,11 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
         title: employee.title || '',
         department_id: employee.department_id || '',
         project_id: employee.project_id || '',
+        location_id: employee.location_id || '',
+        manager_id: employee.manager_id || '',
+        badge_number: employee.badge_number || '',
+        notes: employee.notes || '',
+        archived: employee.archived || false,
       });
     }
   }, [employee, form]);
@@ -94,13 +119,18 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
     async function fetchData() {
         setLoadingData(true);
         try {
-            const [deptRes, projRes] = await Promise.all([
+            const [deptRes, projRes, locRes, empRes] = await Promise.all([
                 supabase.from('departments').select('*').order('name'),
-                supabase.from('projects').select('*').order('name')
+                supabase.from('projects').select('*').order('name'),
+                supabase.from('locations').select('*').order('name'),
+                supabase.from('employees').select('*').order('name')
             ]);
             
             setDepartments(deptRes.data || []);
             setProjects(projRes.data || []);
+            setLocations(locRes.data || []);
+            // Exclude current employee from manager list to prevent circular references
+            setAllEmployees((empRes.data || []).filter(e => e.id !== employee?.id));
         } catch (error) {
             console.error('Error fetching form data:', error);
         } finally {
@@ -108,7 +138,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
         }
     }
     fetchData();
-  }, []);
+  }, [employee?.id]);
 
   async function onSubmit(values: EmployeeFormValues) {
     try {
@@ -119,6 +149,8 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
         ...values,
         department_id: values.department_id || null,
         project_id: values.project_id || null,
+        location_id: values.location_id || null,
+        manager_id: values.manager_id || null,
       };
       
       if (employee) {
@@ -162,7 +194,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
           <CardHeader className="bg-muted/50 pb-4">
             <CardTitle className="text-base flex items-center gap-2">
               <User className="h-5 w-5 text-primary"/>
-              Personal Identity
+              Employee Profile
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 space-y-6">
@@ -227,12 +259,8 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                           <CommandItem 
                                               key={dept.id}
                                               value={dept.name} 
-                                              onPointerDown={(e) => {
-                                                e.preventDefault();
-                                                e.stopPropagation();
-                                              }}
                                               onSelect={() => {
-                                                  field.onChange(dept.id);
+                                                  form.setValue("department_id", dept.id, { shouldValidate: true });
                                                   setDepartmentOpen(false);
                                               }}
                                           >
@@ -281,12 +309,8 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                           <CommandItem 
                                               key={project.id}
                                               value={project.name} 
-                                              onPointerDown={(e) => {
-                                                e.preventDefault();
-                                                e.stopPropagation();
-                                              }}
                                               onSelect={() => {
-                                                  field.onChange(project.id);
+                                                  form.setValue("project_id", project.id, { shouldValidate: true });
                                                   setProjectOpen(false);
                                               }}
                                           >
@@ -299,6 +323,136 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                           </Command>
                       </PopoverContent>
                   </Popover>
+                  <FormMessage />
+                </FormItem>
+              )} />
+
+              {/* Location Selector */}
+              <FormField control={form.control} name="location_id" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Primary Location</FormLabel>
+                  <Popover open={locationOpen} onOpenChange={setLocationOpen}>
+                      <PopoverTrigger asChild>
+                          <FormControl>
+                              <Button 
+                                type="button"
+                                variant="outline" 
+                                role="combobox" 
+                                className={cn('w-full justify-between font-normal text-left', !field.value && 'text-muted-foreground')}
+                              >
+                                  <span className="truncate">
+                                    {field.value 
+                                      ? (locations.find(l => l.id === field.value)?.name || 'Select Location') 
+                                      : 'Select Location'}
+                                  </span>
+                                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                          </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                          <Command>
+                              <CommandInput placeholder="Search locations..." />
+                              <CommandList>
+                                  <CommandEmpty>{loadingData ? 'Loading...' : 'No location found.'}</CommandEmpty>
+                                  <CommandGroup>
+                                      {locations.map(loc => (
+                                          <CommandItem 
+                                              key={loc.id}
+                                              value={loc.name} 
+                                              onSelect={() => {
+                                                  form.setValue("location_id", loc.id, { shouldValidate: true });
+                                                  setLocationOpen(false);
+                                              }}
+                                          >
+                                              <Check className={cn('mr-2 h-4 w-4', loc.id === field.value ? 'opacity-100' : 'opacity-0')}/>
+                                              {loc.name}
+                                          </CommandItem>
+                                      ))}
+                                  </CommandGroup>
+                              </CommandList>
+                          </Command>
+                      </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )} />
+
+              {/* Reporting Manager Selector */}
+              <FormField control={form.control} name="manager_id" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="flex items-center gap-2"><User className="h-3.5 w-3.5" />Reporting Manager</FormLabel>
+                  <Popover open={managerOpen} onOpenChange={setManagerOpen}>
+                      <PopoverTrigger asChild>
+                          <FormControl>
+                              <Button 
+                                type="button"
+                                variant="outline" 
+                                role="combobox" 
+                                className={cn('w-full justify-between font-normal text-left', !field.value && 'text-muted-foreground')}
+                              >
+                                  <span className="truncate">
+                                    {field.value 
+                                      ? (allEmployees.find(e => e.id === field.value)?.name || 'Select Manager') 
+                                      : 'Select Manager'}
+                                  </span>
+                                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                          </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                          <Command>
+                              <CommandInput placeholder="Search employees..." />
+                              <CommandList>
+                                  <CommandEmpty>{loadingData ? 'Loading...' : 'No manager found.'}</CommandEmpty>
+                                  <CommandGroup>
+                                      {allEmployees.map(emp => (
+                                          <CommandItem 
+                                              key={emp.id}
+                                              value={emp.name} 
+                                              onSelect={() => {
+                                                  form.setValue("manager_id", emp.id, { shouldValidate: true });
+                                                  setManagerOpen(false);
+                                              }}
+                                          >
+                                              <Check className={cn('mr-2 h-4 w-4', emp.id === field.value ? 'opacity-100' : 'opacity-0')}/>
+                                              {emp.name}
+                                          </CommandItem>
+                                      ))}
+                                  </CommandGroup>
+                              </CommandList>
+                          </Command>
+                      </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )} />
+
+              <FormField control={form.control} name="badge_number" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-2">
+                    <Hash className="h-3.5 w-3.5" /> Badge Number
+                  </FormLabel>
+                  <FormControl><Input placeholder="ID-12345" {...field} value={field.value || ''} /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+
+              <FormField control={form.control} name="archived" render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                  <div className="space-y-0.5">
+                    <FormLabel className="flex items-center gap-2"><Archive className="h-3.5 w-3.5" /> Archived Status</FormLabel>
+                    <p className="text-xs text-muted-foreground">Inactive employees should be archived.</p>
+                  </div>
+                  <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                </FormItem>
+              )} />
+
+              <FormField control={form.control} name="notes" render={({ field }) => (
+                <FormItem className="md:col-span-2">
+                  <FormLabel className="flex items-center gap-2">
+                    <MessageSquare className="h-3.5 w-3.5" /> Internal Notes
+                  </FormLabel>
+                  <FormControl><Textarea placeholder="Any other relevant details..." className="min-h-[80px]" {...field} value={field.value || ''} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
