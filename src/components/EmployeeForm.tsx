@@ -354,45 +354,6 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
           </CardContent>
         </Card>
 
-        <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-muted/50 pb-4">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Tag className="h-5 w-5 text-primary"/>
-              Logistics & Notes
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-            <FormField control={form.control} name="badge_number" render={({ field }) => (
-              <FormItem>
-                <FormLabel className="flex items-center gap-2">
-                  <Tag className="h-3.5 w-3.5" /> Badge Number
-                </FormLabel>
-                <FormControl><Input placeholder="ID-12345" {...field} value={field.value || ''} /></FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
-            <FormField control={form.control} name="archived" render={({ field }) => (
-              <FormItem className="flex flex-row items-center justify-between rounded-lg border bg-muted/10 p-3 shadow-sm">
-                <div className="space-y-0.5">
-                  <FormLabel className="flex items-center gap-2">
-                    <ShieldCheck className="h-3.5 w-3.5" /> Archived Status
-                  </FormLabel>
-                </div>
-                <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
-              </FormItem>
-            )} />
-            <FormField control={form.control} name="notes" render={({ field }) => (
-              <FormItem className="md:col-span-2">
-                <FormLabel className="flex items-center gap-2">
-                  <MessageSquare className="h-3.5 w-3.5" /> Internal Notes
-                </FormLabel>
-                <FormControl><Textarea placeholder="Any additional employee details..." className="min-h-[100px]" {...field} value={field.value || ''}/></FormControl>
-                <FormMessage />
-              </FormItem>
-            )} />
-          </CardContent>
-        </Card>
-
         <div className="flex justify-end pt-4 pb-6">
           <Button type="submit" size="lg" disabled={form.formState.isSubmitting || loadingData} className="min-w-[160px] shadow-lg">
             {form.formState.isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}
