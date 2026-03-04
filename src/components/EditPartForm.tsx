@@ -24,7 +24,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import { 
-  CalendarIcon, 
+  Calendar as CalendarIcon, 
   Save, 
   Loader2, 
   Upload, 
@@ -49,8 +49,7 @@ import {
   Gauge,
   Maximize,
   ShieldCheck,
-  Briefcase,
-  Calendar
+  Briefcase
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
@@ -273,10 +272,12 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     }
   }
 
+  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md";
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <Card className="border shadow-sm">
+        <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-muted/50 pb-4">
             <CardTitle className="text-lg flex items-center gap-2">
               <ImageIcon className="h-5 w-5 text-primary"/>
@@ -334,7 +335,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                       <FormLabel className="flex items-center gap-2"><Package className="h-3.5 w-3.5" />Group</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value ?? ''}>
                         <FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select group" /></SelectTrigger></FormControl>
-                        <SelectContent>{filteredGroups.map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent>
+                        <SelectContent>{allGroups.filter(g => g.category_id === watchedCategoryId).map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent>
                       </Select>
                     </FormItem>
                   )} />
@@ -403,7 +404,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         </Card>
 
         {categoryType === 'computer' && (
-          <Card className="border shadow-sm border-l-4 border-l-primary">
+          <Card className={cn("border shadow-sm", cardStyle)}>
             <CardHeader className="bg-primary/5 pb-4">
               <CardTitle className="text-lg flex items-center gap-2 text-primary">
                 <Monitor className="h-5 w-5"/>
@@ -422,7 +423,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         )}
 
         {categoryType === 'vehicle' && (
-          <Card className="border shadow-sm border-l-4 border-l-amber-500">
+          <Card className={cn("border shadow-sm", cardStyle)}>
             <CardHeader className="bg-amber-500/5 pb-4">
               <CardTitle className="text-lg flex items-center gap-2 text-amber-700">
                 <Car className="h-5 w-5"/>
@@ -435,14 +436,14 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
               <FormField control={form.control} name="license_plate" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />License Plate</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. ກກ 1234" /></FormControl></FormItem>)} />
               <FormField control={form.control} name="engine_no" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Engine No</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
               <FormField control={form.control} name="vin" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />VIN</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="year" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Calendar className="h-3.5 w-3.5" />Year</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="year" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Year</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl></FormItem>)} />
               <FormField control={form.control} name="mileage" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Gauge className="h-3.5 w-3.5" />Mileage (km)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl></FormItem>)} />
             </CardContent>
           </Card>
         )}
 
         {categoryType === 'general' && (
-          <Card className="border shadow-sm border-l-4 border-l-slate-400">
+          <Card className={cn("border shadow-sm", cardStyle)}>
             <CardHeader className="bg-slate-400/5 pb-4">
               <CardTitle className="text-lg flex items-center gap-2 text-slate-700">
                 <Settings2 className="h-5 w-5"/>
@@ -455,7 +456,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           </Card>
         )}
 
-        <Card className="border shadow-sm">
+        <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-muted/50 pb-4"><CardTitle className="text-lg flex items-center gap-2"><Banknote className="h-5 w-5 text-primary"/>Finance & Lifecycle</CardTitle></CardHeader>
           <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               <div className="flex gap-0 items-end">
@@ -522,7 +523,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           </CardContent>
         </Card>
 
-        <Card className="border shadow-sm">
+        <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-muted/50 pb-4"><CardTitle className="text-lg flex items-center gap-2"><MapPin className="h-5 w-5 text-primary"/>Logistics & Storage</CardTitle></CardHeader>
           <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               <FormField control={form.control} name="location_id" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Location</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select location" /></SelectTrigger></FormControl><SelectContent>{locations.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
@@ -531,7 +532,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           </CardContent>
         </Card>
 
-        <Card className="border shadow-sm">
+        <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-muted/50 pb-4"><CardTitle className="text-lg flex items-center gap-2"><MessageSquare className="h-5 w-5 text-primary"/>Remarks & Notes</CardTitle></CardHeader>
           <CardContent className="p-6">
               <FormField control={form.control} name="notes" render={({ field }) => (
