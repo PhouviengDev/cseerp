@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Copy, User, MapPin, RefreshCw, Save, Upload, PlusCircle, Link as LinkIcon, DownloadCloud, Loader2, Archive, Info, Cpu, Car, Banknote, MessageSquare } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Copy, User, MapPin, RefreshCw, Save, Upload, PlusCircle, Link as LinkIcon, DownloadCloud, Loader2, Archive, Info, Cpu, Car, Banknote, MessageSquare, Hash } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { CheckinForm } from '@/components/CheckinForm';
@@ -35,6 +35,7 @@ import { CreatePartForm } from '@/components/CreatePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { Textarea } from '@/components/ui/textarea';
 import { MaintenanceForm } from '@/components/MaintenanceForm';
+import { cn } from '@/lib/utils';
 
 const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
     if (amount == null) amount = 0;
