@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -5,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { Department, SparePart, Location, Accessory, License, Employee } from '@/types';
+import type { Department, SparePart, Location, Accessory, License, Employee, Project } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -58,6 +59,7 @@ type EmployeeWithCounts = Employee & {
     licenses_count: number;
     departments: Department | null;
     locations: Location | null;
+    projects?: Project | null;
     manager: { name: string } | null;
 }
 
@@ -130,7 +132,7 @@ export default function LocationDetailPage() {
 
   // Dialog and selected item states (shared)
   const [isCheckinOpen, setIsCheckinOpen] = useState(false);
-  const [isCheckoutOpen, setCheckoutOpen] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedAssetForAction, setSelectedAssetForAction] = useState<SparePart | null>(null);
@@ -165,6 +167,7 @@ export default function LocationDetailPage() {
           { data: accessoriesData, error: accessoriesError },
           { data: licensesData, error: licensesError },
           { data: employeesData, error: employeesError },
+          { data: projectsData, error: projectsError },
           { data: checkedOutAssetsData },
           { count: checkedOutAccessoriesCount },
       ] = await Promise.all([
@@ -172,6 +175,7 @@ export default function LocationDetailPage() {
           supabase.from('accessories').select('*, groups(*, categories(*)), departments(name)').eq('location_id', locationId),
           supabase.from('licenses').select('*, categories(*), departments(*), assignments:license_assignments(*)').eq('location_id', locationId),
           supabase.from('employees').select('*, departments(name), locations(name), manager:manager_id(name)').eq('location_id', locationId),
+          supabase.from('projects').select('*'),
           supabase.from('asset_parts').select('*, groups(*, categories(*)), types(*), departments(*), locations(*)').eq('owner', locationName),
           supabase.from('accessories').select('id', { count: 'exact', head: true }).eq('owner', locationName),
       ]);
@@ -210,6 +214,7 @@ export default function LocationDetailPage() {
 
       if (employeesData) {
         const employeeNames = employeesData.map(e => e.name);
+        const projectsMap = new Map((projectsData || []).map(p => [p.id, p]));
 
         const [
             { data: assetsCountData },
@@ -238,6 +243,7 @@ export default function LocationDetailPage() {
 
         const employeesWithCounts = employeesData.map(employee => ({
           ...employee,
+          projects: employee.project_id ? projectsMap.get(employee.project_id) : null,
           assets_count: assetCounts[employee.name] || 0,
           accessories_count: accessoryCounts[employee.name] || 0,
           consumables_count: 0,
@@ -664,7 +670,7 @@ export default function LocationDetailPage() {
                     </Table>
                     </div>
                      <div className="flex items-center justify-between mt-4">
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground"><span>Show</span><Select value={String(rowsPerPage)} onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}><SelectTrigger className="w-20"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="10">10</SelectItem><SelectItem value="20">20</SelectItem><SelectItem value="50">50</SelectItem></SelectContent></Select><span>items per page</span></div>
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground"><span>Show</span><Select value={String(rowsPerPage)} onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}><SelectTrigger className="w-20"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="10">10</SelectItem><SelectItem value="20">20</SelectItem><SelectItem value="50">50</SelectItem></Select><span>items per page</span></div>
                         <div className="flex items-center gap-2"><Button variant="outline" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>&lt; Prev</Button><span>{page} of {totalPages || 1}</span><Button variant="outline" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>Next &gt;</Button></div>
                     </div>
                 </CardContent>
@@ -778,7 +784,7 @@ export default function LocationDetailPage() {
                   </Table>
                   </div>
                   <div className="flex items-center justify-between mt-4">
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground"><span>Show</span><Select value={String(allAssetsRowsPerPage)} onValueChange={(value) => { setAllAssetsRowsPerPage(Number(value)); setAllAssetsPage(1); }}><SelectTrigger className="w-20"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="10">10</SelectItem><SelectItem value="20">20</SelectItem><SelectItem value="50">50</SelectItem></SelectContent></Select><span>items per page</span></div>
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground"><span>Show</span><Select value={String(allAssetsRowsPerPage)} onValueChange={(value) => { setAllAssetsRowsPerPage(Number(value)); setAllAssetsPage(1); }}><SelectTrigger className="w-20"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="10">10</SelectItem><SelectItem value="20">20</SelectItem><SelectItem value="50">50</SelectItem></Select><span>items per page</span></div>
                       <div className="flex items-center gap-2"><Button variant="outline" onClick={() => setAllAssetsPage(p => Math.max(1, p - 1))} disabled={allAssetsPage === 1}>&lt; Prev</Button><span>{allAssetsPage} of {totalAllAssetsPages || 1}</span><Button variant="outline" onClick={() => setAllAssetsPage(p => Math.min(totalAllAssetsPages, p + 1))} disabled={allAssetsPage >= totalAllAssetsPages}>Next &gt;</Button></div>
                   </div>
               </CardContent>
@@ -999,6 +1005,7 @@ export default function LocationDetailPage() {
                                     <TableHead>EMAIL</TableHead>
                                     <TableHead>TITLE</TableHead>
                                     <TableHead>DEPARTMENT</TableHead>
+                                    <TableHead>PROJECT</TableHead>
                                     <TableHead>MANAGER</TableHead>
                                     <TableHead>NOTES</TableHead>
                                     <TableHead>BADGE NUMBER</TableHead>
@@ -1026,6 +1033,7 @@ export default function LocationDetailPage() {
                                         <TableCell>{employee.email || 'N/A'}</TableCell>
                                         <TableCell>{employee.title || 'N/A'}</TableCell>
                                         <TableCell>{employee.departments?.name || 'N/A'}</TableCell>
+                                        <TableCell>{employee.projects?.name || 'N/A'}</TableCell>
                                         <TableCell>{employee.manager?.name || 'N/A'}</TableCell>
                                         <TableCell>{employee.notes || '-'}</TableCell>
                                         <TableCell>{employee.badge_number || 'N/A'}</TableCell>
@@ -1047,7 +1055,7 @@ export default function LocationDetailPage() {
                                     ))
                                 ) : (
                                     <TableRow>
-                                    <TableCell colSpan={14} className="h-24 text-center">
+                                    <TableCell colSpan={15} className="h-24 text-center">
                                         No employees at this location.
                                     </TableCell>
                                     </TableRow>

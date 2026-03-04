@@ -164,13 +164,15 @@ export default function DepartmentDetailPage() {
         { data: componentsData, error: componentsError },
         { data: licensesData, error: licensesError },
         { data: employeesData, error: employeesError },
+        { data: projectsData, error: projectsError },
         { data: locationsData },
       ] = await Promise.all([
         supabase.from('asset_parts').select('*, groups(*, categories(*)), types(*), departments(*), locations(*)').eq('department_id', departmentId),
         supabase.from('accessories').select('*, groups(*, categories(*)), departments(name)').eq('department_id', departmentId),
         supabase.from('components').select('*, groups(*, categories(*)), departments(name)').eq('department_id', departmentId),
         supabase.from('licenses').select('*, categories(*), departments(*), assignments:license_assignments(*)').eq('department_id', departmentId),
-        supabase.from('employees').select('*, departments(name), locations(name), projects(*), manager:manager_id(name)').eq('department_id', departmentId),
+        supabase.from('employees').select('*, departments(name), locations(name), manager:manager_id(name)').eq('department_id', departmentId),
+        supabase.from('projects').select('*'),
         supabase.from('locations').select('*')
       ]);
       
@@ -185,6 +187,7 @@ export default function DepartmentDetailPage() {
 
       if (employeesData) {
         const employeeNames = employeesData.map(e => e.name);
+        const projectsMap = new Map((projectsData || []).map(p => [p.id, p]));
 
         const [
             { data: assetsCountData },
@@ -213,6 +216,7 @@ export default function DepartmentDetailPage() {
 
         const employeesWithCounts = employeesData.map(employee => ({
           ...employee,
+          projects: employee.project_id ? projectsMap.get(employee.project_id) : null,
           assets_count: assetCounts[employee.name] || 0,
           accessories_count: accessoryCounts[employee.name] || 0,
           consumables_count: 0,
@@ -1099,7 +1103,7 @@ export default function DepartmentDetailPage() {
                         </div>
                     </div>
                  </CardContent>
-             </Card>
+            </Card>
           </TabsContent>
         </Tabs>
       </div>

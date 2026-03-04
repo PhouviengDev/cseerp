@@ -7,6 +7,7 @@ import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
 import type { Employee, Location, Department, SparePart, License, Transaction, PartType, LicenseAssignment, Project } from '@/types';
+import { TransactionType } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -15,7 +16,6 @@ import { ArrowLeft, Edit, Trash2, Search, Columns, Filter, Download, PlusCircle 
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format, formatDistanceToNowStrict, isPast } from 'date-fns';
-import { TransactionType } from '@/types';
 import {
   Table,
   TableBody,
@@ -114,12 +114,20 @@ export default function EmployeeDetailPage() {
       try {
         const { data, error } = await supabase
           .from('employees')
-          .select('*, locations(*), departments(*), projects(*), manager:manager_id(*)')
+          .select('*, locations(*), departments(*), manager:manager_id(*)')
           .eq('id', employeeId)
           .single();
 
         if (error) throw error;
-        setEmployee(data as any);
+        
+        // Manual join for project
+        let projectData: Project | null = null;
+        if (data.project_id) {
+            const { data: proj } = await supabase.from('projects').select('*').eq('id', data.project_id).single();
+            projectData = proj;
+        }
+
+        setEmployee({ ...data, projects: projectData } as any);
         
         const employeeName = data?.name;
         if (!employeeName) {
@@ -625,6 +633,6 @@ export default function EmployeeDetailPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-    </AppLayout>
+    </div>
   );
 }

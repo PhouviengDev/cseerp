@@ -100,34 +100,36 @@ export function EmployeeManagement() {
   const fetchEmployees = async () => {
     try {
       setLoading(true);
-      const { data: employeesData, error: employeesError } = await supabase
-        .from('employees')
-        .select('*, departments(*), locations(*), projects(*), manager:manager_id(name)')
-        .order('name', { ascending: true });
+      
+      // Fetch data in parallel to perform manual join for projects
+      const [
+        { data: employeesData, error: employeesError },
+        { data: projectsData, error: projectsError },
+        { data: assetsData, error: assetsError },
+        { data: accessoriesData, error: accessoriesError },
+        { data: consumablesData, error: consumablesError },
+        { data: licenseAssignmentsData, error: licenseAssignmentsError },
+      ] = await Promise.all([
+        supabase
+          .from('employees')
+          .select('*, departments(*), locations(*), manager:manager_id(name)')
+          .order('name', { ascending: true }),
+        supabase.from('projects').select('*'),
+        supabase.from('asset_parts').select('owner'),
+        supabase.from('accessories').select('owner'),
+        supabase.from('consumables').select('owner'),
+        supabase.from('license_assignments').select('employee_name')
+      ]);
 
       if (employeesError) throw employeesError;
+      if (projectsError) console.warn('Projects data could not be joined.');
       if (!employeesData) {
         setEmployees([]);
         setLoading(false);
         return;
       }
       
-      const [
-        { data: assetsData, error: assetsError },
-        { data: accessoriesData, error: accessoriesError },
-        { data: consumablesData, error: consumablesError },
-        { data: licenseAssignmentsData, error: licenseAssignmentsError },
-      ] = await Promise.all([
-         supabase.from('asset_parts').select('owner'),
-         supabase.from('accessories').select('owner'),
-         supabase.from('consumables').select('owner'),
-         supabase.from('license_assignments').select('employee_name')
-      ]);
-
-      if (assetsError || accessoriesError || consumablesError || licenseAssignmentsError) {
-          console.warn('One or more count queries failed.');
-      }
-      
+      const projectsMap = new Map((projectsData || []).map(p => [p.id, p]));
       const assetCounts = (assetsData || []).reduce((acc, { owner }) => {
           if(owner) acc[owner] = (acc[owner] || 0) + 1;
           return acc;
@@ -150,6 +152,7 @@ export function EmployeeManagement() {
 
       const employeesWithCounts = employeesData.map(employee => ({
           ...employee,
+          projects: employee.project_id ? projectsMap.get(employee.project_id) : null,
           assets_count: assetCounts[employee.name] || 0,
           accessories_count: accessoryCounts[employee.name] || 0,
           consumables_count: consumableCounts[employee.name] || 0,
