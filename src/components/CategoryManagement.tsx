@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { PlusCircle, Edit, Trash2, Search, ArrowUpDown } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, Search, ArrowUpDown, Hash, Info } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -282,14 +282,14 @@ export function CategoryManagement() {
             </DialogHeader>
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="code" className="text-right">
-                  Code
+                <Label htmlFor="code" className="text-right flex items-center gap-2 justify-end text-xs uppercase font-bold text-muted-foreground">
+                  <Hash className="h-3.5 w-3.5" /> Code
                 </Label>
                 <Input id="code" value={code} onChange={(e) => setCode(e.target.value)} className="col-span-3" />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="name" className="text-right">
-                  Name
+                <Label htmlFor="name" className="text-right flex items-center gap-2 justify-end text-xs uppercase font-bold text-muted-foreground">
+                  <Info className="h-3.5 w-3.5" /> Name
                 </Label>
                 <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="col-span-3" />
               </div>

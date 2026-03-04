@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -31,7 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { PlusCircle, Edit, Trash2, Search, ArrowUpDown } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, Search, ArrowUpDown, Layers, Hash, Info, Clock } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -341,8 +342,8 @@ export function GroupManagement() {
             </DialogHeader>
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="category" className="text-right text-xs uppercase font-bold text-muted-foreground">
-                  Category
+                <Label htmlFor="category" className="text-right flex items-center gap-2 justify-end text-xs uppercase font-bold text-muted-foreground">
+                  <Layers className="h-3.5 w-3.5" /> Category
                 </Label>
                 <Select value={categoryId} onValueChange={handleCategoryChange}>
                     <SelectTrigger className="col-span-3">
@@ -358,20 +359,20 @@ export function GroupManagement() {
                 </Select>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="code" className="text-right text-xs uppercase font-bold text-muted-foreground">
-                  Code
+                <Label htmlFor="code" className="text-right flex items-center gap-2 justify-end text-xs uppercase font-bold text-muted-foreground">
+                  <Hash className="h-3.5 w-3.5" /> Code
                 </Label>
                 <Input id="code" value={code} onChange={(e) => setCode(e.target.value)} className="col-span-3 font-mono" placeholder="e.g. IT-1" />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="name" className="text-right text-xs uppercase font-bold text-muted-foreground">
-                  Name
+                <Label htmlFor="name" className="text-right flex items-center gap-2 justify-end text-xs uppercase font-bold text-muted-foreground">
+                  <Info className="h-3.5 w-3.5" /> Name
                 </Label>
                 <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="col-span-3" placeholder="Group Name" />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="useful_life" className="text-right text-xs uppercase font-bold text-muted-foreground leading-tight">
-                  Useful Life (Years)
+                <Label htmlFor="useful_life" className="text-right flex items-center gap-2 justify-end text-xs uppercase font-bold text-muted-foreground leading-tight">
+                  <Clock className="h-3.5 w-3.5" /> Life (Yrs)
                 </Label>
                 <Input 
                   id="useful_life" 

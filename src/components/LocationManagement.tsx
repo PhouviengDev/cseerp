@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, useRef } from 'react';
@@ -22,7 +23,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { PlusCircle, Edit, Trash2, Search, Download, Upload, Loader2 } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, Search, Download, Upload, Loader2, Hash, Info, ImageIcon, MapPin } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -120,11 +121,11 @@ function LocationForm({ location, onFormSubmitted, nextCode }: { location: Locat
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField control={form.control} name="code" render={({ field }) => <FormItem><FormLabel>Code</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>} />
-                    <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel>Name *</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
+                    <FormField control={form.control} name="code" render={({ field }) => <FormItem><FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Code</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>} />
+                    <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel className="flex items-center gap-2"><Info className="h-3.5 w-3.5" />Name *</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>} />
                     <FormField control={form.control} name="image_url" render={({ field }) => (
                         <FormItem className="md:col-span-2">
-                            <FormLabel>Image</FormLabel>
+                            <FormLabel className="flex items-center gap-2"><ImageIcon className="h-3.5 w-3.5" />Image</FormLabel>
                             <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
                             {imageUrl ? (
                                 <div className="flex items-start gap-4">
@@ -149,7 +150,7 @@ function LocationForm({ location, onFormSubmitted, nextCode }: { location: Locat
                             <FormMessage />
                         </FormItem>
                     )} />
-                    <FormField control={form.control} name="address" render={({ field }) => <FormItem className="md:col-span-2"><FormLabel>Address</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>} />
+                    <FormField control={form.control} name="address" render={({ field }) => <FormItem className="md:col-span-2"><FormLabel className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Address</FormLabel><FormControl><Input {...field} value={field.value || ''} /></FormControl><FormMessage /></FormItem>} />
                 </div>
                 <div className="flex justify-end pt-4">
                     <Button type="submit" disabled={form.formState.isSubmitting}>
