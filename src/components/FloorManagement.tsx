@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import type { Floor } from '@/types';
@@ -24,7 +25,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { PlusCircle, Edit, Trash2 } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, Search, ArrowUpDown } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,6 +46,11 @@ export function FloorManagement() {
   const [selectedFloor, setSelectedFloor] = useState<Floor | null>(null);
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
+  
+  // Filter & Sort State
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortColumn, setSortColumn] = useState<string>('code');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   const { toast } = useToast();
 
@@ -72,6 +78,55 @@ export function FloorManagement() {
   useEffect(() => {
     fetchFloors();
   }, []);
+
+  const handleSort = (column: string) => {
+    if (sortColumn === column) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortColumn(column);
+      setSortDirection('asc');
+    }
+  };
+
+  const filteredAndSortedFloors = useMemo(() => {
+    let result = [...floors];
+
+    // Filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      result = result.filter(
+        (f) =>
+          f.name.toLowerCase().includes(query) ||
+          (f.code || '').toLowerCase().includes(query)
+      );
+    }
+
+    // Sort
+    result.sort((a, b) => {
+      let aVal: any;
+      let bVal: any;
+
+      switch (sortColumn) {
+        case 'code':
+          aVal = a.code || '';
+          bVal = b.code || '';
+          break;
+        case 'name':
+          aVal = a.name;
+          bVal = b.name;
+          break;
+        default:
+          aVal = a.code || '';
+          bVal = b.code || '';
+      }
+
+      if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
+      if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
+      return 0;
+    });
+
+    return result;
+  }, [floors, searchQuery, sortColumn, sortDirection]);
 
   const openFormDialog = (floor: Floor | null) => {
     setSelectedFloor(floor);
@@ -143,19 +198,39 @@ export function FloorManagement() {
 
   return (
     <div className="p-4 sm:p-8">
-      <div className="flex justify-between items-center mb-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
         <h1 className="text-2xl font-bold">Manage Floors</h1>
-        <Button onClick={() => openFormDialog(null)}>
-          <PlusCircle className="mr-2" />
-          Create New
-        </Button>
+        <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search by code or name..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <Button onClick={() => openFormDialog(null)} className="w-full sm:w-auto">
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Create New
+          </Button>
+        </div>
       </div>
-      <div className="rounded-md border">
+
+      <div className="rounded-md border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[200px]">Code</TableHead>
-              <TableHead>Name</TableHead>
+              <TableHead className="w-[150px]">
+                <Button variant="ghost" onClick={() => handleSort('code')} className="-ml-4 hover:bg-transparent px-4">
+                  Code <ArrowUpDown className="ml-2 h-4 w-4" />
+                </Button>
+              </TableHead>
+              <TableHead>
+                <Button variant="ghost" onClick={() => handleSort('name')} className="-ml-4 hover:bg-transparent px-4">
+                  Name <ArrowUpDown className="ml-2 h-4 w-4" />
+                </Button>
+              </TableHead>
               <TableHead className="w-[120px] text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -168,8 +243,8 @@ export function FloorManagement() {
                   <TableCell><Skeleton className="h-8 w-20 ml-auto" /></TableCell>
                 </TableRow>
               ))
-            ) : floors.length > 0 ? (
-              floors.map((floor) => (
+            ) : filteredAndSortedFloors.length > 0 ? (
+              filteredAndSortedFloors.map((floor) => (
                 <TableRow key={floor.id}>
                   <TableCell className="font-mono">{floor.code}</TableCell>
                   <TableCell>{floor.name}</TableCell>
@@ -187,7 +262,7 @@ export function FloorManagement() {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={3} className="h-24 text-center">
+                <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
                   No floors found. Get started by creating one.
                 </TableCell>
               </TableRow>
@@ -239,7 +314,7 @@ export function FloorManagement() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

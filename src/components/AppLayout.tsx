@@ -1,3 +1,4 @@
+
 'use client';
 
 import { AuthSession } from '@supabase/supabase-js';
@@ -206,7 +207,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                         )} />
                     </SidebarMenuButton>
                     {openSubMenus.includes(item.label) && (
-                         <SidebarMenuSub>
+                         <SidebarMenuSub className={cn(item.label === 'Data Manage' && "grid grid-cols-2 gap-x-1")}>
                             {item.subItems.map((subItem) => (
                                 <SidebarMenuSubItem key={subItem.href}>
                                     <SidebarMenuSubButton asChild isActive={isActive(subItem.href, subItem.exact)}>
