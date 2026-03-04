@@ -1,3 +1,4 @@
+
 export enum ApprovalStatus {
   Pending = 'Pending',
   Approved = 'Approved',
@@ -484,6 +485,7 @@ export interface LicenseAssignment {
     created_at: string;
     license_id: string;
     asset_id?: string;
+    project_id?: string;
     employee_name?: string;
     notes?: string;
     user_id?: string;
