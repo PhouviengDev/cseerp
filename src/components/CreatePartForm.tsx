@@ -556,7 +556,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <FormField control={form.control} name="size" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Maximize className="h-3.5 w-3.5" />Size</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="size" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Maximize className="h-3.5 w-3.5" />Size</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Small, 14 inch, XL" /></FormControl></FormItem>)} />
             </CardContent>
           </Card>
         )}
