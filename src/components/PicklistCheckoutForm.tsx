@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -281,7 +280,6 @@ export function PicklistCheckoutForm() {
                                   </Command>
                               </PopoverContent>
                               </Popover>
-                              <Button type="button" variant="outline" onClick={() => setNewEmployeeDialogOpen(true)}>+ New</Button>
                           </div>
                           <FormMessage />
                         </FormItem>
@@ -356,7 +354,7 @@ export function PicklistCheckoutForm() {
                   />
                 </div>
 
-                 <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                 <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} /></FormControl></FormItem>)} />
           
                   
                 <div className="flex justify-end">

@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { z } from 'zod';
@@ -398,7 +396,6 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                                       ))}
                                   </CommandGroup></CommandList></Command></PopoverContent>
                         </Popover>
-                        <Button type="button" variant="outline" onClick={() => setNewEmployeeDialogOpen(true)}>+ New</Button>
                     </div>
                     <FormMessage />
                 </FormItem>
@@ -550,7 +547,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
           </FormControl>
         </FormItem>
 
-        <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} /></FormControl><FormMessage /></FormItem>)} />
+        <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} value={field.value ?? ''}/></FormControl><FormMessage /></FormItem>)} />
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <FormField
@@ -567,7 +564,6 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                           <SelectItem value="new">+ New</SelectItem>
                         </SelectContent>
                     </Select>
-                    {!isNewLocation && <Button type="button" variant="outline" onClick={() => setIsNewLocation(true)}>+ New</Button>}
                 </div>
                  {isNewLocation && (
                   <div className='p-4 border rounded-md space-y-4'>
@@ -600,7 +596,6 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                             <SelectItem value="new">+ New</SelectItem>
                         </SelectContent>
                     </Select>
-                    {!isNewDepartment && <Button type="button" variant="outline" onClick={() => setIsNewDepartment(true)}>+ New</Button>}
                 </div>
                  {isNewDepartment && (
                   <div className='p-4 border rounded-md space-y-4'>

@@ -196,9 +196,6 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
                                 </Command>
                             </PopoverContent>
                         </Popover>
-                        <Button type="button" variant="outline" asChild>
-                           <Link href="/asset">+ New</Link>
-                        </Button>
                     </div>
                     <FormMessage />
                 </FormItem>
@@ -229,7 +226,6 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
                                 </Command>
                             </PopoverContent>
                         </Popover>
-                         <Button type="button" variant="outline" onClick={() => setNewSupplierDialogOpen(true)}>+ New</Button>
                     </div>
                     <FormMessage />
                 </FormItem>

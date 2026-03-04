@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -30,7 +29,7 @@ import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
 import React, { useEffect, useState } from 'react';
-import type { SparePart, Location, Department, Employee, PartType } from '@/types';
+import type { SparePart, Location, Department, Employee, PartType, Status } from '@/types';
 import { TransactionType } from '@/types';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import {
@@ -55,6 +54,7 @@ const formSchema = z.object({
   checkout_date: z.date({ required_error: 'Checkout date is required.' }),
   expected_return_date: z.date().optional(),
   asset_conditions: z.string().optional(),
+  status: z.string().optional(),
   notes: z.string().optional(),
   asset_location_id: z.string().optional(),
   asset_department_id: z.string().optional(),
@@ -210,7 +210,7 @@ export function BulkCheckoutForm() {
             received_quantity: 1,
             received_by: user.email,
             requested_by: asset.owner,
-            receiving_datetime: values.checkin_date.toISOString(),
+            receiving_datetime: values.checkout_date.toISOString(),
             remarks: values.notes,
             location_id: values.asset_location_id || asset.location_id,
             user_id: user.id
@@ -250,17 +250,14 @@ export function BulkCheckoutForm() {
         <div className="space-y-6 rounded-md border p-6">
             <h2 className="text-lg font-semibold">Step 2: Specify Checkin Details</h2>
             <p className="text-sm text-muted-foreground">Configure the checkin details that will be applied to all selected assets.</p>
-            <FormField control={form.control} name="checkin_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Checkin Date *</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>{field.value ? format(field.value, "PPP") : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="status" render={({ field }) => (<FormItem><FormLabel>Status *</FormLabel><div className="flex items-center gap-2"><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Search for Status" /></SelectTrigger></FormControl><SelectContent>{statuses.filter(s => s.status_type === 'deployable' || s.status_type === 'undeployable').map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}</SelectContent></Select><Button type="button" variant="outline">+ New</Button></div><FormMessage /></FormItem>)} />
+            <FormField control={form.control} name="checkout_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Checkin Date *</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>{field.value ? format(field.value, "PPP") : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="asset_conditions" render={({ field }) => (<FormItem><FormLabel>Asset Conditions</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select Asset Conditions" /></SelectTrigger></FormControl><SelectContent><SelectItem value="new">New</SelectItem><SelectItem value="good">Good</SelectItem><SelectItem value="fair">Fair</SelectItem><SelectItem value="damaged">Damaged</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
             <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} /></FormControl></FormItem>)} />
             <div className="flex gap-2 items-end">
                 <FormField control={form.control} name="asset_location_id" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Assets Location</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Search for Location" /></SelectTrigger></FormControl><SelectContent>{locations.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>)} />
-                <Button type="button" variant="outline">+ New</Button>
             </div>
             <div className="flex gap-2 items-end">
                 <FormField control={form.control} name="asset_department_id" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Assets Department</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Search for Department" /></SelectTrigger></FormControl><SelectContent>{departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>)} />
-                <Button type="button" variant="outline">+ New</Button>
             </div>
         </div>
         <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>
