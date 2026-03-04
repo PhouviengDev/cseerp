@@ -143,9 +143,21 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   const watchedGroupId = form.watch('group_id');
 
   useEffect(() => {
-    if (watchedReceiveDate && watchedWarrantyPeriod && watchedWarrantyPeriod > 0) {
-      const expiryDate = addMonths(new Date(watchedReceiveDate), watchedWarrantyPeriod);
-      form.setValue('warranty_expiry', expiryDate, { shouldValidate: true, shouldDirty: true });
+    if (watchedReceiveDate && watchedWarrantyPeriod !== undefined) {
+      const period = Number(watchedWarrantyPeriod);
+      const baseDate = new Date(watchedReceiveDate);
+      
+      if (!isNaN(baseDate.getTime()) && period > 0) {
+        const expiryDate = addMonths(baseDate, period);
+        const currentExpiry = form.getValues('warranty_expiry');
+        
+        // Only update if the calculated date is different from current to prevent loops
+        if (!currentExpiry || currentExpiry.getTime() !== expiryDate.getTime()) {
+          form.setValue('warranty_expiry', expiryDate, { shouldValidate: true, shouldDirty: true });
+        }
+      } else if (period === 0) {
+        form.setValue('warranty_expiry', undefined);
+      }
     }
   }, [watchedReceiveDate, watchedWarrantyPeriod, form]);
 
@@ -545,7 +557,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
           </CardContent>
         </Card>
 
-        {/* Location & Organization */}
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-base font-semibold">Deployment & Storage</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4">
@@ -555,7 +566,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
           </CardContent>
         </Card>
 
-        {/* Media & Remarks */}
         <Card>
           <CardContent className="pt-6 space-y-6">
               <FormField control={form.control} name="image_url" render={({ field }) => (

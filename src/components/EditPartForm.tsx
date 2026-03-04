@@ -133,9 +133,21 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const watchedWarrantyPeriod = form.watch('warranty_period');
 
   useEffect(() => {
-    if (watchedReceiveDate && watchedWarrantyPeriod && watchedWarrantyPeriod > 0) {
-      const expiryDate = addMonths(new Date(watchedReceiveDate), watchedWarrantyPeriod);
-      form.setValue('warranty_expiry', expiryDate, { shouldValidate: true, shouldDirty: true });
+    if (watchedReceiveDate && watchedWarrantyPeriod !== undefined) {
+      const period = Number(watchedWarrantyPeriod);
+      const baseDate = new Date(watchedReceiveDate);
+      
+      if (!isNaN(baseDate.getTime()) && period > 0) {
+        const expiryDate = addMonths(baseDate, period);
+        const currentExpiry = form.getValues('warranty_expiry');
+        
+        // Only update if the calculated date is different from current to prevent loops
+        if (!currentExpiry || currentExpiry.getTime() !== expiryDate.getTime()) {
+          form.setValue('warranty_expiry', expiryDate, { shouldValidate: true });
+        }
+      } else if (period === 0) {
+        form.setValue('warranty_expiry', undefined);
+      }
     }
   }, [watchedReceiveDate, watchedWarrantyPeriod, form]);
 
@@ -289,7 +301,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
               <FormField control={form.control} name="storage_size" render={({ field }) => (<FormItem><FormLabel>Storage</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
               <FormField control={form.control} name="gpu" render={({ field }) => (<FormItem><FormLabel>GPU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
               <FormField control={form.control} name="screen_size" render={({ field }) => (<FormItem><FormLabel>Screen Size</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="operating_system" render={({ field }) => (<FormItem><FormLabel>OS</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="operating_system" render={({ field }) => (<FormItem><FormLabel>OS</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Windows 11 Pro" /></FormControl></FormItem>)} />
             </CardContent>
           </Card>
         )}
