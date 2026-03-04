@@ -11,6 +11,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
@@ -135,9 +136,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   const purchaseValue = form.watch('purchase_value');
   const exchangeRate = form.watch('exchange_rate');
   const watchedCategoryId = form.watch('category_id');
-  const watchedProjectId = form.watch('project_id');
-  const watchedTypeId = form.watch('type_id');
-  const watchedGroupId = form.watch('group_id');
   const watchedReceiveDate = form.watch('receive_date');
   const watchedWarrantyPeriod = form.watch('warranty_period');
 
@@ -516,6 +514,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                 <FormItem>
                   <FormLabel>Warranty Period (Months)</FormLabel>
                   <FormControl><Input type="number" placeholder="e.g. 12" {...field} value={field.value ?? ''} /></FormControl>
+                  <FormDescription>Used to auto-calculate Expiry Date</FormDescription>
                 </FormItem>
               )} />
 
@@ -535,6 +534,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                       <Calendar mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setWarrantyDateOpen(false); }} initialFocus />
                     </PopoverContent>
                   </Popover>
+                  <FormDescription>Calculated as: Receive Date + Months</FormDescription>
                 </FormItem>
               )} />
           </CardContent>
