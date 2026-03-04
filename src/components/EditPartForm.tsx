@@ -22,16 +22,15 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, Save, ChevronDown, Loader2, Upload, Trash2 } from 'lucide-react';
+import { CalendarIcon, Save, Loader2, Upload, Trash2, Monitor, Car, Settings2, Info } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor, Department } from '@/types';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useMemo } from 'react';
 import { Textarea } from './ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 
 const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
@@ -99,6 +98,9 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [locations, setLocations] = useState<Location[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [receiveDateOpen, setReceiveDateOpen] = useState(false);
+  const [purchaseDateOpen, setPurchaseDateOpen] = useState(false);
+  const [eolDateOpen, setEolDateOpen] = useState(false);
+  const [warrantyDateOpen, setWarrantyDateOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<EditPartFormValues>({
@@ -126,6 +128,17 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const originalCurrency = form.watch('original_currency');
   const purchaseValue = form.watch('purchase_value');
   const exchangeRate = form.watch('exchange_rate');
+  const watchedCategoryId = form.watch('category_id');
+
+  // Determine category type for conditional rendering
+  const categoryType = useMemo(() => {
+    const cat = allCategories.find(c => c.id === watchedCategoryId);
+    if (!cat) return 'general';
+    const name = cat.name.toLowerCase();
+    if (name.includes('ຄອມພິວເຕີ') || name.includes('computer') || name.includes('it') || name.includes('laptop')) return 'computer';
+    if (name.includes('ພາຫະນະ') || name.includes('vehicle') || name.includes('car')) return 'vehicle';
+    return 'general';
+  }, [watchedCategoryId, allCategories]);
 
   useEffect(() => {
     if (originalCurrency === 'USD') {
@@ -154,10 +167,10 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       setDepartments(depRes.data || []);
       setConditions(condRes.data || []);
       setFloors(floorRes.data || []);
-      if (part.groups?.category_id) setFilteredGroups((grpRes.data || []).filter(g => g.category_id === part.groups?.category_id));
+      if (watchedCategoryId) setFilteredGroups((grpRes.data || []).filter(g => g.category_id === watchedCategoryId));
     }
     fetchFormData();
-  }, [part]);
+  }, [watchedCategoryId]);
 
   const handleUploadClick = () => fileInputRef.current?.click();
 
@@ -218,59 +231,70 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-        <Card>
-          <CardHeader><CardTitle>Asset Information</CardTitle></CardHeader>
+        <Card className="bg-muted/30 border-none shadow-none">
+          <CardHeader className="pb-2"><CardTitle className="text-lg flex items-center gap-2"><Info className="h-5 w-5 text-primary"/>Identity & Categorization</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+              <FormField control={form.control} name="category_id" render={({ field }) => (<FormItem><FormLabel>Category</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger></FormControl><SelectContent>{allCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+              <FormField control={form.control} name="group_id" render={({ field }) => (<FormItem><FormLabel>Group</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger></FormControl><SelectContent>{filteredGroups.map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
               <FormField control={form.control} name="project_id" render={({ field }) => (<FormItem><FormLabel>Project</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger></FormControl><SelectContent>{projects.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
-              <FormField control={form.control} name="type_id" render={({ field }) => (<FormItem><FormLabel>Type</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl><SelectContent>{types.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+              <FormField control={form.control} name="type_id" render={({ field }) => (<FormItem><FormLabel>Asset Type</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl><SelectContent>{types.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+              
               <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="font-mono" /></FormControl></FormItem>)} />
               <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
-              
-              <FormField control={form.control} name="size" render={({ field }) => (<FormItem><FormLabel>Size</FormLabel><FormControl><Input placeholder="e.g. Medium, 15-inch" {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
-              <FormField control={form.control} name="color_id" render={({ field }) => (<FormItem><FormLabel>Color</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select color" /></SelectTrigger></FormControl><SelectContent>{colors.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
-              
-              <FormField control={form.control} name="condition" render={({ field }) => (<FormItem className="md:col-span-2"><FormLabel>Condition</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select condition" /></SelectTrigger></FormControl><SelectContent>{conditions.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
-
-              <FormField control={form.control} name="image_url" render={({ field }) => (
-                <FormItem className="md:col-span-2">
-                  <FormLabel>Image Upload</FormLabel>
-                  <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
-                  {field.value ? (
-                    <div className="flex items-start gap-4">
-                      <img src={field.value} alt="Preview" className="h-28 w-28 rounded-md object-cover border" />
-                      <div className="flex flex-col gap-2 pt-1">
-                        <Button type="button" variant="outline" size="sm" onClick={handleUploadClick} disabled={isUploading}>
-                          {isUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}Replace
-                        </Button>
-                        <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => field.onChange('')}>
-                          <Trash2 className="mr-2 h-4 w-4" />Remove
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <FormControl>
-                      <Button type="button" variant="outline" className="w-full border-dashed h-20 flex flex-col gap-1" onClick={handleUploadClick} disabled={isUploading}>
-                        {isUploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Upload className="h-5 w-5" />}
-                        <span className="text-sm text-muted-foreground">Click to upload image</span>
-                      </Button>
-                    </FormControl>
-                  )}
-                </FormItem>
-              )} />
+              <FormField control={form.control} name="condition" render={({ field }) => (<FormItem><FormLabel>Condition</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select condition" /></SelectTrigger></FormControl><SelectContent>{conditions.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
           </CardContent>
         </Card>
 
+        {categoryType === 'computer' && (
+          <Card className="border-primary/20 bg-primary/5">
+            <CardHeader className="pb-2"><CardTitle className="text-lg flex items-center gap-2 text-primary"><Monitor className="h-5 w-5"/>Technical Specifications</CardTitle></CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
+              <FormField control={form.control} name="cpu" render={({ field }) => (<FormItem><FormLabel>CPU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="ram" render={({ field }) => (<FormItem><FormLabel>RAM</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="storage_size" render={({ field }) => (<FormItem><FormLabel>Storage</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="gpu" render={({ field }) => (<FormItem><FormLabel>GPU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="screen_size" render={({ field }) => (<FormItem><FormLabel>Screen Size</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="operating_system" render={({ field }) => (<FormItem><FormLabel>OS</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+            </CardContent>
+          </Card>
+        )}
+
+        {categoryType === 'vehicle' && (
+          <Card className="border-amber-200 bg-amber-50/50">
+            <CardHeader className="pb-2"><CardTitle className="text-lg flex items-center gap-2 text-amber-700"><Car className="h-5 w-5"/>Vehicle Details</CardTitle></CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
+              <FormField control={form.control} name="brand" render={({ field }) => (<FormItem><FormLabel>Brand</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="vehicle_model" render={({ field }) => (<FormItem><FormLabel>Model</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="license_plate" render={({ field }) => (<FormItem><FormLabel>License Plate</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="engine_no" render={({ field }) => (<FormItem><FormLabel>Engine No</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="vin" render={({ field }) => (<FormItem><FormLabel>VIN</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="year" render={({ field }) => (<FormItem><FormLabel>Year</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="mileage" render={({ field }) => (<FormItem><FormLabel>Mileage (km)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl></FormItem>)} />
+            </CardContent>
+          </Card>
+        )}
+
+        {categoryType === 'general' && (
+          <Card className="border-slate-200 bg-slate-50/50">
+            <CardHeader className="pb-2"><CardTitle className="text-lg flex items-center gap-2"><Settings2 className="h-5 w-5 text-slate-500"/>Attributes</CardTitle></CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <FormField control={form.control} name="size" render={({ field }) => (<FormItem><FormLabel>Size</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="color_id" render={({ field }) => (<FormItem><FormLabel>Color</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select color" /></SelectTrigger></FormControl><SelectContent>{colors.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Financial Information */}
         <Card>
-          <CardHeader><CardTitle>Finance Information</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-base font-semibold">Finance & Lifecycle</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
               <div className="flex gap-2 items-end">
                 <FormField control={form.control} name="original_currency" render={({ field }) => (
                   <FormItem className="w-24">
                     <FormLabel>Currency</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                      </FormControl>
+                      <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                       <SelectContent>
                         <SelectItem value="USD">USD</SelectItem>
                         <SelectItem value="LAK">LAK</SelectItem>
@@ -287,81 +311,110 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                   <Popover open={receiveDateOpen} onOpenChange={setReceiveDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button 
-                          type="button"
-                          variant={'outline'} 
-                          className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}
-                        >
+                        <Button type="button" variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>
                           {field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}
                           <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start" portal={false}>
-                      <Calendar 
-                        mode="single" 
-                        selected={field.value} 
-                        onSelect={(date) => {
-                          field.onChange(date);
-                          setReceiveDateOpen(false);
-                        }}
-                        defaultMonth={field.value || new Date()}
-                        initialFocus
-                      />
+                    <PopoverContent className="w-auto p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                      <Calendar mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setReceiveDateOpen(false); }} defaultMonth={field.value || new Date()} initialFocus />
                     </PopoverContent>
                   </Popover>
-                  <FormMessage />
                 </FormItem>
               )} />
-              {originalCurrency && originalCurrency !== 'USD' && (
-                <>
-                  <FormField control={form.control} name="exchange_rate" render={({ field }) => (<FormItem><FormLabel>Exchange Rate (1 USD = ? {originalCurrency})</FormLabel><FormControl><Input type="number" step="0.01" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (<FormItem><FormLabel>Cost USD</FormLabel><FormControl><Input type="number" step="0.01" {...field} readOnly className="bg-muted" value={field.value ?? ''} /></FormControl></FormItem>)} />
-                </>
-              )}
+              <FormField control={form.control} name="warranty_expiry" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Warranty Expiry</FormLabel>
+                  <Popover open={warrantyDateOpen} onOpenChange={setWarrantyDateOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button type="button" variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>
+                          {field.value ? format(field.value, 'PPP') : <span>mm/dd/yyyy</span>}
+                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                      <Calendar mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setWarrantyDateOpen(false); }} initialFocus />
+                    </PopoverContent>
+                  </Popover>
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="end_of_life_date" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>End of Life Date</FormLabel>
+                  <Popover open={eolDateOpen} onOpenChange={setEolDateOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button type="button" variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>
+                          {field.value ? format(field.value, 'PPP') : <span>mm/dd/yyyy</span>}
+                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                      <Calendar mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setEolDateOpen(false); }} initialFocus />
+                    </PopoverContent>
+                  </Popover>
+                </FormItem>
+              )} />
           </CardContent>
         </Card>
 
+        {/* Logistics Information */}
         <Card>
-          <CardHeader><CardTitle>Owner Information</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-base font-semibold">Logistics & Storage</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4">
+              <FormField control={form.control} name="location_id" render={({ field }) => (<FormItem><FormLabel>Physical Location</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger></FormControl><SelectContent>{locations.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
               <FormField control={form.control} name="floor_id" render={({ field }) => (<FormItem><FormLabel>Floor</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select floor" /></SelectTrigger></FormControl><SelectContent>{floors.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
               <FormField control={form.control} name="department_id" render={({ field }) => (<FormItem><FormLabel>Department</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger></FormControl><SelectContent>{departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
-              <FormField control={form.control} name="location_id" render={({ field }) => (<FormItem><FormLabel>Location</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger></FormControl><SelectContent>{locations.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
           </CardContent>
         </Card>
 
+        {/* Media & Notes */}
         <Card>
-          <CardHeader><CardTitle>Specifications</CardTitle></CardHeader>
-          <CardContent className="space-y-6">
-              <Collapsible className="space-y-2">
-                <CollapsibleTrigger className="flex w-full items-center justify-between rounded-lg bg-slate-100 px-4 py-3 text-left font-semibold hover:bg-slate-200/80">Computer Details<ChevronDown className="h-4 w-4" /></CollapsibleTrigger>
-                <CollapsibleContent className="space-y-4 border p-4 rounded-b-lg grid grid-cols-1 md:grid-cols-2 gap-x-6">
-                  <FormField control={form.control} name="cpu" render={({ field }) => (<FormItem><FormLabel>CPU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="gpu" render={({ field }) => (<FormItem><FormLabel>GPU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="ram" render={({ field }) => (<FormItem><FormLabel>RAM</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="storage_size" render={({ field }) => (<FormItem><FormLabel>Storage</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="screen_size" render={({ field }) => (<FormItem><FormLabel>Screen Size</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="operating_system" render={({ field }) => (<FormItem><FormLabel>OS</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-                </CollapsibleContent>
-              </Collapsible>
-
-              <Collapsible className="space-y-2">
-                <CollapsibleTrigger className="flex w-full items-center justify-between rounded-lg bg-slate-100 px-4 py-3 text-left font-semibold hover:bg-slate-200/80">Vehicle Details<ChevronDown className="h-4 w-4" /></CollapsibleTrigger>
-                <CollapsibleContent className="space-y-4 border p-4 rounded-b-lg grid grid-cols-1 md:grid-cols-2 gap-x-6">
-                  <FormField control={form.control} name="brand" render={({ field }) => (<FormItem><FormLabel>Brand</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="vehicle_model" render={({ field }) => (<FormItem><FormLabel>Model</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="license_plate" render={({ field }) => (<FormItem><FormLabel>License Plate</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="engine_no" render={({ field }) => (<FormItem><FormLabel>Engine No</FormLabel><FormControl><Input placeholder="Engine Number" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="vin" render={({ field }) => (<FormItem><FormLabel>VIN</FormLabel><FormControl><Input placeholder="VIN" {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="year" render={({ field }) => (<FormItem><FormLabel>Year</FormLabel><FormControl><Input type="number" placeholder="Year" {...field} value={field.value ?? 0} /></FormControl></FormItem>)} />
-                  <FormField control={form.control} name="mileage" render={({ field }) => (<FormItem><FormLabel>Mileage (km)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl></FormItem>)} />
-                </CollapsibleContent>
-              </Collapsible>
+          <CardContent className="pt-6 space-y-6">
+              <FormField control={form.control} name="image_url" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Asset Image</FormLabel>
+                  <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
+                  {field.value ? (
+                    <div className="flex items-start gap-4">
+                      <img src={field.value} alt="Preview" className="h-32 w-32 rounded-md object-cover border" />
+                      <div className="flex flex-col gap-2 pt-1">
+                        <Button type="button" variant="outline" size="sm" onClick={handleUploadClick} disabled={isUploading}>
+                          {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}Replace
+                        </Button>
+                        <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => field.onChange('')}><Trash2 className="mr-2 h-4 w-4" />Remove</Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <FormControl>
+                      <Button type="button" variant="outline" className="w-full border-dashed h-24 flex flex-col gap-2 bg-muted/20" onClick={handleUploadClick} disabled={isUploading}>
+                        {isUploading ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
+                        <span className="text-sm font-medium">Click to upload asset photo</span>
+                      </Button>
+                    </FormControl>
+                  )}
+                </FormItem>
+              )} />
+              
+              <FormField control={form.control} name="notes" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Remarks / Additional Notes</FormLabel>
+                  <FormControl><Textarea placeholder="Any other relevant information..." className="min-h-[100px]" {...field} value={field.value ?? ''}/></FormControl>
+                </FormItem>
+              )} />
           </CardContent>
         </Card>
 
-        <div className="flex justify-end"><Button type="submit" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Update Part</Button></div>
+        <div className="flex justify-end gap-3 pt-4 border-t">
+            <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
+              {form.formState.isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}
+              {form.formState.isSubmitting ? 'Updating...' : 'Save Changes'}
+            </Button>
+        </div>
       </form>
     </Form>
   );
