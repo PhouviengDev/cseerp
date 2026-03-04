@@ -395,8 +395,18 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                 </FormItem>
               )} />
               
-              <FormField control={form.control} name="condition" render={({ field }) => (
+              <FormField control={form.control} name="color_id" render={({ field }) => (
                 <FormItem>
+                  <FormLabel>Color</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value ?? ''}>
+                    <FormControl><SelectTrigger><SelectValue placeholder="Select color" /></SelectTrigger></FormControl>
+                    <SelectContent>{colors.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                </FormItem>
+              )} />
+
+              <FormField control={form.control} name="condition" render={({ field }) => (
+                <FormItem className="md:col-span-2">
                   <FormLabel>Condition</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value ?? ''}>
                     <FormControl><SelectTrigger><SelectValue placeholder="Select condition" /></SelectTrigger></FormControl>
@@ -447,12 +457,10 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <FormField control={form.control} name="size" render={({ field }) => (<FormItem><FormLabel>Size / Dimensions</FormLabel><FormControl><Input placeholder="e.g. 120x60x75 cm" {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
-              <FormField control={form.control} name="color_id" render={({ field }) => (<FormItem><FormLabel>Color</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select color" /></SelectTrigger></FormControl><SelectContent>{colors.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
             </CardContent>
           </Card>
         )}
 
-        {/* Finance and Acquisition */}
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-base font-semibold">Finance & Acquisition</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
