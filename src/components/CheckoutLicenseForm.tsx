@@ -23,14 +23,14 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, User, Briefcase, ChevronsUpDown, Check, Loader2 } from 'lucide-react';
+import { CalendarIcon, User, ChevronsUpDown, Check, Loader2 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
 import React, { useEffect, useState } from 'react';
-import type { License, Project, Employee, PartType } from '@/types';
+import type { License, Employee, PartType } from '@/types';
 import { TransactionType } from '@/types';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
@@ -38,18 +38,14 @@ import { EmployeeForm } from './EmployeeForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 
 const formSchema = z.object({
-  checkout_to: z.enum(['employee', 'project']).default('employee'),
+  checkout_to: z.enum(['employee']).default('employee'),
   employee: z.string().optional(),
-  project_id: z.string().optional(),
   checkout_date: z.date({ required_error: 'Checkout date is required.' }),
   expected_return_date: z.date().optional(),
   notes: z.string().optional(),
 }).superRefine((data, ctx) => {
     if (data.checkout_to === 'employee' && !data.employee) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['employee'], message: 'An employee must be selected.' });
-    }
-    if (data.checkout_to === 'project' && !data.project_id) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['project_id'], message: 'A project must be selected.' });
     }
 });
 
@@ -64,7 +60,6 @@ interface CheckoutLicenseFormProps {
 export function CheckoutLicenseForm({ license, onCheckoutComplete, onCancel }: CheckoutLicenseFormProps) {
   const { toast } = useToast();
   const [employees, setEmployees] = useState<Employee[]>([]);
-  const [projects, setProjects] = useState<Project[]>([]);
   const [isNewEmployeeDialogOpen, setNewEmployeeDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [employeeOpen, setEmployeeOpen] = useState(false);
@@ -81,23 +76,14 @@ export function CheckoutLicenseForm({ license, onCheckoutComplete, onCancel }: C
 
   useEffect(() => {
     async function fetchData() {
-        const [
-            { data: empData },
-            { data: projData }
-        ] = await Promise.all([
-            supabase.from('employees').select('*').order('name'),
-            supabase.from('projects').select('*').order('name')
-        ]);
+        const { data: empData } = await supabase.from('employees').select('*').order('name');
         setEmployees(empData || []);
-        setProjects(projData || []);
     }
     fetchData();
   }, []);
 
   async function onSubmit(values: CheckoutLicenseFormValues) {
-    const checkoutTarget = values.checkout_to === 'employee' 
-        ? values.employee 
-        : projects.find(p => p.id === values.project_id)?.name;
+    const checkoutTarget = values.employee;
 
     if (!checkoutTarget) return;
 
@@ -108,8 +94,7 @@ export function CheckoutLicenseForm({ license, onCheckoutComplete, onCancel }: C
 
       const { error } = await supabase.from('license_assignments').insert({
         license_id: license.id,
-        project_id: values.checkout_to === 'project' ? values.project_id : null,
-        employee_name: values.checkout_to === 'employee' ? values.employee : null,
+        employee_name: values.employee,
         user_id: user.id,
       });
 
@@ -125,7 +110,7 @@ export function CheckoutLicenseForm({ license, onCheckoutComplete, onCancel }: C
         issued_by: user.email,
         requested_by: checkoutTarget,
         issue_date: values.checkout_date.toISOString(),
-        remarks: values.notes || `Assigned to ${values.checkout_to}`,
+        remarks: values.notes || `Assigned to employee`,
       });
 
       toast({ title: 'Success', description: `License assigned to ${checkoutTarget}` });
@@ -168,10 +153,6 @@ export function CheckoutLicenseForm({ license, onCheckoutComplete, onCancel }: C
                       <FormControl><RadioGroupItem value="employee" /></FormControl>
                       <FormLabel className="font-normal flex items-center gap-2"><User className="h-4 w-4" /> Employee</FormLabel>
                     </FormItem>
-                    <FormItem className="flex items-center space-x-2 space-y-0">
-                      <FormControl><RadioGroupItem value="project" /></FormControl>
-                      <FormLabel className="font-normal flex items-center gap-2"><Briefcase className="h-4 w-4" /> Project</FormLabel>
-                    </FormItem>
                   </RadioGroup>
                 </FormControl>
                 <FormMessage />
@@ -179,81 +160,56 @@ export function CheckoutLicenseForm({ license, onCheckoutComplete, onCancel }: C
             )}
           />
 
-          {checkoutTo === 'employee' ? (
-            <FormField
-              control={form.control}
-              name="employee"
-              render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel>Employee *</FormLabel>
-                  <div className="flex gap-2">
-                    <Popover open={employeeOpen} onOpenChange={setEmployeeOpen}>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            variant="outline"
-                            role="combobox"
-                            className={cn("w-full justify-between font-normal", !field.value && "text-muted-foreground")}
-                          >
-                            {field.value || "Search for Employee"}
-                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
-                        <Command>
-                          <CommandInput placeholder="Search employee..." />
-                          <CommandList>
-                            <CommandEmpty>No employee found.</CommandEmpty>
-                            <CommandGroup>
-                              {employees.map((emp) => (
-                                <CommandItem
-                                  key={emp.id}
-                                  value={emp.name}
-                                  onSelect={() => {
-                                    form.setValue("employee", emp.name);
-                                    setEmployeeOpen(false);
-                                  }}
-                                >
-                                  <Check className={cn("mr-2 h-4 w-4", emp.name === field.value ? "opacity-100" : "opacity-0")} />
-                                  {emp.name}
-                                </CommandItem>
-                              ))}
-                            </CommandGroup>
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
-                    <Button type="button" variant="outline" onClick={() => setNewEmployeeDialogOpen(true)}>+ New</Button>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          ) : (
-            <FormField
-              control={form.control}
-              name="project_id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Project *</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select project" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {projects.map((proj) => (
-                        <SelectItem key={proj.id} value={proj.id}>{proj.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          )}
+          <FormField
+            control={form.control}
+            name="employee"
+            render={({ field }) => (
+              <FormItem className="flex flex-col">
+                <FormLabel>Employee *</FormLabel>
+                <div className="flex gap-2">
+                  <Popover open={employeeOpen} onOpenChange={setEmployeeOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          className={cn("w-full justify-between font-normal", !field.value && "text-muted-foreground")}
+                        >
+                          {field.value || "Search for Employee"}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                      <Command>
+                        <CommandInput placeholder="Search employee..." />
+                        <CommandList>
+                          <CommandEmpty>No employee found.</CommandEmpty>
+                          <CommandGroup>
+                            {employees.map((emp) => (
+                              <CommandItem
+                                key={emp.id}
+                                value={emp.name}
+                                onSelect={() => {
+                                  form.setValue("employee", emp.name);
+                                  setEmployeeOpen(false);
+                                }}
+                              >
+                                <Check className={cn("mr-2 h-4 w-4", emp.name === field.value ? "opacity-100" : "opacity-0")} />
+                                {emp.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                  <Button type="button" variant="outline" onClick={() => setNewEmployeeDialogOpen(true)}>+ New</Button>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField

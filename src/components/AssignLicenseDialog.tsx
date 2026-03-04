@@ -7,7 +7,7 @@ import type { License, LicenseAssignment } from '@/types';
 import { TransactionType } from '@/types';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { UserPlus, Trash2, Loader2, User, Briefcase } from 'lucide-react';
+import { UserPlus, Trash2, Loader2, User } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -37,7 +37,7 @@ export function AssignLicenseDialog({ license, onAssignmentChanged }: AssignLice
     try {
       const { data, error } = await supabase
         .from('license_assignments')
-        .select('*, projects(name)')
+        .select('*')
         .eq('license_id', license.id);
 
       if (error) throw error;
@@ -65,7 +65,7 @@ export function AssignLicenseDialog({ license, onAssignmentChanged }: AssignLice
         const { error } = await supabase.from('license_assignments').delete().eq('id', assignment.id);
         if (error) throw error;
 
-        const checkinFrom = assignment.employee_name || (assignment as any).projects?.name || 'N/A';
+        const checkinFrom = assignment.employee_name || 'N/A';
         
         await supabase.from('transactions').insert({
             transaction_type: TransactionType.Receive,
@@ -137,12 +137,12 @@ export function AssignLicenseDialog({ license, onAssignmentChanged }: AssignLice
                 <TableRow key={a.id}>
                   <TableCell>
                     <div className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
-                      {a.employee_name ? <User className="h-3.5 w-3.5" /> : <Briefcase className="h-3.5 w-3.5" />}
-                      <span>{a.employee_name || (a as any).projects?.name || 'N/A'}</span>
+                      <User className="h-3.5 w-3.5" />
+                      <span>{a.employee_name || 'N/A'}</span>
                     </div>
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
-                      {a.employee_name ? 'Employee' : 'Project'}
+                      Employee
                   </TableCell>
                   <TableCell className="text-xs">{formatDistanceToNowStrict(new Date(a.created_at), {addSuffix: true})}</TableCell>
                   <TableCell className="text-right">
