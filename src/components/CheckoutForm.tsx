@@ -332,7 +332,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
   return (
     <>
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pb-10">
         
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-muted/50 pb-4">
@@ -418,9 +418,10 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                                           <CommandItem 
                                             value={employee.label} 
                                             key={employee.value} 
+                                            onPointerDown={(e) => e.preventDefault()}
                                             onSelect={() => {
-                                              form.setValue("employee", employee.value)
-                                              setEmployeeOpen(false)
+                                              form.setValue("employee", employee.value, { shouldValidate: true, shouldDirty: true });
+                                              setEmployeeOpen(false);
                                             }}
                                           >
                                             <Check className={cn("mr-2 h-4 w-4", employee.value === field.value ? "opacity-100" : "opacity-0")} />

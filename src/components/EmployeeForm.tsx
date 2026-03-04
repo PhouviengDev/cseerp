@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -228,8 +227,9 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                           <CommandItem 
                                               key={dept.id}
                                               value={dept.name} 
+                                              onPointerDown={(e) => e.preventDefault()}
                                               onSelect={() => {
-                                                  field.onChange(dept.id);
+                                                  form.setValue("department_id", dept.id, { shouldValidate: true, shouldDirty: true });
                                                   setDepartmentOpen(false);
                                               }}
                                           >
@@ -278,8 +278,9 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                           <CommandItem 
                                               key={project.id}
                                               value={project.name} 
+                                              onPointerDown={(e) => e.preventDefault()}
                                               onSelect={() => {
-                                                  field.onChange(project.id);
+                                                  form.setValue("project_id", project.id, { shouldValidate: true, shouldDirty: true });
                                                   setProjectOpen(false);
                                               }}
                                           >

@@ -45,7 +45,7 @@ import React, { useEffect, useState } from 'react';
 import type { License, Employee, PartType } from '@/types';
 import { TransactionType } from '@/types';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { EmployeeForm } from './EmployeeForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -145,7 +145,7 @@ export function CheckoutLicenseForm({ license, onCheckoutComplete, onCancel }: C
   return (
     <div className="space-y-6">
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pb-10">
           
           <Card className={cn("border shadow-sm", cardStyle)}>
             <CardHeader className="bg-muted/50 pb-4">
@@ -214,8 +214,9 @@ export function CheckoutLicenseForm({ license, onCheckoutComplete, onCancel }: C
                                   <CommandItem
                                     key={emp.id}
                                     value={emp.name}
+                                    onPointerDown={(e) => e.preventDefault()}
                                     onSelect={() => {
-                                      form.setValue("employee", emp.name);
+                                      form.setValue("employee", emp.name, { shouldValidate: true, shouldDirty: true });
                                       setEmployeeOpen(false);
                                     }}
                                   >
