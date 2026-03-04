@@ -22,7 +22,24 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, User, MapPin, ChevronsUpDown, Check, Loader2, Upload, Briefcase } from 'lucide-react';
+import { 
+  Calendar as CalendarIcon, 
+  User, 
+  MapPin, 
+  ChevronsUpDown, 
+  Check, 
+  Loader2, 
+  Upload, 
+  Briefcase,
+  Building,
+  Layers,
+  CheckCircle2,
+  MessageSquare,
+  Clock,
+  Save,
+  PlusCircle,
+  Image as ImageIcon
+} from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -35,6 +52,7 @@ import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 import { EmployeeForm } from './EmployeeForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 
 const formSchema = z.object({
   checkout_to: z.enum(['employee', 'project']).default('employee'),
@@ -112,7 +130,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
     async function fetchData() {
         const { data: employeesData, error: empError } = await supabase.from('employees').select('name');
         if (empError) {
-          console.warn('Could not fetch employees, maybe the table does not exist yet. This is expected if you have not run the SQL script.');
+          console.warn('Could not fetch employees.');
         } else {
           setEmployees(employeesData?.map(e => ({ label: e.name, value: e.name })) || []);
         }
@@ -245,7 +263,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
       
       const updateData: any = {
         owner: ownerName,
-        status: null, // Status is now derived from owner
+        status: null,
         location_id: values.asset_location_id || part.location_id,
         department_id: values.asset_department_id || part.department_id,
         floor_id: values.floor_id || part.floor_id,
@@ -254,11 +272,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
       };
   
       if (tableName === 'asset_parts' && values.expected_return_date) {
-        const d = values.expected_return_date;
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        updateData.expected_return_date = `${y}-${m}-${day}`;
+        updateData.expected_return_date = values.expected_return_date.toISOString();
       }
       
       const { error: updateError } = await supabase
@@ -276,12 +290,12 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         image_url: part.image_url,
         issued_quantity: 1,
         issued_by: user.email,
-        requested_by: ownerName, // This is the employee/project
+        requested_by: ownerName,
         issue_date: new Date().toISOString(),
         remarks: values.notes,
         condition: values.condition,
-        location_id: part.location_id,
-        location_name: part.locations?.name,
+        location_id: values.asset_location_id || part.location_id,
+        location_name: locations.find(l => l.id === (values.asset_location_id || part.location_id))?.name,
         department_name: departmentName,
         floor_name: floorName,
         photo_url: photoUrl,
@@ -313,331 +327,432 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
     setNewEmployeeDialogOpen(false);
   }
 
+  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md";
+
   return (
     <>
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <FormField
-          control={form.control}
-          name="checkout_to"
-          render={({ field }) => (
-            <FormItem className="space-y-3">
-              <FormLabel>Checkout to *</FormLabel>
-              <FormControl>
-                <RadioGroup
-                  onValueChange={field.onChange}
-                  defaultValue={field.value}
-                  className="flex items-center space-x-4"
-                >
-                  <FormItem className="flex items-center space-x-2 space-y-0">
-                    <FormControl>
-                      <RadioGroupItem value="employee" />
-                    </FormControl>
-                    <FormLabel className="font-normal flex items-center gap-2"><User className="h-4 w-4" /> Employee</FormLabel>
-                  </FormItem>
-                  <FormItem className="flex items-center space-x-2 space-y-0">
-                    <FormControl>
-                      <RadioGroupItem value="project" />
-                    </FormControl>
-                    <FormLabel className="font-normal flex items-center gap-2"><Briefcase className="h-4 w-4" /> Project</FormLabel>
-                  </FormItem>
-                </RadioGroup>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
         
-        {checkoutTo === 'employee' && (
-          <FormField
-            control={form.control}
-            name="employee"
-            render={({ field }) => (
-                <FormItem className="flex flex-col">
-                    <FormLabel>Employee *</FormLabel>
-                    <div className="flex gap-2">
-                        <Popover open={employeeOpen} onOpenChange={setEmployeeOpen}>
-                            <PopoverTrigger asChild>
-                                <FormControl>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    role="combobox"
-                                    className={cn(
-                                    "w-full justify-between",
-                                    !field.value && "text-muted-foreground"
-                                    )}
-                                >
-                                    {field.value
-                                    ? employees.find(
-                                        (employee) => employee.value === field.value
-                                        )?.label
-                                    : "Search for Employee"}
-                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                </Button>
-                                </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}><Command><CommandInput placeholder="Search employee..." /><CommandList><CommandEmpty>No employee found.</CommandEmpty><CommandGroup>
-                                    {employees.map((employee) => (<CommandItem value={employee.label} key={employee.value} onSelect={() => {
-                                          form.setValue("employee", employee.value)
-                                          setEmployeeOpen(false)
-                                          }}
-                                      >
-                                          <Check
-                                          className={cn(
-                                              "mr-2 h-4 w-4",
-                                              employee.value === field.value
-                                              ? "opacity-100"
-                                              : "opacity-0"
-                                          )}
-                                          />
-                                          {employee.label}
-                                      </CommandItem>
-                                      ))}
-                                  </CommandGroup></CommandList></Command></PopoverContent>
-                        </Popover>
-                    </div>
-                    <FormMessage />
-                </FormItem>
-            )}
-            />
-        )}
-        {checkoutTo === 'project' && (
+        <Card className={cn("border shadow-sm", cardStyle)}>
+          <CardHeader className="bg-muted/50 pb-4">
+            <CardTitle className="text-base flex items-center gap-2">
+              <User className="h-5 w-5 text-primary" />
+              Deployment Destination
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6 space-y-6">
             <FormField
+              control={form.control}
+              name="checkout_to"
+              render={({ field }) => (
+                <FormItem className="space-y-3">
+                  <FormLabel className="flex items-center gap-2">
+                    <MapPin className="h-3.5 w-3.5" />
+                    Checkout Target *
+                  </FormLabel>
+                  <FormControl>
+                    <RadioGroup
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                      className="flex items-center space-x-4"
+                    >
+                      <FormItem className="flex items-center space-x-2 space-y-0">
+                        <FormControl>
+                          <RadioGroupItem value="employee" />
+                        </FormControl>
+                        <FormLabel className="font-normal flex items-center gap-2"><User className="h-4 w-4" /> Employee</FormLabel>
+                      </FormItem>
+                      <FormItem className="flex items-center space-x-2 space-y-0">
+                        <FormControl>
+                          <RadioGroupItem value="project" />
+                        </FormControl>
+                        <FormLabel className="font-normal flex items-center gap-2"><Briefcase className="h-4 w-4" /> Project</FormLabel>
+                      </FormItem>
+                    </RadioGroup>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            {checkoutTo === 'employee' && (
+              <FormField
                 control={form.control}
-                name="project_id"
+                name="employee"
                 render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                        <FormLabel className="flex items-center gap-2">
+                          <User className="h-3.5 w-3.5" />
+                          Employee *
+                        </FormLabel>
+                        <div className="flex gap-2">
+                            <Popover open={employeeOpen} onOpenChange={setEmployeeOpen}>
+                                <PopoverTrigger asChild>
+                                    <FormControl>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        role="combobox"
+                                        className={cn(
+                                        "w-full justify-between font-normal",
+                                        !field.value && "text-muted-foreground"
+                                        )}
+                                    >
+                                        {field.value
+                                        ? employees.find(
+                                            (employee) => employee.value === field.value
+                                            )?.label
+                                        : "Search for Employee"}
+                                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                    </Button>
+                                    </FormControl>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                                  <Command>
+                                    <CommandInput placeholder="Search employee..." />
+                                    <CommandList>
+                                      <CommandEmpty>No employee found.</CommandEmpty>
+                                      <CommandGroup>
+                                        {employees.map((employee) => (
+                                          <CommandItem 
+                                            value={employee.label} 
+                                            key={employee.value} 
+                                            onSelect={() => {
+                                              form.setValue("employee", employee.value)
+                                              setEmployeeOpen(false)
+                                            }}
+                                          >
+                                            <Check className={cn("mr-2 h-4 w-4", employee.value === field.value ? "opacity-100" : "opacity-0")} />
+                                            {employee.label}
+                                          </CommandItem>
+                                        ))}
+                                      </CommandGroup>
+                                    </CommandList>
+                                  </Command>
+                                </PopoverContent>
+                            </Popover>
+                            <Button type="button" variant="outline" size="icon" onClick={() => setNewEmployeeDialogOpen(true)} title="Add New Employee">
+                              <PlusCircle className="h-4 w-4" />
+                            </Button>
+                        </div>
+                        <FormMessage />
+                    </FormItem>
+                )}
+                />
+            )}
+            {checkoutTo === 'project' && (
+                <FormField
+                    control={form.control}
+                    name="project_id"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel className="flex items-center gap-2">
+                          <Briefcase className="h-3.5 w-3.5" />
+                          Project *
+                        </FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                            <SelectTrigger className="font-normal">
+                            <SelectValue placeholder="Select project" />
+                            </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                            {projects.map((proj) => (
+                                <SelectItem key={proj.id} value={proj.id}>
+                                {proj.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                        </Select>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className={cn("border shadow-sm", cardStyle)}>
+          <CardHeader className="bg-muted/50 pb-4">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Clock className="h-5 w-5 text-primary" />
+              Schedule & Condition
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6 space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <FormField
+                control={form.control}
+                name="checkout_date"
+                render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="flex items-center gap-2">
+                      <CalendarIcon className="h-3.5 w-3.5" />
+                      Checkout Date *
+                    </FormLabel>
+                    <Popover open={checkoutDateOpen} onOpenChange={setCheckoutDateOpen}>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            type="button"
+                            variant={"outline"}
+                            className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
+                          >
+                            {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start" portal={false}>
+                        <Calendar
+                          mode="single"
+                          selected={field.value}
+                          onSelect={(date) => {
+                            field.onChange(date);
+                            setCheckoutDateOpen(false);
+                          }}
+                          defaultMonth={field.value || new Date()}
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="expected_return_date"
+                render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="flex items-center gap-2">
+                      <Clock className="h-3.5 w-3.5" />
+                      Expected Return Date
+                    </FormLabel>
+                    <Popover open={returnDateOpen} onOpenChange={setReturnDateOpen}>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            type="button"
+                            variant={"outline"}
+                            className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
+                          >
+                            {field.value ? format(field.value, "PPP") : <span>mm/dd/yyyy</span>}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start" portal={false}>
+                        <Calendar
+                          mode="single"
+                          selected={field.value}
+                          onSelect={(date) => {
+                            field.onChange(date);
+                            setReturnDateOpen(false);
+                          }}
+                          defaultMonth={field.value || new Date()}
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <FormField
+              control={form.control}
+              name="condition"
+              render={({ field }) => (
                 <FormItem>
-                    <FormLabel>Project *</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                  <FormLabel className="flex items-center gap-2">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Condition
+                  </FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
-                        <SelectTrigger>
-                        <SelectValue placeholder="Select project" />
-                        </SelectTrigger>
+                      <SelectTrigger className="font-normal">
+                        <SelectValue placeholder="Select Condition" />
+                      </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                        {projects.map((proj) => (
-                            <SelectItem key={proj.id} value={proj.id}>
-                            {proj.name}
-                            </SelectItem>
-                        ))}
+                      <SelectItem value="new">New</SelectItem>
+                      <SelectItem value="good">Good</SelectItem>
+                      <SelectItem value="fair">Fair</SelectItem>
+                      <SelectItem value="damaged">Damaged</SelectItem>
                     </SelectContent>
-                    </Select>
-                    <FormMessage />
+                  </Select>
+                  <FormMessage />
                 </FormItem>
-                )}
+              )}
             />
-        )}
+          </CardContent>
+        </Card>
 
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FormField
-            control={form.control}
-            name="checkout_date"
-            render={({ field }) => (
-              <FormItem className="flex flex-col">
-                <FormLabel>Checkout Date *</FormLabel>
-                <Popover open={checkoutDateOpen} onOpenChange={setCheckoutDateOpen}>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button
-                        type="button"
-                        variant={"outline"}
-                        className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
-                      >
-                        {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start" portal={false}>
-                    <Calendar
-                      mode="single"
-                      selected={field.value}
-                      onSelect={(date) => {
-                        field.onChange(date);
-                        setCheckoutDateOpen(false);
-                      }}
-                      defaultMonth={field.value || new Date()}
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="expected_return_date"
-            render={({ field }) => (
-              <FormItem className="flex flex-col">
-                <FormLabel>Expected Return Date</FormLabel>
-                <Popover open={returnDateOpen} onOpenChange={setReturnDateOpen}>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button
-                        type="button"
-                        variant={"outline"}
-                        className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
-                      >
-                        {field.value ? format(field.value, "PPP") : <span>mm/dd/yyyy</span>}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start" portal={false}>
-                    <Calendar
-                      mode="single"
-                      selected={field.value}
-                      onSelect={(date) => {
-                        field.onChange(date);
-                        setReturnDateOpen(false);
-                      }}
-                      defaultMonth={field.value || new Date()}
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
-
-        <FormField
-          control={form.control}
-          name="condition"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Condition</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger><SelectValue placeholder="Select Condition" /></SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  <SelectItem value="new">New</SelectItem>
-                  <SelectItem value="good">Good</SelectItem>
-                  <SelectItem value="fair">Fair</SelectItem>
-                  <SelectItem value="damaged">Damaged</SelectItem>
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        
-        <FormItem>
-          <FormLabel>Files/Images</FormLabel>
-          <FormControl>
-             <div className="flex items-center gap-2">
-              <Input
-                type="file"
-                className="hidden"
-                ref={fileInputRef}
-                onChange={(e) => setPhotoFile(e.target.files ? e.target.files[0] : null)}
-                disabled={isSubmitting}
+        <Card className={cn("border shadow-sm", cardStyle)}>
+          <CardHeader className="bg-muted/50 pb-4">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Building className="h-5 w-5 text-primary" />
+              Location & Details
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6 space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <FormField
+                control={form.control}
+                name="asset_location_id"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="flex items-center gap-2">
+                      <MapPin className="h-3.5 w-3.5" />
+                      Current Asset Location
+                    </FormLabel>
+                    <div className="flex gap-2 items-end">
+                        <Select onValueChange={handleLocationChange} value={field.value}>
+                            <FormControl>
+                              <SelectTrigger className="font-normal">
+                                <SelectValue placeholder="Select location" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {locations.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}
+                              <SelectItem value="new">+ New Location</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-              <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isSubmitting}>
-                <Upload className="mr-2 h-4 w-4" />
-                <span>{photoFile ? 'Change File' : 'Upload File'}</span>
-              </Button>
-              {photoFile && <p className="text-sm text-muted-foreground">{photoFile.name}</p>}
+               <FormField
+                control={form.control}
+                name="asset_department_id"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="flex items-center gap-2">
+                      <Building className="h-3.5 w-3.5" />
+                      Asset Department
+                    </FormLabel>
+                    <div className="flex gap-2 items-end">
+                        <Select onValueChange={handleDepartmentChange} value={field.value}>
+                            <FormControl>
+                              <SelectTrigger className="font-normal">
+                                <SelectValue placeholder="Search for Department" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                {departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+                                <SelectItem value="new">+ New Department</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
-          </FormControl>
-        </FormItem>
 
-        <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes" {...field} value={field.value ?? ''}/></FormControl><FormMessage /></FormItem>)} />
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FormField
-            control={form.control}
-            name="asset_location_id"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Asset Location</FormLabel>
-                <div className="flex gap-2 items-end">
-                    <Select onValueChange={handleLocationChange} value={field.value}>
-                        <FormControl><SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger></FormControl>
-                        <SelectContent>
-                          {locations.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}
-                          <SelectItem value="new">+ New</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-                 {isNewLocation && (
-                  <div className='p-4 border rounded-md space-y-4'>
-                      <h3 className='font-medium'>New Location</h3>
+            <FormField
+              control={form.control}
+              name="floor_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-2">
+                    <Layers className="h-3.5 w-3.5" />
+                    Floor
+                  </FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value ?? ''}>
+                      <FormControl>
+                        <SelectTrigger className="font-normal">
+                          <SelectValue placeholder="Select floor" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>{floors.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {(isNewLocation || isNewDepartment) && (
+              <div className="space-y-4 pt-4 border-t">
+                {isNewLocation && (
+                  <div className='p-4 bg-muted/20 border rounded-md space-y-4'>
+                      <h3 className='font-medium flex items-center gap-2 text-sm'><MapPin className="h-4 w-4" /> New Location</h3>
                       <div className="grid grid-cols-2 gap-4">
-                          <Input placeholder='Location Code' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} />
-                          <Input placeholder='Location Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} />
+                          <Input placeholder='Code' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} className="bg-background" />
+                          <Input placeholder='Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} className="bg-background" />
                       </div>
-                      <div className="flex justify-end gap-2">
-                          <Button type='button' variant="ghost" onClick={() => {setIsNewLocation(false); form.setValue('asset_location_id', '')}}>Cancel</Button>
-                          <Button type='button' onClick={handleAddNewLocation}>Add Location</Button>
+                      <div className="flex justify-end gap-2 text-xs">
+                          <Button type='button' variant="ghost" size="sm" onClick={() => {setIsNewLocation(false); form.setValue('asset_location_id', '')}}>Cancel</Button>
+                          <Button type='button' size="sm" onClick={handleAddNewLocation}>Add Location</Button>
                       </div>
                   </div>
                 )}
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-           <FormField
-            control={form.control}
-            name="asset_department_id"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Asset Department</FormLabel>
-                <div className="flex gap-2 items-end">
-                    <Select onValueChange={handleDepartmentChange} value={field.value}>
-                        <FormControl><SelectTrigger><SelectValue placeholder="Search for Department" /></SelectTrigger></FormControl>
-                        <SelectContent>
-                            {departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
-                            <SelectItem value="new">+ New</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-                 {isNewDepartment && (
-                  <div className='p-4 border rounded-md space-y-4'>
-                      <h3 className='font-medium'>New Department</h3>
+                {isNewDepartment && (
+                  <div className='p-4 bg-muted/20 border rounded-md space-y-4'>
+                      <h3 className='font-medium flex items-center gap-2 text-sm'><Building className="h-4 w-4" /> New Department</h3>
                       <div className="grid grid-cols-2 gap-4">
-                          <Input placeholder='Department Code' value={newDepartmentCode} onChange={e => setNewDepartmentCode(e.target.value)} />
-                          <Input placeholder='Department Name' value={newDepartmentName} onChange={e => setNewDepartmentName(e.target.value)} />
+                          <Input placeholder='Code' value={newDepartmentCode} onChange={e => setNewDepartmentCode(e.target.value)} className="bg-background" />
+                          <Input placeholder='Name' value={newDepartmentName} onChange={e => setNewDepartmentName(e.target.value)} className="bg-background" />
                       </div>
-                      <div className="flex justify-end gap-2">
-                          <Button type='button' variant="ghost" onClick={() => {setIsNewDepartment(false); form.setValue('asset_department_id', '')}}>Cancel</Button>
-                          <Button type='button' onClick={handleAddNewDepartment}>Add Department</Button>
+                      <div className="flex justify-end gap-2 text-xs">
+                          <Button type='button' variant="ghost" size="sm" onClick={() => {setIsNewDepartment(false); form.setValue('asset_department_id', '')}}>Cancel</Button>
+                          <Button type='button' size="sm" onClick={handleAddNewDepartment}>Add Department</Button>
                       </div>
                   </div>
                 )}
-                <FormMessage />
-              </FormItem>
+              </div>
             )}
-          />
-           <FormField
-            control={form.control}
-            name="floor_id"
-            render={({ field }) => (
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
               <FormItem>
-                <FormLabel>Floor</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value ?? ''}>
-                    <FormControl><SelectTrigger><SelectValue placeholder="Select floor" /></SelectTrigger></FormControl>
-                    <SelectContent>{floors.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent>
-                </Select>
-                <FormMessage />
+                <FormLabel className="flex items-center gap-2">
+                  <ImageIcon className="h-3.5 w-3.5" />
+                  Documentation Photo
+                </FormLabel>
+                <FormControl>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      type="file"
+                      className="hidden"
+                      ref={fileInputRef}
+                      onChange={(e) => setPhotoFile(e.target.files ? e.target.files[0] : null)}
+                      disabled={isSubmitting}
+                    />
+                    <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isSubmitting} className="w-full justify-start font-normal bg-muted/10">
+                      <Upload className="mr-2 h-4 w-4" />
+                      <span className="truncate">{photoFile ? photoFile.name : 'Upload File'}</span>
+                    </Button>
+                  </div>
+                </FormControl>
               </FormItem>
-            )}
-          />
-        </div>
+
+              <FormField control={form.control} name="notes" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-2">
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    Additional Notes
+                  </FormLabel>
+                  <FormControl><Textarea placeholder="Any other relevant details..." className="min-h-[40px] resize-none" {...field} value={field.value ?? ''}/></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+            </div>
+          </CardContent>
+        </Card>
         
-        <div className="flex justify-end">
-            <Button type="submit" size="lg" disabled={isSubmitting}>
-              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
-              Save
+        <div className="flex justify-end pt-4">
+            <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-[160px] shadow-lg">
+              {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin"/> : <Save className="mr-2 h-5 w-5" />}
+              {isSubmitting ? 'Saving...' : 'Deploy Asset'}
             </Button>
         </div>
       </form>
     </Form>
+    
     <Dialog open={isNewEmployeeDialogOpen} onOpenChange={setNewEmployeeDialogOpen}>
       <DialogContent className="max-w-3xl max-h-[90vh]">
         <DialogHeader>
