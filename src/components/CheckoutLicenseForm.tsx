@@ -45,7 +45,7 @@ import React, { useEffect, useState } from 'react';
 import type { License, Employee, PartType } from '@/types';
 import { TransactionType } from '@/types';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './command';
 import { EmployeeForm } from './EmployeeForm';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -190,21 +190,21 @@ export function CheckoutLicenseForm({ license, onCheckoutComplete, onCancel }: C
                       <User className="h-3.5 w-3.5" />
                       Employee *
                     </FormLabel>
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 items-center">
                       <Popover open={employeeOpen} onOpenChange={setEmployeeOpen}>
                         <PopoverTrigger asChild>
                           <FormControl>
                             <Button
                               variant="outline"
                               role="combobox"
-                              className={cn("w-full justify-between font-normal", !field.value && "text-muted-foreground")}
+                              className={cn("flex-1 justify-between font-normal", !field.value && "text-muted-foreground")}
                             >
                               {field.value || "Search for Employee"}
                               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                           <Command>
                             <CommandInput placeholder="Search employee..." />
                             <CommandList>
@@ -256,7 +256,7 @@ export function CheckoutLicenseForm({ license, onCheckoutComplete, onCancel }: C
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start" portal={false}>
+                        <PopoverContent className="w-auto p-0" align="start">
                           <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
                         </PopoverContent>
                       </Popover>
@@ -282,7 +282,7 @@ export function CheckoutLicenseForm({ license, onCheckoutComplete, onCancel }: C
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start" portal={false}>
+                        <PopoverContent className="w-auto p-0" align="start">
                           <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
                         </PopoverContent>
                       </Popover>
@@ -304,7 +304,7 @@ export function CheckoutLicenseForm({ license, onCheckoutComplete, onCancel }: C
             </CardContent>
           </Card>
 
-          <div className="flex justify-end gap-3 pt-2">
+          <div className="flex justify-end gap-3 pt-2 pb-8">
             <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
             <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-[140px] shadow-sm">
               {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}

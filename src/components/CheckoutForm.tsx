@@ -386,7 +386,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                           <User className="h-3.5 w-3.5" />
                           Employee *
                         </FormLabel>
-                        <div className="flex gap-2">
+                        <div className="flex gap-2 items-center">
                             <Popover open={employeeOpen} onOpenChange={setEmployeeOpen}>
                                 <PopoverTrigger asChild>
                                     <FormControl>
@@ -395,7 +395,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                                         variant="outline"
                                         role="combobox"
                                         className={cn(
-                                        "w-full justify-between font-normal",
+                                        "flex-1 justify-between font-normal",
                                         !field.value && "text-muted-foreground"
                                         )}
                                     >
@@ -408,7 +408,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                                     </Button>
                                     </FormControl>
                                 </PopoverTrigger>
-                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                                   <Command>
                                     <CommandInput placeholder="Search employee..." />
                                     <CommandList>
@@ -504,7 +504,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start" portal={false}>
+                      <PopoverContent className="w-auto p-0" align="start">
                         <Calendar
                           mode="single"
                           selected={field.value}
@@ -543,7 +543,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start" portal={false}>
+                      <PopoverContent className="w-auto p-0" align="start">
                         <Calendar
                           mode="single"
                           selected={field.value}
@@ -744,7 +744,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
           </CardContent>
         </Card>
         
-        <div className="flex justify-end pt-4">
+        <div className="flex justify-end pt-4 pb-10">
             <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-[160px] shadow-lg">
               {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin"/> : <Save className="mr-2 h-5 w-5" />}
               {isSubmitting ? 'Saving...' : 'Deploy Asset'}

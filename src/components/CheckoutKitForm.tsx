@@ -334,9 +334,9 @@ export function CheckoutKitForm({ kit, onCheckoutComplete }: CheckoutKitFormProp
                           <User className="h-3.5 w-3.5" />
                           Employee *
                         </FormLabel>
-                        <div className="flex gap-2">
+                        <div className="flex gap-2 items-center">
                             <Popover>
-                                <PopoverTrigger asChild><FormControl><Button variant="outline" role="combobox" className={cn('w-full justify-between font-normal', !field.value && 'text-muted-foreground')}>{field.value ? employees.find(emp => emp.name === field.value)?.name : "Search for Employee"}<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" /></Button></FormControl></PopoverTrigger>
+                                <PopoverTrigger asChild><FormControl><Button variant="outline" role="combobox" className={cn('flex-1 justify-between font-normal', !field.value && 'text-muted-foreground')}>{field.value ? employees.find(emp => emp.name === field.value)?.name : "Search for Employee"}<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" /></Button></FormControl></PopoverTrigger>
                                 <PopoverContent className="w-[--radix-popover-trigger-width] p-0"><Command><CommandInput placeholder="Search employee..." /><CommandList><CommandEmpty>No employee found.</CommandEmpty><CommandGroup>
                                     {employees.map((employee) => (<CommandItem value={employee.name} key={employee.id} onSelect={() => form.setValue("employee", employee.name)}><Check className={cn('mr-2 h-4 w-4', employee.name === field.value ? 'opacity-100' : 'opacity-0')}/>{employee.name}</CommandItem>))}
                                 </CommandGroup></CommandList></Command></PopoverContent>
@@ -355,8 +355,8 @@ export function CheckoutKitForm({ kit, onCheckoutComplete }: CheckoutKitFormProp
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <FormField control={form.control} name="checkout_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel className="flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Checkout Date *</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>{field.value ? format(field.value, "PPP") : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start" portal={false}><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="expected_return_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel className="flex items-center gap-2"><Clock className="h-3.5 w-3.5" />Expected Return Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>{field.value ? format(field.value, "PPP") : <span>mm/dd/yyyy</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start" portal={false}><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
+              <FormField control={form.control} name="checkout_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel className="flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Checkout Date *</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>{field.value ? format(field.value, "PPP") : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
+              <FormField control={form.control} name="expected_return_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel className="flex items-center gap-2"><Clock className="h-3.5 w-3.5" />Expected Return Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={"outline"} className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>{field.value ? format(field.value, "PPP") : <span>mm/dd/yyyy</span>}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
             </div>
 
             <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><MessageSquare className="h-3.5 w-3.5" />Notes</FormLabel><FormControl><Textarea placeholder="Any internal notes for this checkout..." className="min-h-[80px]" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
@@ -370,7 +370,7 @@ export function CheckoutKitForm({ kit, onCheckoutComplete }: CheckoutKitFormProp
           </CardContent>
         </Card>
         
-        <div className="flex justify-end pt-4 pb-8">
+        <div className="flex justify-end pt-4 pb-10">
             <Button type="submit" size="lg" disabled={isSubmitting || !allItemsAvailable} className="min-w-[160px] shadow-lg">
                 {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin"/> : <Save className="mr-2 h-5 w-5" />}
                 {isSubmitting ? 'Processing...' : 'Complete Kit Checkout'}
