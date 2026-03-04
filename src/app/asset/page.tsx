@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, PartType, Project } from '@/types';
+import type { SparePart, Location, PartType, Project, Category } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -197,6 +197,7 @@ export default function AssetPage() {
   const [parts, setParts] = useState<SparePart[]>([]);
   const [allLocations, setAllLocations] = useState<Location[]>([]);
   const [allProjects, setAllProjects] = useState<Project[]>([]);
+  const [allCategories, setAllCategories] = useState<Category[]>([]);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const [isImportDialogOpen, setImportDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
@@ -206,6 +207,7 @@ export default function AssetPage() {
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [projectFilter, setProjectFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const router = useRouter();
   const { toast } = useToast();
@@ -301,7 +303,9 @@ export default function AssetPage() {
           groups (
             name,
             useful_life,
+            category_id,
             categories (
+              id,
               name
             )
           ),
@@ -347,6 +351,16 @@ export default function AssetPage() {
     }
   }
 
+  const fetchCategories = async () => {
+    try {
+      const { data, error } = await supabase.from('categories').select('*').order('name', { ascending: true });
+      if (error) throw error;
+      setAllCategories(data || []);
+    } catch (error) {
+      toast({ title: 'Error fetching categories', description: (error as Error).message, variant: 'destructive' });
+    }
+  }
+
 
   useEffect(() => {
     const getSessionAndData = async () => {
@@ -363,6 +377,7 @@ export default function AssetPage() {
         fetchParts(),
         fetchLocations(),
         fetchProjects(),
+        fetchCategories(),
       ]);
 
       setLoading(false);
@@ -555,11 +570,12 @@ export default function AssetPage() {
       );
 
       const projectMatch = projectFilter === 'all' || part.project_id === projectFilter;
+      const categoryMatch = categoryFilter === 'all' || part.groups?.category_id === categoryFilter;
       
       const partStatus = getPartStatus(part);
       const statusMatch = statusFilter === 'all' || partStatus === statusFilter;
 
-      return searchMatch && projectMatch && statusMatch;
+      return searchMatch && projectMatch && categoryMatch && statusMatch;
     });
 
     if (sortColumn) {
@@ -611,7 +627,7 @@ export default function AssetPage() {
     }
 
     return filtered;
-  }, [parts, searchQuery, projectFilter, statusFilter, sortColumn, sortDirection]);
+  }, [parts, searchQuery, projectFilter, categoryFilter, statusFilter, sortColumn, sortDirection]);
   
   const availableCount = useMemo(() => {
     return filteredAndSortedParts.filter(part => !part.owner).length;
@@ -825,7 +841,7 @@ export default function AssetPage() {
             </DropdownMenu>
           </div>
         </div>
-        <div className="flex items-center gap-4 mb-4">
+        <div className="flex items-center gap-4 mb-4 flex-wrap">
             <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
@@ -845,6 +861,21 @@ export default function AssetPage() {
                       {allProjects.map(proj => (
                           <SelectItem key={proj.id} value={proj.id}>
                               {proj.name}
+                          </SelectItem>
+                      ))}
+                  </SelectContent>
+              </Select>
+            </div>
+            <div className="w-full max-w-xs">
+              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                  <SelectTrigger>
+                      <SelectValue placeholder="Filter by Category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                      <SelectItem value="all">All Categories</SelectItem>
+                      {allCategories.map(cat => (
+                          <SelectItem key={cat.id} value={cat.id}>
+                              {cat.name}
                           </SelectItem>
                       ))}
                   </SelectContent>
