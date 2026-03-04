@@ -19,6 +19,7 @@ import type { SparePart, AssetInspection } from '@/types';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 function ScannerComponent() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -39,6 +40,10 @@ function ScannerComponent() {
   const [inspections, setInspections] = useState<AssetInspection[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+
+  // Pagination state
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
   
   useEffect(() => {
     const getSession = async () => {
@@ -141,6 +146,19 @@ function ScannerComponent() {
     );
   }, [projectAssets, searchQuery]);
 
+  // Pagination logic
+  const paginatedAssets = useMemo(() => {
+    const startIndex = (page - 1) * rowsPerPage;
+    return filteredAssets.slice(startIndex, startIndex + rowsPerPage);
+  }, [filteredAssets, page, rowsPerPage]);
+
+  const totalPages = Math.ceil(filteredAssets.length / rowsPerPage);
+
+  // Reset page when search query changes
+  useEffect(() => {
+    setPage(1);
+  }, [searchQuery]);
+
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8 flex flex-col h-full space-y-6">
@@ -198,8 +216,8 @@ function ScannerComponent() {
                                 <TableBody>
                                     {loading ? (
                                         <TableRow><TableCell colSpan={4} className="text-center py-8"><Loader2 className="h-6 w-6 animate-spin mx-auto"/></TableCell></TableRow>
-                                    ) : filteredAssets.length > 0 ? (
-                                        filteredAssets.map(asset => {
+                                    ) : paginatedAssets.length > 0 ? (
+                                        paginatedAssets.map(asset => {
                                             const isInspected = inspectedIds.has(asset.id);
                                             return (
                                                 <TableRow key={asset.id} className={cn(isInspected && "bg-muted/30")}>
@@ -221,6 +239,55 @@ function ScannerComponent() {
                                 </TableBody>
                             </Table>
                         </div>
+
+                        {/* Pagination Controls */}
+                        {!loading && filteredAssets.length > 0 && (
+                            <div className="flex items-center justify-between mt-4">
+                                <div className="text-sm text-muted-foreground">
+                                    Page {page} of {totalPages}
+                                </div>
+                                <div className="flex items-center gap-4">
+                                    <div className="flex items-center gap-2">
+                                        <p className="text-sm text-muted-foreground whitespace-nowrap">Rows per page:</p>
+                                        <Select
+                                            value={String(rowsPerPage)}
+                                            onValueChange={(value) => {
+                                                setRowsPerPage(Number(value));
+                                                setPage(1);
+                                            }}
+                                        >
+                                            <SelectTrigger className="w-20">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="10">10</SelectItem>
+                                                <SelectItem value="25">25</SelectItem>
+                                                <SelectItem value="50">50</SelectItem>
+                                                <SelectItem value="100">100</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => setPage(p => Math.max(1, p - 1))}
+                                            disabled={page === 1}
+                                        >
+                                            Previous
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                                            disabled={page >= totalPages}
+                                        >
+                                            Next
+                                        </Button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </CardContent>
                 </Card>
             </TabsContent>
