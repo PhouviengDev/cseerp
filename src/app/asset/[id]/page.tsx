@@ -11,7 +11,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Copy, User, MapPin, RefreshCw, Save, Upload, PlusCircle, Link as LinkIcon, DownloadCloud, Loader2, Archive, Info, Cpu, Car, Banknote, MessageSquare, Hash, Palette, CheckCircle2, Package, Tag, Building, Briefcase, HardDrive, Settings, Monitor, Gauge, Maximize, Settings2 } from 'lucide-react';
+import { 
+  ArrowLeft, Edit, Trash2, Copy, User, MapPin, RefreshCw, Save, 
+  Upload, PlusCircle, Link as LinkIcon, DownloadCloud, Loader2, 
+  Archive, Info, Cpu, Car, Banknote, MessageSquare, Hash, Palette, 
+  CheckCircle2, Package, Tag, Building, Briefcase, HardDrive, 
+  Settings, Monitor, Gauge, Maximize, Settings2, Layers 
+} from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { CheckinForm } from '@/components/CheckinForm';
