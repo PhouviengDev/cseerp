@@ -48,7 +48,8 @@ import {
   Gauge,
   Maximize,
   ShieldCheck,
-  Briefcase
+  Briefcase,
+  RefreshCw
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
@@ -147,15 +148,17 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         year: part.year || 0, mileage: part.mileage || 0, size: part.size || '',
         cpu: part.cpu || '', gpu: part.gpu || '', ram: part.ram || '', storage_size: part.storage_size || '',
         screen_size: part.screen_size || '', operating_system: part.operating_system || '',
+        exchange_rate: part.exchange_rate || 1,
+        equivalent_in_usd: part.equivalent_in_usd || 0,
     },
   });
 
-  const watchedCategoryId = form.watch('category_id');
-  const watchedReceiveDate = form.watch('receive_date');
-  const watchedWarrantyPeriod = form.watch('warranty_period');
   const originalCurrency = form.watch('original_currency');
   const purchaseValue = form.watch('purchase_value');
   const exchangeRate = form.watch('exchange_rate');
+  const watchedCategoryId = form.watch('category_id');
+  const watchedReceiveDate = form.watch('receive_date');
+  const watchedWarrantyPeriod = form.watch('warranty_period');
 
   useEffect(() => {
     if (watchedReceiveDate && watchedWarrantyPeriod !== undefined) {
@@ -474,6 +477,36 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                 )} />
                 <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem className="flex-1"><FormLabel className="flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Cost</FormLabel><FormControl><Input type="number" step="0.01" {...field} value={field.value ?? ''} className="rounded-l-none" /></FormControl></FormItem>)} />
               </div>
+
+              {originalCurrency !== 'USD' && (
+                <>
+                  <FormField control={form.control} name="exchange_rate" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-2">
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Exchange Rate
+                      </FormLabel>
+                      <FormControl>
+                        <Input type="number" step="0.01" placeholder="Rate to 1 USD" {...field} value={field.value ?? ''} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-2">
+                        <Banknote className="h-3.5 w-3.5" />
+                        Cost (USD)
+                      </FormLabel>
+                      <FormControl>
+                        <Input type="number" step="0.01" readOnly className="bg-muted/50" {...field} value={field.value ?? ''} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </>
+              )}
+
               <FormField control={form.control} name="receive_date" render={({ field }) => (
                 <FormItem className="flex flex-col">
                   <FormLabel className="flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Receive Date</FormLabel>
