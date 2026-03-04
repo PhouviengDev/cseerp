@@ -15,7 +15,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Search, Edit, Columns, Filter, Download, MoreHorizontal } from 'lucide-react';
+import { PlusCircle, Search, Edit, Trash2, Columns, Filter, Download } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -46,7 +46,6 @@ import { CheckoutForm } from '@/components/CheckoutForm';
 import { CheckinForm } from '@/components/CheckinForm';
 import Link from 'next/link';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
     if (amount == null) amount = 0;
@@ -346,7 +345,7 @@ export default function ComponentsPage() {
                 <TableHead>Department</TableHead>
                 <TableHead>Notes</TableHead>
                 <TableHead>Read/Write Speed</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead className="text-center">ACTIONS</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -391,18 +390,15 @@ export default function ComponentsPage() {
                   <TableCell>{summary.departments?.name || '-'}</TableCell>
                   <TableCell>{summary.notes || '-'}</TableCell>
                   <TableCell>{summary.read_write_speed || '-'}</TableCell>
-                   <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent>
-                          <DropdownMenuItem onClick={() => openEditDialog(summary)}>Edit</DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => openDeleteDialog(summary)} className="text-destructive">Delete</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                   <TableCell className="text-center">
+                      <div className="flex items-center justify-center gap-2">
+                        <Button variant="ghost" size="icon" onClick={() => openEditDialog(summary)}>
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(summary)} className="text-destructive hover:text-destructive">
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                 </TableRow>
               )) : (

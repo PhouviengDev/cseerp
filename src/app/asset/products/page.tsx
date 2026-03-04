@@ -1,6 +1,3 @@
-
-      
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -18,7 +15,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Download, Search, Edit, MoreHorizontal, Columns, ArrowUpDown, GripVertical, Tag } from 'lucide-react';
+import { PlusCircle, Download, Search, Edit, Trash2, Columns, ArrowUpDown, GripVertical, Tag } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -29,14 +26,6 @@ import {
   DialogDescription,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-  DropdownMenuCheckboxItem,
-} from '@/components/ui/dropdown-menu';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -741,12 +730,14 @@ export default function ProductsPage() {
               </DialogTrigger>
               <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle>Create New Product</DialogTitle>
+                  <DialogTitle>Create New Purchase Order</DialogTitle>
                   <DialogDescription>
-                    Fill out the form below to add a new product definition.
+                    Select an approved Purchase Request to generate a Purchase Order from.
                   </DialogDescription>
                 </DialogHeader>
-                <CreateProductForm onProductCreated={handleProductCreated} />
+                <div className="flex-grow overflow-hidden">
+                   <CreateProductForm onProductCreated={handleProductCreated}/>
+                </div>
               </DialogContent>
             </Dialog>
           </div>
@@ -787,8 +778,8 @@ export default function ProductsPage() {
                       <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
                     ))}
                   </SortableContext>
-                   <TableHead>
-                      <span className="sr-only">Actions</span>
+                   <TableHead className="text-center">
+                      ACTIONS
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -807,20 +798,15 @@ export default function ProductsPage() {
                           {renderCellContent(product, column.id)}
                         </TableCell>
                       ))}
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button aria-haspopup="true" size="icon" variant="ghost">
-                              <MoreHorizontal className="h-4 w-4" />
-                              <span className="sr-only">Toggle menu</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => openEditDialog(product)}>Edit</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => openDeleteDialog(product)} className="text-destructive">Delete</DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                      <TableCell className="text-center">
+                        <div className="flex items-center justify-center gap-2">
+                          <Button variant="ghost" size="icon" onClick={() => openEditDialog(product)}>
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(product)} className="text-destructive hover:text-destructive">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
@@ -849,7 +835,9 @@ export default function ProductsPage() {
                         setPage(1);
                     }}
                 >
-                    <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="w-20">
+                        <SelectValue />
+                    </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="10">10</SelectItem>
                         <SelectItem value="25">25</SelectItem>
@@ -916,13 +904,13 @@ export default function ProductsPage() {
         <>
             <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
                 <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                    <DialogHeader><DialogTitle>Checkout: {selectedAsset.item_name}</DialogTitle><DialogDescription>Fill out the form to checkout this asset.</DialogDescription></DialogHeader>
+                    <DialogHeader><DialogTitle>Checkout: {selectedAsset.item_name}</DialogTitle><DialogDescription>Fill out the form below to checkout this asset.</DialogDescription></DialogHeader>
                     <CheckoutForm part={selectedAsset} onCheckout={handleActionComplete} tableName="asset_parts" />
                 </DialogContent>
             </Dialog>
             <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
                 <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-                    <DialogHeader><DialogTitle>Check-in: {selectedAsset.item_name}</DialogTitle><DialogDescription>Check this asset back into inventory.</DialogDescription></DialogHeader>
+                    <DialogHeader><DialogTitle>Check-in Asset: {selectedAsset.item_name}</DialogTitle><DialogDescription>Review the current checkout details and check the asset back into inventory.</DialogDescription></DialogHeader>
                     <CheckinForm part={selectedAsset} onCheckin={handleActionComplete} tableName="asset_parts" />
                 </DialogContent>
             </Dialog>
@@ -931,15 +919,3 @@ export default function ProductsPage() {
     </AppLayout>
   );
 }
-
-
-
-    
-
-    
-
-
-
-
-
-    
