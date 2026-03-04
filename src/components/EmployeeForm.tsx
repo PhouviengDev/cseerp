@@ -227,9 +227,12 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                           <CommandItem 
                                               key={dept.id}
                                               value={dept.name} 
-                                              onPointerDown={(e) => e.preventDefault()}
+                                              onPointerDown={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                              }}
                                               onSelect={() => {
-                                                  form.setValue("department_id", dept.id, { shouldValidate: true, shouldDirty: true });
+                                                  field.onChange(dept.id);
                                                   setDepartmentOpen(false);
                                               }}
                                           >
@@ -278,9 +281,12 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                           <CommandItem 
                                               key={project.id}
                                               value={project.name} 
-                                              onPointerDown={(e) => e.preventDefault()}
+                                              onPointerDown={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                              }}
                                               onSelect={() => {
-                                                  form.setValue("project_id", project.id, { shouldValidate: true, shouldDirty: true });
+                                                  field.onChange(project.id);
                                                   setProjectOpen(false);
                                               }}
                                           >
