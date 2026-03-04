@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -13,7 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Search, Edit, Trash2, Filter, Download, RefreshCw, Tag, Keyboard, Droplet, Barcode } from 'lucide-react';
+import { PlusCircle, Search, Edit, Trash2, Filter, Download, RefreshCw, Tag, Keyboard, Droplet, Barcode } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -304,7 +303,6 @@ export function EmployeeManagement() {
                 <TableHead>PROJECT</TableHead>
                 <TableHead>DEPARTMENT</TableHead>
                 <TableHead>MANAGER</TableHead>
-                <TableHead>NOTES</TableHead>
                 <TableHead>BADGE NUMBER</TableHead>
                 <TableHead className="text-center"><Tag className="h-5 w-5 inline-block" /></TableHead>
                 <TableHead className="text-center"><Keyboard className="h-5 w-5 inline-block" /></TableHead>
@@ -337,7 +335,6 @@ export function EmployeeManagement() {
                     <TableCell>{employee.projects?.name || 'N/A'}</TableCell>
                     <TableCell>{employee.departments?.name || 'N/A'}</TableCell>
                     <TableCell>{employee.manager?.name || 'N/A'}</TableCell>
-                    <TableCell>{employee.notes || '-'}</TableCell>
                     <TableCell>{employee.badge_number || 'N/A'}</TableCell>
                     <TableCell className="text-center">{employee.assets_count || 0}</TableCell>
                     <TableCell className="text-center">{employee.accessories_count || 0}</TableCell>
@@ -357,7 +354,7 @@ export function EmployeeManagement() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={15} className="h-24 text-center">
+                  <TableCell colSpan={14} className="h-24 text-center">
                     No employees found.
                   </TableCell>
                 </TableRow>
