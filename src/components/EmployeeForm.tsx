@@ -64,7 +64,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loadingData, setLoadingData] = useState(true);
 
-  // Controlled Popover states
+  // Controlled Popover states for selection dropdowns
   const [departmentOpen, setDepartmentOpen] = useState(false);
   const [projectOpen, setProjectOpen] = useState(false);
 
@@ -195,6 +195,8 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                   <FormMessage />
                 </FormItem>
               )} />
+              
+              {/* Department Selector */}
               <FormField control={form.control} name="department_id" render={({ field }) => (
                 <FormItem className="flex flex-col">
                   <FormLabel className="flex items-center gap-2"><Building className="h-3.5 w-3.5" />Department</FormLabel>
@@ -205,11 +207,13 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                 type="button"
                                 variant="outline" 
                                 role="combobox" 
-                                className={cn('w-full justify-between font-normal', !field.value && 'text-muted-foreground')}
+                                className={cn('w-full justify-between font-normal text-left', !field.value && 'text-muted-foreground')}
                               >
-                                  {field.value 
-                                    ? (departments.find(dept => dept.id === field.value)?.name || 'Select Department') 
-                                    : 'Select Department'}
+                                  <span className="truncate">
+                                    {field.value 
+                                      ? (departments.find(dept => dept.id === field.value)?.name || 'Select Department') 
+                                      : 'Select Department'}
+                                  </span>
                                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                               </Button>
                           </FormControl>
@@ -222,15 +226,15 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                   <CommandGroup>
                                       {departments.map(dept => (
                                           <CommandItem 
-                                              value={`${dept.code} ${dept.name}`} 
+                                              value={`${dept.code || ''} ${dept.name}`} 
                                               key={dept.id} 
                                               onSelect={() => {
-                                                  field.onChange(dept.id);
+                                                  form.setValue("department_id", dept.id, { shouldDirty: true, shouldValidate: true });
                                                   setDepartmentOpen(false);
                                               }}
                                           >
                                               <Check className={cn('mr-2 h-4 w-4', dept.id === field.value ? 'opacity-100' : 'opacity-0')}/>
-                                              {dept.code ? `${dept.code} - ${dept.name}` : dept.name}
+                                              {dept.name}
                                           </CommandItem>
                                       ))}
                                   </CommandGroup>
@@ -241,6 +245,8 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                   <FormMessage />
                 </FormItem>
               )} />
+
+              {/* Project Selector */}
               <FormField control={form.control} name="project_id" render={({ field }) => (
                 <FormItem className="flex flex-col">
                   <FormLabel className="flex items-center gap-2"><Settings2 className="h-3.5 w-3.5" />Project</FormLabel>
@@ -251,11 +257,13 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                 type="button"
                                 variant="outline" 
                                 role="combobox" 
-                                className={cn('w-full justify-between font-normal', !field.value && 'text-muted-foreground')}
+                                className={cn('w-full justify-between font-normal text-left', !field.value && 'text-muted-foreground')}
                               >
-                                  {field.value 
-                                    ? (projects.find(p => p.id === field.value)?.name || 'Select Project') 
-                                    : 'Select Project'}
+                                  <span className="truncate">
+                                    {field.value 
+                                      ? (projects.find(p => p.id === field.value)?.name || 'Select Project') 
+                                      : 'Select Project'}
+                                  </span>
                                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                               </Button>
                           </FormControl>
@@ -271,7 +279,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                               value={`${project.code || ''} ${project.name}`} 
                                               key={project.id} 
                                               onSelect={() => {
-                                                  field.onChange(project.id);
+                                                  form.setValue("project_id", project.id, { shouldDirty: true, shouldValidate: true });
                                                   setProjectOpen(false);
                                               }}
                                           >
