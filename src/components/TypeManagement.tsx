@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -140,7 +139,13 @@ export function TypeManagement({ title, category }: TypeManagementProps) {
       setCode(type.code);
       setName(type.name);
     } else {
-      setCode('');
+      // Auto-generate next numeric code
+      let maxNum = 0;
+      types.forEach(t => {
+        const num = parseInt(t.code, 10);
+        if (!isNaN(num) && num > maxNum) maxNum = num;
+      });
+      setCode(String(maxNum + 1));
       setName('');
     }
     setFormOpen(true);
@@ -285,7 +290,13 @@ export function TypeManagement({ title, category }: TypeManagementProps) {
                 <Label htmlFor="code" className="text-right flex items-center gap-2 justify-end text-xs uppercase font-bold text-muted-foreground">
                   <Hash className="h-3.5 w-3.5" /> Code
                 </Label>
-                <Input id="code" value={code} onChange={(e) => setCode(e.target.value)} className="col-span-3" />
+                <Input 
+                  id="code" 
+                  value={code} 
+                  onChange={(e) => setCode(e.target.value)} 
+                  className="col-span-3" 
+                  placeholder="AUTO-GENERATED"
+                />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="name" className="text-right flex items-center gap-2 justify-end text-xs uppercase font-bold text-muted-foreground">
