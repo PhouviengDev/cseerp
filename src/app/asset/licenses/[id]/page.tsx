@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Download, User, Monitor, Search, Upload, Link as LinkIcon, History } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Download, User, Monitor, Search, Upload, Link as LinkIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -246,7 +246,6 @@ export default function LicenseDetailPage() {
               <TabsList className="w-full justify-start border-b rounded-none bg-transparent h-auto p-0">
                 <TabsTrigger value="about" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">About</TabsTrigger>
                 <TabsTrigger value="seats" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Seats ({assignedSeats})</TabsTrigger>
-                <TabsTrigger value="checkoutLog" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Checkout Log</TabsTrigger>
                 <TabsTrigger value="attachments" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Attachments (0)</TabsTrigger>
               </TabsList>
               <TabsContent value="about" className="mt-4">
@@ -341,54 +340,6 @@ export default function LicenseDetailPage() {
                       </Table>
                     </CardContent>
                  </Card>
-              </TabsContent>
-               <TabsContent value="checkoutLog" className="mt-4">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Checkout Log</CardTitle>
-                    <CardDescription>Historical record of all seat assignments and returns.</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    {transactions.length > 0 ? (
-                      <div className="relative pl-6 after:absolute after:inset-y-0 after:left-3 after:w-px after:bg-muted-foreground/20">
-                        {transactions.map((entry) => (
-                          <div key={entry.id} className="relative mb-8 grid grid-cols-[auto_1fr] items-start gap-x-4">
-                             <div className={cn(
-                               "relative z-10 flex size-3 items-center justify-center rounded-full ring-4 ring-background",
-                               entry.transaction_type === 'Issue' ? "bg-primary" : "bg-success"
-                             )} />
-                             <div className="space-y-1.5">
-                                <p className="font-semibold">
-                                  {entry.transaction_type === TransactionType.Issue ? 'Checked out to' : 'Checked in from'}{' '}
-                                  <span className="text-primary">{entry.requested_by || 'N/A'}</span>
-                                </p>
-                                <time className="text-sm text-muted-foreground flex items-center gap-2">
-                                  {format(new Date(entry.created_at), 'PPP p')}
-                                  <span className="h-1 w-1 rounded-full bg-muted-foreground/30" />
-                                  by {entry.issued_by || entry.received_by || 'System'}
-                                </time>
-                                <div className="text-sm text-muted-foreground bg-muted/10 p-2 rounded-md border border-dashed mt-2">
-                                  {entry.remarks ? <p>{entry.remarks}</p> : <p className="italic">No notes provided</p>}
-                                  {entry.condition && <p className="mt-1 font-medium">Condition: {entry.condition}</p>}
-                                  {entry.photo_url && (
-                                      <a href={entry.photo_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-primary hover:underline font-medium">
-                                        <LinkIcon className="h-3.5 w-3.5" />
-                                        View Attachment
-                                      </a>
-                                  )}
-                                </div>
-                             </div>
-                           </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="text-center text-muted-foreground py-12 border-2 border-dashed rounded-lg">
-                        <History className="h-8 w-8 mx-auto mb-2 opacity-20" />
-                        <p>No checkout history found for this license.</p>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
               </TabsContent>
                <TabsContent value="attachments" className="mt-4">
                 <Card>
