@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, PartType, Project, Category } from '@/types';
+import type { SparePart, Location, Project, Category } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -17,7 +17,22 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Edit, Trash2, PlusCircle, Upload, Download, Search, Columns, ArrowUpDown, GripVertical, User, MapPin } from 'lucide-react';
+import { 
+  Edit, 
+  Trash2, 
+  PlusCircle, 
+  Upload, 
+  Download, 
+  Search, 
+  Columns, 
+  ArrowUpDown, 
+  GripVertical, 
+  User, 
+  MapPin, 
+  Save, 
+  List,
+  X
+} from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,6 +47,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogFooter,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -50,6 +66,7 @@ import { CheckoutForm } from '@/components/CheckoutForm';
 import { CheckinForm } from '@/components/CheckinForm';
 import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   DndContext,
@@ -190,6 +207,14 @@ const initialColumns = [
     { id: 'owner', label: 'Owner', visible: true, sortable: true },
   ];
 
+const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v2';
+const COLUMN_TEMPLATES_KEY = 'assetColumnTemplates_v1';
+
+type ColumnTemplate = {
+  id: string;
+  name: string;
+  columns: { id: string; visible: boolean }[];
+};
 
 export default function AssetPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -212,16 +237,21 @@ export default function AssetPage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v2';
   const [columns, setColumns] = useState(initialColumns);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
+
+  // Column Template State
+  const [savedTemplates, setSavedTemplates] = useState<ColumnTemplate[]>([]);
+  const [isSaveTemplateDialogOpen, setSaveTemplateDialogOpen] = useState(false);
+  const [newTemplateName, setNewTemplateName] = useState('');
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('default');
 
   useEffect(() => {
     setIsInitialLoad(true);
     try {
-      const saved = localStorage.getItem(COLUMN_STORAGE_KEY);
-      if (saved) {
-        const savedColumns = JSON.parse(saved);
+      const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
+      if (savedCols) {
+        const savedColumns = JSON.parse(savedCols);
         if (Array.isArray(savedColumns) && savedColumns.length > 0) {
             const defaultColumnMap = new Map(initialColumns.map(c => [c.id, c]));
             const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
@@ -240,8 +270,13 @@ export default function AssetPage() {
             setColumns(newColumns as typeof initialColumns);
         }
       }
+
+      const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
+      if (savedTmpl) {
+        setSavedTemplates(JSON.parse(savedTmpl));
+      }
     } catch (e) {
-      console.error("Failed to load columns config from localStorage", e);
+      console.error("Failed to load configs from localStorage", e);
     }
     setIsInitialLoad(false);
   }, []);
@@ -249,17 +284,59 @@ export default function AssetPage() {
   useEffect(() => {
     if (!isInitialLoad) {
       try {
-        const columnsToSave = columns.map(({ id, visible }) => ({ id, visible }));
-        localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columnsToSave));
+        localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
       } catch(e) {
-        console.error("Failed to save columns config to localStorage", e);
+        console.error("Failed to save columns config", e);
       }
     }
   }, [columns, isInitialLoad]);
 
+  const handleSaveTemplate = () => {
+    if (!newTemplateName.trim()) return;
+    const newTemplate: ColumnTemplate = {
+      id: crypto.randomUUID(),
+      name: newTemplateName.trim(),
+      columns: columns.map(c => ({ id: c.id, visible: c.visible }))
+    };
+    const updated = [...savedTemplates, newTemplate];
+    setSavedTemplates(updated);
+    localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    setNewTemplateName('');
+    setSaveTemplateDialogOpen(false);
+    setSelectedTemplateId(newTemplate.id);
+    toast({ title: 'Template Saved', description: `"${newTemplate.name}" has been created.` });
+  };
+
+  const handleApplyTemplate = (templateId: string) => {
+    setSelectedTemplateId(templateId);
+    if (templateId === 'default') {
+      setColumns(initialColumns);
+      toast({ title: 'Default View Applied' });
+      return;
+    }
+    const template = savedTemplates.find(t => t.id === templateId);
+    if (template) {
+      const templateVisibilityMap = new Map(template.columns.map(c => [c.id, c.visible]));
+      setColumns(prev => prev.map(c => ({
+        ...c,
+        visible: templateVisibilityMap.has(c.id) ? templateVisibilityMap.get(c.id)! : c.visible
+      })));
+      toast({ title: 'Template Applied', description: `Applied "${template.name}" view.` });
+    }
+  };
+
+  const handleDeleteTemplate = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    const updated = savedTemplates.filter(t => t.id !== id);
+    setSavedTemplates(updated);
+    localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    if (selectedTemplateId === id) setSelectedTemplateId('default');
+    toast({ title: 'Template Deleted' });
+  };
 
   const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
     setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
+    setSelectedTemplateId('custom');
   };
 
   const sensors = useSensors(
@@ -275,6 +352,7 @@ export default function AssetPage() {
         const newIndex = currentColumns.findIndex((col) => col.id === over.id);
         return arrayMove(currentColumns, oldIndex, newIndex);
       });
+      setSelectedTemplateId('custom');
     }
   };
 
@@ -897,6 +975,39 @@ export default function AssetPage() {
                   </SelectContent>
               </Select>
             </div>
+            <div className="flex items-center gap-2">
+              <Select value={selectedTemplateId} onValueChange={handleApplyTemplate}>
+                <SelectTrigger className="w-[200px]">
+                  <List className="h-4 w-4 mr-2 text-muted-foreground" />
+                  <SelectValue placeholder="Column Template" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="default">Default View</SelectItem>
+                  {selectedTemplateId === 'custom' && <SelectItem value="custom">Custom (Unsaved)</SelectItem>}
+                  {savedTemplates.map(tmpl => (
+                    <div key={tmpl.id} className="flex items-center justify-between group">
+                      <SelectItem value={tmpl.id} className="flex-grow">{tmpl.name}</SelectItem>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity text-destructive"
+                        onClick={(e) => handleDeleteTemplate(e, tmpl.id)}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button 
+                variant="outline" 
+                size="icon" 
+                onClick={() => setSaveTemplateDialogOpen(true)}
+                title="Save Current Columns as Template"
+              >
+                <Save className="h-4 w-4" />
+              </Button>
+            </div>
         </div>
         <div className="rounded-md border bg-card">
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
@@ -993,6 +1104,32 @@ export default function AssetPage() {
           </div>
         </div>
       </div>
+
+      <Dialog open={isSaveTemplateDialogOpen} onOpenChange={setSaveTemplateDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Save Column Template</DialogTitle>
+            <DialogDescription>
+              Save the current column visibility and order as a template for quick access.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <Label htmlFor="templateName">Template Name</Label>
+            <Input 
+              id="templateName" 
+              placeholder="e.g. IT Specs View" 
+              value={newTemplateName} 
+              onChange={(e) => setNewTemplateName(e.target.value)} 
+              className="mt-2"
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSaveTemplateDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleSaveTemplate} disabled={!newTemplateName.trim()}>Save Template</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
        {/* Edit Part Dialog */}
       {selectedPart && (
         <Dialog 
@@ -1011,7 +1148,7 @@ export default function AssetPage() {
             </DialogHeader>
             <EditPartForm
               part={selectedPart}
-              onPartUpdated={handlePartUpdated}
+              onPartUpdated={handleActionComplete}
               tableName="asset_parts"
             />
           </DialogContent>
