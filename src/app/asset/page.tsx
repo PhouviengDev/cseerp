@@ -17,12 +17,10 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Upload, Download, Search, Columns, ArrowUpDown, GripVertical, User, MapPin } from 'lucide-react';
+import { Edit, Trash2, PlusCircle, Upload, Download, Search, Columns, ArrowUpDown, GripVertical, User, MapPin } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuTrigger,
   DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu';
@@ -882,9 +880,7 @@ export default function AssetPage() {
                       <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
                     ))}
                   </SortableContext>
-                  <TableHead>
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -902,20 +898,15 @@ export default function AssetPage() {
                           {renderCellContent(part, column.id)}
                         </TableCell>
                       ))}
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button aria-haspopup="true" size="icon" variant="ghost">
-                              <MoreHorizontal className="h-4 w-4" />
-                              <span className="sr-only">Toggle menu</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => openEditDialog(part)}>Edit</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => openDeleteDialog(part)} className="text-destructive">Delete</DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)}>
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="text-destructive hover:text-destructive">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
@@ -976,7 +967,13 @@ export default function AssetPage() {
       </div>
        {/* Edit Part Dialog */}
       {selectedPart && (
-        <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
+        <Dialog 
+          open={isEditDialogOpen} 
+          onOpenChange={(open) => {
+            setEditDialogOpen(open);
+            if (!open) setSelectedPart(null);
+          }}
+        >
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Edit Asset Part</DialogTitle>
@@ -995,7 +992,13 @@ export default function AssetPage() {
 
       {/* Checkout Dialog */}
       {selectedPart && (
-        <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
+        <Dialog 
+          open={isCheckoutDialogOpen} 
+          onOpenChange={(open) => {
+            setCheckoutDialogOpen(open);
+            if (!open) setSelectedPart(null);
+          }}
+        >
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Checkout: {selectedPart.item_name}</DialogTitle>
@@ -1010,7 +1013,13 @@ export default function AssetPage() {
 
       {/* Checkin Dialog */}
       {selectedPart && (
-        <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
+        <Dialog 
+          open={isCheckinDialogOpen} 
+          onOpenChange={(open) => {
+            setCheckinDialogOpen(open);
+            if (!open) setSelectedPart(null);
+          }}
+        >
           <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Check-in Asset: {selectedPart.item_name}</DialogTitle>
@@ -1022,7 +1031,13 @@ export default function AssetPage() {
       )}
 
       {/* Delete Confirmation Dialog */}
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+      <AlertDialog 
+        open={isDeleteDialogOpen} 
+        onOpenChange={(open) => {
+          setDeleteDialogOpen(open);
+          if (!open) setSelectedPart(null);
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
