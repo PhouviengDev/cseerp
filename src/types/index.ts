@@ -455,6 +455,9 @@ export interface License {
   serial_number?: string;
   purchase_date?: string;
   purchase_cost?: number;
+  purchase_currency?: string;
+  exchange_rate?: number;
+  equivalent_in_usd?: number;
   order_number?: string;
   expiration_date?: string;
   total_seats: number;

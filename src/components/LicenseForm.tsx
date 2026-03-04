@@ -47,7 +47,7 @@ import {
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format, addMonths, isValid } from 'date-fns';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { useEffect, useState, useRef } from 'react';
 import type { License, Category, Location, Department, Supplier } from '@/types';
@@ -68,6 +68,9 @@ const formSchema = z.object({
   purchase_date: z.date().optional(),
   expiration_date: z.date().optional(),
   purchase_cost: z.coerce.number().optional(),
+  purchase_currency: z.string().default('USD'),
+  exchange_rate: z.coerce.number().optional(),
+  equivalent_in_usd: z.coerce.number().optional(),
   order_number: z.string().optional(),
   supplier: z.string().optional(),
   location_id: z.string().optional(),
@@ -109,6 +112,9 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
       purchase_date: license?.purchase_date ? new Date(license.purchase_date) : undefined,
       expiration_date: license?.expiration_date ? new Date(license.expiration_date) : undefined,
       purchase_cost: license?.purchase_cost || 0,
+      purchase_currency: license?.purchase_currency || 'USD',
+      exchange_rate: license?.exchange_rate || 1,
+      equivalent_in_usd: license?.equivalent_in_usd || 0,
       order_number: license?.order_number || '',
       supplier: license?.supplier || '',
       location_id: license?.location_id || '',
@@ -117,6 +123,19 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
       image_url: license?.image_url || '',
     },
   });
+
+  const purchaseCurrency = form.watch('purchase_currency');
+  const purchaseCost = form.watch('purchase_cost');
+  const exchangeRate = form.watch('exchange_rate');
+
+  useEffect(() => {
+    if (purchaseCurrency === 'USD') {
+      form.setValue('equivalent_in_usd', purchaseCost || 0);
+      form.setValue('exchange_rate', 1);
+    } else if (purchaseCost && exchangeRate && exchangeRate > 0) {
+      form.setValue('equivalent_in_usd', purchaseCost / exchangeRate);
+    }
+  }, [purchaseCurrency, purchaseCost, exchangeRate, form]);
 
   useEffect(() => {
     async function fetchData() {
@@ -367,12 +386,58 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
                   </Popover>
                 </FormItem>
               )} />
-              <FormField control={form.control} name="purchase_cost" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Cost (USD)</FormLabel>
-                  <FormControl><Input type="number" step="0.01" {...field} className="bg-muted/10" /></FormControl>
-                </FormItem>
-              )} />
+              
+              <div className="flex gap-0 items-end">
+                <FormField control={form.control} name="purchase_currency" render={({ field }) => (
+                  <FormItem className="w-[100px] shrink-0">
+                    <FormLabel className="flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Currency</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl><SelectTrigger className="rounded-r-none border-r-0 bg-muted/10"><SelectValue /></SelectTrigger></FormControl>
+                      <SelectContent>
+                        <SelectItem value="USD">USD</SelectItem>
+                        <SelectItem value="LAK">LAK</SelectItem>
+                        <SelectItem value="THB">THB</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="purchase_cost" render={({ field }) => (
+                  <FormItem className="flex-1">
+                    <FormLabel className="flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Cost</FormLabel>
+                    <FormControl><Input type="number" step="0.01" {...field} className="rounded-l-none bg-muted/10" /></FormControl>
+                  </FormItem>
+                )} />
+              </div>
+
+              {purchaseCurrency !== 'USD' && (
+                <>
+                  <FormField control={form.control} name="exchange_rate" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-2">
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Exchange Rate
+                      </FormLabel>
+                      <FormControl>
+                        <Input type="number" step="0.01" placeholder="Rate to 1 USD" {...field} value={field.value ?? ''} className="bg-muted/10" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-2">
+                        <Banknote className="h-3.5 w-3.5" />
+                        Cost (USD)
+                      </FormLabel>
+                      <FormControl>
+                        <Input type="number" step="0.01" readOnly className="bg-muted/20" {...field} value={field.value ?? ''} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </>
+              )}
+
               <FormField control={form.control} name="order_number" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Order Number</FormLabel>
