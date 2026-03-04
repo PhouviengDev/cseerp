@@ -25,7 +25,7 @@ import { useToast } from '@/hooks/use-toast';
 import { CalendarIcon, Save, Loader2, Upload, Trash2, Monitor, Car, Settings2, Info } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format, addMonths } from 'date-fns';
 import { Calendar } from '@/components/ui/calendar';
 import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor, Department } from '@/types';
 import { useEffect, useState, useRef, useMemo } from 'react';
@@ -49,7 +49,7 @@ const formSchema = z.object({
   receive_date: z.date().optional(),
   exchange_rate: z.coerce.number().optional(),
   equivalent_in_usd: z.coerce.number().optional(),
-  end_of_life_date: z.date().optional(),
+  warranty_period: z.coerce.number().optional(),
   cpu: z.string().optional().or(z.literal('')),
   gpu: z.string().optional().or(z.literal('')),
   operating_system: z.string().optional().or(z.literal('')),
@@ -99,7 +99,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [isUploading, setIsUploading] = useState(false);
   const [receiveDateOpen, setReceiveDateOpen] = useState(false);
   const [purchaseDateOpen, setPurchaseDateOpen] = useState(false);
-  const [eolDateOpen, setEolDateOpen] = useState(false);
   const [warrantyDateOpen, setWarrantyDateOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -112,8 +111,8 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         purchase_value: part.purchase_value || 0, original_currency: part.original_currency || 'USD',
         purchase_date: part.purchase_date ? new Date(part.purchase_date) : undefined,
         receive_date: part.receive_date ? new Date(part.receive_date) : undefined,
-        end_of_life_date: part.end_of_life_date ? new Date(part.end_of_life_date) : undefined,
         warranty_expiry: part.warranty_expiry ? new Date(part.warranty_expiry) : undefined,
+        warranty_period: part.warranty_period || 0,
         notes: part.notes || '', asset_name: part.asset_name || '', serial_number: part.serial_number || '',
         order_number: part.order_number || '', project_id: part.project_id || '', location_id: part.location_id || '',
         department_id: part.department_id || '', floor_id: part.floor_id || '', status: part.status || '',
@@ -129,6 +128,15 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const purchaseValue = form.watch('purchase_value');
   const exchangeRate = form.watch('exchange_rate');
   const watchedCategoryId = form.watch('category_id');
+  const watchedReceiveDate = form.watch('receive_date');
+  const watchedWarrantyPeriod = form.watch('warranty_period');
+
+  useEffect(() => {
+    if (watchedReceiveDate && watchedWarrantyPeriod && watchedWarrantyPeriod > 0) {
+      const expiryDate = addMonths(new Date(watchedReceiveDate), watchedWarrantyPeriod);
+      form.setValue('warranty_expiry', expiryDate, { shouldValidate: true, shouldDirty: true });
+    }
+  }, [watchedReceiveDate, watchedWarrantyPeriod, form]);
 
   const categoryType = useMemo(() => {
     const cat = allCategories.find(c => c.id === watchedCategoryId);
@@ -211,7 +219,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         ...values,
         purchase_date: toDateString(values.purchase_date),
         receive_date: toDateString(values.receive_date),
-        end_of_life_date: toDateString(values.end_of_life_date),
         warranty_expiry: toDateString(values.warranty_expiry),
       };
       for (const key of uuidFields) {
@@ -347,6 +354,14 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                   </Popover>
                 </FormItem>
               )} />
+              
+              <FormField control={form.control} name="warranty_period" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Warranty Period (Months)</FormLabel>
+                  <FormControl><Input type="number" placeholder="e.g. 12" {...field} value={field.value ?? ''} /></FormControl>
+                </FormItem>
+              )} />
+
               <FormField control={form.control} name="warranty_expiry" render={({ field }) => (
                 <FormItem className="flex flex-col">
                   <FormLabel>Warranty Expiry</FormLabel>
@@ -361,24 +376,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                       <Calendar mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setWarrantyDateOpen(false); }} initialFocus />
-                    </PopoverContent>
-                  </Popover>
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="end_of_life_date" render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel>End of Life Date</FormLabel>
-                  <Popover open={eolDateOpen} onOpenChange={setEolDateOpen}>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button type="button" variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>
-                          {field.value ? format(field.value, 'PPP') : <span>mm/dd/yyyy</span>}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
-                      <Calendar mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setEolDateOpen(false); }} initialFocus />
                     </PopoverContent>
                   </Popover>
                 </FormItem>

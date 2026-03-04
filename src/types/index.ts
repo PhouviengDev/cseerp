@@ -255,6 +255,7 @@ export interface SparePart {
   asset_name?: string;
   serial_number?: string;
   warranty_expiry?: string;
+  warranty_period?: number;
   order_number?: string;
 
   license_plate?: string;

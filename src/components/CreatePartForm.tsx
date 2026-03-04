@@ -24,7 +24,7 @@ import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import { CalendarIcon, Loader2, Save, RefreshCw, Upload, Trash2, Monitor, Car, Settings2, Info } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { format } from 'date-fns';
+import { format, addMonths } from 'date-fns';
 import { Calendar } from '@/components/ui/calendar';
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor, Department } from '@/types';
@@ -47,7 +47,7 @@ const formSchema = z.object({
   receive_date: z.date().optional(),
   exchange_rate: z.coerce.number().optional(),
   equivalent_in_usd: z.coerce.number().optional(),
-  end_of_life_date: z.date().optional(),
+  warranty_period: z.coerce.number().optional(),
   cpu: z.string().optional().or(z.literal('')),
   gpu: z.string().optional().or(z.literal('')),
   operating_system: z.string().optional().or(z.literal('')),
@@ -99,7 +99,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   const [isUploading, setIsUploading] = useState(false);
   const [receiveDateOpen, setReceiveDateOpen] = useState(false);
   const [warrantyDateOpen, setWarrantyDateOpen] = useState(false);
-  const [eolDateOpen, setEolDateOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const getDefaultValues = (part: SparePart | null | undefined): Partial<CreatePartFormValues> => {
@@ -110,14 +109,14 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         serial_number: '', order_number: '', project_id: '', location_id: '', department_id: '',
         floor_id: '', status: '', condition: '', size: '', cpu: '', gpu: '', operating_system: '',
         ram: '', screen_size: '', storage_size: '', brand: '', vehicle_model: '',
-        license_plate: '', engine_no: '', vin: '', year: 0, mileage: 0,
+        license_plate: '', engine_no: '', vin: '', year: 0, mileage: 0, warranty_period: 0,
     };
     if (!part) return baseDefaults;
     const clonedValues: Partial<CreatePartFormValues> = {};
     for (const key in formSchema.shape) {
         if (key in part) {
             const value = (part as any)[key];
-            const isDate = ['purchase_date', 'receive_date', 'end_of_life_date', 'warranty_expiry'].includes(key);
+            const isDate = ['purchase_date', 'receive_date', 'warranty_expiry'].includes(key);
             if (['asset_name', 'serial_number', 'item_code', 'owner', 'department_id', 'floor_id', 'location_id'].includes(key)) continue;
             if (isDate && value) (clonedValues as any)[key] = new Date(value as string);
             else if (value !== null && value !== undefined) (clonedValues as any)[key] = value;
@@ -139,6 +138,15 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   const watchedProjectId = form.watch('project_id');
   const watchedTypeId = form.watch('type_id');
   const watchedGroupId = form.watch('group_id');
+  const watchedReceiveDate = form.watch('receive_date');
+  const watchedWarrantyPeriod = form.watch('warranty_period');
+
+  useEffect(() => {
+    if (watchedReceiveDate && watchedWarrantyPeriod && watchedWarrantyPeriod > 0) {
+      const expiryDate = addMonths(new Date(watchedReceiveDate), watchedWarrantyPeriod);
+      form.setValue('warranty_expiry', expiryDate, { shouldValidate: true, shouldDirty: true });
+    }
+  }, [watchedReceiveDate, watchedWarrantyPeriod, form]);
 
   const categoryType = useMemo(() => {
     const cat = allCategories.find(c => c.id === watchedCategoryId);
@@ -295,7 +303,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
       const submissionValues: any = {
         ...values,
         receive_date: toDateString(values.receive_date),
-        end_of_life_date: toDateString(values.end_of_life_date),
         warranty_expiry: toDateString(values.warranty_expiry),
       };
       for (const key of uuidFields) {
@@ -504,6 +511,14 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                   <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (<FormItem><FormLabel>Cost USD (Calculated)</FormLabel><FormControl><Input type="number" step="0.01" {...field} readOnly className="bg-muted" value={field.value ?? ''} /></FormControl></FormItem>)} />
                 </>
               )}
+              
+              <FormField control={form.control} name="warranty_period" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Warranty Period (Months)</FormLabel>
+                  <FormControl><Input type="number" placeholder="e.g. 12" {...field} value={field.value ?? ''} /></FormControl>
+                </FormItem>
+              )} />
+
               <FormField control={form.control} name="warranty_expiry" render={({ field }) => (
                 <FormItem className="flex flex-col">
                   <FormLabel>Warranty Expiry</FormLabel>
@@ -518,24 +533,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                       <Calendar mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setWarrantyDateOpen(false); }} initialFocus />
-                    </PopoverContent>
-                  </Popover>
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="end_of_life_date" render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel>End of Life Date</FormLabel>
-                  <Popover open={eolDateOpen} onOpenChange={setEolDateOpen}>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button type="button" variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>
-                          {field.value ? format(field.value, 'PPP') : <span>mm/dd/yyyy</span>}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
-                      <Calendar mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setEolDateOpen(false); }} initialFocus />
                     </PopoverContent>
                   </Popover>
                 </FormItem>

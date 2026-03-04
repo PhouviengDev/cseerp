@@ -158,8 +158,8 @@ const initialColumns = [
     { id: 'purchase_value', label: 'Purchase Cost', visible: true, sortable: true },
     { id: 'exchange_rate', label: 'Exchange Rate', visible: true, sortable: true },
     { id: 'equivalent_in_usd', label: 'COST USD', visible: true, sortable: true },
-    { id: 'warranty_expiry', label: 'Warranty', visible: true, sortable: true },
-    { id: 'end_of_life_date', label: 'End of Life Date', visible: true, sortable: true },
+    { id: 'warranty_period', label: 'Warranty Period (Months)', visible: true, sortable: true },
+    { id: 'warranty_expiry', label: 'Warranty Expiry', visible: true, sortable: true },
     { id: 'type_name', label: 'Type', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
@@ -444,7 +444,7 @@ export default function AssetPage() {
             case 'equivalent_in_usd': value = part.equivalent_in_usd ? formatCurrency(part.equivalent_in_usd, 'USD') : ''; break;
             case 'purchase_date': value = part.purchase_date ? new Date(part.purchase_date).toLocaleDateString() : ''; break;
             case 'receive_date': value = part.receive_date ? new Date(part.receive_date).toLocaleDateString() : ''; break;
-            case 'end_of_life_date': value = part.end_of_life_date ? new Date(part.end_of_life_date).toLocaleDateString() : ''; break;
+            case 'warranty_period': value = part.warranty_period ? `${part.warranty_period} Months` : ''; break;
             case 'warranty_expiry': value = part.warranty_expiry ? new Date(part.warranty_expiry).toLocaleDateString() : ''; break;
             case 'useful_life': {
               const groupLife = part.groups?.useful_life;
@@ -600,7 +600,7 @@ export default function AssetPage() {
         }
         
         // Date sorting
-        if (['record_date', 'created_at', 'purchase_date', 'receive_date', 'expire_date', 'end_of_life_date', 'warranty_expiry'].includes(sortColumn)) {
+        if (['record_date', 'created_at', 'purchase_date', 'receive_date', 'expire_date', 'warranty_expiry'].includes(sortColumn)) {
             const dateA = new Date(aValue).getTime();
             const dateB = new Date(bValue).getTime();
             return sortDirection === 'asc' ? dateA - dateB : dateB - dateA;
@@ -671,7 +671,6 @@ export default function AssetPage() {
         return <span>{groupLife ? `${groupLife} Years` : 'N/A'}</span>;
       }
       case 'model_number': return part.model_number || 'N/A';
-      case 'end_of_life_date': return part.end_of_life_date ? new Date(part.end_of_life_date).toLocaleDateString() : 'N/A';
       case 'supplier': return part.supplier || 'N/A';
       case 'minimum_quantity': return part.minimum_quantity || 0;
       case 'cpu': return part.cpu || 'N/A';
@@ -685,6 +684,7 @@ export default function AssetPage() {
       case 'notes': return part.notes || 'N/A';
       case 'asset_name': return part.asset_name || 'N/A';
       case 'serial_number': return part.serial_number || 'N/A';
+      case 'warranty_period': return part.warranty_period ? `${part.warranty_period} Months` : 'N/A';
       case 'warranty_expiry': return part.warranty_expiry ? new Date(part.warranty_expiry).toLocaleDateString() : 'N/A';
       case 'order_number': return part.order_number || 'N/A';
       case 'project_name': return part.projects?.name || 'N/A';
