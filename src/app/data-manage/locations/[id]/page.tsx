@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -22,7 +20,6 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { CheckoutForm } from '@/components/CheckoutForm';
 import { CheckinForm } from '@/components/CheckinForm';
@@ -515,7 +512,7 @@ export default function LocationDetailPage() {
       <AppLayout session={session}>
         <div className="p-8 text-center">
           <h2 className="text-2xl font-bold mb-4">Location Not Found</h2>
-          <Button asChild className="mt-4"><Link href="/data-manage/locations"><ArrowLeft className="mr-2 h-4 w-4" />Back to Locations</Link></Button>
+          <Button asChild variant="outline" className="mt-4"><Link href="/data-manage/locations"><ArrowLeft className="mr-2 h-4 w-4" />Back to Locations</Link></Button>
         </div>
       </AppLayout>
     );
@@ -613,7 +610,7 @@ export default function LocationDetailPage() {
                                 <TableHead>RAM</TableHead>
                                 <TableHead>Screen Size</TableHead>
                                 <TableHead>Storage</TableHead>
-                                <TableHead>Actions</TableHead>
+                                <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -653,11 +650,11 @@ export default function LocationDetailPage() {
                                     <TableCell>{asset.ram || '-'}</TableCell>
                                     <TableCell>{asset.screen_size || '-'}</TableCell>
                                     <TableCell>{asset.storage_size || '-'}</TableCell>
-                                    <TableCell>
-                                        <DropdownMenu>
-                                        <DropdownMenuTrigger asChild><Button aria-haspopup="true" size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /><span className="sr-only">Toggle menu</span></Button></DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end"><DropdownMenuLabel>Actions</DropdownMenuLabel><DropdownMenuItem onClick={() => openEditDialog(asset)}>Edit</DropdownMenuItem><DropdownMenuItem onClick={() => openDeleteDialog(asset)} className="text-destructive">Delete</DropdownMenuItem></DropdownMenuContent>
-                                        </DropdownMenu>
+                                    <TableCell className="text-right">
+                                      <div className="flex items-center justify-end gap-1">
+                                        <Button variant="ghost" size="icon" onClick={() => openEditDialog(asset)}><Edit className="h-4 w-4" /></Button>
+                                        <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(asset)} className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                                      </div>
                                     </TableCell>
                                 </TableRow>
                             )) : (
@@ -720,7 +717,7 @@ export default function LocationDetailPage() {
                               <TableHead>Location</TableHead>
                               <TableHead>Department</TableHead>
                               <TableHead>Notes</TableHead>
-                              <TableHead>Actions</TableHead>
+                              <TableHead className="text-right">Actions</TableHead>
                           </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -766,11 +763,11 @@ export default function LocationDetailPage() {
                                   <TableCell><Link href={`/data-manage/locations/${asset.location_id}`} className="text-primary hover:underline">{asset.locations?.name || 'N/A'}</Link></TableCell>
                                   <TableCell><Link href={`/data-manage/departments`} className="text-primary hover:underline">{asset.departments?.name || 'N/A'}</Link></TableCell>
                                   <TableCell>{asset.notes || '-'}</TableCell>
-                                  <TableCell>
-                                    <DropdownMenu>
-                                      <DropdownMenuTrigger asChild><Button aria-haspopup="true" size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /><span className="sr-only">Toggle menu</span></Button></DropdownMenuTrigger>
-                                      <DropdownMenuContent align="end"><DropdownMenuLabel>Actions</DropdownMenuLabel><DropdownMenuItem onClick={() => openEditDialog(asset)}>Edit</DropdownMenuItem><DropdownMenuItem onClick={() => openDeleteDialog(asset)} className="text-destructive">Delete</DropdownMenuItem></DropdownMenuContent>
-                                    </DropdownMenu>
+                                  <TableCell className="text-right">
+                                    <div className="flex items-center justify-end gap-1">
+                                      <Button variant="ghost" size="icon" onClick={() => openEditDialog(asset)}><Edit className="h-4 w-4" /></Button>
+                                      <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(asset)} className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                                    </div>
                                   </TableCell>
                               </TableRow>
                               )
@@ -827,7 +824,7 @@ export default function LocationDetailPage() {
                                     <TableHead>Manufacturer</TableHead>
                                     <TableHead>Model No.</TableHead>
                                     <TableHead>Purchase Cost</TableHead>
-                                    <TableHead>Actions</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -846,14 +843,11 @@ export default function LocationDetailPage() {
                                         <TableCell>{acc.manufacturer || '-'}</TableCell>
                                         <TableCell>{acc.model_number || '-'}</TableCell>
                                         <TableCell>{formatCurrency(acc.purchase_value, acc.original_currency)}</TableCell>
-                                        <TableCell>
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                                <DropdownMenuContent>
-                                                    <DropdownMenuItem onClick={() => openAccessoryFormDialog(acc)}>Edit</DropdownMenuItem>
-                                                    <DropdownMenuItem onClick={() => openAccessoryDeleteDialog(acc)} className="text-destructive">Delete</DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                                        <TableCell className="text-right">
+                                          <div className="flex items-center justify-end gap-1">
+                                            <Button variant="ghost" size="icon" onClick={() => openAccessoryFormDialog(acc)}><Edit className="h-4 w-4" /></Button>
+                                            <Button variant="ghost" size="icon" onClick={() => openAccessoryDeleteDialog(acc)} className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                                          </div>
                                         </TableCell>
                                     </TableRow>
                                     ))
@@ -917,7 +911,7 @@ export default function LocationDetailPage() {
                                     <TableHead>EXPIRATION</TableHead>
                                     <TableHead>MANUFACTURER</TableHead>
                                     <TableHead>CATEGORY</TableHead>
-                                    <TableHead>ACTIONS</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -935,14 +929,11 @@ export default function LocationDetailPage() {
                                             <TableCell>{license.expiration_date ? format(new Date(license.expiration_date), 'PPP') : '-'}</TableCell>
                                             <TableCell>{license.manufacturer || '-'}</TableCell>
                                             <TableCell>{(license as any).categories?.name || '-'}</TableCell>
-                                            <TableCell>
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                                    <DropdownMenuContent>
-                                                        <DropdownMenuItem onClick={() => openLicenseFormDialog(license)}>Edit</DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={() => openLicenseDeleteDialog(license)} className="text-destructive">Delete</DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
+                                            <TableCell className="text-right">
+                                              <div className="flex items-center justify-end gap-1">
+                                                <Button variant="ghost" size="icon" onClick={() => openLicenseFormDialog(license)}><Edit className="h-4 w-4" /></Button>
+                                                <Button variant="ghost" size="icon" onClick={() => openLicenseDeleteDialog(license)} className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                                              </div>
                                             </TableCell>
                                         </TableRow>
                                         )
@@ -1073,7 +1064,6 @@ export default function LocationDetailPage() {
                                 <SelectItem value="10">10</SelectItem>
                                 <SelectItem value="20">20</SelectItem>
                                 <SelectItem value="50">50</SelectItem>
-                                <SelectItem value="100">100</SelectItem>
                             </SelectContent>
                             </Select>
                             <span>items per page</span>
@@ -1222,7 +1212,3 @@ export default function LocationDetailPage() {
     </AppLayout>
   );
 }
-
-    
-
-    

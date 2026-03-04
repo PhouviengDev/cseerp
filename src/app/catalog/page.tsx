@@ -1,6 +1,3 @@
-
-
-      
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -19,12 +16,10 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Upload, Download, Search, Columns, ArrowUpDown, GripVertical } from 'lucide-react';
+import { PlusCircle, Upload, Download, Search, Columns, ArrowUpDown, GripVertical, Edit, Trash2 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuTrigger,
   DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu';
@@ -36,7 +31,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -222,6 +216,7 @@ export default function CatalogPage() {
 
   const fetchParts = async () => {
     try {
+      setLoading(true);
       const { data, error } = await supabase
         .from('spare_parts')
         .select(`
@@ -247,6 +242,8 @@ export default function CatalogPage() {
         description: (error as Error).message,
         variant: 'destructive',
       });
+    } finally {
+      setLoading(false);
     }
   };
   
@@ -633,9 +630,7 @@ export default function CatalogPage() {
                       <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
                     ))}
                   </SortableContext>
-                  <TableHead>
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -653,20 +648,15 @@ export default function CatalogPage() {
                           {renderCellContent(part, column.id)}
                         </TableCell>
                       ))}
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button aria-haspopup="true" size="icon" variant="ghost">
-                              <MoreHorizontal className="h-4 w-4" />
-                              <span className="sr-only">Toggle menu</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => openEditDialog(part)}>Edit</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => openDeleteDialog(part)} className="text-destructive">Delete</DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)}>
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="text-destructive hover:text-destructive">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
@@ -765,7 +755,3 @@ export default function CatalogPage() {
     </AppLayout>
   );
 }
-
-    
-
-    

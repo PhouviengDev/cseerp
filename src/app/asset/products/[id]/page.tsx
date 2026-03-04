@@ -29,7 +29,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { CheckoutForm } from '@/components/CheckoutForm';
 import { CheckinForm } from '@/components/CheckinForm';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 
 
@@ -74,7 +73,7 @@ export default function ProductDetailPage() {
   const [product, setProduct] = useState<Product | null>(null);
   const [assets, setAssets] = useState<SparePart[]>([]);
   const [allLocations, setAllLocations] = useState<Location[]>([]);
-  const router = useRouter();
+  router = useRouter();
   const params = useParams();
   const { toast } = useToast();
   
@@ -178,7 +177,7 @@ export default function ProductDetailPage() {
         <div className="p-8 text-center">
           <h2 className="text-2xl font-bold mb-4">Product Not Found</h2>
           <p>The product you are looking for does not exist or could not be loaded.</p>
-          <Button asChild className="mt-4">
+          <Button asChild variant="outline" className="mt-4">
             <Link href="/asset/products">
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back to Products
@@ -321,7 +320,7 @@ export default function ProductDetailPage() {
                                     <TableHead>IMEI Number</TableHead>
                                     <TableHead>Operating System</TableHead>
                                     <TableHead>Storage Size</TableHead>
-                                    <TableHead><span className="sr-only">Actions</span></TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -367,16 +366,11 @@ export default function ProductDetailPage() {
                                             <TableCell>{asset.serial_number || '-'}</TableCell>
                                             <TableCell>{product.operating_system || '-'}</TableCell>
                                             <TableCell>{product.storage_size || '-'}</TableCell>
-                                            <TableCell>
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild>
-                                                        <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent>
-                                                        <DropdownMenuItem>Edit</DropdownMenuItem>
-                                                        <DropdownMenuItem>Delete</DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
+                                            <TableCell className="text-right">
+                                              <div className="flex items-center justify-end gap-1">
+                                                <Button variant="ghost" size="icon"><Edit className="h-4 w-4" /></Button>
+                                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                                              </div>
                                             </TableCell>
                                         </TableRow>
                                     )

@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Search, Columns, Filter, Download, PlusCircle, User, MapPin, MoreHorizontal, RefreshCw, Tag, Keyboard, Droplet, Barcode } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Search, Columns, Filter, Download, PlusCircle, User, MapPin, MoreHorizontal, RefreshCw, Tag, Keyboard, Droplet, Barcode, Eye } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format, formatDistanceToNowStrict } from 'date-fns';
@@ -20,7 +20,6 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { CheckoutForm } from '@/components/CheckoutForm';
 import { CheckinForm } from '@/components/CheckinForm';
@@ -640,7 +639,7 @@ export default function DepartmentDetailPage() {
                           <TableHead>Depreciation</TableHead>
                           <TableHead>Location</TableHead>
                           <TableHead>Notes</TableHead>
-                          <TableHead>Actions</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -684,11 +683,11 @@ export default function DepartmentDetailPage() {
                                 <TableCell><Link href={`/data-manage/depreciations`} className="text-primary hover:underline">{asset.depreciation ? `${asset.depreciation}%`: '-'}</Link></TableCell>
                                 <TableCell><Link href={`/data-manage/locations/${asset.location_id}`} className="text-primary hover:underline">{asset.locations?.name || 'N/A'}</Link></TableCell>
                                 <TableCell>{asset.notes || '-'}</TableCell>
-                                <TableCell>
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger asChild><Button aria-haspopup="true" size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /><span className="sr-only">Toggle menu</span></Button></DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end"><DropdownMenuItem onClick={() => openEditDialog(asset)}>Edit</DropdownMenuItem><DropdownMenuItem onClick={() => openDeleteDialog(asset)} className="text-destructive">Delete</DropdownMenuItem></DropdownMenuContent>
-                                </DropdownMenu>
+                                <TableCell className="text-right">
+                                  <div className="flex items-center justify-end gap-1">
+                                    <Button variant="ghost" size="icon" onClick={() => openEditDialog(asset)}><Edit className="h-4 w-4" /></Button>
+                                    <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(asset)} className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                                  </div>
                                 </TableCell>
                             </TableRow>
                             )
@@ -745,7 +744,7 @@ export default function DepartmentDetailPage() {
                                     <TableHead>Manufacturer</TableHead>
                                     <TableHead>Model No.</TableHead>
                                     <TableHead>Purchase Cost</TableHead>
-                                    <TableHead>Actions</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -764,14 +763,11 @@ export default function DepartmentDetailPage() {
                                         <TableCell>{acc.manufacturer || '-'}</TableCell>
                                         <TableCell>{acc.model_number || '-'}</TableCell>
                                         <TableCell>{formatCurrency(acc.purchase_value, acc.original_currency)}</TableCell>
-                                        <TableCell>
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                                <DropdownMenuContent>
-                                                    <DropdownMenuItem onClick={() => openAccessoryFormDialog(acc)}>Edit</DropdownMenuItem>
-                                                    <DropdownMenuItem onClick={() => openAccessoryDeleteDialog(acc)} className="text-destructive">Delete</DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                                        <TableCell className="text-right">
+                                          <div className="flex items-center justify-end gap-1">
+                                            <Button variant="ghost" size="icon" onClick={() => openAccessoryFormDialog(acc)}><Edit className="h-4 w-4" /></Button>
+                                            <Button variant="ghost" size="icon" onClick={() => openAccessoryDeleteDialog(acc)} className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                                          </div>
                                         </TableCell>
                                     </TableRow>
                                     ))
@@ -846,7 +842,7 @@ export default function DepartmentDetailPage() {
                                     <TableHead>Model No.</TableHead>
                                     <TableHead>Purchase Cost</TableHead>
                                     <TableHead>Read/Write Speed</TableHead>
-                                    <TableHead>Actions</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -866,14 +862,11 @@ export default function DepartmentDetailPage() {
                                         <TableCell>{comp.model_number || '-'}</TableCell>
                                         <TableCell>{formatCurrency(comp.purchase_value, comp.original_currency)}</TableCell>
                                         <TableCell>{(comp as any).read_write_speed || '-'}</TableCell>
-                                        <TableCell>
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                                <DropdownMenuContent>
-                                                    <DropdownMenuItem onClick={() => openComponentFormDialog(comp)}>Edit</DropdownMenuItem>
-                                                    <DropdownMenuItem onClick={() => openComponentDeleteDialog(comp)} className="text-destructive">Delete</DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                                        <TableCell className="text-right">
+                                          <div className="flex items-center justify-end gap-1">
+                                            <Button variant="ghost" size="icon" onClick={() => openComponentFormDialog(comp)}><Edit className="h-4 w-4" /></Button>
+                                            <Button variant="ghost" size="icon" onClick={() => openComponentDeleteDialog(comp)} className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                                          </div>
                                         </TableCell>
                                     </TableRow>
                                     ))
@@ -940,7 +933,7 @@ export default function DepartmentDetailPage() {
                                     <TableHead>EXPIRATION</TableHead>
                                     <TableHead>MANUFACTURER</TableHead>
                                     <TableHead>CATEGORY</TableHead>
-                                    <TableHead>ACTIONS</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -958,14 +951,11 @@ export default function DepartmentDetailPage() {
                                             <TableCell>{license.expiration_date ? format(new Date(license.expiration_date), 'PPP') : '-'}</TableCell>
                                             <TableCell>{license.manufacturer || '-'}</TableCell>
                                             <TableCell>{(license as any).categories?.name || '-'}</TableCell>
-                                            <TableCell>
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                                    <DropdownMenuContent>
-                                                        <DropdownMenuItem onClick={() => openLicenseFormDialog(license)}>Edit</DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={() => openLicenseDeleteDialog(license)} className="text-destructive">Delete</DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
+                                            <TableCell className="text-right">
+                                              <div className="flex items-center justify-end gap-1">
+                                                <Button variant="ghost" size="icon" onClick={() => openLicenseFormDialog(license)}><Edit className="h-4 w-4" /></Button>
+                                                <Button variant="ghost" size="icon" onClick={() => openLicenseDeleteDialog(license)} className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                                              </div>
                                             </TableCell>
                                         </TableRow>
                                         )
@@ -1096,15 +1086,14 @@ export default function DepartmentDetailPage() {
                                 <SelectItem value="10">10</SelectItem>
                                 <SelectItem value="20">20</SelectItem>
                                 <SelectItem value="50">50</SelectItem>
-                                <SelectItem value="100">100</SelectItem>
                             </SelectContent>
                             </Select>
                             <span>items per page</span>
                         </div>
                         <div className="flex items-center gap-2">
-                            <Button variant="outline" onClick={() => setEmployeesPage(p => Math.max(1, p - 1))} disabled={employeesPage === 1}>{'< Prev'}</Button>
+                            <Button variant="outline" onClick={() => setEmployeesPage(p => Math.max(1, p - 1))} disabled={employeesPage === 1}>&lt; Prev</Button>
                             <span>{employeesPage} of {totalEmployeesPages || 1}</span>
-                            <Button variant="outline" onClick={() => setEmployeesPage(p => Math.min(totalEmployeesPages, p + 1))} disabled={employeesPage >= totalEmployeesPages}>{'Next >'}</Button>
+                            <Button variant="outline" onClick={() => setEmployeesPage(p => Math.min(totalEmployeesPages, p + 1))} disabled={employeesPage >= totalEmployeesPages}>Next &gt;</Button>
                         </div>
                     </div>
                  </CardContent>

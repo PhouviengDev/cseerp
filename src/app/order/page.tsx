@@ -17,14 +17,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Search, Calendar as CalendarIcon, X, FilePlus } from 'lucide-react';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { PlusCircle, Search, Package, Eye, XCircle, Trash2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,7 +36,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { format } from 'date-fns';
 import { CreateOrderDialog } from '@/components/CreateOrderDialog';
@@ -362,9 +354,7 @@ export default function OrdersPage() {
                   <TableHead>Total Cost</TableHead>
                   <TableHead>Location</TableHead>
                   <TableHead>Supplier</TableHead>
-                  <TableHead>
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -380,37 +370,39 @@ export default function OrdersPage() {
                         <TableCell>{formatCurrency(Number(order.total_cost || 0), currency)}</TableCell>
                         <TableCell>{order.locations?.name || 'N/A'}</TableCell>
                         <TableCell>{order.supplier_info || 'N/A'}</TableCell>
-                        <TableCell>
-                            <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button aria-haspopup="true" size="icon" variant="ghost">
-                                <MoreHorizontal className="h-4 w-4" />
-                                <span className="sr-only">Toggle menu</span>
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                <DropdownMenuItem 
+                        <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
                                 onClick={() => openReceiveDialog(order)}
                                 disabled={order.status === OrderStatus.Completed || order.status === OrderStatus.Cancelled}
-                                >
-                                Receive Items
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => openViewDialog(order)}>View Details</DropdownMenuItem>
-                                <DropdownMenuItem 
+                                title="Receive Items"
+                              >
+                                <Package className="h-4 w-4" />
+                              </Button>
+                              <Button variant="ghost" size="icon" onClick={() => openViewDialog(order)} title="View Details">
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
                                 onClick={() => openCancelDialog(order)}
                                 disabled={order.status === OrderStatus.Completed || order.status === OrderStatus.Cancelled}
-                                >
-                                Cancel Order
-                                </DropdownMenuItem>
-                                <DropdownMenuItem 
+                                title="Cancel Order"
+                              >
+                                <XCircle className="h-4 w-4 text-destructive" />
+                              </Button>
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
                                 onClick={() => openDeleteDialog(order)}
-                                className="text-red-600"
-                                >
-                                Delete
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                            </DropdownMenu>
+                                className="text-destructive hover:text-destructive"
+                                title="Delete"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
                         </TableCell>
                         </TableRow>
                     )

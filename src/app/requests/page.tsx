@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -19,15 +17,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Search, Calendar as CalendarIcon, X, FilePlus } from 'lucide-react';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-  DropdownMenuSeparator,
-} from '@/components/ui/dropdown-menu';
+import { PlusCircle, Search, Calendar as CalendarIcon, X, FilePlus, Eye, Edit, Trash2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -36,7 +26,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -207,8 +196,6 @@ export default function RequestsPage() {
     fetchRequests(); // Refetch requests to update their status
     setCreateOrderDialogOpen(false);
     setSelectedRequest(null);
-    // Do not navigate away, user might want to create another PO from the same PR
-    // router.push('/order'); 
   }
 
   const openEditDialog = (request: PurchaseRequest) => {
@@ -414,9 +401,7 @@ export default function RequestsPage() {
                   <TableHead>Confirmed By</TableHead>
                   <TableHead>Confirmed Date</TableHead>
                   <TableHead>Location</TableHead>
-                  <TableHead>
-                    <span className="sr-only">Actions</span>
-                  </TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -443,34 +428,33 @@ export default function RequestsPage() {
                        <TableCell>{request.approved_by || 'N/A'}</TableCell>
                        <TableCell>{request.approved_date ? format(new Date(request.approved_date), 'Pp') : 'N/A'}</TableCell>
                        <TableCell>{request.locations?.name || 'N/A'}</TableCell>
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button aria-haspopup="true" size="icon" variant="ghost">
-                              <MoreHorizontal className="h-4 w-4" />
-                              <span className="sr-only">Toggle menu</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => openViewDialog(request)}>View & Confirm</DropdownMenuItem>
-                            <DropdownMenuItem 
-                                onClick={() => openEditDialog(request)}
-                                disabled={[RequestStatus.Confirmed, RequestStatus.Completed, RequestStatus.Cancelled].includes(request.status)}
-                            >
-                                Edit
-                            </DropdownMenuItem>
-                             <DropdownMenuSeparator />
-                              <DropdownMenuItem 
-                                onClick={() => openCreateOrderDialog(request)}
-                                disabled={request.status !== RequestStatus.Confirmed && request.status !== RequestStatus.Processing}
-                              >
-                                <FilePlus className="mr-2 h-4 w-4" />
-                                Create Purchase Order
-                              </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => openDeleteDialog(request)} className="text-red-600">Delete</DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button variant="ghost" size="icon" onClick={() => openViewDialog(request)} title="View & Confirm">
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => openEditDialog(request)}
+                            disabled={[RequestStatus.Confirmed, RequestStatus.Completed, RequestStatus.Cancelled].includes(request.status)}
+                            title="Edit"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => openCreateOrderDialog(request)}
+                            disabled={request.status !== RequestStatus.Confirmed && request.status !== RequestStatus.Processing}
+                            title="Create Purchase Order"
+                          >
+                            <FilePlus className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(request)} className="text-destructive hover:text-destructive" title="Delete">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
@@ -521,7 +505,7 @@ export default function RequestsPage() {
                 <Button
                   variant="outline"
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  disabled={page === totalPages}
+                  disabled={page >= totalPages}
                 >
                   Next
                 </Button>
