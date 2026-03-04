@@ -189,14 +189,20 @@ export default function ScanBarcodePage() {
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
-        <div className="no-print flex justify-between items-center mb-4">
-            <h1 className="text-2xl font-bold mb-4 flex items-center gap-2">
+        <div className="no-print flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+            <h1 className="text-2xl font-bold flex items-center gap-2">
             <BarcodeIcon className="h-6 w-6" />
             Asset Barcodes
             </h1>
-            <div className="flex gap-2">
-                <Button onClick={handlePrint}><Printer className="mr-2 h-4 w-4"/>Print Barcode</Button>
-                <Button onClick={handleDownloadPdf}><Download className="mr-2 h-4 w-4"/>Download PDF</Button>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+                <Button onClick={handlePrint} className="flex-1 sm:flex-none">
+                    <Printer className="mr-2 h-4 w-4"/>
+                    Print Barcode
+                </Button>
+                <Button onClick={handleDownloadPdf} className="flex-1 sm:flex-none">
+                    <Download className="mr-2 h-4 w-4"/>
+                    Download PDF
+                </Button>
             </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
