@@ -215,11 +215,50 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
               </FormItem>
             )} />
             <FormField control={form.control} name="title" render={({ field }) => (
-              <FormItem className="md:col-span-2">
+              <FormItem>
                 <FormLabel className="flex items-center gap-2">
                   <Briefcase className="h-3.5 w-3.5" /> Job Title
                 </FormLabel>
                 <FormControl><Input placeholder="e.g. Senior Software Engineer" {...field} value={field.value || ''} /></FormControl>
+                <FormMessage />
+              </FormItem>
+            )} />
+            <FormField control={form.control} name="department_id" render={({ field }) => (
+              <FormItem className="flex flex-col">
+                <FormLabel className="flex items-center gap-2"><Building className="h-3.5 w-3.5" />Department</FormLabel>
+                <Popover open={departmentOpen} onOpenChange={setDepartmentOpen}>
+                    <PopoverTrigger asChild>
+                        <FormControl>
+                            <Button variant="outline" role="combobox" className={cn('w-full justify-between font-normal', !field.value && 'text-muted-foreground')}>
+                                {field.value ? (departments.find(dept => dept.id === field.value)?.name || 'Select Department') : 'Select Department'}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                        </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                        <Command>
+                            <CommandInput placeholder="Search departments..." />
+                            <CommandList>
+                                <CommandEmpty>{loadingData ? 'Loading...' : 'No department found.'}</CommandEmpty>
+                                <CommandGroup>
+                                    {departments.map(dept => (
+                                        <CommandItem 
+                                            value={dept.name} 
+                                            key={dept.id} 
+                                            onSelect={() => {
+                                                form.setValue('department_id', dept.id);
+                                                setDepartmentOpen(false);
+                                            }}
+                                        >
+                                            <Check className={cn('mr-2 h-4 w-4', dept.id === field.value ? 'opacity-100' : 'opacity-0')}/>
+                                            {dept.code ? `${dept.code} - ${dept.name}` : dept.name}
+                                        </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                            </CommandList>
+                        </Command>
+                    </PopoverContent>
+                </Popover>
                 <FormMessage />
               </FormItem>
             )} />
@@ -273,47 +312,8 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                 <FormMessage />
               </FormItem>
             )} />
-            <FormField control={form.control} name="department_id" render={({ field }) => (
-              <FormItem className="flex flex-col">
-                <FormLabel className="flex items-center gap-2"><Building className="h-3.5 w-3.5" />Department</FormLabel>
-                <Popover open={departmentOpen} onOpenChange={setDepartmentOpen}>
-                    <PopoverTrigger asChild>
-                        <FormControl>
-                            <Button variant="outline" role="combobox" className={cn('w-full justify-between font-normal', !field.value && 'text-muted-foreground')}>
-                                {field.value ? (departments.find(dept => dept.id === field.value)?.name || 'Select Department') : 'Select Department'}
-                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                            </Button>
-                        </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                        <Command>
-                            <CommandInput placeholder="Search departments..." />
-                            <CommandList>
-                                <CommandEmpty>{loadingData ? 'Loading...' : 'No department found.'}</CommandEmpty>
-                                <CommandGroup>
-                                    {departments.map(dept => (
-                                        <CommandItem 
-                                            value={dept.name} 
-                                            key={dept.id} 
-                                            onSelect={() => {
-                                                form.setValue('department_id', dept.id);
-                                                setDepartmentOpen(false);
-                                            }}
-                                        >
-                                            <Check className={cn('mr-2 h-4 w-4', dept.id === field.value ? 'opacity-100' : 'opacity-0')}/>
-                                            {dept.code ? `${dept.code} - ${dept.name}` : dept.name}
-                                        </CommandItem>
-                                    ))}
-                                </CommandGroup>
-                            </CommandList>
-                        </Command>
-                    </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            )} />
             <FormField control={form.control} name="manager_id" render={({ field }) => (
-              <FormItem className="flex flex-col md:col-span-2">
+              <FormItem className="flex flex-col">
                 <FormLabel className="flex items-center gap-2"><User className="h-3.5 w-3.5" />Reporting Manager</FormLabel>
                 <Popover open={managerOpen} onOpenChange={setManagerOpen}>
                     <PopoverTrigger asChild>
