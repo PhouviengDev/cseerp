@@ -23,10 +23,10 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, Save, Loader2, Upload, Trash2, Monitor, Car, Settings2, Info } from 'lucide-react';
+import { CalendarIcon, Save, Loader2, Upload, Trash2, Monitor, Car, Settings2, Info, Image as ImageIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import { format, addMonths } from 'date-fns';
+import { format, addMonths, isValid } from 'date-fns';
 import { Calendar } from '@/components/ui/calendar';
 import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor, Department } from '@/types';
 import { useEffect, useState, useRef, useMemo } from 'react';
@@ -125,23 +125,22 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     },
   });
 
-  const originalCurrency = form.watch('original_currency');
-  const purchaseValue = form.watch('purchase_value');
-  const exchangeRate = form.watch('exchange_rate');
   const watchedCategoryId = form.watch('category_id');
   const watchedReceiveDate = form.watch('receive_date');
   const watchedWarrantyPeriod = form.watch('warranty_period');
+  const originalCurrency = form.watch('original_currency');
+  const purchaseValue = form.watch('purchase_value');
+  const exchangeRate = form.watch('exchange_rate');
 
   useEffect(() => {
     if (watchedReceiveDate && watchedWarrantyPeriod !== undefined) {
       const period = Number(watchedWarrantyPeriod);
       const baseDate = new Date(watchedReceiveDate);
       
-      if (!isNaN(baseDate.getTime()) && period > 0) {
+      if (isValid(baseDate) && period > 0) {
         const expiryDate = addMonths(baseDate, period);
         const currentExpiry = form.getValues('warranty_expiry');
         
-        // Only update if the calculated date is different from current to prevent loops
         if (!currentExpiry || currentExpiry.getTime() !== expiryDate.getTime()) {
           form.setValue('warranty_expiry', expiryDate, { shouldValidate: true });
         }
@@ -251,44 +250,77 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
         <Card className="bg-muted/30 border-none shadow-none">
-          <CardHeader className="pb-2"><CardTitle className="text-lg flex items-center gap-2"><Info className="h-5 w-5 text-primary"/>Identity & Categorization</CardTitle></CardHeader>
-          <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-              <FormField control={form.control} name="category_id" render={({ field }) => (<FormItem><FormLabel>Category</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger></FormControl><SelectContent>{allCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
-              <FormField control={form.control} name="group_id" render={({ field }) => (
+          <CardHeader className="pb-2"><CardTitle className="text-lg flex items-center gap-2"><ImageIcon className="h-5 w-5 text-primary"/>Identity & Media</CardTitle></CardHeader>
+          <CardContent className="space-y-6">
+              {/* Image Upload Section at Top */}
+              <FormField control={form.control} name="image_url" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Group</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value ?? ''}>
-                    <FormControl><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger></FormControl>
-                    <SelectContent>{filteredGroups.map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent>
-                  </Select>
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="project_id" render={({ field }) => (<FormItem><FormLabel>Project</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger></FormControl><SelectContent>{projects.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
-              <FormField control={form.control} name="type_id" render={({ field }) => (<FormItem><FormLabel>Asset Type</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl><SelectContent>{types.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
-              
-              <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
-              <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="font-mono" /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
-              
-              <FormField control={form.control} name="color_id" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Color</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value ?? ''}>
-                    <FormControl><SelectTrigger><SelectValue placeholder="Select color" /></SelectTrigger></FormControl>
-                    <SelectContent>{colors.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
-                  </Select>
+                  <FormLabel>Asset Image</FormLabel>
+                  <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
+                  <div className="flex flex-col sm:flex-row items-start gap-4">
+                    <div className="h-32 w-32 rounded-md border bg-background flex items-center justify-center overflow-hidden shrink-0">
+                      {field.value ? (
+                        <img src={field.value} alt="Preview" className="h-full w-full object-cover" />
+                      ) : (
+                        <ImageIcon className="h-10 w-10 text-muted-foreground/40" />
+                      )}
+                    </div>
+                    <div className="flex flex-col gap-2 pt-1">
+                      <div className="flex items-center gap-2">
+                        <Button type="button" variant="outline" size="sm" onClick={handleUploadClick} disabled={isUploading}>
+                          {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+                          {field.value ? 'Replace Image' : 'Upload Image'}
+                        </Button>
+                        {field.value && (
+                          <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => field.onChange('')}>
+                            <Trash2 className="mr-2 h-4 w-4" />Remove
+                          </Button>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground">Clear asset imagery helps with accurate inventory checks.</p>
+                    </div>
+                  </div>
                 </FormItem>
               )} />
 
-              <FormField control={form.control} name="condition" render={({ field }) => (
-                <FormItem className="md:col-span-2">
-                  <FormLabel>Condition</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value ?? ''}>
-                    <FormControl><SelectTrigger><SelectValue placeholder="Select condition" /></SelectTrigger></FormControl>
-                    <SelectContent>{conditions.map(c => <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>)}</SelectContent>
-                  </Select>
-                </FormItem>
-              )} />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 pt-4 border-t">
+                  <FormField control={form.control} name="category_id" render={({ field }) => (<FormItem><FormLabel>Category</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger></FormControl><SelectContent>{allCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                  <FormField control={form.control} name="group_id" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Group</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value ?? ''}>
+                        <FormControl><SelectTrigger><SelectValue placeholder="Select group" /></SelectTrigger></FormControl>
+                        <SelectContent>{filteredGroups.map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="project_id" render={({ field }) => (<FormItem><FormLabel>Project</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select project" /></SelectTrigger></FormControl><SelectContent>{projects.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                  <FormField control={form.control} name="type_id" render={({ field }) => (<FormItem><FormLabel>Asset Type</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger></FormControl><SelectContent>{types.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                  
+                  <FormField control={form.control} name="item_name" render={({ field }) => (<FormItem><FormLabel>Item Name *</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="item_code" render={({ field }) => (<FormItem><FormLabel>Item Code</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="font-mono" /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="serial_number" render={({ field }) => (<FormItem><FormLabel>Serial Number</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
+                  
+                  <FormField control={form.control} name="color_id" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Color</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value ?? ''}>
+                        <FormControl><SelectTrigger><SelectValue placeholder="Select color" /></SelectTrigger></FormControl>
+                        <SelectContent>{colors.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </FormItem>
+                  )} />
+
+                  <FormField control={form.control} name="condition" render={({ field }) => (
+                    <FormItem className="md:col-span-2">
+                      <FormLabel>Condition</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value ?? ''}>
+                        <FormControl><SelectTrigger><SelectValue placeholder="Select condition" /></SelectTrigger></FormControl>
+                        <SelectContent>{conditions.map(c => <SelectItem key={c.name} value={c.name}>{c.name}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </FormItem>
+                  )} />
+              </div>
           </CardContent>
         </Card>
 
@@ -372,7 +404,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                 <FormItem>
                   <FormLabel>Warranty Period (Months)</FormLabel>
                   <FormControl><Input type="number" placeholder="e.g. 12" {...field} value={field.value ?? ''} /></FormControl>
-                  <FormDescription>Auto-calculates Expiry Date based on Receive Date</FormDescription>
+                  <FormDescription>Calculates Expiry Date: Receive Date + Months</FormDescription>
                 </FormItem>
               )} />
 
@@ -392,7 +424,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                       <Calendar mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setWarrantyDateOpen(false); }} initialFocus />
                     </PopoverContent>
                   </Popover>
-                  <FormDescription>Calculated as: Receive Date + Period (Months)</FormDescription>
                 </FormItem>
               )} />
           </CardContent>
@@ -408,35 +439,11 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         </Card>
 
         <Card>
-          <CardContent className="pt-6 space-y-6">
-              <FormField control={form.control} name="image_url" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Asset Image</FormLabel>
-                  <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
-                  {field.value ? (
-                    <div className="flex items-start gap-4">
-                      <img src={field.value} alt="Preview" className="h-32 w-32 rounded-md object-cover border" />
-                      <div className="flex flex-col gap-2 pt-1">
-                        <Button type="button" variant="outline" size="sm" onClick={handleUploadClick} disabled={isUploading}>
-                          {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}Replace
-                        </Button>
-                        <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => field.onChange('')}><Trash2 className="mr-2 h-4 w-4" />Remove</Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <FormControl>
-                      <Button type="button" variant="outline" className="w-full border-dashed h-24 flex flex-col gap-2 bg-muted/20" onClick={handleUploadClick} disabled={isUploading}>
-                        {isUploading ? <Loader2 className="h-6 w-6 animate-spin" /> : <Upload className="h-6 w-6" />}
-                        <span className="text-sm font-medium">Click to upload asset photo</span>
-                      </Button>
-                    </FormControl>
-                  )}
-                </FormItem>
-              )} />
-              
+          <CardHeader className="pb-2"><CardTitle className="text-base font-semibold">Remarks & Notes</CardTitle></CardHeader>
+          <CardContent className="pt-2">
               <FormField control={form.control} name="notes" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Remarks / Additional Notes</FormLabel>
+                  <FormLabel>Additional Notes</FormLabel>
                   <FormControl><Textarea placeholder="Any other relevant information..." className="min-h-[100px]" {...field} value={field.value ?? ''}/></FormControl>
                 </FormItem>
               )} />
