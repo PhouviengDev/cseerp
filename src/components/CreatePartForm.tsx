@@ -42,11 +42,20 @@ import {
   Palette,
   CheckCircle2,
   Package,
-  Info
+  Info,
+  Cpu,
+  Layers,
+  HardDrive,
+  Settings,
+  Gauge,
+  Maximize,
+  ShieldCheck,
+  Briefcase,
+  Calendar
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format, addMonths, isValid } from 'date-fns';
-import { Calendar } from '@/components/ui/calendar';
+import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor, Department } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -152,15 +161,15 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
     defaultValues: getDefaultValues(partToClone),
   });
 
-  const originalCurrency = form.watch('original_currency');
-  const purchaseValue = form.watch('purchase_value');
-  const exchangeRate = form.watch('exchange_rate');
   const watchedCategoryId = form.watch('category_id');
   const watchedReceiveDate = form.watch('receive_date');
   const watchedWarrantyPeriod = form.watch('warranty_period');
   const watchedProjectId = form.watch('project_id');
   const watchedTypeId = form.watch('type_id');
   const watchedGroupId = form.watch('group_id');
+  const originalCurrency = form.watch('original_currency');
+  const purchaseValue = form.watch('purchase_value');
+  const exchangeRate = form.watch('exchange_rate');
 
   useEffect(() => {
     if (watchedReceiveDate && watchedWarrantyPeriod !== undefined) {
@@ -365,7 +374,10 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
           <CardContent className="p-6">
               <FormField control={form.control} name="image_url" render={({ field }) => (
                 <FormItem className="mb-8">
-                  <FormLabel className="text-muted-foreground">Asset Image</FormLabel>
+                  <FormLabel className="text-muted-foreground flex items-center gap-2">
+                    <ImageIcon className="h-3.5 w-3.5" />
+                    Asset Image
+                  </FormLabel>
                   <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
                   <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 mt-2">
                     <div className="h-40 w-40 rounded-xl border-2 border-dashed bg-muted/20 flex items-center justify-center overflow-hidden shrink-0 transition-all hover:bg-muted/30">
@@ -505,12 +517,12 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              <FormField control={form.control} name="cpu" render={({ field }) => (<FormItem><FormLabel>CPU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Intel i7-1185G7" /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="ram" render={({ field }) => (<FormItem><FormLabel>RAM</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 16GB DDR4" /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="storage_size" render={({ field }) => (<FormItem><FormLabel>Storage</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 512GB NVMe SSD" /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="gpu" render={({ field }) => (<FormItem><FormLabel>GPU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Intel Iris Xe" /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="screen_size" render={({ field }) => (<FormItem><FormLabel>Screen Size</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 14-inch" /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="operating_system" render={({ field }) => (<FormItem><FormLabel>OS</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Windows 11 Pro" /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="cpu" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Cpu className="h-3.5 w-3.5" />CPU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Intel i7-1185G7" /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="ram" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Layers className="h-3.5 w-3.5" />RAM</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 16GB DDR4" /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="storage_size" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><HardDrive className="h-3.5 w-3.5" />Storage</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 512GB NVMe SSD" /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="gpu" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Cpu className="h-3.5 w-3.5" />GPU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Intel Iris Xe" /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="screen_size" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Monitor className="h-3.5 w-3.5" />Screen Size</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 14-inch" /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="operating_system" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Settings className="h-3.5 w-3.5" />OS</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Windows 11 Pro" /></FormControl></FormItem>)} />
             </CardContent>
           </Card>
         )}
@@ -520,17 +532,17 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
             <CardHeader className="bg-amber-500/5 pb-4">
               <CardTitle className="text-lg flex items-center gap-2 text-amber-700">
                 <Car className="h-5 w-5"/>
-                Vehicle Specifications
+                Vehicle Details
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              <FormField control={form.control} name="brand" render={({ field }) => (<FormItem><FormLabel>Brand</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Toyota" /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="vehicle_model" render={({ field }) => (<FormItem><FormLabel>Model</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Hilux Revo" /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="license_plate" render={({ field }) => (<FormItem><FormLabel>License Plate</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. ກກ 1234" /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="engine_no" render={({ field }) => (<FormItem><FormLabel>Engine No</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="vin" render={({ field }) => (<FormItem><FormLabel>VIN (Chassis)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="year" render={({ field }) => (<FormItem><FormLabel>Year</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="mileage" render={({ field }) => (<FormItem><FormLabel>Current Mileage (km)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="brand" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Car className="h-3.5 w-3.5" />Brand</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Toyota" /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="vehicle_model" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Car className="h-3.5 w-3.5" />Model</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Hilux Revo" /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="license_plate" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />License Plate</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. ກກ 1234" /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="engine_no" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Engine No</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="vin" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />VIN</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="year" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Calendar className="h-3.5 w-3.5" />Year</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="mileage" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Gauge className="h-3.5 w-3.5" />Mileage (km)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl></FormItem>)} />
             </CardContent>
           </Card>
         )}
@@ -540,22 +552,22 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
             <CardHeader className="bg-slate-400/5 pb-4">
               <CardTitle className="text-lg flex items-center gap-2 text-slate-700">
                 <Settings2 className="h-5 w-5"/>
-                General Attributes
+                Attributes
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <FormField control={form.control} name="size" render={({ field }) => (<FormItem><FormLabel>Size / Dimensions</FormLabel><FormControl><Input placeholder="e.g. 120x60x75 cm" {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="size" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Maximize className="h-3.5 w-3.5" />Size</FormLabel><FormControl><Input {...field} value={field.value ?? ''}/></FormControl></FormItem>)} />
             </CardContent>
           </Card>
         )}
 
         <Card className="border shadow-sm">
-          <CardHeader className="bg-muted/50 pb-4"><CardTitle className="text-lg flex items-center gap-2"><Banknote className="h-5 w-5 text-primary"/>Finance & Acquisition</CardTitle></CardHeader>
+          <CardHeader className="bg-muted/50 pb-4"><CardTitle className="text-lg flex items-center gap-2"><Banknote className="h-5 w-5 text-primary"/>Finance & Lifecycle</CardTitle></CardHeader>
           <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               <div className="flex gap-0 items-end">
                 <FormField control={form.control} name="original_currency" render={({ field }) => (
                   <FormItem className="w-[100px] shrink-0">
-                    <FormLabel>Currency</FormLabel>
+                    <FormLabel className="flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Currency</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl><SelectTrigger className="rounded-r-none border-r-0"><SelectValue /></SelectTrigger></FormControl>
                       <SelectContent>
@@ -566,12 +578,11 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                     </Select>
                   </FormItem>
                 )} />
-                <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem className="flex-1"><FormLabel>Purchase Cost</FormLabel><FormControl><Input type="number" step="0.01" {...field} value={field.value ?? ''} className="rounded-l-none" /></FormControl></FormItem>)} />
+                <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem className="flex-1"><FormLabel className="flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Cost</FormLabel><FormControl><Input type="number" step="0.01" {...field} value={field.value ?? ''} className="rounded-l-none" /></FormControl></FormItem>)} />
               </div>
-              
               <FormField control={form.control} name="receive_date" render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel>Receive Date</FormLabel>
+                  <FormLabel className="flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Receive Date</FormLabel>
                   <Popover open={receiveDateOpen} onOpenChange={setReceiveDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
@@ -582,7 +593,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                       </FormControl>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
-                      <Calendar mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setReceiveDateOpen(false); }} defaultMonth={field.value || new Date()} initialFocus />
+                      <CalendarComponent mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setReceiveDateOpen(false); }} defaultMonth={field.value || new Date()} initialFocus />
                     </PopoverContent>
                   </Popover>
                 </FormItem>
@@ -590,7 +601,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
               
               <FormField control={form.control} name="warranty_period" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Warranty Period (Months)</FormLabel>
+                  <FormLabel className="flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />Warranty (Months)</FormLabel>
                   <FormControl><Input type="number" placeholder="e.g. 12" {...field} value={field.value ?? ''} /></FormControl>
                   <FormDescription className="text-[10px]">Expiry = Receive Date + Months</FormDescription>
                 </FormItem>
@@ -598,7 +609,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
 
               <FormField control={form.control} name="warranty_expiry" render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel>Warranty Expiry</FormLabel>
+                  <FormLabel className="flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />Warranty Expiry</FormLabel>
                   <Popover open={warrantyDateOpen} onOpenChange={setWarrantyDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
@@ -609,7 +620,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                       </FormControl>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
-                      <Calendar mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setWarrantyDateOpen(false); }} initialFocus />
+                      <CalendarComponent mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setWarrantyDateOpen(false); }} initialFocus />
                     </PopoverContent>
                   </Popover>
                 </FormItem>
@@ -618,11 +629,11 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         </Card>
 
         <Card className="border shadow-sm">
-          <CardHeader className="bg-muted/50 pb-4"><CardTitle className="text-lg flex items-center gap-2"><MapPin className="h-5 w-5 text-primary"/>Deployment & Storage</CardTitle></CardHeader>
+          <CardHeader className="bg-muted/50 pb-4"><CardTitle className="text-lg flex items-center gap-2"><MapPin className="h-5 w-5 text-primary"/>Logistics & Storage</CardTitle></CardHeader>
           <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              <FormField control={form.control} name="location_id" render={({ field }) => (<FormItem><FormLabel>Physical Location</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select location" /></SelectTrigger></FormControl><SelectContent>{locations.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
-              <FormField control={form.control} name="floor_id" render={({ field }) => (<FormItem><FormLabel>Floor</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select floor" /></SelectTrigger></FormControl><SelectContent>{floors.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
-              <FormField control={form.control} name="department_id" render={({ field }) => (<FormItem><FormLabel>Department</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select department" /></SelectTrigger></FormControl><SelectContent>{departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+              <FormField control={form.control} name="location_id" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Location</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select location" /></SelectTrigger></FormControl><SelectContent>{locations.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+              <FormField control={form.control} name="floor_id" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Layers className="h-3.5 w-3.5" />Floor</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select floor" /></SelectTrigger></FormControl><SelectContent>{floors.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+              <FormField control={form.control} name="department_id" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Briefcase className="h-3.5 w-3.5" />Department</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select department" /></SelectTrigger></FormControl><SelectContent>{departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
           </CardContent>
         </Card>
 
@@ -631,7 +642,10 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
           <CardContent className="p-6">
               <FormField control={form.control} name="notes" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-muted-foreground">Additional Notes</FormLabel>
+                  <FormLabel className="text-muted-foreground flex items-center gap-2">
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    Additional Notes
+                  </FormLabel>
                   <FormControl><Textarea placeholder="Any other relevant information..." className="min-h-[120px] resize-none bg-muted/10 focus:bg-background transition-colors" {...field} value={field.value ?? ''}/></FormControl>
                 </FormItem>
               )} />
