@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -50,7 +49,7 @@ import { cn } from '@/lib/utils';
 import { format, addMonths, isValid } from 'date-fns';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { useEffect, useState, useRef } from 'react';
-import type { License, Category, Location, Department, Supplier } from '@/types';
+import type { License, Location, Department, Supplier } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
@@ -58,7 +57,6 @@ import { Switch } from '@/components/ui/switch';
 const formSchema = z.object({
   name: z.string().min(1, 'License Name is required.'),
   product: z.string().min(1, 'Product Name is required.'),
-  category_id: z.string().optional(),
   manufacturer: z.string().optional(),
   license_key: z.string().optional(),
   serial_number: z.string().optional(),
@@ -88,7 +86,6 @@ interface LicenseFormProps {
 
 export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
   const { toast } = useToast();
-  const [categories, setCategories] = useState<Category[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -102,7 +99,6 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
     defaultValues: {
       name: license?.name || '',
       product: license?.product || '',
-      category_id: license?.category_id || '',
       manufacturer: license?.manufacturer || '',
       license_key: license?.license_key || '',
       serial_number: license?.serial_number || '',
@@ -140,13 +136,11 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
   useEffect(() => {
     async function fetchData() {
       try {
-        const [catRes, locRes, depRes, supRes] = await Promise.all([
-          supabase.from('categories').select('*').order('name'),
+        const [locRes, depRes, supRes] = await Promise.all([
           supabase.from('locations').select('*').order('name'),
           supabase.from('departments').select('*').order('name'),
           supabase.from('suppliers').select('*').order('supplier_company_name'),
         ]);
-        setCategories(catRes.data || []);
         setLocations(locRes.data || []);
         setDepartments(depRes.data || []);
         setSuppliers(supRes.data || []);
@@ -195,7 +189,7 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
       };
 
       // Clean empty strings for UUID fields
-      const uuidFields = ['category_id', 'location_id', 'department_id'];
+      const uuidFields = ['location_id', 'department_id'];
       uuidFields.forEach(field => {
         if (submissionValues[field] === '') submissionValues[field] = null;
       });
@@ -276,15 +270,6 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
                       <FormLabel className="flex items-center gap-2"><Package className="h-3.5 w-3.5" />Product *</FormLabel>
                       <FormControl><Input {...field} placeholder="e.g. Photoshop / Acrobat" className="bg-muted/10"/></FormControl>
                       <FormMessage />
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="category_id" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Category</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value ?? ''}>
-                        <FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select category" /></SelectTrigger></FormControl>
-                        <SelectContent>{categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
-                      </Select>
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="manufacturer" render={({ field }) => (
