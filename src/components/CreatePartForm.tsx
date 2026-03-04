@@ -11,7 +11,6 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-  FormDescription,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
@@ -604,7 +603,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                 <FormItem>
                   <FormLabel className="flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />Warranty (Months)</FormLabel>
                   <FormControl><Input type="number" placeholder="e.g. 12" {...field} value={field.value ?? ''} /></FormControl>
-                  <FormDescription className="text-[10px]">Expiry = Receive Date + Months</FormDescription>
                 </FormItem>
               )} />
 
