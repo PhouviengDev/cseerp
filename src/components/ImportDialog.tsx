@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState } from 'react';
@@ -18,7 +17,7 @@ import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
-import type { SparePart } from '@/types';
+import { Loader2, Download, Upload } from 'lucide-react';
 
 interface ImportDialogProps {
   isOpen: boolean;
@@ -28,6 +27,17 @@ interface ImportDialogProps {
   templateFileName: string;
   columns: { id: string; label: string }[];
 }
+
+const STANDARD_ASSET_HEADERS = [
+  'item_code', 'item_name', 'asset_name', 'serial_number', 'manufacturer', 'model_number',
+  'category_code', 'category_name', 'group_code', 'group_name', 'type_code', 'type_name',
+  'location_code', 'location_name', 'department_code', 'department_name',
+  'project_code', 'project_name', 'floor_code', 'floor_name',
+  'purchase_value', 'original_currency', 'purchase_date', 'receive_date', 'warranty_period',
+  'status', 'condition', 'notes', 'asset_po_number', 'order_number',
+  'brand', 'vehicle_model', 'license_plate', 'engine_no', 'vin', 'year', 'mileage',
+  'cpu', 'gpu', 'ram', 'storage_size', 'screen_size', 'operating_system'
+];
 
 export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {
   const [file, setFile] = useState<File | null>(null);
@@ -41,7 +51,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
   };
   
   const handleDownloadTemplate = () => {
-    const headers = columns.map(c => c.id);
+    const headers = tableName === 'asset_parts' ? STANDARD_ASSET_HEADERS : columns.map(c => c.id);
     const csvHeader = Papa.unparse([headers]);
     const bom = '\uFEFF';
     const blob = new Blob([bom + csvHeader], { type: 'text/csv;charset=utf-8;' });
@@ -73,197 +83,213 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
         return;
     }
 
-    Papa.parse(file, {
+     Papa.parse(file, {
       header: true,
       skipEmptyLines: true,
       encoding: "UTF-8",
       complete: async (results) => {
         try {
             const parsedData = results.data as any[];
-            let skippedRowCount = 0;
+            if (parsedData.length === 0) throw new Error("The CSV file is empty.");
 
+            // Fetch existing lookups to avoid duplicates and map IDs
             const [
-                { data: existingCategoriesData, error: catErr },
-                { data: existingGroupsData, error: grpErr },
-                { data: existingLocationsData, error: locErr },
-                { data: existingStocksData, error: stkErr },
-                { data: existingTypesData, error: typeErr },
-                { data: existingUomsData, error: uomErr },
+                { data: cats },
+                { data: grps },
+                { data: locs },
+                { data: depts },
+                { data: projs },
+                { data: flrs },
+                { data: typs }
             ] = await Promise.all([
-                supabase.from('categories').select('id,code'),
-                supabase.from('groups').select('id,code'),
-                supabase.from('locations').select('id,code'),
-                supabase.from('stocks').select('id,code'),
-                supabase.from('types').select('id,code'),
-                supabase.from('uom').select('id,code'),
+                supabase.from('categories').select('id, code'),
+                supabase.from('groups').select('id, code'),
+                supabase.from('locations').select('id, code'),
+                supabase.from('departments').select('id, code'),
+                supabase.from('projects').select('id, code'),
+                supabase.from('floors').select('id, code'),
+                supabase.from('types').select('id, code')
             ]);
 
-            if (catErr || grpErr || locErr || stkErr || typeErr || uomErr) throw catErr || grpErr || locErr || stkErr || typeErr || uomErr;
+            const lookup = {
+                categories: new Map(cats?.map(c => [c.code, c.id])),
+                groups: new Map(grps?.map(g => [g.code, g.id])),
+                locations: new Map(locs?.map(l => [l.code, l.id])),
+                departments: new Map(depts?.map(d => [d.code, d.id])),
+                projects: new Map(projs?.map(p => [p.code, p.id])),
+                floors: new Map(flrs?.map(f => [f.code, f.id])),
+                types: new Map(typs?.map(t => [t.code, t.id]))
+            };
 
-            const categoriesMap = new Map(existingCategoriesData!.map(c => [c.code, c.id]));
-            const groupsMap = new Map(existingGroupsData!.map(g => [g.code, g.id]));
-            const locationsMap = new Map(existingLocationsData!.map(l => [l.code, l.id]));
-            const stocksMap = new Map(existingStocksData!.map(s => [s.code, s.id]));
-            const typesMap = new Map(existingTypesData!.map(t => [t.code, t.id]));
-            const uomsMap = new Map(existingUomsData!.map(u => [u.code, u.id]));
-            
-            const newCategories = new Map<string, {code: string, name: string, user_id: string}>();
-            const newGroups = new Map<string, {code: string, name: string, user_id: string, category_code?: string}>();
-            const newLocations = new Map<string, {code: string, name: string, user_id: string}>();
-            const newStocks = new Map<string, {code: string, name: string, user_id: string}>();
-            const newTypes = new Map<string, {code: string, name: string, user_id: string}>();
-            const newUoms = new Map<string, {code: string, name: string, user_id: string}>();
+            // Identify and create new entities found in CSV
+            const entitiesToCreate = {
+                categories: new Map(),
+                locations: new Map(),
+                departments: new Map(),
+                projects: new Map(),
+                floors: new Map(),
+                types: new Map()
+            };
 
-            for (const row of parsedData) {
-                if (row.category_code && !categoriesMap.has(row.category_code)) newCategories.set(row.category_code, { code: row.category_code, name: row.category_name || row.category_code, user_id: user.id });
-                if (row.group_code && !groupsMap.has(row.group_code)) newGroups.set(row.group_code, { code: row.group_code, name: row.group_name || row.group_code, user_id: user.id, category_code: row.category_code });
-                if (row.location_code && !locationsMap.has(row.location_code)) newLocations.set(row.location_code, { code: row.location_code, name: row.location_name || row.location_code, user_id: user.id });
-                if (row.stock_code && !stocksMap.has(row.stock_code)) newStocks.set(row.stock_code, { code: row.stock_code, name: row.stock_name || row.stock_code, user_id: user.id });
-                if (row.uom_code && !uomsMap.has(row.uom_code)) newUoms.set(row.uom_code, { code: row.uom_code, name: row.uom_name || row.uom_code, user_id: user.id });
-                if (tableName === 'asset_parts' && row.type_code && !typesMap.has(row.type_code)) newTypes.set(row.type_code, { code: row.type_code, name: row.type_name || row.type_code, user_id: user.id });
-            }
+            parsedData.forEach(row => {
+                if (row.category_code && !lookup.categories.has(row.category_code)) 
+                    entitiesToCreate.categories.set(row.category_code, { code: row.category_code, name: row.category_name || row.category_code, user_id: user.id });
+                if (row.location_code && !lookup.locations.has(row.location_code)) 
+                    entitiesToCreate.locations.set(row.location_code, { code: row.location_code, name: row.location_name || row.location_code, user_id: user.id });
+                if (row.department_code && !lookup.departments.has(row.department_code)) 
+                    entitiesToCreate.departments.set(row.department_code, { code: row.department_code, name: row.department_name || row.department_code, user_id: user.id });
+                if (row.project_code && !lookup.projects.has(row.project_code)) 
+                    entitiesToCreate.projects.set(row.project_code, { code: row.project_code, name: row.project_name || row.project_code, user_id: user.id });
+                if (row.floor_code && !lookup.floors.has(row.floor_code)) 
+                    entitiesToCreate.floors.set(row.floor_code, { code: row.floor_code, name: row.floor_name || row.floor_code, user_id: user.id });
+                if (row.type_code && !lookup.types.has(row.type_code)) 
+                    entitiesToCreate.types.set(row.type_code, { code: row.type_code, name: row.type_name || row.type_code, user_id: user.id });
+            });
 
-            if (newCategories.size > 0) {
-                const { data, error } = await supabase.from('categories').insert(Array.from(newCategories.values())).select('id,code');
+            // Batch insert new entities and update local lookup
+            const insertEntity = async (table: string, items: any[], map: Map<string, string>) => {
+                if (items.length === 0) return;
+                const { data, error } = await supabase.from(table).insert(items).select('id, code');
                 if (error) throw error;
-                data.forEach(c => categoriesMap.set(c.code, c.id));
-            }
-             if (newGroups.size > 0) {
-                const groupsToInsert = Array.from(newGroups.values()).map(g => ({ code: g.code, name: g.name, user_id: g.user_id, category_id: categoriesMap.get(g.category_code!) })).filter(g => g.category_id); 
-                if (groupsToInsert.length > 0) {
-                    const { data, error } = await supabase.from('groups').insert(groupsToInsert).select('id,code');
-                    if (error) throw error;
-                    data.forEach(g => groupsMap.set(g.code, g.id));
-                }
-            }
-            if (newLocations.size > 0) {
-                const { data, error } = await supabase.from('locations').insert(Array.from(newLocations.values())).select('id,code');
-                if (error) throw error;
-                data.forEach(l => locationsMap.set(l.code, l.id));
-            }
-            if (newStocks.size > 0) {
-                const { data, error } = await supabase.from('stocks').insert(Array.from(newStocks.values())).select('id,code');
-                if (error) throw error;
-                data.forEach(s => stocksMap.set(s.code, s.id));
-            }
-            if (newUoms.size > 0) {
-                const { data, error } = await supabase.from('uom').insert(Array.from(newUoms.values())).select('id,code');
-                if (error) throw error;
-                data.forEach(u => uomsMap.set(u.code, u.id));
-            }
-             if (newTypes.size > 0) {
-                const { data, error } = await supabase.from('types').insert(Array.from(newTypes.values())).select('id,code');
-                if (error) throw error;
-                data.forEach(t => typesMap.set(t.code, t.id));
-            }
-            
-            const aggregatedParts = new Map<string, any>();
+                data?.forEach(item => map.set(item.code, item.id));
+            };
 
-            for (const row of parsedData) {
-                if (!row.item_code || !row.location_code) {
-                    skippedRowCount++;
-                    continue;
-                }
-                const compositeKey = `${row.item_code}|${row.location_code}`;
+            await Promise.all([
+                insertEntity('categories', Array.from(entitiesToCreate.categories.values()), lookup.categories),
+                insertEntity('locations', Array.from(entitiesToCreate.locations.values()), lookup.locations),
+                insertEntity('departments', Array.from(entitiesToCreate.departments.values()), lookup.departments),
+                insertEntity('projects', Array.from(entitiesToCreate.projects.values()), lookup.projects),
+                insertEntity('floors', Array.from(entitiesToCreate.floors.values()), lookup.floors),
+                insertEntity('types', Array.from(entitiesToCreate.types.values()), lookup.types),
+            ]);
 
-                if (aggregatedParts.has(compositeKey)) {
-                    // If part already exists in map, aggregate numeric values
-                    const existingPart = aggregatedParts.get(compositeKey);
-                    Object.keys(row).forEach(key => {
-                        const value = Number(row[key]);
-                        if (!isNaN(value) && typeof existingPart[key] === 'number') {
-                            existingPart[key] += value;
-                        }
+            // Handle Groups separately as they need category_id
+            const newGroups: any[] = [];
+            parsedData.forEach(row => {
+                if (row.group_code && !lookup.groups.has(row.group_code)) {
+                    newGroups.push({ 
+                        code: row.group_code, 
+                        name: row.group_name || row.group_code, 
+                        category_id: lookup.categories.get(row.category_code),
+                        user_id: user.id 
                     });
-                } else {
-                    // If part is new, create a new entry
-                    const partData: any = { user_id: user.id };
-                    const headersFromCsv = Object.keys(row);
-                    for (const key of headersFromCsv) {
-                        if (row[key] !== null && row[key] !== undefined && row[key] !== '') {
-                            const numValue = Number(row[key]);
-                            partData[key] = isNaN(numValue) || key === 'item_code' || key === 'item_barcode' ? row[key] : numValue;
+                }
+            });
+            if (newGroups.length > 0) {
+                const { data, error } = await supabase.from('groups').insert(newGroups).select('id, code');
+                if (error) throw error;
+                data?.forEach(g => lookup.groups.set(g.code, g.id));
+            }
+
+            // Prepare final part data
+            const partsToImport = parsedData.map(row => {
+                const part: any = { user_id: user.id };
+                
+                // Map basic fields
+                Object.keys(row).forEach(key => {
+                    if (row[key] !== '' && !key.endsWith('_code') && !key.endsWith('_name')) {
+                        const val = row[key];
+                        // Auto-detect numbers
+                        if (!isNaN(val) && val !== '' && key !== 'serial_number' && key !== 'item_code') {
+                            part[key] = Number(val);
+                        } else {
+                            part[key] = val;
                         }
                     }
-                     partData.group_id = groupsMap.get(row.group_code);
-                     partData.location_id = locationsMap.get(row.location_code);
-                     partData.stock_id = stocksMap.get(row.stock_code);
-                     partData.uom_id = uomsMap.get(row.uom_code);
-                     if (tableName === 'asset_parts') {
-                         partData.type_id = typesMap.get(row.type_code);
-                     }
-                    partData.total_quantity = (Number(partData.opening_balance_quantity) || 0) + (Number(partData.received_quantity) || 0);
-                    partData.remaining_quantity = partData.total_quantity - (Number(partData.issued_quantity) || 0);
+                });
 
-                    aggregatedParts.set(compositeKey, partData);
-                }
-            }
+                // Map relation IDs
+                part.group_id = lookup.groups.get(row.group_code);
+                part.location_id = lookup.locations.get(row.location_code);
+                part.department_id = lookup.departments.get(row.department_code);
+                part.project_id = lookup.projects.get(row.project_code);
+                part.floor_id = lookup.floors.get(row.floor_code);
+                part.type_id = lookup.types.get(row.type_code);
 
-            const partsToUpsert = Array.from(aggregatedParts.values()).map(part => {
-                const {category_code, category_name, group_code, group_name, location_code, location_name, stock_code, stock_name, type_code, type_name, uom_code, uom_name, ...dbData} = part;
-                return dbData;
-            });
+                return part;
+            }).filter(p => p.item_code);
+
+            if (partsToImport.length === 0) throw new Error("No valid records found to import.");
+
+            const conflictCols = tableName === 'asset_parts' ? 'serial_number' : 'item_code,location_id';
             
-            if (partsToUpsert.length > 0) {
-                const { error } = await supabase.from(tableName).upsert(partsToUpsert, { onConflict: 'item_code,location_id' });
-                if (error) throw error;
-            }
+            const { error: importError } = await supabase
+                .from(tableName)
+                .upsert(partsToImport, { onConflict: conflictCols });
 
+            if (importError) throw importError;
 
-            toast({
-                title: 'Import Successful',
-                description: `${partsToUpsert.length} part records were imported/updated. ${skippedRowCount > 0 ? `${skippedRowCount} rows were skipped due to missing item_code or location_code.` : ''}`,
-            });
+            toast({ title: 'Import Successful', description: `${partsToImport.length} records processed.` });
             onImported();
             onOpenChange(false);
             setFile(null);
-        } catch(error) {
-             toast({
-                title: 'Import Error',
-                description: (error as Error).message,
-                variant: 'destructive',
-            });
+
+        } catch (error) {
+            toast({ title: 'Import Error', description: (error as Error).message, variant: 'destructive' });
         } finally {
             setIsImporting(false);
         }
       },
-      error: (error) => {
-        toast({
-          title: 'Parsing Error',
-          description: error.message,
-          variant: 'destructive',
-        });
+      error: (err) => {
+        toast({ title: 'Parsing Error', description: err.message, variant: 'destructive' });
         setIsImporting(false);
-      },
+      }
     });
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Import Parts</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <Upload className="h-5 w-5 text-primary" />
+            Import {tableName === 'asset_parts' ? 'Assets' : 'Parts'}
+          </DialogTitle>
           <DialogDescription>
-            Upload a CSV file to add or update parts. A part is uniquely identified by the combination of 'item_code' and 'location_code'.
+            Import your current inventory from a CSV file. New Categories and Locations will be created automatically.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-4">
-          <Alert>
-            <AlertTitle>Download Template</AlertTitle>
-            <AlertDescription>
-                Download the CSV template to ensure your data is in the correct format for import. The template will be based on your currently visible columns.
-            </AlertDescription>
-            <Button variant="link" onClick={handleDownloadTemplate} className="p-0 h-auto mt-2">Download Template</Button>
-          </Alert>
-          <div className="space-y-2">
-            <Label htmlFor="file-upload">Upload CSV File</Label>
-            <Input id="file-upload" type="file" accept=".csv" onChange={handleFileChange} />
+        
+        <div className="space-y-6 py-4">
+          <div className="bg-muted/30 p-4 rounded-lg border border-dashed border-primary/20">
+            <h4 className="text-sm font-semibold mb-1">Step 1: Download Template</h4>
+            <p className="text-xs text-muted-foreground mb-3">Use our standardized format to ensure your data imports correctly.</p>
+            <Button variant="outline" size="sm" onClick={handleDownloadTemplate} className="w-full">
+              <Download className="mr-2 h-4 w-4" />
+              Download CSV Template
+            </Button>
           </div>
+
+          <div className="space-y-3">
+            <h4 className="text-sm font-semibold">Step 2: Upload File</h4>
+            <div className="grid w-full items-center gap-1.5">
+              <Label htmlFor="csv-file" className="text-xs text-muted-foreground">Select UTF-8 encoded CSV</Label>
+              <Input id="csv-file" type="file" accept=".csv" onChange={handleFileChange} className="cursor-pointer" />
+            </div>
+          </div>
+
+          {file && (
+            <Alert className="bg-primary/5 border-primary/10">
+              <Info className="h-4 w-4 text-primary" />
+              <AlertTitle className="text-xs font-bold">Ready to Import</AlertTitle>
+              <AlertDescription className="text-[10px]">
+                File: {file.name} ({(file.size / 1024).toFixed(1)} KB)
+              </AlertDescription>
+            </Alert>
+          )}
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleImport} disabled={!file || isImporting}>
-            {isImporting ? 'Importing...' : 'Import Parts'}
+
+        <DialogFooter className="gap-2 sm:gap-0">
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button onClick={handleImport} disabled={!file || isImporting} className="min-w-[120px]">
+            {isImporting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Processing...
+              </>
+            ) : (
+              'Start Import'
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>
