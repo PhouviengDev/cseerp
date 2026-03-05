@@ -250,6 +250,8 @@ export default function AssetPage() {
   const [newTemplateName, setNewTemplateName] = useState('');
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('default');
 
+  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
+
   useEffect(() => {
     setIsInitialLoad(true);
     try {
@@ -725,8 +727,6 @@ export default function AssetPage() {
 
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
   
-  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
-
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
       case 'image_url': return <Link href={`/asset/${part.id}`}><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md transition-opacity hover:opacity-80" /></Link>;
@@ -1153,7 +1153,6 @@ export default function AssetPage() {
         </DialogContent>
       </Dialog>
 
-       {/* Create Asset Dialog */}
        <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
@@ -1166,7 +1165,15 @@ export default function AssetPage() {
           </DialogContent>
         </Dialog>
 
-       {/* Edit Part Dialog */}
+      <ImportDialog 
+          isOpen={isImportDialogOpen} 
+          onOpenChange={setImportDialogOpen} 
+          onImported={handlePartsImported}
+          tableName="asset_parts"
+          templateFileName="asset_parts_template.csv"
+          columns={visibleColumns}
+      />
+
       {selectedPart && (
         <Dialog 
           open={isEditDialogOpen} 
@@ -1191,7 +1198,6 @@ export default function AssetPage() {
         </Dialog>
       )}
 
-      {/* Checkout Dialog */}
       {selectedPart && (
         <Dialog 
           open={isCheckoutDialogOpen} 
@@ -1212,7 +1218,6 @@ export default function AssetPage() {
         </Dialog>
       )}
 
-      {/* Checkin Dialog */}
       {selectedPart && (
         <Dialog 
           open={isCheckinDialogOpen} 
@@ -1231,7 +1236,6 @@ export default function AssetPage() {
       </Dialog>
       )}
 
-      {/* Delete Confirmation Dialog */}
       <AlertDialog 
         open={isDeleteDialogOpen} 
         onOpenChange={(open) => {
