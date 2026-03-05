@@ -17,7 +17,7 @@ import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
-import { Loader2, Download, Upload } from 'lucide-react';
+import { Loader2, Download, Upload, Info } from 'lucide-react';
 
 interface ImportDialogProps {
   isOpen: boolean;
@@ -28,16 +28,58 @@ interface ImportDialogProps {
   columns: { id: string; label: string }[];
 }
 
-const STANDARD_ASSET_HEADERS = [
-  'item_code', 'item_name', 'asset_name', 'serial_number', 'manufacturer', 'model_number',
-  'category_code', 'category_name', 'group_code', 'group_name', 'type_code', 'type_name',
-  'location_code', 'location_name', 'department_code', 'department_name',
-  'project_code', 'project_name', 'floor_code', 'floor_name',
-  'purchase_value', 'original_currency', 'purchase_date', 'receive_date', 'warranty_period',
-  'status', 'condition', 'notes', 'asset_po_number', 'order_number',
-  'brand', 'vehicle_model', 'license_plate', 'engine_no', 'vin', 'year', 'mileage',
-  'cpu', 'gpu', 'ram', 'storage_size', 'screen_size', 'operating_system'
+const ASSET_IMPORT_HEADERS = [
+  'Image', 'Item Code', 'Item Name', 'Status', 'Useful Life', 'Project', 'Serial', 
+  'Purchase Date', 'Purchase Cost', 'Exchange Rate', 'COST USD', 'Warranty Period (Months)', 
+  'Warranty Expiry', 'Type', 'Category', 'Group', 'Manufacturer', 'Asset PO Number', 
+  'Receive Date', 'Color', 'Size', 'License Plate', 'Engine No', 'VIN', 'Brand', 
+  'Model', 'Year', 'Mileage', 'Location', 'Notes', 'Model Number', 'CPU', 'GPU', 
+  'OS', 'RAM', 'Screen Size', 'Storage', 'Floor', 'Department', 'Condition', 'Owner'
 ];
+
+const HEADER_MAP: Record<string, string> = {
+  'Image': 'image_url',
+  'Item Code': 'item_code',
+  'Item Name': 'item_name',
+  'Status': 'status',
+  'Useful Life': 'useful_life',
+  'Project': 'project_name',
+  'Serial': 'serial_number',
+  'Purchase Date': 'purchase_date',
+  'Purchase Cost': 'purchase_value',
+  'Exchange Rate': 'exchange_rate',
+  'COST USD': 'equivalent_in_usd',
+  'Warranty Period (Months)': 'warranty_period',
+  'Warranty Expiry': 'warranty_expiry',
+  'Type': 'type_name',
+  'Category': 'category_name',
+  'Group': 'group_name',
+  'Manufacturer': 'manufacturer',
+  'Asset PO Number': 'asset_po_number',
+  'Receive Date': 'receive_date',
+  'Color': 'color_name',
+  'Size': 'size',
+  'License Plate': 'license_plate',
+  'Engine No': 'engine_no',
+  'VIN': 'vin',
+  'Brand': 'brand',
+  'Model': 'vehicle_model',
+  'Year': 'year',
+  'Mileage': 'mileage',
+  'Location': 'location_name',
+  'Notes': 'notes',
+  'Model Number': 'model_number',
+  'CPU': 'cpu',
+  'GPU': 'gpu',
+  'OS': 'operating_system',
+  'RAM': 'ram',
+  'Screen Size': 'screen_size',
+  'Storage': 'storage_size',
+  'Floor': 'floor_name',
+  'Department': 'department_name',
+  'Condition': 'condition',
+  'Owner': 'owner'
+};
 
 export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {
   const [file, setFile] = useState<File | null>(null);
@@ -51,7 +93,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
   };
   
   const handleDownloadTemplate = () => {
-    const headers = tableName === 'asset_parts' ? STANDARD_ASSET_HEADERS : columns.map(c => c.id);
+    const headers = tableName === 'asset_parts' ? ASSET_IMPORT_HEADERS : columns.map(c => c.id);
     const csvHeader = Papa.unparse([headers]);
     const bom = '\uFEFF';
     const blob = new Blob([bom + csvHeader], { type: 'text/csv;charset=utf-8;' });
@@ -92,7 +134,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             const parsedData = results.data as any[];
             if (parsedData.length === 0) throw new Error("The CSV file is empty.");
 
-            // Fetch existing lookups to avoid duplicates and map IDs
+            // Fetch existing lookups
             const [
                 { data: cats },
                 { data: grps },
@@ -100,58 +142,63 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 { data: depts },
                 { data: projs },
                 { data: flrs },
-                { data: typs }
+                { data: typs },
+                { data: clrs }
             ] = await Promise.all([
-                supabase.from('categories').select('id, code'),
-                supabase.from('groups').select('id, code'),
-                supabase.from('locations').select('id, code'),
-                supabase.from('departments').select('id, code'),
-                supabase.from('projects').select('id, code'),
-                supabase.from('floors').select('id, code'),
-                supabase.from('types').select('id, code')
+                supabase.from('categories').select('id, name'),
+                supabase.from('groups').select('id, name'),
+                supabase.from('locations').select('id, name'),
+                supabase.from('departments').select('id, name'),
+                supabase.from('projects').select('id, name'),
+                supabase.from('floors').select('id, name'),
+                supabase.from('types').select('id, name'),
+                supabase.from('colors').select('id, name')
             ]);
 
             const lookup = {
-                categories: new Map(cats?.map(c => [c.code, c.id])),
-                groups: new Map(grps?.map(g => [g.code, g.id])),
-                locations: new Map(locs?.map(l => [l.code, l.id])),
-                departments: new Map(depts?.map(d => [d.code, d.id])),
-                projects: new Map(projs?.map(p => [p.code, p.id])),
-                floors: new Map(flrs?.map(f => [f.code, f.id])),
-                types: new Map(typs?.map(t => [t.code, t.id]))
+                categories: new Map(cats?.map(c => [c.name.toLowerCase(), c.id])),
+                groups: new Map(grps?.map(g => [g.name.toLowerCase(), g.id])),
+                locations: new Map(locs?.map(l => [l.name.toLowerCase(), l.id])),
+                departments: new Map(depts?.map(d => [d.name.toLowerCase(), d.id])),
+                projects: new Map(projs?.map(p => [p.name.toLowerCase(), p.id])),
+                floors: new Map(flrs?.map(f => [f.name.toLowerCase(), f.id])),
+                types: new Map(typs?.map(t => [t.name.toLowerCase(), t.id])),
+                colors: new Map(clrs?.map(c => [c.name.toLowerCase(), c.id]))
             };
 
-            // Identify and create new entities found in CSV
+            // Identify and create new entities
             const entitiesToCreate = {
                 categories: new Map(),
                 locations: new Map(),
                 departments: new Map(),
                 projects: new Map(),
                 floors: new Map(),
-                types: new Map()
+                types: new Map(),
+                colors: new Map()
             };
 
             parsedData.forEach(row => {
-                if (row.category_code && !lookup.categories.has(row.category_code)) 
-                    entitiesToCreate.categories.set(row.category_code, { code: row.category_code, name: row.category_name || row.category_code, user_id: user.id });
-                if (row.location_code && !lookup.locations.has(row.location_code)) 
-                    entitiesToCreate.locations.set(row.location_code, { code: row.location_code, name: row.location_name || row.location_code, user_id: user.id });
-                if (row.department_code && !lookup.departments.has(row.department_code)) 
-                    entitiesToCreate.departments.set(row.department_code, { code: row.department_code, name: row.department_name || row.department_code, user_id: user.id });
-                if (row.project_code && !lookup.projects.has(row.project_code)) 
-                    entitiesToCreate.projects.set(row.project_code, { code: row.project_code, name: row.project_name || row.project_code, user_id: user.id });
-                if (row.floor_code && !lookup.floors.has(row.floor_code)) 
-                    entitiesToCreate.floors.set(row.floor_code, { code: row.floor_code, name: row.floor_name || row.floor_code, user_id: user.id });
-                if (row.type_code && !lookup.types.has(row.type_code)) 
-                    entitiesToCreate.types.set(row.type_code, { code: row.type_code, name: row.type_name || row.type_code, user_id: user.id });
+                if (row['Category'] && !lookup.categories.has(row['Category'].toLowerCase())) 
+                    entitiesToCreate.categories.set(row['Category'].toLowerCase(), { name: row['Category'], code: row['Category'].substring(0, 3).toUpperCase(), user_id: user.id });
+                if (row['Location'] && !lookup.locations.has(row['Location'].toLowerCase())) 
+                    entitiesToCreate.locations.set(row['Location'].toLowerCase(), { name: row['Location'], code: row['Location'].substring(0, 3).toUpperCase(), user_id: user.id });
+                if (row['Department'] && !lookup.departments.has(row['Department'].toLowerCase())) 
+                    entitiesToCreate.departments.set(row['Department'].toLowerCase(), { name: row['Department'], code: row['Department'].substring(0, 3).toUpperCase(), user_id: user.id });
+                if (row['Project'] && !lookup.projects.has(row['Project'].toLowerCase())) 
+                    entitiesToCreate.projects.set(row['Project'].toLowerCase(), { name: row['Project'], code: row['Project'].substring(0, 3).toUpperCase(), user_id: user.id });
+                if (row['Floor'] && !lookup.floors.has(row['Floor'].toLowerCase())) 
+                    entitiesToCreate.floors.set(row['Floor'].toLowerCase(), { name: row['Floor'], code: row['Floor'].substring(0, 3).toUpperCase(), user_id: user.id });
+                if (row['Type'] && !lookup.types.has(row['Type'].toLowerCase())) 
+                    entitiesToCreate.types.set(row['Type'].toLowerCase(), { name: row['Type'], code: row['Type'].substring(0, 3).toUpperCase(), user_id: user.id, category: 'A-TYPE' });
+                if (row['Color'] && !lookup.colors.has(row['Color'].toLowerCase()))
+                    entitiesToCreate.colors.set(row['Color'].toLowerCase(), { name: row['Color'] });
             });
 
-            // Batch insert new entities and update local lookup
             const insertEntity = async (table: string, items: any[], map: Map<string, string>) => {
                 if (items.length === 0) return;
-                const { data, error } = await supabase.from(table).insert(items).select('id, code');
+                const { data, error } = await supabase.from(table).insert(items).select('id, name');
                 if (error) throw error;
-                data?.forEach(item => map.set(item.code, item.id));
+                data?.forEach(item => map.set(item.name.toLowerCase(), item.id));
             };
 
             await Promise.all([
@@ -161,53 +208,57 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 insertEntity('projects', Array.from(entitiesToCreate.projects.values()), lookup.projects),
                 insertEntity('floors', Array.from(entitiesToCreate.floors.values()), lookup.floors),
                 insertEntity('types', Array.from(entitiesToCreate.types.values()), lookup.types),
+                insertEntity('colors', Array.from(entitiesToCreate.colors.values()), lookup.colors),
             ]);
 
-            // Handle Groups separately as they need category_id
+            // Groups creation (requires category_id)
             const newGroups: any[] = [];
             parsedData.forEach(row => {
-                if (row.group_code && !lookup.groups.has(row.group_code)) {
+                if (row['Group'] && !lookup.groups.has(row['Group'].toLowerCase())) {
                     newGroups.push({ 
-                        code: row.group_code, 
-                        name: row.group_name || row.group_code, 
-                        category_id: lookup.categories.get(row.category_code),
-                        user_id: user.id 
+                        name: row['Group'], 
+                        code: row['Group'].substring(0, 3).toUpperCase(),
+                        category_id: lookup.categories.get(row['Category']?.toLowerCase()),
+                        user_id: user.id,
+                        useful_life: row['Useful Life'] ? Number(row['Useful Life']) : null
                     });
                 }
             });
             if (newGroups.length > 0) {
-                const { data, error } = await supabase.from('groups').insert(newGroups).select('id, code');
+                const { data, error } = await supabase.from('groups').insert(newGroups).select('id, name');
                 if (error) throw error;
-                data?.forEach(g => lookup.groups.set(g.code, g.id));
+                data?.forEach(g => lookup.groups.set(g.name.toLowerCase(), g.id));
             }
 
             // Prepare final part data
             const partsToImport = parsedData.map(row => {
                 const part: any = { user_id: user.id };
                 
-                // Map basic fields
-                Object.keys(row).forEach(key => {
-                    if (row[key] !== '' && !key.endsWith('_code') && !key.endsWith('_name')) {
-                        const val = row[key];
-                        // Auto-detect numbers
-                        if (!isNaN(val) && val !== '' && key !== 'serial_number' && key !== 'item_code') {
-                            part[key] = Number(val);
+                // Map based on HEADER_MAP
+                Object.keys(row).forEach(header => {
+                    const dbKey = HEADER_MAP[header];
+                    if (dbKey && row[header] !== '') {
+                        const val = row[header];
+                        // Auto-detect numbers for cost, year, mileage
+                        if (['purchase_value', 'exchange_rate', 'equivalent_in_usd', 'warranty_period', 'year', 'mileage'].includes(dbKey)) {
+                            part[dbKey] = Number(val);
                         } else {
-                            part[key] = val;
+                            part[dbKey] = val;
                         }
                     }
                 });
 
                 // Map relation IDs
-                part.group_id = lookup.groups.get(row.group_code);
-                part.location_id = lookup.locations.get(row.location_code);
-                part.department_id = lookup.departments.get(row.department_code);
-                part.project_id = lookup.projects.get(row.project_code);
-                part.floor_id = lookup.floors.get(row.floor_code);
-                part.type_id = lookup.types.get(row.type_code);
+                part.group_id = lookup.groups.get(row['Group']?.toLowerCase());
+                part.location_id = lookup.locations.get(row['Location']?.toLowerCase());
+                part.department_id = lookup.departments.get(row['Department']?.toLowerCase());
+                part.project_id = lookup.projects.get(row['Project']?.toLowerCase());
+                part.floor_id = lookup.floors.get(row['Floor']?.toLowerCase());
+                part.type_id = lookup.types.get(row['Type']?.toLowerCase());
+                part.color_id = lookup.colors.get(row['Color']?.toLowerCase());
 
                 return part;
-            }).filter(p => p.item_code);
+            }).filter(p => p.item_code || p.serial_number);
 
             if (partsToImport.length === 0) throw new Error("No valid records found to import.");
 
@@ -246,14 +297,14 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             Import {tableName === 'asset_parts' ? 'Assets' : 'Parts'}
           </DialogTitle>
           <DialogDescription>
-            Import your current inventory from a CSV file. New Categories and Locations will be created automatically.
+            Import your current inventory from a CSV file. Relations (Locations, Departments, etc.) will be created automatically.
           </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-6 py-4">
           <div className="bg-muted/30 p-4 rounded-lg border border-dashed border-primary/20">
             <h4 className="text-sm font-semibold mb-1">Step 1: Download Template</h4>
-            <p className="text-xs text-muted-foreground mb-3">Use our standardized format to ensure your data imports correctly.</p>
+            <p className="text-xs text-muted-foreground mb-3">Use the specific column layout required for your data.</p>
             <Button variant="outline" size="sm" onClick={handleDownloadTemplate} className="w-full">
               <Download className="mr-2 h-4 w-4" />
               Download CSV Template
