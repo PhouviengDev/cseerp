@@ -725,6 +725,8 @@ export default function AssetPage() {
 
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
   
+  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
+
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
       case 'image_url': return <Link href={`/asset/${part.id}`}><img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md transition-opacity hover:opacity-80" /></Link>;
