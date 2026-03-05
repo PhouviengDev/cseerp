@@ -572,7 +572,7 @@ export default function LocationDetailPage() {
                     </Table>
                     </div>
                      <div className="flex items-center justify-between mt-4">
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground"><span>Show</span><Select value={String(rowsPerPage)} onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}><SelectTrigger className="w-20"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="10">10</SelectItem><SelectItem value="20">20</SelectItem><SelectItem value="50">50</SelectItem></Select><span>items per page</span></div>
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground"><span>Show</span><Select value={String(rowsPerPage)} onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}><SelectTrigger className="w-20"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="10">10</SelectItem><SelectItem value="20">20</SelectItem><SelectItem value="50">50</SelectItem></SelectContent></Select><span>items per page</span></div>
                         <div className="flex items-center gap-2"><Button variant="outline" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>&lt; Prev</Button><span>{page} of {totalPages || 1}</span><Button variant="outline" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>Next &gt;</Button></div>
                     </div>
                 </CardContent>
@@ -686,7 +686,7 @@ export default function LocationDetailPage() {
                   </Table>
                   </div>
                   <div className="flex items-center justify-between mt-4">
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground"><span>Show</span><Select value={String(allAssetsRowsPerPage)} onValueChange={(value) => { setAllAssetsRowsPerPage(Number(value)); setAllAssetsPage(1); }}><SelectTrigger className="w-20"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="10">10</SelectItem><SelectItem value="20">20</SelectItem><SelectItem value="50">50</SelectItem></Select><span>items per page</span></div>
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground"><span>Show</span><Select value={String(allAssetsRowsPerPage)} onValueChange={(value) => { setAllAssetsRowsPerPage(Number(value)); setAllAssetsPage(1); }}><SelectTrigger className="w-20"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="10">10</SelectItem><SelectItem value="20">20</SelectItem><SelectItem value="50">50</SelectItem></SelectContent></Select><span>items per page</span></div>
                       <div className="flex items-center gap-2"><Button variant="outline" onClick={() => setAllAssetsPage(p => Math.max(1, p - 1))} disabled={allAssetsPage === 1}>&lt; Prev</Button><span>{allAssetsPage} of {totalAllAssetsPages || 1}</span><Button variant="outline" onClick={() => setAllAssetsPage(p => Math.min(totalAllAssetsPages, p + 1))} disabled={allAssetsPage >= totalAllAssetsPages}>Next &gt;</Button></div>
                   </div>
               </CardContent>

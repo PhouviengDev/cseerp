@@ -271,6 +271,7 @@ export default function ProductsPage() {
 
   const fetchAssetParts = async () => {
     try {
+      setLoading(true);
       const { data, error } = await supabase
         .from('asset_parts')
         .select(`
@@ -304,6 +305,8 @@ export default function ProductsPage() {
         description: (error as Error).message,
         variant: 'destructive',
       });
+    } finally {
+      setLoading(false);
     }
   };
   
@@ -910,7 +913,8 @@ export default function ProductsPage() {
                     <DialogHeader><DialogTitle>Check-in Asset: {selectedAsset.item_name}</DialogTitle><DialogDescription>Review the current checkout details and check the asset back into inventory.</DialogDescription></DialogHeader>
                     <CheckinForm part={selectedAsset} onCheckin={handleActionComplete} tableName="asset_parts" />
                 </DialogContent>
-            </>
+            </Dialog>
+        </>
       )}
     </AppLayout>
   );

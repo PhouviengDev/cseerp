@@ -612,7 +612,7 @@ export default function DepartmentDetailPage() {
                   </Table>
                 </div>
                  <div className="flex items-center justify-between mt-4">
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground"><span>Show</span><Select value={String(assetsRowsPerPage)} onValueChange={(value) => { setAssetsRowsPerPage(Number(value)); setAssetsPage(1); }}><SelectTrigger className="w-20"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="10">10</SelectItem><SelectItem value="20">20</SelectItem><SelectItem value="50">50</SelectItem></Select><span>items per page</span></div>
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground"><span>Show</span><Select value={String(assetsRowsPerPage)} onValueChange={(value) => { setAssetsRowsPerPage(Number(value)); setAssetsPage(1); }}><SelectTrigger className="w-20"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="10">10</SelectItem><SelectItem value="20">20</SelectItem><SelectItem value="50">50</SelectItem></SelectContent></Select><span>items per page</span></div>
                     <div className="flex items-center gap-2"><Button variant="outline" onClick={() => setAssetsPage(p => Math.max(1, p - 1))} disabled={assetsPage === 1}>&lt; Prev</Button><span>{assetsPage} of {totalAssetsPages || 1}</span><Button variant="outline" onClick={() => setAssetsPage(p => Math.min(totalAssetsPages, p + 1))} disabled={assetsPage >= totalAssetsPages}>Next &gt;</Button></div>
                 </div>
               </CardContent>
