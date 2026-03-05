@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -911,8 +910,7 @@ export default function ProductsPage() {
                     <DialogHeader><DialogTitle>Check-in Asset: {selectedAsset.item_name}</DialogTitle><DialogDescription>Review the current checkout details and check the asset back into inventory.</DialogDescription></DialogHeader>
                     <CheckinForm part={selectedAsset} onCheckin={handleActionComplete} tableName="asset_parts" />
                 </DialogContent>
-            </Dialog>
-        </>
+            </>
       )}
     </AppLayout>
   );

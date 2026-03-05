@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -11,10 +10,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Copy, User, MapPin, MoreHorizontal, Search, Columns, Filter, Download, PlusCircle } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Copy, User, MapPin, Search, Columns, Filter, Download, PlusCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
-import { format, formatDistanceToNowStrict, isPast } from 'date-fns';
+import { format, formatDistanceToNowStrict } from 'date-fns';
 import {
   Table,
   TableBody,
@@ -30,7 +29,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { CheckoutForm } from '@/components/CheckoutForm';
 import { CheckinForm } from '@/components/CheckinForm';
-import { cn } from '@/lib/utils';
 
 
 const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
@@ -85,7 +83,7 @@ export default function ProductDetailPage() {
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(20);
 
-  const itemCode = params.id as string;
+  const itemCode = params?.id as string;
   
   const fetchProductData = async () => {
       if (!itemCode || !session) return;
@@ -130,21 +128,20 @@ export default function ProductDetailPage() {
 
   useEffect(() => {
     const getSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      setSession(session);
-      if (!session) {
+      const { data: { session: currentSession } } = await supabase.auth.getSession();
+      setSession(currentSession);
+      if (!currentSession) {
         router.push('/login');
       }
     };
     getSession();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
-  }, []);
+  }, [router]);
   
   useEffect(() => {
     if (session) {
       fetchProductData();
     }
-  }, [session, itemCode, toast]);
+  }, [session, itemCode]);
   
   const handleCheckout = () => {
     fetchProductData();

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -12,10 +11,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Search, Columns, Filter, Download, PlusCircle } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Search, Columns, Filter, Download, PlusCircle, User, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
-import { format, formatDistanceToNowStrict, isPast } from 'date-fns';
+import { format, formatDistanceToNowStrict } from 'date-fns';
 import {
   Table,
   TableBody,
@@ -47,8 +46,6 @@ type EmployeeDetails = Employee & {
   projects: Project | null;
   manager: Employee | null;
 };
-
-type CheckedOutItem = SparePart | License;
 
 interface AssignedLicense {
     license: License;
@@ -105,7 +102,7 @@ export default function EmployeeDetailPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
-  const employeeId = params.id as string;
+  const employeeId = params?.id as string;
 
   const fetchEmployeeData = async () => {
     if (!session || !employeeId) return;
@@ -466,23 +463,24 @@ export default function EmployeeDetailPage() {
                             </TableBody>
                         </Table>
                     </div>
-                    <div className="flex items-center justify-between mt-4">
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <span>Show</span>
-                            <Select value={String(rowsPerPage)} onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}>
-                                <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                <SelectItem value="10">10</SelectItem>
-                                <SelectItem value="20">20</SelectItem>
-                                <SelectItem value="50">50</SelectItem>
-                                </SelectContent>
-                            </Select>
-                            <span>items per page</span>
+                    <div className="flex items-center justify-between mt-4 text-sm text-muted-foreground bg-muted/20 p-4 rounded-xl border">
+                        <div className="flex items-center gap-4">
+                            <span>Page {page} of {totalPages || 1}</span>
+                            <div className="flex items-center gap-2">
+                                <span>Rows:</span>
+                                <Select value={String(rowsPerPage)} onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}>
+                                    <SelectTrigger className="w-20 h-8"><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                    <SelectItem value="10">10</SelectItem>
+                                    <SelectItem value="20">20</SelectItem>
+                                    <SelectItem value="50">50</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
                         </div>
                         <div className="flex items-center gap-2">
-                            <Button variant="outline" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>&lt; Prev</Button>
-                            <span>{page} of {totalPages || 1}</span>
-                            <Button variant="outline" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>Next &gt;</Button>
+                            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>Previous</Button>
+                            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>Next</Button>
                         </div>
                     </div>
                 </CardContent>
@@ -568,7 +566,7 @@ export default function EmployeeDetailPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleUnassignConfirm}>Check-in</AlertDialogAction>
+            <AlertDialogAction onClick={handleUnassignConfirm} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Check-in</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

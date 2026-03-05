@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState, useCallback } from 'react';
@@ -887,21 +886,21 @@ export default function AssetPage() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-            <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 md:flex-none">
+            <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 md:flex-none shadow-sm">
               <PlusCircle className="mr-2 h-4 w-4" />
               Create
             </Button>
-            <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="flex-1 md:flex-none">
+            <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="flex-1 md:flex-none shadow-sm">
               <Upload className="mr-2 h-4 w-4" />
               Import
             </Button>
-            <Button variant="outline" onClick={handleExport} className="flex-1 md:flex-none">
+            <Button variant="outline" onClick={handleExport} className="flex-1 md:flex-none shadow-sm">
               <Download className="mr-2 h-4 w-4" />
               Export
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="flex-1 md:flex-none">
+                <Button variant="outline" className="flex-1 md:flex-none shadow-sm">
                   <Columns className="mr-2 h-4 w-4" />
                   Columns
                 </Button>
@@ -1032,7 +1031,7 @@ export default function AssetPage() {
               </Button>
             </div>
         </div>
-        <div className="rounded-md border bg-card">
+        <div className="rounded-md border bg-card shadow-sm">
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
             <Table>
               <TableHeader>
@@ -1042,30 +1041,30 @@ export default function AssetPage() {
                       <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
                     ))}
                   </SortableContext>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="text-right pr-6 uppercase text-[10px] font-bold tracking-widest text-muted-foreground">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
                   <TableRow>
                     <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center">
-                      Loading asset parts...
+                      <Loader2 className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
                     </TableCell>
                   </TableRow>
                 ) : paginatedParts.length > 0 ? (
                   paginatedParts.map((part) => (
-                    <TableRow key={part.id}>
+                    <TableRow key={part.id} className="group hover:bg-muted/30 transition-colors">
                       {visibleColumns.map(column => (
-                        <TableCell key={column.id}>
+                        <TableCell key={column.id} className="py-3">
                           {renderCellContent(part, column.id)}
                         </TableCell>
                       ))}
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)}>
+                      <TableCell className="text-right pr-6 py-3">
+                        <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-8 w-8">
                             <Edit className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="text-destructive hover:text-destructive">
+                          <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-8 w-8 text-destructive hover:bg-destructive/10">
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -1074,8 +1073,8 @@ export default function AssetPage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center">
-                      No asset parts found.
+                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center text-muted-foreground">
+                      No asset parts found matching your criteria.
                     </TableCell>
                   </TableRow>
                 )}
@@ -1083,13 +1082,11 @@ export default function AssetPage() {
             </Table>
           </DndContext>
         </div>
-        <div className="flex items-center justify-between mt-4">
-          <div className="text-sm text-muted-foreground">
-            Page {page} of {totalPages}
-          </div>
+        <div className="flex items-center justify-between mt-4 text-sm text-muted-foreground bg-muted/20 p-4 rounded-xl border">
           <div className="flex items-center gap-4">
+            <span>Page {page} of {totalPages || 1}</span>
             <div className="flex items-center gap-2">
-                <p className="text-sm text-muted-foreground">Rows per page:</p>
+                <span>Rows:</span>
                 <Select
                     value={String(rowsPerPage)}
                     onValueChange={(value) => {
@@ -1097,7 +1094,7 @@ export default function AssetPage() {
                         setPage(1);
                     }}
                 >
-                    <SelectTrigger className="w-20">
+                    <SelectTrigger className="w-20 h-8">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -1108,9 +1105,11 @@ export default function AssetPage() {
                     </SelectContent>
                 </Select>
             </div>
-            <div className="flex items-center gap-2">
+          </div>
+          <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
+                  size="sm"
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                   disabled={page === 1}
                 >
@@ -1118,12 +1117,12 @@ export default function AssetPage() {
                 </Button>
                 <Button
                   variant="outline"
+                  size="sm"
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                   disabled={page >= totalPages}
                 >
                   Next
                 </Button>
-            </div>
           </div>
         </div>
       </div>
@@ -1253,8 +1252,8 @@ export default function AssetPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm}>
-              Continue
+            <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
