@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -73,7 +74,7 @@ export default function ProductDetailPage() {
   const [product, setProduct] = useState<Product | null>(null);
   const [assets, setAssets] = useState<SparePart[]>([]);
   const [allLocations, setAllLocations] = useState<Location[]>([]);
-  router = useRouter();
+  const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
   

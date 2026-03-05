@@ -151,7 +151,7 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
                 <span className="font-bold text-xs uppercase tracking-wider px-2">{label}</span>
             )}
         </div>
-    </TableHead>
+  </TableHead>
   );
 };
 
@@ -508,8 +508,6 @@ export default function AssetPage() {
     fetchParts();
     setImportDialogOpen(false);
   };
-  
-  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
   
   const handleExport = () => {
     if (filteredAndSortedParts.length === 0) {
@@ -1152,6 +1150,19 @@ export default function AssetPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+       {/* Create Asset Dialog */}
+       <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Create New Asset</DialogTitle>
+              <DialogDescription>
+                Fill out the form below to register a new asset.
+              </DialogDescription>
+            </DialogHeader>
+            <CreatePartForm onPartCreated={handlePartCreated} tableName="asset_parts" />
+          </DialogContent>
+        </Dialog>
 
        {/* Edit Part Dialog */}
       {selectedPart && (

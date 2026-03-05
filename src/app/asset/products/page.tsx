@@ -50,14 +50,14 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
-} from '@get-dnd-kit/core';
+} from '@dnd-kit/core';
 import {
   arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
   horizontalListSortingStrategy,
   useSortable,
-} from '@get-dnd-kit/sortable';
+} from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
@@ -728,9 +728,9 @@ export default function ProductsPage() {
             <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
               <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                  <DialogTitle>Create New Purchase Order</DialogTitle>
+                  <DialogTitle>Create New Product</DialogTitle>
                   <DialogDescription>
-                    Select an approved Purchase Request to generate a Purchase Order from.
+                    Define a new product entry in the system.
                   </DialogDescription>
                 </DialogHeader>
                 <div className="flex-grow overflow-hidden">
