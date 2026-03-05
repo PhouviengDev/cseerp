@@ -15,7 +15,6 @@ import type { Project } from '@/types';
 // Mock data for inspection batches
 const inspectionBatches = [
     { id: '1', name: 'Annual Inspection 2026' },
-    { id: '2', name: 'Q3 Spot Check' },
 ];
 
 export default function InspectionsPage() {
