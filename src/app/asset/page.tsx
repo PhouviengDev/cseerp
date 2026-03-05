@@ -32,7 +32,8 @@ import {
   Save, 
   List,
   X,
-  ChevronDown
+  ChevronDown,
+  Loader2
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -79,7 +80,7 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
-} from '@dnd-kit/core';
+} from '@nd-kit/core';
 import {
   arrayMove,
   SortableContext,

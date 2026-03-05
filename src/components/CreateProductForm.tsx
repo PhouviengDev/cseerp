@@ -73,7 +73,7 @@ export function CreateProductForm({ onProductCreated }: { onProductCreated: () =
       ]);
       setAllCategories(catRes.data || []);
       setAllGroups(grpRes.data || []);
-      setTypes(typesData || []);
+      setTypes(typeRes.data || []);
       setSuppliers(supRes.data || []);
       setLocations(locRes.data || []);
     }
