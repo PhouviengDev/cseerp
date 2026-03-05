@@ -154,6 +154,7 @@ export default function CatalogPage() {
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'location_name', label: 'Location Name', visible: true, sortable: true },
     { id: 'stock_name', label: 'Stock', visible: true, sortable: true },
+    { id: 'color_name', label: 'Color', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
     { id: 'opening_balance_quantity', label: 'Opening Balance', visible: false, sortable: true },
@@ -230,6 +231,7 @@ export default function CatalogPage() {
           ),
           locations (name),
           stocks (name, code),
+          colors(name),
           uom (name)
         `)
         .order('created_at', { ascending: false });
@@ -316,7 +318,7 @@ export default function CatalogPage() {
     }
     const orderedHeaders = [
       "category_code", "category_name", "group_code", "group_name", "item_code", "item_name",
-      "image_url", "location_code", "location_name", "stock_name", "stock_code",
+      "image_url", "location_code", "location_name", "stock_name", "stock_code", "color_name",
       "opening_balance_quantity", "opening_balance_value", "received_quantity", "total_quantity",
       "unit_of_measure", "original_currency", "monthly_received_value", "cumulative_received_value",
       "exchange_rate", "equivalent_in_usd", "unit_price_usd", "issued_quantity", "issued_value_usd",
@@ -325,7 +327,11 @@ export default function CatalogPage() {
     const csvData = parts.map(part => {
         const row: any = {};
         orderedHeaders.forEach(header => {
-            row[header] = (part as any)[header];
+            if (header === 'color_name') {
+                row[header] = (part as any).colors?.name || '';
+            } else {
+                row[header] = (part as any)[header];
+            }
         });
         return row;
     });
@@ -419,6 +425,7 @@ export default function CatalogPage() {
             case 'location_name': return part.locations?.name;
             case 'stock_name': return part.stocks?.name;
             case 'uom_name': return part.uom?.name;
+            case 'color_name': return (part as any).colors?.name;
             case 'status': return getPartStatus(part.remaining_quantity);
             default: return (part as any)[column];
           }
@@ -483,6 +490,7 @@ export default function CatalogPage() {
       case 'item_name': return <span className="font-medium">{part.item_name || 'N/A'}</span>;
       case 'location_name': return part.locations?.name || 'N/A';
       case 'stock_name': return part.stocks ? `${part.stocks.name} (${part.stocks.code})` : 'N/A';
+      case 'color_name': return (part as any).colors?.name || 'N/A';
       case 'opening_balance_quantity': return part.opening_balance_quantity || 0;
       case 'opening_balance_value': return part.opening_balance_value || 0;
       case 'received_quantity': return part.received_quantity || 0;
@@ -518,6 +526,8 @@ export default function CatalogPage() {
     );
   }
 
+  const visibleColumnsList = columns.filter(c => c.visible);
+
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
@@ -528,29 +538,10 @@ export default function CatalogPage() {
               <PlusCircle className="mr-2" />
               Create
             </Button>
-            <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                  <DialogTitle>Create New Spare Part</DialogTitle>
-                  <DialogDescription>
-                    Fill out the form below to add a new spare part to the catalog.
-                  </DialogDescription>
-                </DialogHeader>
-                <CreatePartForm onPartCreated={handlePartCreated} tableName="spare_parts" />
-              </DialogContent>
-            </Dialog>
             <Button variant="outline" onClick={() => setImportDialogOpen(true)}>
               <Upload className="mr-2" />
               Import
             </Button>
-            <ImportDialog 
-                isOpen={isImportDialogOpen} 
-                onOpenChange={setImportDialogOpen} 
-                onImported={handlePartsImported}
-                tableName="spare_parts"
-                templateFileName="spare_parts_template.csv"
-                columns={visibleColumns}
-            />
             <Button variant="outline" onClick={handleExport}>
               <Download className="mr-2" />
               Export
@@ -623,8 +614,8 @@ export default function CatalogPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
-                    {visibleColumns.map((column) => (
+                  <SortableContext items={visibleColumnsList.map(c => c.id)} strategy={horizontalListSortingStrategy}>
+                    {visibleColumnsList.map((column) => (
                       <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
                     ))}
                   </SortableContext>
@@ -634,14 +625,14 @@ export default function CatalogPage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center">
+                    <TableCell colSpan={visibleColumnsList.length + 1} className="h-24 text-center">
                       Loading parts...
                     </TableCell>
                   </TableRow>
                 ) : paginatedParts.length > 0 ? (
                   paginatedParts.map((part) => (
                     <TableRow key={part.id}>
-                      {visibleColumns.map(column => (
+                      {visibleColumnsList.map(column => (
                         <TableCell key={column.id}>
                           {renderCellContent(part, column.id)}
                         </TableCell>
@@ -660,7 +651,7 @@ export default function CatalogPage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center">
+                    <TableCell colSpan={visibleColumnsList.length + 1} className="h-24 text-center">
                       No spare parts found.
                     </TableCell>
                   </TableRow>
@@ -713,7 +704,28 @@ export default function CatalogPage() {
           </div>
         </div>
       </div>
-       {/* Edit Part Dialog */}
+       
+      <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Create New Spare Part</DialogTitle>
+            <DialogDescription>
+              Fill out the form below to add a new spare part to the catalog.
+            </DialogDescription>
+          </DialogHeader>
+          <CreatePartForm onPartCreated={handlePartCreated} tableName="spare_parts" />
+        </DialogContent>
+      </Dialog>
+
+      <ImportDialog 
+          isOpen={isImportDialogOpen} 
+          onOpenChange={setImportDialogOpen} 
+          onImported={handlePartsImported}
+          tableName="spare_parts"
+          templateFileName="spare_parts_template.csv"
+          columns={visibleColumnsList}
+      />
+
       {selectedPart && (
         <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -732,7 +744,6 @@ export default function CatalogPage() {
         </Dialog>
       )}
 
-      {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -744,7 +755,7 @@ export default function CatalogPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm}>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
               Continue
             </AlertDialogAction>
           </AlertDialogFooter>

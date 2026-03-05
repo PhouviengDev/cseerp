@@ -154,6 +154,7 @@ export default function InventoryPage() {
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'location_name', label: 'Location Name', visible: true, sortable: true },
     { id: 'stock_name', label: 'Stock', visible: true, sortable: true },
+    { id: 'color_name', label: 'Color', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
     { id: 'opening_balance_quantity', label: 'Opening Balance', visible: false, sortable: true },
@@ -230,6 +231,7 @@ export default function InventoryPage() {
           ),
           locations (name),
           stocks (name, code),
+          colors(name),
           uom (name)
         `)
         .order('created_at', { ascending: false });
@@ -316,7 +318,7 @@ export default function InventoryPage() {
     }
     const orderedHeaders = [
       "category_code", "category_name", "group_code", "group_name", "item_code", "item_name",
-      "image_url", "location_code", "location_name", "stock_name", "stock_code",
+      "image_url", "location_code", "location_name", "stock_name", "stock_code", "color_name",
       "opening_balance_quantity", "opening_balance_value", "received_quantity", "total_quantity",
       "unit_of_measure", "original_currency", "monthly_received_value", "cumulative_received_value",
       "exchange_rate", "equivalent_in_usd", "unit_price_usd", "issued_quantity", "issued_value_usd",
@@ -325,7 +327,11 @@ export default function InventoryPage() {
     const csvData = parts.map(part => {
         const row: any = {};
         orderedHeaders.forEach(header => {
-            row[header] = (part as any)[header];
+            if (header === 'color_name') {
+                row[header] = (part as any).colors?.name || '';
+            } else {
+                row[header] = (part as any)[header];
+            }
         });
         return row;
     });
@@ -419,6 +425,7 @@ export default function InventoryPage() {
             case 'location_name': return part.locations?.name;
             case 'stock_name': return part.stocks?.name;
             case 'uom_name': return part.uom?.name;
+            case 'color_name': return (part as any).colors?.name;
             case 'status': return getPartStatus(part.remaining_quantity);
             default: return (part as any)[column];
           }
@@ -483,6 +490,7 @@ export default function InventoryPage() {
       case 'item_name': return <span className="font-medium">{part.item_name || 'N/A'}</span>;
       case 'location_name': return part.locations?.name || 'N/A';
       case 'stock_name': return part.stocks ? `${part.stocks.name} (${part.stocks.code})` : 'N/A';
+      case 'color_name': return (part as any).colors?.name || 'N/A';
       case 'opening_balance_quantity': return part.opening_balance_quantity || 0;
       case 'opening_balance_value': return part.opening_balance_value || 0;
       case 'received_quantity': return part.received_quantity || 0;
@@ -743,7 +751,7 @@ export default function InventoryPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm}>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
               Continue
             </AlertDialogAction>
           </AlertDialogFooter>

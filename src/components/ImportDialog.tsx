@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -93,7 +92,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
   };
   
   const handleDownloadTemplate = () => {
-    const headers = tableName === 'asset_parts' ? ASSET_IMPORT_HEADERS : columns.map(c => c.id);
+    const headers = tableName === 'asset_parts' ? ASSET_IMPORT_HEADERS : columns.map(c => c.label);
     const csvHeader = Papa.unparse([headers]);
     const bom = '\uFEFF';
     const blob = new Blob([bom + csvHeader], { type: 'text/csv;charset=utf-8;' });
