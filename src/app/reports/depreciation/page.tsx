@@ -13,7 +13,7 @@ import type { SparePart, Category } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Download, Calculator, Tag, List, Layers } from 'lucide-react';
+import { Download, Calculator, Tag, List, Layers, Info } from 'lucide-react';
 import Papa from 'papaparse';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Link from 'next/link';
@@ -245,7 +245,44 @@ export default function DepreciationReportPage() {
           </div>
         </div>
 
-        <Card className="bg-slate-50 border-slate-200 border-dashed"><CardContent className="py-4 flex items-start gap-3"><Calculator className="h-5 w-5 text-slate-400 mt-0.5" /><div className="text-xs text-slate-600 space-y-1"><p className="font-bold uppercase tracking-wider text-slate-500">Method: Straight-Line (Standard)</p><p>• Opening Accum. represents depreciation from the receive date until the end of the previous fiscal year.</p></div></CardContent></Card>
+        <Card className="bg-slate-50 border-slate-200 border-dashed">
+          <CardContent className="py-6 flex items-start gap-4">
+            <Calculator className="h-6 w-6 text-slate-400 mt-1" />
+            <div className="space-y-4">
+              <div className="space-y-1">
+                <p className="font-bold uppercase tracking-wider text-slate-500 text-xs">Method: Straight-Line (Standard)</p>
+                <p className="text-xs text-slate-600">Calculations are performed on a daily pro-rata basis from the receive date.</p>
+              </div>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-3">
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3 w-3" /> Opening Accum.</p>
+                  <p className="text-xs text-slate-600 leading-relaxed">Depreciation accumulated from the asset's receive date until the end of the previous fiscal year.</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3 w-3" /> CY Accum.</p>
+                  <p className="text-xs text-slate-600 leading-relaxed">Current Year Accumulated: Depreciation expense recognized from Jan 1st of the selected year up to the snapshot date.</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3 w-3" /> Month Depr.</p>
+                  <p className="text-xs text-slate-600 leading-relaxed">Depreciation recognized specifically within the selected month, up to the snapshot date.</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3 w-3" /> Total Accum.</p>
+                  <p className="text-xs text-slate-600 leading-relaxed">The sum of Opening Accum. and CY Accum. Represents all depreciation to date.</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3 w-3" /> Total NBV</p>
+                  <p className="text-xs text-slate-600 leading-relaxed">Net Book Value: The remaining value of the asset (Total Cost minus Total Accumulated Depreciation).</p>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3 w-3" /> % Depr.</p>
+                  <p className="text-xs text-slate-600 leading-relaxed">The percentage of the total cost that has been depreciated as of the snapshot date.</p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
         <Tabs defaultValue="groups" className="w-full">
           <TabsList className="bg-slate-200/50 p-1"><TabsTrigger value="groups" className="gap-2"><Layers className="h-4 w-4" /> Category Groups</TabsTrigger><TabsTrigger value="details" className="gap-2"><List className="h-4 w-4" /> Asset Details ({assets.length})</TabsTrigger></TabsList>
