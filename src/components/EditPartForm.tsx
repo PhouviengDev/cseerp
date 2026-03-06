@@ -700,10 +700,15 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                       <FormControl>
                         <Input 
                           type="text" 
-                          readOnly 
-                          className="bg-muted/50" 
-                          {...field} 
-                          value={formatWithCommas(field.value)} 
+                          placeholder="0"
+                          className="bg-muted/10" 
+                          value={formatWithCommas(field.value)}
+                          onChange={(e) => {
+                            const val = e.target.value.replace(/,/g, '');
+                            if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                              field.onChange(val);
+                            }
+                          }}
                         />
                       </FormControl>
                       <FormMessage />
