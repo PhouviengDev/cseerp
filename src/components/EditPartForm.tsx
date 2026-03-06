@@ -128,9 +128,10 @@ type EditPartFormValues = z.infer<typeof formSchema>;
 interface EditPartFormProps {
   part: SparePart;
   onPartUpdated: () => void;
+  tableName: 'spare_parts' | 'inventory_parts' | 'asset_parts';
 }
 
-export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
+export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormProps) {
   const { toast } = useToast();
   const [allCategories, setAllCategories] = useState<Category[]>([]);
   const [allGroups, setAllGroups] = useState<Group[]>([]);
