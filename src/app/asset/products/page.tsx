@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -626,6 +627,7 @@ export default function ProductsPage() {
       case 'model_number': return part.model_number || na;
       case 'end_of_life_date': return part.end_of_life_date ? new Date(part.end_of_life_date).toLocaleDateString() : na;
       case 'purchase_value': return part.purchase_value ? formatCurrency(part.purchase_value, part.original_currency) : na;
+      case 'exchange_rate': return part.exchange_rate ? part.exchange_rate.toLocaleString('en-US') : na;
       case 'department_name': return part.departments?.name || na;
       case 'supplier': return part.supplier || na;
       case 'minimum_quantity': return part.minimum_quantity ?? na;

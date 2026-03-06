@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
@@ -472,6 +473,7 @@ export default function AssetDetailPage() {
                             <DetailRow label="Purchase Date" value={asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : null} icon={Save} />
                             <DetailRow label="Purchase Cost" value={formatCurrency(asset.purchase_value, asset.original_currency)} icon={Banknote} />
                             <DetailRow label="Cost (USD)" value={formatCurrency(asset.equivalent_in_usd, 'USD')} icon={Banknote} />
+                            <DetailRow label="Exchange Rate" value={asset.exchange_rate ? asset.exchange_rate.toLocaleString('en-US') : null} icon={RefreshCw} />
                             <DetailRow label="Color" value={asset.colors?.name} icon={Palette} />
                             <DetailRow label="Condition" value={asset.condition} icon={CheckCircle2} />
                             <div className="flex justify-between py-2 border-b last:border-0 items-start">

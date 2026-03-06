@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -63,7 +64,7 @@ import {
   sortableKeyboardCoordinates,
   horizontalListSortingStrategy,
   useSortable,
-} from '@dnd-kit/sortable';
+} from '@nd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -499,7 +500,7 @@ export default function InventoryPage() {
       case 'original_currency': return part.original_currency || 'N/A';
       case 'monthly_received_value': return part.monthly_received_value || 0;
       case 'cumulative_received_value': return part.cumulative_received_value || 0;
-      case 'exchange_rate': return part.exchange_rate || 0;
+      case 'exchange_rate': return part.exchange_rate ? part.exchange_rate.toLocaleString('en-US') : 0;
       case 'equivalent_in_usd': return part.equivalent_in_usd || 0;
       case 'unit_price_usd': return `$${(part.unit_price_usd || 0).toFixed(2)}`;
       case 'issued_quantity': return part.issued_quantity || 0;

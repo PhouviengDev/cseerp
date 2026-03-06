@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, useCallback } from 'react';
@@ -151,7 +152,7 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
                 <span className="font-bold text-xs uppercase tracking-wider px-2">{label}</span>
             )}
         </div>
-  </TableHead>
+    </TableHead>
   );
 };
 
@@ -537,7 +538,7 @@ export default function AssetPage() {
             case 'floor_name': value = part.floors?.name; break;
             case 'status': value = getPartStatus(part); break;
             case 'purchase_value': value = part.purchase_value ? formatCurrency(part.purchase_value, part.original_currency) : ''; break;
-            case 'exchange_rate': value = part.exchange_rate || ''; break;
+            case 'exchange_rate': value = part.exchange_rate ? part.exchange_rate.toLocaleString('en-US') : ''; break;
             case 'equivalent_in_usd': value = part.equivalent_in_usd ? formatCurrency(part.equivalent_in_usd, 'USD') : ''; break;
             case 'purchase_date': value = part.purchase_date ? new Date(part.purchase_date).toLocaleDateString() : ''; break;
             case 'receive_date': value = part.receive_date ? new Date(part.receive_date).toLocaleDateString() : ''; break;
@@ -599,7 +600,7 @@ export default function AssetPage() {
   };
 
   const openCheckinDialog = (part: SparePart) => {
-    setSelectedPart(part);
+    setSelectedAsset(part);
     setCheckinDialogOpen(true);
   };
 
@@ -748,8 +749,8 @@ export default function AssetPage() {
       case 'original_currency': return part.original_currency || 'N/A';
       case 'monthly_received_value': return part.monthly_received_value || 0;
       case 'cumulative_received_value': return part.cumulative_received_value || 0;
-      case 'exchange_rate': return part.exchange_rate || 'N/A';
-      case 'equivalent_in_usd': return part.equivalent_in_usd ? formatCurrency(part.equivalent_in_usd, 'USD') : 'N/A';
+      case 'exchange_rate': return (part.exchange_rate !== null && part.exchange_rate !== undefined) ? part.exchange_rate.toLocaleString('en-US') : 'N/A';
+      case 'equivalent_in_usd': return part.equivalent_in_usd !== null ? formatCurrency(part.equivalent_in_usd, 'USD') : 'N/A';
       case 'unit_price_usd': return `$${(part.unit_price_usd || 0).toFixed(2)}`;
       case 'issued_quantity': return part.issued_quantity || 0;
       case 'issued_value_usd': return part.issued_value_usd || 0;
@@ -759,7 +760,7 @@ export default function AssetPage() {
       case 'recorded_by': return part.recorded_by || 'N/A';
       case 'record_date': return part.record_date ? new Date(part.record_date).toLocaleDateString() : 'N/A';
       case 'asset_po_number': return part.asset_po_number || 'N/A';
-      case 'purchase_value': return part.purchase_value ? formatCurrency(part.purchase_value, part.original_currency) : 'N/A';
+      case 'purchase_value': return part.purchase_value !== null ? formatCurrency(part.purchase_value, part.original_currency) : 'N/A';
       case 'purchase_date': return part.purchase_date ? new Date(part.purchase_date).toLocaleDateString() : 'N/A';
       case 'receive_date': return part.receive_date ? new Date(part.receive_date).toLocaleDateString() : 'N/A';
       case 'expire_date': return part.expire_date ? new Date(part.expire_date).toLocaleDateString() : 'N/A';
@@ -811,7 +812,7 @@ export default function AssetPage() {
         return (
           <Button 
             variant="outline" 
-            size="sm" 
+              size="sm" 
             onClick={() => openCheckoutDialog(part)} 
             disabled={isNotDeployable}
             className="h-8 px-3 rounded-full border-green-200 bg-green-50/50 text-green-600 hover:bg-green-100 hover:text-green-700 font-semibold transition-all shadow-sm"

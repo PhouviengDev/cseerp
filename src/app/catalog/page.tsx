@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -499,7 +500,7 @@ export default function CatalogPage() {
       case 'original_currency': return part.original_currency || 'N/A';
       case 'monthly_received_value': return part.monthly_received_value || 0;
       case 'cumulative_received_value': return part.cumulative_received_value || 0;
-      case 'exchange_rate': return part.exchange_rate || 0;
+      case 'exchange_rate': return part.exchange_rate ? part.exchange_rate.toLocaleString('en-US') : 0;
       case 'equivalent_in_usd': return part.equivalent_in_usd || 0;
       case 'unit_price_usd': return `$${(part.unit_price_usd || 0).toFixed(2)}`;
       case 'issued_quantity': return part.issued_quantity || 0;
@@ -538,10 +539,29 @@ export default function CatalogPage() {
               <PlusCircle className="mr-2" />
               Create
             </Button>
+            <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Create New Spare Part</DialogTitle>
+                  <DialogDescription>
+                    Fill out the form below to add a new spare part to the catalog.
+                  </DialogDescription>
+                </DialogHeader>
+                <CreatePartForm onPartCreated={handlePartCreated} tableName="spare_parts" />
+              </DialogContent>
+            </Dialog>
             <Button variant="outline" onClick={() => setImportDialogOpen(true)}>
               <Upload className="mr-2" />
               Import
             </Button>
+            <ImportDialog 
+                isOpen={isImportDialogOpen} 
+                onOpenChange={setImportDialogOpen} 
+                onImported={handlePartsImported}
+                tableName="spare_parts"
+                templateFileName="spare_parts_template.csv"
+                columns={visibleColumns}
+            />
             <Button variant="outline" onClick={handleExport}>
               <Download className="mr-2" />
               Export
