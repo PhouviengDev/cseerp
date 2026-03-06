@@ -276,6 +276,7 @@ export interface SparePart {
 
   dispose_date?: string;
   disposed_by?: string;
+  location_details?: string;
 
   // Joined fields
   groups?: {

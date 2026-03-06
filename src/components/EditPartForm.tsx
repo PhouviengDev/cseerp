@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -50,7 +51,9 @@ import {
   ShieldCheck,
   Briefcase,
   RefreshCw,
-  Clock
+  Clock,
+  ChevronsUpDown,
+  Check
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
@@ -60,6 +63,7 @@ import type { SparePart, Category, Group, Location, Type, Color, Project, Condit
 import { useEffect, useState, useRef, useMemo } from 'react';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 
 const formatWithCommas = (value: string | number | undefined | null) => {
   if (value === undefined || value === null || value === '') return '';
@@ -102,6 +106,7 @@ const formSchema = z.object({
   order_number: z.string().optional().or(z.literal('')),
   project_id: z.string().optional(),
   location_id: z.string().optional(),
+  location_details: z.string().optional(),
   floor_id: z.string().optional(),
   condition: z.string().optional(),
   original_currency: z.string().optional(),
@@ -139,6 +144,16 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [warrantyDateOpen, setWarrantyDateOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [categoryPopoverOpen, setCategoryPopoverOpen] = useState(false);
+  const [groupPopoverOpen, setGroupPopoverOpen] = useState(false);
+  const [projectPopoverOpen, setProjectPopoverOpen] = useState(false);
+  const [typePopoverOpen, setTypePopoverOpen] = useState(false);
+  const [colorPopoverOpen, setColorPopoverOpen] = useState(false);
+  const [conditionPopoverOpen, setConditionPopoverOpen] = useState(false);
+  const [locationPopoverOpen, setLocationPopoverOpen] = useState(false);
+  const [floorPopoverOpen, setFloorPopoverOpen] = useState(false);
+  const [departmentPopoverOpen, setDepartmentPopoverOpen] = useState(false);
+
   const form = useForm<EditPartFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -153,6 +168,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         useful_life: part.useful_life ?? part.groups?.useful_life ?? 0,
         notes: part.notes || '', asset_name: part.asset_name || '', serial_number: part.serial_number || '',
         order_number: part.order_number || '', project_id: part.project_id || '', location_id: part.location_id || '',
+        location_details: part.location_details || '',
         department_id: part.department_id || '', floor_id: part.floor_id || '', status: part.status || '',
         condition: part.condition || '', brand: part.brand || '', vehicle_model: part.vehicle_model || '',
         license_plate: part.license_plate || '', engine_no: part.engine_no || '', vin: part.vin || '',
@@ -347,40 +363,128 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   <FormField control={form.control} name="category_id" render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="flex flex-col">
                       <FormLabel className="flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Category</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value ?? ''}>
-                        <FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select category" /></SelectTrigger></FormControl>
-                        <SelectContent>{allCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.code} — {c.name}</SelectItem>)}</SelectContent>
-                      </Select>
+                      <Popover open={categoryPopoverOpen} onOpenChange={setCategoryPopoverOpen}>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")}>
+                              {field.value ? allCategories.find(c => c.id === field.value)?.name : "Select category"}
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                          <Command>
+                            <CommandInput placeholder="Search category..." />
+                            <CommandList>
+                              <CommandEmpty>No category found.</CommandEmpty>
+                              <CommandGroup>
+                                {allCategories.map(c => (
+                                  <CommandItem key={c.id} onSelect={() => { field.onChange(c.id); setCategoryPopoverOpen(false); setFilteredGroups(allGroups.filter(g => g.category_id === c.id)); form.setValue('group_id', ''); }}>
+                                    <Check className={cn("mr-2 h-4 w-4", c.id === field.value ? "opacity-100" : "opacity-0")} />
+                                    {c.code} — {c.name}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="group_id" render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="flex flex-col">
                       <FormLabel className="flex items-center gap-2"><Package className="h-3.5 w-3.5" />Group</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value ?? ''}>
-                        <FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select group" /></SelectTrigger></FormControl>
-                        <SelectContent>{allGroups.filter(g => g.category_id === watchedCategoryId).map(g => <SelectItem key={g.id} value={g.id}>{g.code} — {g.name}</SelectItem>)}</SelectContent>
-                      </Select>
+                      <Popover open={groupPopoverOpen} onOpenChange={setGroupPopoverOpen}>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")} disabled={!watchedCategoryId}>
+                              {field.value ? allGroups.find(g => g.id === field.value)?.name : (watchedCategoryId ? "Select group" : "Select category first")}
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                          <Command>
+                            <CommandInput placeholder="Search group..." />
+                            <CommandList>
+                              <CommandEmpty>No group found.</CommandEmpty>
+                              <CommandGroup>
+                                {filteredGroups.map(g => (
+                                  <CommandItem key={g.id} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }}>
+                                    <Check className={cn("mr-2 h-4 w-4", g.id === field.value ? "opacity-100" : "opacity-0")} />
+                                    {g.code} — {g.name}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                     </FormItem>
                   )} />
                   
                   <FormField control={form.control} name="project_id" render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="flex flex-col">
                       <FormLabel className="flex items-center gap-2"><Settings2 className="h-3.5 w-3.5" />Project</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value ?? ''}>
-                        <FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select project" /></SelectTrigger></FormControl>
-                        <SelectContent>{projects.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
-                      </Select>
+                      <Popover open={projectPopoverOpen} onOpenChange={setProjectPopoverOpen}>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")}>
+                              {field.value ? projects.find(p => p.id === field.value)?.name : "Select project"}
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                          <Command>
+                            <CommandInput placeholder="Search project..." />
+                            <CommandList>
+                              <CommandEmpty>No project found.</CommandEmpty>
+                              <CommandGroup>
+                                {projects.map(p => (
+                                  <CommandItem key={p.id} onSelect={() => { field.onChange(p.id); setProjectPopoverOpen(false); }}>
+                                    <Check className={cn("mr-2 h-4 w-4", p.id === field.value ? "opacity-100" : "opacity-0")} />
+                                    {p.name}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="type_id" render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="flex flex-col">
                       <FormLabel className="flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Asset Type</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value ?? ''}>
-                        <FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select type" /></SelectTrigger></FormControl>
-                        <SelectContent>{types.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent>
-                      </Select>
+                      <Popover open={typePopoverOpen} onOpenChange={setTypePopoverOpen}>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")}>
+                              {field.value ? types.find(t => t.id === field.value)?.name : "Select type"}
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                          <Command>
+                            <CommandInput placeholder="Search type..." />
+                            <CommandList>
+                              <CommandEmpty>No type found.</CommandEmpty>
+                              <CommandGroup>
+                                {types.map(t => (
+                                  <CommandItem key={t.id} onSelect={() => { field.onChange(t.id); setTypePopoverOpen(false); }}>
+                                    <Check className={cn("mr-2 h-4 w-4", t.id === field.value ? "opacity-100" : "opacity-0")} />
+                                    {t.name}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                     </FormItem>
                   )} />
 
@@ -406,22 +510,66 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                   )} />
                   
                   <FormField control={form.control} name="color_id" render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="flex flex-col">
                       <FormLabel className="flex items-center gap-2"><Palette className="h-3.5 w-3.5" />Color</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value ?? ''}>
-                        <FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select color" /></SelectTrigger></FormControl>
-                        <SelectContent>{colors.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
-                      </Select>
+                      <Popover open={colorPopoverOpen} onOpenChange={setColorPopoverOpen}>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")}>
+                              {field.value ? colors.find(c => c.id === field.value)?.name : "Select color"}
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                          <Command>
+                            <CommandInput placeholder="Search color..." />
+                            <CommandList>
+                              <CommandEmpty>No color found.</CommandEmpty>
+                              <CommandGroup>
+                                {colors.map(c => (
+                                  <CommandItem key={c.id} onSelect={() => { field.onChange(c.id); setColorPopoverOpen(false); }}>
+                                    <Check className={cn("mr-2 h-4 w-4", c.id === field.value ? "opacity-100" : "opacity-0")} />
+                                    {c.name}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                     </FormItem>
                   )} />
 
                   <FormField control={form.control} name="condition" render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="flex flex-col">
                       <FormLabel className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5" />Condition</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value ?? ''}>
-                        <FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select condition" /></SelectTrigger></FormControl>
-                        <SelectContent>{conditions.map(c => <SelectItem key={c.name} value={c.name}>{c.name}</SelectItem>)}</SelectContent>
-                      </Select>
+                      <Popover open={conditionPopoverOpen} onOpenChange={setConditionPopoverOpen}>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")}>
+                              {field.value ? conditions.find(c => c.name === field.value)?.name : "Select condition"}
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                          <Command>
+                            <CommandInput placeholder="Search condition..." />
+                            <CommandList>
+                              <CommandEmpty>No condition found.</CommandEmpty>
+                              <CommandGroup>
+                                {conditions.map(c => (
+                                  <CommandItem key={c.name} onSelect={() => { field.onChange(c.name); setConditionPopoverOpen(false); }}>
+                                    <Check className={cn("mr-2 h-4 w-4", c.name === field.value ? "opacity-100" : "opacity-0")} />
+                                    {c.name}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                     </FormItem>
                   )} />
               </div>
@@ -629,9 +777,109 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-muted/50 pb-4"><CardTitle className="text-lg flex items-center gap-2"><MapPin className="h-5 w-5 text-primary"/>Logistics & Storage</CardTitle></CardHeader>
           <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              <FormField control={form.control} name="location_id" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Location</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select location" /></SelectTrigger></FormControl><SelectContent>{locations.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
-              <FormField control={form.control} name="floor_id" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Layers className="h-3.5 w-3.5" />Floor</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select floor" /></SelectTrigger></FormControl><SelectContent>{floors.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
-              <FormField control={form.control} name="department_id" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Briefcase className="h-3.5 w-3.5" />Department</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select department" /></SelectTrigger></FormControl><SelectContent>{departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+              <FormField control={form.control} name="location_id" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Location</FormLabel>
+                  <Popover open={locationPopoverOpen} onOpenChange={setLocationPopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")}>
+                          {field.value ? locations.find(l => l.id === field.value)?.name : "Select location"}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                      <Command>
+                        <CommandInput placeholder="Search location..." />
+                        <CommandList>
+                          <CommandEmpty>No location found.</CommandEmpty>
+                          <CommandGroup>
+                            {locations.map(l => (
+                              <CommandItem key={l.id} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }}>
+                                <Check className={cn("mr-2 h-4 w-4", l.id === field.value ? "opacity-100" : "opacity-0")} />
+                                {l.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="floor_id" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="flex items-center gap-2"><Layers className="h-3.5 w-3.5" />Floor</FormLabel>
+                  <Popover open={floorPopoverOpen} onOpenChange={setFloorPopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")}>
+                          {field.value ? floors.find(f => f.id === field.value)?.name : "Select floor"}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                      <Command>
+                        <CommandInput placeholder="Search floor..." />
+                        <CommandList>
+                          <CommandEmpty>No floor found.</CommandEmpty>
+                          <CommandGroup>
+                            {floors.map(f => (
+                              <CommandItem key={f.id} onSelect={() => { field.onChange(f.id); setFloorPopoverOpen(false); }}>
+                                <Check className={cn("mr-2 h-4 w-4", f.id === field.value ? "opacity-100" : "opacity-0")} />
+                                {f.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="department_id" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="flex items-center gap-2"><Briefcase className="h-3.5 w-3.5" />Department</FormLabel>
+                  <Popover open={departmentPopoverOpen} onOpenChange={setDepartmentPopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")}>
+                          {field.value ? departments.find(d => d.id === field.value)?.name : "Select department"}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                      <Command>
+                        <CommandInput placeholder="Search department..." />
+                        <CommandList>
+                          <CommandEmpty>No department found.</CommandEmpty>
+                          <CommandGroup>
+                            {departments.map(d => (
+                              <CommandItem key={d.id} onSelect={() => { field.onChange(d.id); setDepartmentPopoverOpen(false); }}>
+                                <Check className={cn("mr-2 h-4 w-4", d.id === field.value ? "opacity-100" : "opacity-0")} />
+                                {d.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </FormItem>
+              )} />
+              
+              <FormField control={form.control} name="location_details" render={({ field }) => (
+                <FormItem className="md:col-span-3">
+                  <FormLabel className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Location Details</FormLabel>
+                  <FormControl>
+                    <Textarea placeholder="Specific shelf, bin, or room notes..." {...field} value={field.value ?? ''} className="min-h-[80px] bg-muted/10 focus:bg-background transition-colors" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
           </CardContent>
         </Card>
 
