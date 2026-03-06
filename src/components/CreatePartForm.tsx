@@ -51,7 +51,9 @@ import {
   Maximize,
   ShieldCheck,
   Briefcase,
-  Clock
+  Clock,
+  ChevronsUpDown,
+  Check
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format, addMonths, isValid } from 'date-fns';
@@ -61,7 +63,7 @@ import type { SparePart, Category, Group, Location, Type, Color, Project, Condit
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 
 const formatWithCommas = (value: string | number | undefined | null) => {
   if (value === undefined || value === null || value === '') return '';

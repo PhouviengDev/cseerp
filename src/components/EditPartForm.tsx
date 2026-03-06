@@ -793,7 +793,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                       <Command>
                         <CommandInput placeholder="Search location..." />
                         <CommandList>
-                          <CommandEmpty>No location found.</CommandEmpty>
+                          <CommandEmpty>No department found.</CommandEmpty>
                           <CommandGroup>
                             {locations.map(l => (
                               <CommandItem key={l.id} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }}>
