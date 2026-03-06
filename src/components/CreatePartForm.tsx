@@ -147,7 +147,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         serial_number: '', order_number: '', project_id: '', location_id: '', department_id: '',
         floor_id: '', status: '', condition: '', size: '', cpu: '', gpu: '', operating_system: '',
         ram: '', screen_size: '', storage_size: '', brand: '', vehicle_model: '',
-        license_plate: '', engine_no: '', vin: '', year: 0, mileage: 0, warranty_period: 0, useful_life: 0,
+        license_plate: '', engine_no: '', vin: '', year: 0, mileage: 0, warranty_period: 0, useful_life: undefined,
     };
     if (!part) return baseDefaults;
     const clonedValues: Partial<CreatePartFormValues> = {};
@@ -196,6 +196,17 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
       }
     }
   }, [watchedReceiveDate, watchedWarrantyPeriod, form]);
+
+  useEffect(() => {
+    // Auto-fill useful life from group data
+    const isGroupDirty = form.getFieldState('group_id').isDirty;
+    if (watchedGroupId && (isGroupDirty || !partToClone)) {
+      const selectedGroup = allGroups.find(g => g.id === watchedGroupId);
+      if (selectedGroup?.useful_life !== undefined && selectedGroup.useful_life !== null) {
+        form.setValue('useful_life', selectedGroup.useful_life, { shouldValidate: true });
+      }
+    }
+  }, [watchedGroupId, allGroups, form, partToClone]);
 
   const categoryType = useMemo(() => {
     const cat = allCategories.find(c => c.id === watchedCategoryId);
@@ -250,15 +261,6 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
     };
     fetchFormData();
   }, [partToClone, watchedCategoryId]);
-
-  useEffect(() => {
-    if (watchedGroupId) {
-      const selectedGroup = allGroups.find(g => g.id === watchedGroupId);
-      if (selectedGroup?.useful_life !== undefined && selectedGroup.useful_life !== null) {
-        form.setValue('useful_life', selectedGroup.useful_life, { shouldValidate: true });
-      }
-    }
-  }, [watchedGroupId, allGroups, form]);
 
   const handleCategoryChange = (val: string) => {
     setFilteredGroups(allGroups.filter(g => g.category_id === val));
