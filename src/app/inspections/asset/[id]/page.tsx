@@ -103,8 +103,10 @@ function InspectionFormComponent() {
         setIsSubmitting(true);
         
         try {
+            console.log('Starting inspection submission lifecycle...');
             let photoUrl = '';
             if (photo) {
+                console.log('Uploading inspection photo...');
                 const fileExt = photo.name.split('.').pop();
                 const fileName = `${session.user.id}-${Date.now()}.${fileExt}`;
                 const filePath = `inspections/${fileName}`;
@@ -123,9 +125,9 @@ function InspectionFormComponent() {
                     .getPublicUrl(filePath);
                 
                 photoUrl = publicUrlData.publicUrl;
+                console.log('Photo uploaded successfully:', photoUrl);
             }
 
-            // Robust mileage handling
             const sanitizedMileage = currentMileage.toString().replace(/,/g, '').trim();
             const mileageNum = sanitizedMileage !== '' ? parseInt(sanitizedMileage, 10) : null;
             const finalMileage = (mileageNum !== null && !isNaN(mileageNum)) ? mileageNum : null;
@@ -147,31 +149,37 @@ function InspectionFormComponent() {
                 inspector_email: session.user.email || null
             };
 
-            // Log payload for visual verification in console
-            console.log('--- Submission Payload ---');
-            console.table(payload);
+            console.log('Submitting payload to Supabase:', payload);
 
             const { error: insertError } = await supabase
                 .from('asset_inspections')
                 .insert(payload);
 
             if (insertError) {
-                // Log detailed error properties directly to bypass serialization issues
-                console.error('Supabase Error Message:', insertError.message);
-                console.error('Supabase Error Code:', insertError.code);
-                console.error('Supabase Error Details:', insertError.details);
-                console.error('Supabase Error Hint:', insertError.hint);
+                // Verbose diagnostic logging for the "Submission Failed" issue
+                console.group('Supabase Insert Failure Diagnostics');
+                console.error('Error Object (JSON):', JSON.stringify(insertError, null, 2));
+                console.error('Error Message:', insertError.message);
+                console.error('Error Code:', insertError.code);
+                console.error('Error Details:', insertError.details);
+                console.error('Error Hint:', insertError.hint);
+                console.groupEnd();
                 
-                throw new Error(insertError.message || 'Failed to save inspection record.');
+                const detailedErrorMessage = insertError.message 
+                    ? `${insertError.message} (${insertError.code || 'No Code'})`
+                    : `Database error ${insertError.code || 'unknown'}. Please check the table structure or RLS policies.`;
+                
+                throw new Error(detailedErrorMessage);
             }
 
+            console.log('Inspection saved successfully!');
             toast({ title: "Success", description: "Inspection record saved successfully." });
             router.push(`/inspections/scan?batchId=${batchId}&projectId=${projectId}`);
         } catch (error: any) {
-            console.error('Full catch block error:', error);
+            console.error('Submission catch block error:', error);
             toast({ 
                 title: "Submission Failed", 
-                description: error.message || "An unexpected error occurred.",
+                description: error.message || "An unexpected error occurred during submission.",
                 variant: "destructive" 
             });
         } finally {
