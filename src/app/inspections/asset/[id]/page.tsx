@@ -122,7 +122,7 @@ function InspectionFormComponent() {
                 photoUrl = publicUrlData.publicUrl;
             }
 
-            // Robust mileage handling - ensure we handle formatted strings and NaNs
+            // Robust mileage handling
             const sanitizedMileage = currentMileage.toString().replace(/,/g, '').trim();
             const mileageNum = sanitizedMileage !== '' ? parseInt(sanitizedMileage, 10) : null;
             const finalMileage = (mileageNum !== null && !isNaN(mileageNum)) ? mileageNum : null;
@@ -138,7 +138,7 @@ function InspectionFormComponent() {
                 actual_location: locationCorrect ? (asset?.locations?.name || null) : (actualLocation || null),
                 mileage: finalMileage,
                 plate_verified: plateVerified,
-                notes: notes || null,
+                notes: notes?.trim() || null,
                 photo_url: photoUrl || null,
                 user_id: session.user.id,
                 inspector_email: session.user.email
@@ -149,8 +149,15 @@ function InspectionFormComponent() {
                 .insert(payload);
 
             if (insertError) {
-                console.error('Supabase Insert Error:', insertError);
-                throw new Error(insertError.message || 'Failed to save inspection record.');
+                // Log detailed error for debugging
+                console.error('Supabase Insert Error Details:', {
+                    message: insertError.message,
+                    code: insertError.code,
+                    details: insertError.details,
+                    hint: insertError.hint,
+                    payload: payload
+                });
+                throw new Error(insertError.message || 'Failed to save inspection record to database.');
             }
 
             toast({ title: "Success", description: "Inspection record saved successfully." });
@@ -159,7 +166,7 @@ function InspectionFormComponent() {
             console.error('Full submission error details:', error);
             toast({ 
                 title: "Submission Failed", 
-                description: error.message || "An unexpected error occurred during submission.",
+                description: error.message || "An unexpected error occurred during submission. Check console for details.",
                 variant: "destructive" 
             });
         } finally {
