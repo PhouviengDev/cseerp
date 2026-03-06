@@ -176,6 +176,8 @@ export default function InventoryPage() {
     { id: 'record_date', label: 'Record Date', visible: false, sortable: true },
   ]);
 
+  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
+
   const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
     setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
   };
@@ -479,8 +481,6 @@ export default function InventoryPage() {
     }
   };
 
-  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
-
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
       case 'image': return <img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" />;
@@ -641,14 +641,14 @@ export default function InventoryPage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={visibleColumnsList.length + 1} className="h-24 text-center">
-                      Loading parts...
+                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center">
+                      <Loader2 className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
                     </TableCell>
                   </TableRow>
                 ) : paginatedParts.length > 0 ? (
                   paginatedParts.map((part) => (
                     <TableRow key={part.id}>
-                      {visibleColumnsList.map(column => (
+                      {visibleColumns.map(column => (
                         <TableCell key={column.id}>
                           {renderCellContent(part, column.id)}
                         </TableCell>
@@ -667,7 +667,7 @@ export default function InventoryPage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={visibleColumnsList.length + 1} className="h-24 text-center">
+                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center">
                       No inventory parts found.
                     </TableCell>
                   </TableRow>

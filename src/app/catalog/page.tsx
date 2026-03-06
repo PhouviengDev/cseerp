@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -176,6 +175,8 @@ export default function CatalogPage() {
     { id: 'recorded_by', label: 'Recorded By', visible: false, sortable: true },
     { id: 'record_date', label: 'Record Date', visible: false, sortable: true },
   ]);
+
+  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
   const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
     setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
@@ -480,8 +481,6 @@ export default function CatalogPage() {
     }
   };
 
-  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
-
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
       case 'image': return <img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" />;
@@ -526,8 +525,6 @@ export default function CatalogPage() {
       </AppLayout>
     );
   }
-
-  const visibleColumnsList = columns.filter(c => c.visible);
 
   return (
     <AppLayout session={session}>
@@ -634,8 +631,8 @@ export default function CatalogPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <SortableContext items={visibleColumnsList.map(c => c.id)} strategy={horizontalListSortingStrategy}>
-                    {visibleColumnsList.map((column) => (
+                  <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
+                    {visibleColumns.map((column) => (
                       <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
                     ))}
                   </SortableContext>
@@ -645,14 +642,14 @@ export default function CatalogPage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={visibleColumnsList.length + 1} className="h-24 text-center">
+                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center">
                       Loading parts...
                     </TableCell>
                   </TableRow>
                 ) : paginatedParts.length > 0 ? (
                   paginatedParts.map((part) => (
                     <TableRow key={part.id}>
-                      {visibleColumnsList.map(column => (
+                      {visibleColumns.map(column => (
                         <TableCell key={column.id}>
                           {renderCellContent(part, column.id)}
                         </TableCell>
@@ -671,7 +668,7 @@ export default function CatalogPage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={visibleColumnsList.length + 1} className="h-24 text-center">
+                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center">
                       No spare parts found.
                     </TableCell>
                   </TableRow>
@@ -716,7 +713,7 @@ export default function CatalogPage() {
                 <Button
                   variant="outline"
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  disabled={page === totalPages}
+                  disabled={page >= totalPages}
                 >
                   Next
                 </Button>
@@ -743,7 +740,7 @@ export default function CatalogPage() {
           onImported={handlePartsImported}
           tableName="spare_parts"
           templateFileName="spare_parts_template.csv"
-          columns={visibleColumnsList}
+          columns={visibleColumns}
       />
 
       {selectedPart && (
@@ -781,6 +778,6 @@ export default function CatalogPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </AppLayout>
+    </div>
   );
 }

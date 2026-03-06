@@ -405,69 +405,20 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
 
   async function onSubmit(values: EditPartFormValues) {
     try {
-      const { category_id, group_id, item_code, item_name, image_url, type_id, color_id, owner, asset_po_number, purchase_value,
-        original_currency, receive_date, exchange_rate, equivalent_in_usd, warranty_period, useful_life, cpu, gpu, operating_system,
-        ram, screen_size, storage_size, size, notes, asset_name, serial_number, warranty_expiry, order_number, project_id,
-        location_id, location_details, department_id, floor_id, status, condition, brand, vehicle_model, license_plate,
-        engine_no, vin, year, mileage
-      } = values;
+      const submissionValues: any = {
+        ...values,
+        receive_date: toDateString(values.receive_date),
+        warranty_expiry: toDateString(values.warranty_expiry),
+      };
 
-      const receiveDateFormatted = receive_date ? format(new Date(receive_date), 'yyyy-MM-dd') : null;
-      const warrantyExpiryFormatted = warranty_expiry ? format(new Date(warranty_expiry), 'yyyy-MM-dd') : null;
-      const parsedPurchaseValue = purchase_value !== undefined && purchase_value !== null ? parseFloat(String(purchase_value)) : null;
-      const parsedExchangeRate = exchange_rate !== undefined && exchange_rate !== null ? parseFloat(String(exchange_rate)) : null;
-      const parsedEquivalentInUsd = equivalent_in_usd !== undefined && equivalent_in_usd !== null ? parseFloat(String(equivalent_in_usd)) : null;
-      const parsedWarrantyPeriod = warranty_period !== undefined && warranty_period !== null ? parseFloat(String(warranty_period)) : null;
-      const parsedUsefulLife = useful_life !== undefined && useful_life !== null ? parseFloat(String(useful_life)) : null;
-      const parsedYear = year !== undefined && year !== null ? parseFloat(String(year)) : null;
-      const parsedMileage = mileage !== undefined && mileage !== null ? parseFloat(String(mileage)) : null;
+      const uuidFields = ['group_id', 'type_id', 'color_id', 'project_id', 'location_id', 'department_id', 'floor_id', 'category_id'];
+      for (const key of uuidFields) {
+        if (submissionValues[key] === '' || submissionValues[key] === 'new') submissionValues[key] = null;
+      }
 
       const { error } = await supabase
         .from(tableName)
-        .update({
-          category_id,
-          group_id,
-          item_code,
-          item_name,
-          image_url,
-          type_id,
-          color_id,
-          owner,
-          asset_po_number,
-          purchase_value: parsedPurchaseValue,
-          original_currency,
-          receive_date: receiveDateFormatted,
-          exchange_rate: parsedExchangeRate,
-          equivalent_in_usd: parsedEquivalentInUsd,
-          warranty_period: parsedWarrantyPeriod,
-          useful_life: parsedUsefulLife,
-          cpu,
-          gpu,
-          operating_system,
-          ram,
-          screen_size,
-          storage_size,
-          size,
-          notes,
-          asset_name,
-          serial_number,
-          warranty_expiry: warrantyExpiryFormatted,
-          order_number,
-          project_id,
-          location_id,
-          location_details,
-          department_id,
-          floor_id,
-          status,
-          condition,
-          brand,
-          vehicle_model,
-          license_plate,
-          engine_no,
-          vin,
-          year: parsedYear,
-          mileage: parsedMileage,
-        })
+        .update(submissionValues)
         .eq('id', part.id);
 
       if (error) {
@@ -660,7 +611,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                   <FormField control={form.control} name="item_name" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="flex items-center gap-2"><Info className="h-3.5 w-3.5" />Item Name *</FormLabel>
-                      <FormControl><Input {...field} value={field.value ?? ''} className="bg-muted/10"/></FormControl>
+                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Dell Latitude 5420" className="bg-muted/10"/></FormControl>
                     </FormItem>
                   )} />
                   
