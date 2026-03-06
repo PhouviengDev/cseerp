@@ -667,7 +667,7 @@ export default function InventoryPage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center">
+                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center text-muted-foreground">
                       No inventory parts found.
                     </TableCell>
                   </TableRow>
@@ -752,7 +752,7 @@ export default function InventoryPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Continue
+              Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

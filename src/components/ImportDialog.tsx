@@ -16,7 +16,7 @@ import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
-import { Loader2, Download, Upload, Info, CheckCircle2 } from 'lucide-react';
+import { Loader2, Download, Upload, Info } from 'lucide-react';
 
 interface ImportDialogProps {
   isOpen: boolean;
@@ -38,7 +38,6 @@ const ASSET_IMPORT_HEADERS = [
   'screen_size', 'operating_system'
 ];
 
-// Only primitive columns that exist directly in the database tables
 const PRIMITIVE_DB_COLUMNS = [
   'item_code', 'item_name', 'asset_name', 'serial_number', 'manufacturer', 'model_number',
   'purchase_value', 'original_currency', 'purchase_date', 'receive_date', 'warranty_period',
@@ -97,10 +96,18 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
       encoding: "UTF-8",
       complete: async (results) => {
         try {
-            const parsedData = results.data as any[];
-            if (parsedData.length === 0) throw new Error("The CSV file is empty.");
+            const rawData = results.data as any[];
+            if (rawData.length === 0) throw new Error("The CSV file is empty.");
 
-            // Fetch existing lookups
+            // Normalize row keys to lowercase and trim them to ensure mapping works regardless of CSV header casing/spacing
+            const parsedData = rawData.map(row => {
+                const normalized: any = {};
+                Object.keys(row).forEach(key => {
+                    normalized[key.toLowerCase().trim().replace(/\s+/g, '_')] = row[key];
+                });
+                return normalized;
+            });
+
             const [
                 { data: cats },
                 { data: grps },
@@ -129,7 +136,6 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 types: new Map(typs?.map(t => [t.name.toLowerCase(), t.id]))
             };
 
-            // Identify and create new entities
             const entitiesToCreate = {
                 categories: new Map(),
                 locations: new Map(),
@@ -218,7 +224,6 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 insertEntity('types', Array.from(entitiesToCreate.types.values()), lookup.types),
             ]);
 
-            // Groups creation (requires category_id)
             const newGroups: any[] = [];
             parsedData.forEach(row => {
                 const groupName = row['group_name'];
@@ -240,14 +245,13 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 data?.forEach(g => lookup.groups.set(g.name.toLowerCase(), g.id));
             }
 
-            // Prepare final part data
             const partsToImport = parsedData.map(row => {
                 const part: any = { user_id: user.id };
                 
-                // Map primitive database columns only
                 PRIMITIVE_DB_COLUMNS.forEach(dbKey => {
-                    if (row[dbKey] !== undefined && row[dbKey] !== '') {
-                        const val = row[dbKey];
+                    const csvKey = dbKey.toLowerCase();
+                    if (row[csvKey] !== undefined && row[csvKey] !== '') {
+                        const val = row[csvKey];
                         if (['purchase_value', 'exchange_rate', 'equivalent_in_usd', 'warranty_period', 'year', 'mileage'].includes(dbKey)) {
                             part[dbKey] = Number(val);
                         } else {
@@ -256,7 +260,6 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                     }
                 });
 
-                // Map relation IDs from lookups
                 part.group_id = lookup.groups.get(row['group_name']?.toLowerCase());
                 part.location_id = lookup.locations.get(row['location_name']?.toLowerCase());
                 part.department_id = lookup.departments.get(row['department_name']?.toLowerCase());
@@ -268,9 +271,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 return part;
             }).filter(p => p.item_code || p.serial_number);
 
-            if (partsToImport.length === 0) throw new Error("No valid records found to import.");
+            if (partsToImport.length === 0) throw new Error("No valid records found to import. Check if your CSV headers match the template.");
 
-            // Standardize conflict columns - using item_code for assets as primary identity
             const conflictCols = tableName === 'asset_parts' ? 'item_code' : 'item_code,location_id';
             
             const { error: importError } = await supabase
@@ -279,11 +281,11 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
 
             if (importError) throw importError;
 
-            const categoryName = tableName === 'asset_parts' ? 'Assets' : tableName === 'spare_parts' ? 'Spare Parts' : 'Inventory';
+            const categoryLabel = tableName === 'asset_parts' ? 'Assets' : tableName === 'spare_parts' ? 'Spare Parts' : 'Inventory';
             
             toast({ 
               title: 'Import Successful', 
-              description: `Successfully imported ${partsToImport.length} records into ${categoryName}. You can find them at the top of the list.`,
+              description: `Successfully imported ${partsToImport.length} records into ${categoryLabel}.`,
               variant: 'default'
             });
             

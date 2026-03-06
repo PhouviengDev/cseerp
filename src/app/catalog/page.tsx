@@ -118,7 +118,7 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
                 <GripVertical className="h-4 w-4 text-muted-foreground" />
             </span>
             {sortable ? (
-                <Button variant="ghost" onClick={() => onSort(id)} className="px-2 py-1 -ml-1">
+                <Button variant="ghost" onClick={() => onSort(id)} className="px-2 py-1 -ml-1 text-xs uppercase font-bold tracking-wider">
                 {label}
                 <ArrowUpDown className="ml-2 h-4 w-4" />
                 </Button>
@@ -773,7 +773,7 @@ export default function CatalogPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Continue
+              Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

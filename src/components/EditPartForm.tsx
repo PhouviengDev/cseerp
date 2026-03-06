@@ -335,7 +335,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       const prefix = `${projectPart}-${typePart}-${groupPart}-`.replace(/\s+/g, '');
 
       const { data, error } = await supabase
-        .from('spare_parts')
+        .from(tableName)
         .select('item_code')
         .like('item_code', `${prefix}%`)
         .order('item_code', { ascending: false })
@@ -362,7 +362,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     } finally {
       setIsGeneratingCode(false);
     }
-  }, [projects, types, allGroups, form]);
+  }, [projects, types, allGroups, tableName, form]);
 
   useEffect(() => {
     if (watchedProjectId && watchedTypeId && watchedGroupId) {

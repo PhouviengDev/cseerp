@@ -403,7 +403,6 @@ export default function AssetPage() {
           uom (name),
           floors(name)
         `)
-        .neq('status', 'Disposed')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
