@@ -65,7 +65,19 @@ const MONTHS = [
   { value: '10', label: 'October' }, { value: '11', label: 'November' }, { value: '12', label: 'December' },
 ];
 
-const SortableReportHeader = ({ id, label, className }: { id: string, label: string, className?: string }) => {
+const SortableReportHeader = ({ 
+  id, 
+  label, 
+  className, 
+  onSort, 
+  sortable = true 
+}: { 
+  id: string, 
+  label: string, 
+  className?: string,
+  onSort?: (id: string) => void,
+  sortable?: boolean
+}) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
 
   const style: React.CSSProperties = {
@@ -82,7 +94,18 @@ const SortableReportHeader = ({ id, label, className }: { id: string, label: str
         <span {...listeners} className="cursor-grab p-1">
           <GripVertical className="h-4 w-4 text-muted-foreground/40" />
         </span>
-        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</span>
+        {sortable ? (
+          <Button 
+            variant="ghost" 
+            onClick={() => onSort?.(id)}
+            className="h-auto p-0 hover:bg-transparent hover:text-foreground flex items-center gap-1.5"
+          >
+            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</span>
+            <ArrowUpDown className="h-3 w-3 opacity-50" />
+          </Button>
+        ) : (
+          <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</span>
+        )}
       </div>
     </TableHead>
   );
@@ -134,6 +157,13 @@ export default function DepreciationReportPage() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [years, setYears] = useState<string[]>([]);
   
+  // Sorting states
+  const [groupSortColumn, setGroupSortColumn] = useState<string>('name');
+  const [groupSortDirection, setGroupSortDirection] = useState<'asc' | 'desc'>('asc');
+  
+  const [detailSortColumn, setDetailSortColumn] = useState<string>('item_code');
+  const [detailSortDirection, setDetailSortDirection] = useState<'asc' | 'desc'>('asc');
+
   // Column rearrangement states
   const [groupColumns, setGroupColumns] = useState(groupColumnDefs);
   const [detailColumns, setDetailColumns] = useState(detailColumnDefs);
@@ -169,6 +199,24 @@ export default function DepreciationReportPage() {
         const newIndex = current.findIndex((col) => col.id === over.id);
         return arrayMove(current, oldIndex, newIndex);
       });
+    }
+  };
+
+  const handleGroupSort = (columnId: string) => {
+    if (groupSortColumn === columnId) {
+      setGroupSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+    } else {
+      setGroupSortColumn(columnId);
+      setGroupSortDirection('asc');
+    }
+  };
+
+  const handleDetailSort = (columnId: string) => {
+    if (detailSortColumn === columnId) {
+      setDetailSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+    } else {
+      setDetailSortColumn(columnId);
+      setDetailSortDirection('asc');
     }
   };
 
@@ -241,7 +289,7 @@ export default function DepreciationReportPage() {
       filteredAssets = assets.filter(a => a.groups?.categories?.id === selectedCategoryId);
     }
 
-    return filteredAssets.map(asset => {
+    const processed = filteredAssets.map(asset => {
       const usdCost = asset.equivalent_in_usd || asset.purchase_value || 0;
       const receiveDateRaw = asset.receive_date || asset.purchase_date;
       const receiveDate = receiveDateRaw ? new Date(receiveDateRaw) : new Date();
@@ -282,7 +330,28 @@ export default function DepreciationReportPage() {
         usd: asset.original_currency === 'USD' ? asset.purchase_value : 0,
       };
     });
-  }, [assets, selectedDay, selectedMonth, selectedYear, selectedCategoryId, mounted]);
+
+    // Apply Sorting
+    if (detailSortColumn) {
+      processed.sort((a, b) => {
+        let aValue = (a as any)[detailSortColumn];
+        let bValue = (b as any)[detailSortColumn];
+
+        if (detailSortColumn === 'receive_date') {
+          aValue = aValue ? new Date(aValue).getTime() : 0;
+          bValue = bValue ? new Date(bValue).getTime() : 0;
+        }
+
+        if (aValue === bValue) return 0;
+        const order = detailSortDirection === 'asc' ? 1 : -1;
+        
+        if (typeof aValue === 'number' && typeof bValue === 'number') return (aValue - bValue) * order;
+        return String(aValue).localeCompare(String(bValue)) * order;
+      });
+    }
+
+    return processed;
+  }, [assets, selectedDay, selectedMonth, selectedYear, selectedCategoryId, mounted, detailSortColumn, detailSortDirection]);
 
   const totals = useMemo(() => {
     return assetSummaries.reduce((acc, curr) => {
@@ -330,8 +399,29 @@ export default function DepreciationReportPage() {
       
       aggregates.set(categoryName, newStats);
     });
-    return Array.from(aggregates.entries()).map(([name, stats]) => ({ name, ...stats, percent: stats.usdCost > 0 ? (stats.accumulated / stats.usdCost) * 100 : 0 })).sort((a, b) => a.name.localeCompare(b.name));
-  }, [assetSummaries]);
+
+    const result = Array.from(aggregates.entries()).map(([name, stats]) => ({ 
+      name, 
+      ...stats, 
+      percent: stats.usdCost > 0 ? (stats.accumulated / stats.usdCost) * 100 : 0 
+    }));
+
+    // Apply Sorting
+    if (groupSortColumn) {
+      result.sort((a, b) => {
+        let aValue = (a as any)[groupSortColumn];
+        let bValue = (b as any)[groupSortColumn];
+
+        if (aValue === bValue) return 0;
+        const order = groupSortDirection === 'asc' ? 1 : -1;
+        
+        if (typeof aValue === 'number' && typeof bValue === 'number') return (aValue - bValue) * order;
+        return String(aValue).localeCompare(String(bValue)) * order;
+      });
+    }
+
+    return result;
+  }, [assetSummaries, groupSortColumn, groupSortDirection]);
 
   const paginatedAssetSummaries = useMemo(() => {
     const startIndex = (page - 1) * rowsPerPage;
@@ -566,7 +656,13 @@ export default function DepreciationReportPage() {
                       <TableRow className="hover:bg-transparent border-b">
                         <SortableContext items={groupColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
                           {groupColumns.map((column) => (
-                            <SortableReportHeader key={column.id} id={column.id} label={column.label} className={column.className} />
+                            <SortableReportHeader 
+                              key={column.id} 
+                              id={column.id} 
+                              label={column.label} 
+                              className={column.className}
+                              onSort={handleGroupSort}
+                            />
                           ))}
                         </SortableContext>
                       </TableRow>
@@ -599,7 +695,13 @@ export default function DepreciationReportPage() {
                           <TableRow className="hover:bg-transparent border-b">
                             <SortableContext items={detailColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
                               {detailColumns.map((column) => (
-                                <SortableReportHeader key={column.id} id={column.id} label={column.label} className={column.className} />
+                                <SortableReportHeader 
+                                  key={column.id} 
+                                  id={column.id} 
+                                  label={column.label} 
+                                  className={column.className}
+                                  onSort={handleDetailSort}
+                                />
                               ))}
                             </SortableContext>
                           </TableRow>
