@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo, useRef } from 'react';
@@ -19,6 +18,12 @@ import Papa from 'papaparse';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Link from 'next/link';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 const formatUSD = (amount: number | null | undefined) => {
   const val = amount || 0;
@@ -227,12 +232,12 @@ export default function DepreciationReportPage() {
 
   const totalPages = Math.ceil(assetSummaries.length / rowsPerPage);
 
-  const handleExport = () => {
+  const handleExportGroups = () => {
     if (categoryAggregates.length === 0) {
       toast({ title: 'No data to export' });
       return;
     }
-    const filename = `Depreciation_Category_Report_${selectedDay}_${selectedMonth}_${selectedYear}.csv`;
+    const filename = `Depreciation_Groups_Summary_${selectedDay}_${selectedMonth}_${selectedYear}.csv`;
     const exportData = categoryAggregates.map(row => ({
       'Category': row.name,
       'Total LAK': row.lakTotal.toFixed(0),
@@ -256,6 +261,40 @@ export default function DepreciationReportPage() {
     toast({ title: 'Export Successful' });
   };
 
+  const handleExportDetails = () => {
+    if (assetSummaries.length === 0) {
+      toast({ title: 'No data to export' });
+      return;
+    }
+    const filename = `Depreciation_Asset_Details_${selectedDay}_${selectedMonth}_${selectedYear}.csv`;
+    const exportData = assetSummaries.map(row => ({
+      'Code': row.item_code,
+      'Name': row.asset_name || row.item_name,
+      'Purchase Cost': row.purchase_value,
+      'LAK': row.original_currency === 'LAK' ? row.purchase_value : 0,
+      'THB': row.original_currency === 'THB' ? row.purchase_value : 0,
+      'USD': row.original_currency === 'USD' ? row.purchase_value : 0,
+      'Currency': row.original_currency || 'USD',
+      'Receive Date': row.receive_date ? format(new Date(row.receive_date), 'dd/MM/yyyy') : '-',
+      'Cost (USD)': row.usdCost.toFixed(2),
+      'Useful Life': row.usefulLifeDisplay,
+      'Opening Accum. (USD)': row.prevAccum.toFixed(2),
+      'CY Accum. (USD)': row.cyAccum.toFixed(2),
+      'Month Depr. (USD)': row.cmAccum.toFixed(2),
+      'Total Accum. (USD)': row.accumulated.toFixed(2),
+      'Total NBV': row.nbv.toFixed(2),
+      '% Depreciated': row.percentDepr.toFixed(2)
+    }));
+    const csv = Papa.unparse(exportData);
+    const link = document.createElement('a');
+    link.setAttribute('href', URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' })));
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Export Successful' });
+  };
+
   if (!mounted || loading) return <AppLayout session={session}><div className="p-8 space-y-6"><Skeleton className="h-10 w-48" /><Skeleton className="h-[400px] w-full" /></div></AppLayout>;
 
   return (
@@ -268,7 +307,22 @@ export default function DepreciationReportPage() {
              <Select value={selectedDay} onValueChange={setSelectedDay}><SelectTrigger className="w-[80px] bg-white border-slate-200 h-10"><SelectValue /></SelectTrigger><SelectContent>{daysArray.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent></Select>
              <Select value={selectedMonth} onValueChange={setSelectedMonth}><SelectTrigger className="w-[120px] bg-white border-slate-200 h-10"><SelectValue /></SelectTrigger><SelectContent>{MONTHS.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent></Select>
              <Select value={selectedYear} onValueChange={setSelectedYear}><SelectTrigger className="w-[100px] bg-white border-slate-200 h-10"><SelectValue /></SelectTrigger><SelectContent>{years.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent></Select>
-             <Button variant="outline" className="bg-white border-slate-200 h-10" onClick={handleExport}><Download className="mr-2 h-4 w-4" /> Export CSV</Button>
+             
+             <DropdownMenu>
+               <DropdownMenuTrigger asChild>
+                 <Button variant="outline" className="bg-white border-slate-200 h-10 shadow-sm">
+                   <Download className="mr-2 h-4 w-4" /> Export CSV
+                 </Button>
+               </DropdownMenuTrigger>
+               <DropdownMenuContent align="end">
+                 <DropdownMenuItem onClick={handleExportGroups}>
+                   Category Groups Summary
+                 </DropdownMenuItem>
+                 <DropdownMenuItem onClick={handleExportDetails}>
+                   Full Asset Details
+                 </DropdownMenuItem>
+               </DropdownMenuContent>
+             </DropdownMenu>
           </div>
         </div>
 
@@ -392,6 +446,9 @@ export default function DepreciationReportPage() {
                           <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">CODE</TableHead>
                           <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">NAME</TableHead>
                           <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">PURCHASE COST</TableHead>
+                          <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">LAK</TableHead>
+                          <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">THB</TableHead>
+                          <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">USD</TableHead>
                           <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">CURR.</TableHead>
                           <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">RECEIVE DATE</TableHead>
                           <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">COST (USD)</TableHead>
@@ -410,6 +467,9 @@ export default function DepreciationReportPage() {
                             <TableCell className="text-[11px] font-medium text-slate-600"><Link href={`/asset/${row.id}`} className="hover:underline text-primary">{row.item_code}</Link></TableCell>
                             <TableCell className="text-xs font-semibold">{row.asset_name || row.item_name}</TableCell>
                             <TableCell className="text-right text-xs">{row.purchase_value?.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '-'}</TableCell>
+                            <TableCell className="text-right text-[10px] text-slate-500">{row.original_currency === 'LAK' ? row.purchase_value?.toLocaleString() : '-'}</TableCell>
+                            <TableCell className="text-right text-[10px] text-slate-500">{row.original_currency === 'THB' ? row.purchase_value?.toLocaleString() : '-'}</TableCell>
+                            <TableCell className="text-right text-[10px] text-slate-500">{row.original_currency === 'USD' ? row.purchase_value?.toLocaleString() : '-'}</TableCell>
                             <TableCell className="text-[10px] font-bold text-slate-500 uppercase">{row.original_currency || 'USD'}</TableCell>
                             <TableCell className="text-[11px] font-medium text-slate-600">{row.receive_date ? format(new Date(row.receive_date), 'dd/MM/yyyy') : '-'}</TableCell>
                             <TableCell className="text-right text-xs">{formatUSD(row.usdCost)}</TableCell>
@@ -425,7 +485,7 @@ export default function DepreciationReportPage() {
                       </TableBody>
                       <TableFooter className="bg-slate-50 font-bold">
                         <TableRow>
-                          <TableCell colSpan={5} className="h-12">GRAND TOTAL (ALL PAGES)</TableCell>
+                          <TableCell colSpan={8} className="h-12">GRAND TOTAL (ALL PAGES)</TableCell>
                           <TableCell className="text-right text-xs">{formatUSD(totals.usdCost)}</TableCell>
                           <TableCell />
                           <TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.prevAccum)}</TableCell>
