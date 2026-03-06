@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Calendar, Lock, PlayCircle, Info } from 'lucide-react';
+import { Calendar, Lock, PlayCircle, Info, GripVertical } from 'lucide-react';
 import { format, differenceInMonths, addMonths, startOfYear, getYear, isAfter, isBefore, endOfYear } from 'date-fns';
 import type { SparePart } from '@/types';
 import { cn } from '@/lib/utils';
@@ -24,6 +24,17 @@ const formatCurrency = (amount: number) => {
     currency: 'USD',
   }).format(amount);
 };
+
+const ScheduleHeader = ({ label, className }: { label: string, className?: string }) => (
+  <TableHead className={cn("px-4 py-4 h-12 bg-muted/50", className)}>
+    <div className="flex items-center gap-1">
+      <span className="p-1">
+        <GripVertical className="h-4 w-4 text-muted-foreground/40" />
+      </span>
+      <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</span>
+    </div>
+  </TableHead>
+);
 
 export default function DepreciationSchedulePage() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -153,10 +164,10 @@ export default function DepreciationSchedulePage() {
             <p className="text-slate-500 text-sm">Straight-line depreciation tracking — USD base currency</p>
           </div>
           <div className="flex gap-3">
-            <Button variant="outline" className="bg-white border-slate-200">
+            <Button variant="outline" className="bg-white border-slate-200 shadow-sm h-10">
               <Calendar className="mr-2 h-4 w-4" /> Run Monthly Job
             </Button>
-            <Button className="bg-[#1A1A1A] hover:bg-slate-800 text-white">
+            <Button className="bg-[#1A1A1A] hover:bg-slate-800 text-white shadow-sm h-10">
               <Lock className="mr-2 h-4 w-4" /> Close Fiscal Year
             </Button>
           </div>
@@ -165,7 +176,7 @@ export default function DepreciationSchedulePage() {
         <div className="space-y-2">
           <Label className="text-[10px] uppercase tracking-widest text-slate-500 font-bold">Select Asset</Label>
           <Select value={selectedAssetId} onValueChange={setSelectedAssetId}>
-            <SelectTrigger className="w-full md:w-[400px] bg-white border-slate-200 h-12 text-base">
+            <SelectTrigger className="w-full md:w-[400px] bg-white border-slate-200 h-12 text-base shadow-sm">
               <SelectValue placeholder="Select an asset" />
             </SelectTrigger>
             <SelectContent>
@@ -211,46 +222,46 @@ export default function DepreciationSchedulePage() {
               </Card>
             </div>
 
-            <Card className="border border-slate-200 bg-white">
-              <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100 py-4">
+            <Card className="border-border bg-card shadow-sm">
+              <CardHeader className="flex flex-row items-center justify-between border-b border-border py-4">
                 <CardTitle className="text-base font-semibold">Current Depreciation Status</CardTitle>
-                <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-none font-bold text-[10px]">OPEN</Badge>
+                <Badge className="bg-success/10 text-success hover:bg-success/10 border-none font-bold text-[10px] uppercase tracking-widest">OPEN</Badge>
               </CardHeader>
               <CardContent className="pt-8 space-y-10">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-y-10 gap-x-6">
-                  <div className="text-center md:border-r border-slate-100 last:border-0">
-                    <p className="text-[10px] uppercase font-bold text-slate-400 tracking-widest mb-2">Cost (USD)</p>
+                  <div className="text-center md:border-r border-border last:border-0">
+                    <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest mb-2">Cost (USD)</p>
                     <p className="text-xl font-bold">{formatCurrency(calculations.cost)}</p>
                   </div>
-                  <div className="text-center md:border-r border-slate-100 last:border-0">
-                    <p className="text-[10px] uppercase font-bold text-slate-400 tracking-widest mb-2">Salvage Value</p>
+                  <div className="text-center md:border-r border-border last:border-0">
+                    <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest mb-2">Salvage Value</p>
                     <p className="text-xl font-bold">{formatCurrency(calculations.salvageValue)}</p>
                   </div>
                   <div className="text-center last:border-0">
-                    <p className="text-[10px] uppercase font-bold text-slate-400 tracking-widest mb-2">Depreciable Amount</p>
+                    <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest mb-2">Depreciable Amount</p>
                     <p className="text-xl font-bold">{formatCurrency(calculations.depreciableAmount)}</p>
                   </div>
-                  <div className="text-center md:border-r border-slate-100 last:border-0">
-                    <p className="text-[10px] uppercase font-bold text-slate-400 tracking-widest mb-2">Total Accumulated</p>
+                  <div className="text-center md:border-r border-border last:border-0">
+                    <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest mb-2">Total Accumulated</p>
                     <p className="text-xl font-bold text-amber-600">{formatCurrency(calculations.totalAccumulated)}</p>
                   </div>
-                  <div className="text-center md:border-r border-slate-100 last:border-0">
-                    <p className="text-[10px] uppercase font-bold text-slate-400 tracking-widest mb-2">Net Book Value</p>
-                    <p className="text-xl font-bold text-amber-600">{formatCurrency(calculations.netBookValue)}</p>
+                  <div className="text-center md:border-r border-border last:border-0">
+                    <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest mb-2">Net Book Value</p>
+                    <p className="text-xl font-bold text-primary">{formatCurrency(calculations.netBookValue)}</p>
                   </div>
                   <div className="text-center last:border-0">
-                    <p className="text-[10px] uppercase font-bold text-slate-400 tracking-widest mb-2">Depreciation %</p>
+                    <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest mb-2">Depreciation %</p>
                     <p className="text-xl font-bold text-amber-600">{calculations.deprPercent.toFixed(1)}%</p>
                   </div>
                 </div>
 
                 <div className="space-y-3">
-                  <div className="flex justify-between text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  <div className="flex justify-between text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                     <span>Depreciation Progress</span>
                     <span>{calculations.deprPercent.toFixed(1)}%</span>
                   </div>
-                  <div className="h-3 w-full bg-slate-100 rounded-full overflow-hidden">
-                    <div className="h-full bg-amber-700 transition-all duration-500" style={{ width: `${calculations.deprPercent}%` }} />
+                  <div className="h-3 w-full bg-muted rounded-full overflow-hidden">
+                    <div className="h-full bg-primary transition-all duration-500 shadow-sm" style={{ width: `${calculations.deprPercent}%` }} />
                   </div>
                 </div>
               </CardContent>
@@ -258,34 +269,34 @@ export default function DepreciationSchedulePage() {
 
             <div className="space-y-4">
               <h2 className="text-xl font-serif font-bold text-slate-900">Year-by-Year Schedule</h2>
-              <div className="rounded-lg border border-slate-200 bg-[#EBE6DE] overflow-hidden">
+              <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
                 <Table>
-                  <TableHeader className="bg-transparent">
-                    <TableRow className="border-b border-slate-200 hover:bg-transparent">
-                      <TableHead className="text-[10px] uppercase font-bold text-slate-500 tracking-widest py-4">Fiscal Year</TableHead>
-                      <TableHead className="text-[10px] uppercase font-bold text-slate-500 tracking-widest py-4">Yearly Depr.</TableHead>
-                      <TableHead className="text-[10px] uppercase font-bold text-slate-500 tracking-widest py-4">Monthly Depr.</TableHead>
-                      <TableHead className="text-[10px] uppercase font-bold text-slate-500 tracking-widest py-4">Daily Depr.</TableHead>
-                      <TableHead className="text-[10px] uppercase font-bold text-slate-500 tracking-widest py-4">Accumulated</TableHead>
-                      <TableHead className="text-[10px] uppercase font-bold text-slate-500 tracking-widest py-4">Net Book Value</TableHead>
-                      <TableHead className="text-[10px] uppercase font-bold text-slate-500 tracking-widest py-4">Status</TableHead>
+                  <TableHeader className="bg-muted/50">
+                    <TableRow className="hover:bg-transparent border-b">
+                      <ScheduleHeader label="FISCAL YEAR" />
+                      <ScheduleHeader label="YEARLY DEPR." />
+                      <ScheduleHeader label="MONTHLY DEPR." />
+                      <ScheduleHeader label="DAILY DEPR." />
+                      <ScheduleHeader label="ACCUMULATED" />
+                      <ScheduleHeader label="NET BOOK VALUE" />
+                      <ScheduleHeader label="STATUS" className="text-center" />
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {calculations.schedule.map((row) => (
-                      <TableRow key={row.year} className="border-b border-slate-200/50 hover:bg-slate-200/20 last:border-0">
-                        <TableCell className="font-bold text-slate-900 py-4">{row.year}</TableCell>
-                        <TableCell className="text-slate-600">{formatCurrency(row.yearly)}</TableCell>
-                        <TableCell className="text-slate-600">{formatCurrency(row.monthly)}</TableCell>
-                        <TableCell className="text-slate-600">{formatCurrency(row.daily)}</TableCell>
-                        <TableCell className="font-bold text-slate-900">{formatCurrency(row.accumulated)}</TableCell>
-                        <TableCell className="font-bold text-slate-900">{formatCurrency(row.nbv)}</TableCell>
-                        <TableCell>
+                      <TableRow key={row.year} className="group hover:bg-muted/20 transition-colors border-b last:border-0">
+                        <TableCell className="px-4 font-bold text-foreground py-4">{row.year}</TableCell>
+                        <TableCell className="px-4 text-muted-foreground text-sm">{formatCurrency(row.yearly)}</TableCell>
+                        <TableCell className="px-4 text-muted-foreground text-sm">{formatCurrency(row.monthly)}</TableCell>
+                        <TableCell className="px-4 text-muted-foreground text-sm">{formatCurrency(row.daily)}</TableCell>
+                        <TableCell className="px-4 font-bold text-foreground text-sm">{formatCurrency(row.accumulated)}</TableCell>
+                        <TableCell className="px-4 font-bold text-primary text-sm">{formatCurrency(row.nbv)}</TableCell>
+                        <TableCell className="px-4 text-center">
                           <Badge className={cn(
-                            "font-bold text-[9px] tracking-widest border-none px-2 py-0.5",
+                            "font-bold text-[9px] tracking-widest border-none px-2 py-0.5 uppercase",
                             row.status === 'CLOSED' ? "bg-purple-100 text-purple-700" : 
-                            row.status === 'OPEN' ? "bg-green-100 text-green-700" : 
-                            "bg-blue-50 text-blue-400"
+                            row.status === 'OPEN' ? "bg-success/10 text-success" : 
+                            "bg-primary/10 text-primary"
                           )}>
                             {row.status}
                           </Badge>
