@@ -40,8 +40,8 @@ import {
   sortableKeyboardCoordinates,
   horizontalListSortingStrategy,
   useSortable,
-} from '@nd-kit/sortable';
-import { CSS } from '@nd-kit/utilities';
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 const formatUSD = (amount: number | null | undefined) => {
   const val = amount || 0;

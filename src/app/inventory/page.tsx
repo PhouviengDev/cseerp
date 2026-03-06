@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -64,7 +63,7 @@ import {
   sortableKeyboardCoordinates,
   horizontalListSortingStrategy,
   useSortable,
-} from '@nd-kit/sortable';
+} from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -642,14 +641,14 @@ export default function InventoryPage() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center">
+                    <TableCell colSpan={visibleColumnsList.length + 1} className="h-24 text-center">
                       Loading parts...
                     </TableCell>
                   </TableRow>
                 ) : paginatedParts.length > 0 ? (
                   paginatedParts.map((part) => (
                     <TableRow key={part.id}>
-                      {visibleColumns.map(column => (
+                      {visibleColumnsList.map(column => (
                         <TableCell key={column.id}>
                           {renderCellContent(part, column.id)}
                         </TableCell>
@@ -668,7 +667,7 @@ export default function InventoryPage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center">
+                    <TableCell colSpan={visibleColumnsList.length + 1} className="h-24 text-center">
                       No inventory parts found.
                     </TableCell>
                   </TableRow>
