@@ -170,6 +170,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const watchedCategoryId = form.watch('category_id');
   const watchedReceiveDate = form.watch('receive_date');
   const watchedWarrantyPeriod = form.watch('warranty_period');
+  const watchedGroupId = form.watch('group_id');
 
   useEffect(() => {
     if (watchedReceiveDate && watchedWarrantyPeriod !== undefined) {
@@ -188,6 +189,18 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       }
     }
   }, [watchedReceiveDate, watchedWarrantyPeriod, form]);
+
+  useEffect(() => {
+    // Only auto-update if the user is changing the group, not on initial load
+    const isGroupDirty = form.getFieldState('group_id').isDirty;
+    
+    if (isGroupDirty && watchedGroupId) {
+      const selectedGroup = allGroups.find(g => g.id === watchedGroupId);
+      if (selectedGroup?.useful_life !== undefined && selectedGroup.useful_life !== null) {
+        form.setValue('useful_life', selectedGroup.useful_life, { shouldValidate: true });
+      }
+    }
+  }, [watchedGroupId, allGroups, form]);
 
   const categoryType = useMemo(() => {
     const cat = allCategories.find(c => c.id === watchedCategoryId);
