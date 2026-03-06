@@ -39,6 +39,7 @@ export interface Category {
   id: string;
   code: string;
   name: string;
+  description?: string | null;
   user_id: string;
   created_at: string;
 }

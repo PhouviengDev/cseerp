@@ -25,7 +25,8 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { PlusCircle, Edit, Trash2, Search, ArrowUpDown, Hash, Info } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { PlusCircle, Edit, Trash2, Search, ArrowUpDown, Hash, Info, MessageSquare } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,6 +47,7 @@ export function CategoryManagement() {
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
   
   // Filter & Sort State
   const [searchQuery, setSearchQuery] = useState('');
@@ -97,7 +99,8 @@ export function CategoryManagement() {
       result = result.filter(
         (c) =>
           c.name.toLowerCase().includes(query) ||
-          c.code.toLowerCase().includes(query)
+          c.code.toLowerCase().includes(query) ||
+          (c.description || '').toLowerCase().includes(query)
       );
     }
 
@@ -133,6 +136,7 @@ export function CategoryManagement() {
     if (category) {
       setCode(category.code);
       setName(category.name);
+      setDescription(category.description || '');
     } else {
       // Auto-generate next numeric code
       let maxNum = 0;
@@ -142,6 +146,7 @@ export function CategoryManagement() {
       });
       setCode(String(maxNum + 1).padStart(2, '0'));
       setName('');
+      setDescription('');
     }
     setFormOpen(true);
   };
@@ -167,12 +172,12 @@ export function CategoryManagement() {
     try {
       if (selectedCategory) {
         // Update
-        const { error } = await supabase.from('categories').update({ code, name }).eq('id', selectedCategory.id);
+        const { error } = await supabase.from('categories').update({ code, name, description }).eq('id', selectedCategory.id);
         if (error) throw error;
         toast({ title: 'Success', description: 'Category updated successfully.' });
       } else {
         // Create
-        const { error } = await supabase.from('categories').insert({ code, name, user_id: user.id });
+        const { error } = await supabase.from('categories').insert({ code, name, description, user_id: user.id });
         if (error) throw error;
         toast({ title: 'Success', description: 'New category created successfully.' });
       }
@@ -204,7 +209,7 @@ export function CategoryManagement() {
           <div className="relative w-full sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search by code or name..."
+              placeholder="Search by code, name or desc..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10"
@@ -221,16 +226,17 @@ export function CategoryManagement() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[150px]">
+              <TableHead className="w-[120px]">
                 <Button variant="ghost" onClick={() => handleSort('code')} className="-ml-4 hover:bg-transparent px-4">
                   Code <ArrowUpDown className="ml-2 h-4 w-4" />
                 </Button>
               </TableHead>
-              <TableHead>
+              <TableHead className="w-[250px]">
                 <Button variant="ghost" onClick={() => handleSort('name')} className="-ml-4 hover:bg-transparent px-4">
                   Name <ArrowUpDown className="ml-2 h-4 w-4" />
                 </Button>
               </TableHead>
+              <TableHead>Description</TableHead>
               <TableHead className="w-[120px] text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -240,6 +246,7 @@ export function CategoryManagement() {
                 <TableRow key={i}>
                   <TableCell><Skeleton className="h-5 w-3/4" /></TableCell>
                   <TableCell><Skeleton className="h-5 w-full" /></TableCell>
+                  <TableCell><Skeleton className="h-5 w-full" /></TableCell>
                   <TableCell><Skeleton className="h-8 w-20 ml-auto" /></TableCell>
                 </TableRow>
               ))
@@ -247,7 +254,8 @@ export function CategoryManagement() {
               filteredAndSortedCategories.map((category) => (
                 <TableRow key={category.id}>
                   <TableCell className="font-mono">{category.code}</TableCell>
-                  <TableCell>{category.name}</TableCell>
+                  <TableCell className="font-medium">{category.name}</TableCell>
+                  <TableCell className="text-muted-foreground text-sm max-w-[400px] truncate">{category.description || '-'}</TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
                       <Button variant="ghost" size="icon" onClick={() => openFormDialog(category)}>
@@ -262,7 +270,7 @@ export function CategoryManagement() {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
+                <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
                   No categories found. Get started by creating one.
                 </TableCell>
               </TableRow>
@@ -272,7 +280,7 @@ export function CategoryManagement() {
       </div>
       
       <Dialog open={isFormOpen} onOpenChange={setFormOpen}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-[500px]">
           <form onSubmit={handleSubmit}>
             <DialogHeader>
               <DialogTitle>{selectedCategory ? 'Edit Category' : 'Create New Category'}</DialogTitle>
@@ -285,13 +293,19 @@ export function CategoryManagement() {
                 <Label htmlFor="code" className="text-right flex items-center gap-2 justify-end text-xs uppercase font-bold text-muted-foreground">
                   <Hash className="h-3.5 w-3.5" /> Code
                 </Label>
-                <Input id="code" value={code} onChange={(e) => setCode(e.target.value)} className="col-span-3" />
+                <Input id="code" value={code} onChange={(e) => setCode(e.target.value)} className="col-span-3" placeholder="e.g. 01" />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="name" className="text-right flex items-center gap-2 justify-end text-xs uppercase font-bold text-muted-foreground">
                   <Info className="h-3.5 w-3.5" /> Name
                 </Label>
-                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="col-span-3" />
+                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="col-span-3" placeholder="Category Name" />
+              </div>
+              <div className="grid grid-cols-4 items-start gap-4">
+                <Label htmlFor="description" className="text-right flex items-center gap-2 justify-end text-xs uppercase font-bold text-muted-foreground pt-3">
+                  <MessageSquare className="h-3.5 w-3.5" /> Description
+                </Label>
+                <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} className="col-span-3 min-h-[100px]" placeholder="Optional description..." />
               </div>
             </div>
             <DialogFooter>
