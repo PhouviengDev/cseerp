@@ -242,7 +242,7 @@ export default function DepreciationReportPage() {
       setLoading(true);
       try {
         const [assetsRes, categoriesRes] = await Promise.all([
-          supabase.from('asset_parts').select('*, groups (useful_life, category_id, categories (id, name))').not('purchase_value', 'is', null).order('item_code'),
+          supabase.from('asset_parts').select('*, groups (useful_life, category_id, categories (id, name, code))').not('purchase_value', 'is', null).order('item_code'),
           supabase.from('categories').select('*').order('name', { ascending: true })
         ]);
         if (assetsRes.error) throw assetsRes.error;
@@ -378,8 +378,11 @@ export default function DepreciationReportPage() {
     }>();
 
     assetSummaries.forEach(asset => {
-      const categoryName = asset.groups?.categories?.name || 'Uncategorized';
-      const existing = aggregates.get(categoryName) || { 
+      const catName = asset.groups?.categories?.name || 'Uncategorized';
+      const catCode = asset.groups?.categories?.code;
+      const categoryDisplayName = catCode ? `${catName} (${catCode})` : catName;
+
+      const existing = aggregates.get(categoryDisplayName) || { 
         usdCost: 0, yearlyDepr: 0, cmAccum: 0, cyAccum: 0, prevAccum: 0, accumulated: 0, nbv: 0,
         lakTotal: 0, thbTotal: 0, usdOrigTotal: 0
       };
@@ -397,7 +400,7 @@ export default function DepreciationReportPage() {
         usdOrigTotal: existing.usdOrigTotal + (asset.original_currency === 'USD' ? (asset.purchase_value || 0) : 0),
       };
       
-      aggregates.set(categoryName, newStats);
+      aggregates.set(categoryDisplayName, newStats);
     });
 
     const result = Array.from(aggregates.entries()).map(([name, stats]) => ({ 
