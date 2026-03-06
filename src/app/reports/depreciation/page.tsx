@@ -239,7 +239,7 @@ export default function DepreciationReportPage() {
           <div><h1 className="text-3xl font-serif font-bold text-slate-900">Depreciation Report</h1><p className="text-slate-500 text-sm mt-1">Snapshot at {selectedDay} {MONTHS.find(m => m.value === selectedMonth)?.label} {selectedYear}</p></div>
           <div className="flex flex-wrap items-center gap-2">
              <div className="flex items-center bg-white border border-slate-200 rounded-md px-3 h-10 gap-2"><Tag className="h-4 w-4 text-slate-400" /><Select value={selectedCategoryId} onValueChange={setSelectedCategoryId}><SelectTrigger className="border-none shadow-none focus:ring-0 p-0 h-auto w-[150px]"><SelectValue placeholder="All Categories" /></SelectTrigger><SelectContent><SelectItem value="all">All Categories</SelectItem>{categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></div>
-             <Select value={selectedDay} onValueChange={setSelectedDay}><SelectTrigger className="w-[80px] bg-white border-slate-200 h-10"><SelectValue /></SelectTrigger><SelectContent>{daysArray.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent></Select>
+             <Select value={selectedDay} onValueChange={setSelectedDay}><SelectTrigger className="w-[80px] bg-white border-slate-200 h-10"><SelectValue /></SelectTrigger><SelectContent>{daysArray.map(d => <SelectItem key={d.id} value={d}>{d}</SelectItem>)}</SelectContent></Select>
              <Select value={selectedMonth} onValueChange={setSelectedMonth}><SelectTrigger className="w-[120px] bg-white border-slate-200 h-10"><SelectValue /></SelectTrigger><SelectContent>{MONTHS.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent></Select>
              <Select value={selectedYear} onValueChange={setSelectedYear}><SelectTrigger className="w-[100px] bg-white border-slate-200 h-10"><SelectValue /></SelectTrigger><SelectContent>{years.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent></Select>
              <Button variant="outline" className="bg-white border-slate-200 h-10" onClick={handleExport}><Download className="mr-2 h-4 w-4" /> Export CSV</Button>
@@ -315,6 +315,7 @@ export default function DepreciationReportPage() {
                         <TableRow className="hover:bg-transparent border-none">
                           <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">CODE</TableHead>
                           <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">NAME</TableHead>
+                          <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">PURCHASE COST</TableHead>
                           <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">CURR.</TableHead>
                           <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">RECEIVE DATE</TableHead>
                           <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">COST (USD)</TableHead>
@@ -332,6 +333,7 @@ export default function DepreciationReportPage() {
                           <TableRow key={row.id} className="hover:bg-slate-50 border-slate-100 h-14">
                             <TableCell className="text-[11px] font-medium text-slate-600"><Link href={`/asset/${row.id}`} className="hover:underline text-primary">{row.item_code}</Link></TableCell>
                             <TableCell className="text-xs font-semibold">{row.asset_name || row.item_name}</TableCell>
+                            <TableCell className="text-right text-xs">{row.purchase_value?.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '-'}</TableCell>
                             <TableCell className="text-[10px] font-bold text-slate-500 uppercase">{row.original_currency || 'USD'}</TableCell>
                             <TableCell className="text-[11px] font-medium text-slate-600">{row.receive_date ? format(new Date(row.receive_date), 'dd/MM/yyyy') : '-'}</TableCell>
                             <TableCell className="text-right text-xs">{formatUSD(row.usdCost)}</TableCell>
@@ -347,7 +349,7 @@ export default function DepreciationReportPage() {
                       </TableBody>
                       <TableFooter className="bg-slate-50 font-bold">
                         <TableRow>
-                          <TableCell colSpan={4} className="h-12">GRAND TOTAL (ALL PAGES)</TableCell>
+                          <TableCell colSpan={5} className="h-12">GRAND TOTAL (ALL PAGES)</TableCell>
                           <TableCell className="text-right text-xs">{formatUSD(totals.usdCost)}</TableCell>
                           <TableCell />
                           <TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.prevAccum)}</TableCell>
