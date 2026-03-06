@@ -383,11 +383,11 @@ export default function DepreciationReportPage() {
       const catCode = asset.groups?.categories?.code;
       
       let categoryDisplayName = catName;
-      if (catCode) {
-        categoryDisplayName += ` (${catCode})`;
-      }
-      if (catDescription) {
-        categoryDisplayName += ` ${catDescription}`;
+      if (catDescription || catCode) {
+        const parts = [];
+        if (catDescription) parts.push(catDescription);
+        if (catCode) parts.push(`"${catCode}"`);
+        categoryDisplayName += ` (${parts.join(' ')})`;
       }
 
       const existing = aggregates.get(categoryDisplayName) || { 
@@ -626,27 +626,27 @@ export default function DepreciationReportPage() {
                   
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-3">
                     <div className="space-y-1">
-                      <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3 w-3" /> Opening Accum.</p>
+                      <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3.5 w-3.5" /> Opening Accum.</p>
                       <p className="text-xs text-slate-600 leading-relaxed">Depreciation accumulated from the asset's receive date until the end of the previous fiscal year.</p>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3 w-3" /> CY Accum.</p>
+                      <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3.5 w-3.5" /> CY Accum.</p>
                       <p className="text-xs text-slate-600 leading-relaxed">Current Year Accumulated: Depreciation expense recognized from Jan 1st of the selected year up to the snapshot date.</p>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3 w-3" /> Month Depr.</p>
+                      <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3.5 w-3.5" /> Month Depr.</p>
                       <p className="text-xs text-slate-600 leading-relaxed">Depreciation recognized specifically within the selected month, up to the snapshot date.</p>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3 w-3" /> Total Accum.</p>
+                      <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3.5 w-3.5" /> Total Accum.</p>
                       <p className="text-xs text-slate-600 leading-relaxed">The sum of Opening Accum. and CY Accum. Represents all depreciation to date.</p>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3 w-3" /> Total NBV</p>
+                      <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3.5 w-3.5" /> Total NBV</p>
                       <p className="text-xs text-slate-600 leading-relaxed">Net Book Value: The remaining value of the asset (Total Cost minus Total Accumulated Depreciation).</p>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3 w-3" /> % Depr.</p>
+                      <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3.5 w-3.5" /> % Depr.</p>
                       <p className="text-xs text-slate-600 leading-relaxed">The percentage of the total cost that has been depreciated as of the snapshot date.</p>
                     </div>
                   </div>
