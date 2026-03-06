@@ -25,6 +25,23 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  horizontalListSortingStrategy,
+  useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 const formatUSD = (amount: number | null | undefined) => {
   const val = amount || 0;
@@ -48,16 +65,61 @@ const MONTHS = [
   { value: '10', label: 'October' }, { value: '11', label: 'November' }, { value: '12', label: 'December' },
 ];
 
-const ReportHeader = ({ label, className }: { label: string, className?: string }) => (
-  <TableHead className={cn("px-4", className)}>
-    <div className="flex items-center gap-1">
-      <span className="p-1">
-        <GripVertical className="h-4 w-4 text-muted-foreground/40" />
-      </span>
-      <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</span>
-    </div>
-  </TableHead>
-);
+const SortableReportHeader = ({ id, label, className }: { id: string, label: string, className?: string }) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    position: 'relative',
+    zIndex: isDragging ? 10 : 0,
+  };
+
+  return (
+    <TableHead ref={setNodeRef} style={style} {...attributes} className={cn("px-4 py-4 h-12 bg-muted/50", className)}>
+      <div className="flex items-center gap-1">
+        <span {...listeners} className="cursor-grab p-1">
+          <GripVertical className="h-4 w-4 text-muted-foreground/40" />
+        </span>
+        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</span>
+      </div>
+    </TableHead>
+  );
+};
+
+const groupColumnDefs = [
+  { id: 'name', label: 'CATEGORY', className: '' },
+  { id: 'lakTotal', label: 'LAK', className: 'text-right' },
+  { id: 'thbTotal', label: 'THB', className: 'text-right' },
+  { id: 'usdOrigTotal', label: 'USD', className: 'text-right' },
+  { id: 'usdCost', label: 'TOTAL COST (USD)', className: 'text-right' },
+  { id: 'prevAccum', label: 'OPENING ACCUM.', className: 'text-right' },
+  { id: 'cyAccum', label: 'CY ACCUM.', className: 'text-right' },
+  { id: 'cmAccum', label: 'MONTH DEPR.', className: 'text-right' },
+  { id: 'accumulated', label: 'TOTAL ACCUM.', className: 'text-right' },
+  { id: 'nbv', label: 'TOTAL NBV', className: 'text-right' },
+  { id: 'percent', label: '% DEPR.', className: 'text-center' },
+];
+
+const detailColumnDefs = [
+  { id: 'item_code', label: 'CODE', className: '' },
+  { id: 'asset_name', label: 'NAME', className: '' },
+  { id: 'purchase_value', label: 'PURCHASE COST', className: 'text-right' },
+  { id: 'lak', label: 'LAK', className: 'text-right' },
+  { id: 'thb', label: 'THB', className: 'text-right' },
+  { id: 'usd', label: 'USD', className: 'text-right' },
+  { id: 'original_currency', label: 'CURR.', className: '' },
+  { id: 'receive_date', label: 'RECEIVE DATE', className: '' },
+  { id: 'usdCost', label: 'COST (USD)', className: 'text-right' },
+  { id: 'usefulLifeDisplay', label: 'LIFE', className: 'text-right' },
+  { id: 'prevAccum', label: 'OPENING ACCUM.', className: 'text-right' },
+  { id: 'cyAccum', label: 'CY ACCUM.', className: 'text-right' },
+  { id: 'cmAccum', label: 'MONTH DEPR.', className: 'text-right' },
+  { id: 'accumulated', label: 'TOTAL ACCUM.', className: 'text-right' },
+  { id: 'nbv', label: 'NBV', className: 'text-right' },
+  { id: 'percentDepr', label: '%', className: 'text-center' },
+];
 
 export default function DepreciationReportPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -72,12 +134,43 @@ export default function DepreciationReportPage() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [years, setYears] = useState<string[]>([]);
   
+  // Column rearrangement states
+  const [groupColumns, setGroupColumns] = useState(groupColumnDefs);
+  const [detailColumns, setDetailColumns] = useState(detailColumnDefs);
+
   // Pagination state
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(25);
   
   const router = useRouter();
   const { toast } = useToast();
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  const handleGroupDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setGroupColumns((current) => {
+        const oldIndex = current.findIndex((col) => col.id === active.id);
+        const newIndex = current.findIndex((col) => col.id === over.id);
+        return arrayMove(current, oldIndex, newIndex);
+      });
+    }
+  };
+
+  const handleDetailDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setDetailColumns((current) => {
+        const oldIndex = current.findIndex((col) => col.id === active.id);
+        const newIndex = current.findIndex((col) => col.id === over.id);
+        return arrayMove(current, oldIndex, newIndex);
+      });
+    }
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -184,6 +277,9 @@ export default function DepreciationReportPage() {
         prevAccum,
         nbv: usdCost - accumulated,
         percentDepr: usdCost > 0 ? (accumulated / usdCost) * 100 : 0,
+        lak: asset.original_currency === 'LAK' ? asset.purchase_value : 0,
+        thb: asset.original_currency === 'THB' ? asset.purchase_value : 0,
+        usd: asset.original_currency === 'USD' ? asset.purchase_value : 0,
       };
     });
   }, [assets, selectedDay, selectedMonth, selectedYear, selectedCategoryId, mounted]);
@@ -234,7 +330,7 @@ export default function DepreciationReportPage() {
       
       aggregates.set(categoryName, newStats);
     });
-    return Array.from(aggregates.entries()).map(([name, stats]) => ({ name, ...stats })).sort((a, b) => a.name.localeCompare(b.name));
+    return Array.from(aggregates.entries()).map(([name, stats]) => ({ name, ...stats, percent: stats.usdCost > 0 ? (stats.accumulated / stats.usdCost) * 100 : 0 })).sort((a, b) => a.name.localeCompare(b.name));
   }, [assetSummaries]);
 
   const paginatedAssetSummaries = useMemo(() => {
@@ -261,7 +357,7 @@ export default function DepreciationReportPage() {
       'Month Depr. (USD)': row.cmAccum.toFixed(2),
       'Total Accum. Depr.': row.accumulated.toFixed(2),
       'Total NBV': row.nbv.toFixed(2),
-      '% Depreciated': (row.usdCost > 0 ? (row.accumulated / row.usdCost) * 100 : 0).toFixed(2)
+      '% Depreciated': row.percent.toFixed(2)
     }));
     const csv = Papa.unparse(exportData);
     const link = document.createElement('a');
@@ -305,6 +401,75 @@ export default function DepreciationReportPage() {
     link.click();
     document.body.removeChild(link);
     toast({ title: 'Export Successful' });
+  };
+
+  const renderGroupCell = (row: any, columnId: string) => {
+    switch (columnId) {
+      case 'name': return <TableCell key={columnId} className="px-4 text-xs font-semibold text-foreground">{row.name}</TableCell>;
+      case 'lakTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-medium text-muted-foreground">{formatLAK(row.lakTotal)}</TableCell>;
+      case 'thbTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-medium text-muted-foreground">{formatTHB(row.thbTotal)}</TableCell>;
+      case 'usdOrigTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-medium text-muted-foreground">{formatUSD(row.usdOrigTotal)}</TableCell>;
+      case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(row.usdCost)}</TableCell>;
+      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.prevAccum)}</TableCell>;
+      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.cyAccum)}</TableCell>;
+      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.cmAccum)}</TableCell>;
+      case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell>;
+      case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell>;
+      case 'percent': return <TableCell key={columnId} className="px-4 text-center text-[10px] font-bold">{row.percent.toFixed(1)}%</TableCell>;
+      default: return null;
+    }
+  };
+
+  const renderDetailCell = (row: any, columnId: string) => {
+    switch (columnId) {
+      case 'item_code': return <TableCell key={columnId} className="px-4 text-[11px] font-medium text-muted-foreground"><Link href={`/asset/${row.id}`} className="hover:underline text-primary">{row.item_code}</Link></TableCell>;
+      case 'asset_name': return <TableCell key={columnId} className="px-4 text-xs font-semibold">{row.asset_name || row.item_name}</TableCell>;
+      case 'purchase_value': return <TableCell key={columnId} className="px-4 text-right text-xs">{row.purchase_value?.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '-'}</TableCell>;
+      case 'lak': return <TableCell key={columnId} className="px-4 text-right text-[10px] text-muted-foreground">{row.original_currency === 'LAK' ? row.purchase_value?.toLocaleString() : '-'}</TableCell>;
+      case 'thb': return <TableCell key={columnId} className="px-4 text-right text-[10px] text-muted-foreground">{row.original_currency === 'THB' ? row.purchase_value?.toLocaleString() : '-'}</TableCell>;
+      case 'usd': return <TableCell key={columnId} className="px-4 text-right text-[10px] text-muted-foreground">{row.original_currency === 'USD' ? row.purchase_value?.toLocaleString() : '-'}</TableCell>;
+      case 'original_currency': return <TableCell key={columnId} className="px-4 text-[10px] font-bold text-muted-foreground uppercase">{row.original_currency || 'USD'}</TableCell>;
+      case 'receive_date': return <TableCell key={columnId} className="px-4 text-[11px] font-medium text-muted-foreground">{row.receive_date ? format(new Date(row.receive_date), 'dd/MM/yyyy') : '-'}</TableCell>;
+      case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(row.usdCost)}</TableCell>;
+      case 'usefulLifeDisplay': return <TableCell key={columnId} className="px-4 text-right text-xs">{row.usefulLifeDisplay}</TableCell>;
+      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.prevAccum)}</TableCell>;
+      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.cyAccum)}</TableCell>;
+      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.cmAccum)}</TableCell>;
+      case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell>;
+      case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell>;
+      case 'percentDepr': return <TableCell key={columnId} className="px-4 text-center text-[10px] font-bold">{row.percentDepr.toFixed(1)}%</TableCell>;
+      default: return null;
+    }
+  };
+
+  const renderGroupFooterCell = (columnId: string) => {
+    switch (columnId) {
+      case 'name': return <TableCell key={columnId} className="px-4 h-12">GRAND TOTAL</TableCell>;
+      case 'lakTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px]">{formatLAK(totals.lakTotal)}</TableCell>;
+      case 'thbTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px]">{formatTHB(totals.thbTotal)}</TableCell>;
+      case 'usdOrigTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px]">{formatUSD(totals.usdOrigTotal)}</TableCell>;
+      case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(totals.usdCost)}</TableCell>;
+      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.prevAccum)}</TableCell>;
+      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.cyAccum)}</TableCell>;
+      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.cmAccum)}</TableCell>;
+      case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(totals.accumulated)}</TableCell>;
+      case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs text-primary">{formatUSD(totals.nbv)}</TableCell>;
+      case 'percent': return <TableCell key={columnId} className="px-4 text-center text-xs">{totals.usdCost > 0 ? (totals.accumulated / totals.usdCost * 100).toFixed(1) : 0}%</TableCell>;
+      default: return <TableCell key={columnId} />;
+    }
+  };
+
+  const renderDetailFooterCell = (columnId: string) => {
+    switch (columnId) {
+      case 'item_code': return <TableCell key={columnId} className="px-4 h-12 text-xs font-bold whitespace-nowrap">GRAND TOTAL (ALL PAGES)</TableCell>;
+      case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(totals.usdCost)}</TableCell>;
+      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.prevAccum)}</TableCell>;
+      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.cyAccum)}</TableCell>;
+      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.cmAccum)}</TableCell>;
+      case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(totals.accumulated)}</TableCell>;
+      case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs text-primary">{formatUSD(totals.nbv)}</TableCell>;
+      default: return <TableCell key={columnId} />;
+    }
   };
 
   if (!mounted || loading) return <AppLayout session={session}><div className="p-8 space-y-6"><Skeleton className="h-10 w-48" /><Skeleton className="h-[400px] w-full" /></div></AppLayout>;
@@ -395,55 +560,31 @@ export default function DepreciationReportPage() {
           <TabsContent value="groups" className="pt-4">
             <Card className="border-border shadow-sm overflow-hidden bg-card">
               <CardContent className="p-0">
-                <Table>
-                  <TableHeader className="bg-muted/50">
-                    <TableRow className="hover:bg-transparent border-b">
-                      <ReportHeader label="CATEGORY" />
-                      <ReportHeader label="LAK" className="text-right" />
-                      <ReportHeader label="THB" className="text-right" />
-                      <ReportHeader label="USD" className="text-right" />
-                      <ReportHeader label="TOTAL COST (USD)" className="text-right" />
-                      <ReportHeader label="OPENING ACCUM." className="text-right" />
-                      <ReportHeader label="CY ACCUM." className="text-right" />
-                      <ReportHeader label="MONTH DEPR." className="text-right" />
-                      <ReportHeader label="TOTAL ACCUM." className="text-right" />
-                      <ReportHeader label="TOTAL NBV" className="text-right" />
-                      <ReportHeader label="% DEPR." className="text-center" />
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {categoryAggregates.map(row => (
-                      <TableRow key={row.name} className="hover:bg-muted/20 transition-colors border-b last:border-0 h-14">
-                        <TableCell className="px-4 text-xs font-semibold text-foreground">{row.name}</TableCell>
-                        <TableCell className="px-4 text-right text-[11px] font-medium text-muted-foreground">{formatLAK(row.lakTotal)}</TableCell>
-                        <TableCell className="px-4 text-right text-[11px] font-medium text-muted-foreground">{formatTHB(row.thbTotal)}</TableCell>
-                        <TableCell className="px-4 text-right text-[11px] font-medium text-muted-foreground">{formatUSD(row.usdOrigTotal)}</TableCell>
-                        <TableCell className="px-4 text-right text-xs">{formatUSD(row.usdCost)}</TableCell>
-                        <TableCell className="px-4 text-right text-xs text-amber-600">{formatUSD(row.prevAccum)}</TableCell>
-                        <TableCell className="px-4 text-right text-xs text-amber-600">{formatUSD(row.cyAccum)}</TableCell>
-                        <TableCell className="px-4 text-right text-xs text-amber-600">{formatUSD(row.cmAccum)}</TableCell>
-                        <TableCell className="px-4 text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell>
-                        <TableCell className="px-4 text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell>
-                        <TableCell className="px-4 text-center text-[10px] font-bold">{row.usdCost > 0 ? ((row.accumulated / row.usdCost) * 100).toFixed(1) : 0}%</TableCell>
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleGroupDragEnd}>
+                  <Table>
+                    <TableHeader className="bg-muted/50">
+                      <TableRow className="hover:bg-transparent border-b">
+                        <SortableContext items={groupColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
+                          {groupColumns.map((column) => (
+                            <SortableReportHeader key={column.id} id={column.id} label={column.label} className={column.className} />
+                          ))}
+                        </SortableContext>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                  <TableFooter className="bg-muted/30 font-bold border-t">
-                    <TableRow>
-                      <TableCell className="px-4 h-12">GRAND TOTAL</TableCell>
-                      <TableCell className="px-4 text-right text-[11px]">{formatLAK(totals.lakTotal)}</TableCell>
-                      <TableCell className="px-4 text-right text-[11px]">{formatTHB(totals.thbTotal)}</TableCell>
-                      <TableCell className="px-4 text-right text-[11px]">{formatUSD(totals.usdOrigTotal)}</TableCell>
-                      <TableCell className="px-4 text-right text-xs">{formatUSD(totals.usdCost)}</TableCell>
-                      <TableCell className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.prevAccum)}</TableCell>
-                      <TableCell className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.cyAccum)}</TableCell>
-                      <TableCell className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.cmAccum)}</TableCell>
-                      <TableCell className="px-4 text-right text-xs">{formatUSD(totals.accumulated)}</TableCell>
-                      <TableCell className="px-4 text-right text-xs text-primary">{formatUSD(totals.nbv)}</TableCell>
-                      <TableCell className="px-4 text-center text-xs">{totals.usdCost > 0 ? (totals.accumulated / totals.usdCost * 100).toFixed(1) : 0}%</TableCell>
-                    </TableRow>
-                  </TableFooter>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {categoryAggregates.map(row => (
+                        <TableRow key={row.name} className="hover:bg-muted/20 transition-colors border-b last:border-0 h-14">
+                          {groupColumns.map(column => renderGroupCell(row, column.id))}
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                    <TableFooter className="bg-muted/30 font-bold border-t">
+                      <TableRow>
+                        {groupColumns.map(column => renderGroupFooterCell(column.id))}
+                      </TableRow>
+                    </TableFooter>
+                  </Table>
+                </DndContext>
               </CardContent>
             </Card>
           </TabsContent>
@@ -452,63 +593,31 @@ export default function DepreciationReportPage() {
               <Card className="border-border shadow-sm overflow-hidden bg-card">
                 <CardContent className="p-0">
                   <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader className="bg-muted/50">
-                        <TableRow className="hover:bg-transparent border-b">
-                          <ReportHeader label="CODE" />
-                          <ReportHeader label="NAME" />
-                          <ReportHeader label="PURCHASE COST" className="text-right" />
-                          <ReportHeader label="LAK" className="text-right" />
-                          <ReportHeader label="THB" className="text-right" />
-                          <ReportHeader label="USD" className="text-right" />
-                          <ReportHeader label="CURR." />
-                          <ReportHeader label="RECEIVE DATE" />
-                          <ReportHeader label="COST (USD)" className="text-right" />
-                          <ReportHeader label="LIFE" className="text-right" />
-                          <ReportHeader label="OPENING ACCUM." className="text-right" />
-                          <ReportHeader label="CY ACCUM." className="text-right" />
-                          <ReportHeader label="MONTH DEPR." className="text-right" />
-                          <ReportHeader label="TOTAL ACCUM." className="text-right" />
-                          <ReportHeader label="NBV" className="text-right" />
-                          <ReportHeader label="%" className="text-center" />
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {paginatedAssetSummaries.map(row => (
-                          <TableRow key={row.id} className="hover:bg-muted/20 transition-colors border-b last:border-0 h-14">
-                            <TableCell className="px-4 text-[11px] font-medium text-muted-foreground"><Link href={`/asset/${row.id}`} className="hover:underline text-primary">{row.item_code}</Link></TableCell>
-                            <TableCell className="px-4 text-xs font-semibold">{row.asset_name || row.item_name}</TableCell>
-                            <TableCell className="px-4 text-right text-xs">{row.purchase_value?.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '-'}</TableCell>
-                            <TableCell className="px-4 text-right text-[10px] text-muted-foreground">{row.original_currency === 'LAK' ? row.purchase_value?.toLocaleString() : '-'}</TableCell>
-                            <TableCell className="px-4 text-right text-[10px] text-muted-foreground">{row.original_currency === 'THB' ? row.purchase_value?.toLocaleString() : '-'}</TableCell>
-                            <TableCell className="px-4 text-right text-[10px] text-muted-foreground">{row.original_currency === 'USD' ? row.purchase_value?.toLocaleString() : '-'}</TableCell>
-                            <TableCell className="px-4 text-[10px] font-bold text-muted-foreground uppercase">{row.original_currency || 'USD'}</TableCell>
-                            <TableCell className="px-4 text-[11px] font-medium text-muted-foreground">{row.receive_date ? format(new Date(row.receive_date), 'dd/MM/yyyy') : '-'}</TableCell>
-                            <TableCell className="px-4 text-right text-xs">{formatUSD(row.usdCost)}</TableCell>
-                            <TableCell className="px-4 text-right text-xs">{row.usefulLifeDisplay}</TableCell>
-                            <TableCell className="px-4 text-right text-xs text-amber-600">{formatUSD(row.prevAccum)}</TableCell>
-                            <TableCell className="px-4 text-right text-xs text-amber-600">{formatUSD(row.cyAccum)}</TableCell>
-                            <TableCell className="px-4 text-right text-xs text-amber-600">{formatUSD(row.cmAccum)}</TableCell>
-                            <TableCell className="px-4 text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell>
-                            <TableCell className="px-4 text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell>
-                            <TableCell className="px-4 text-center text-[10px] font-bold">{row.percentDepr.toFixed(1)}%</TableCell>
+                    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDetailDragEnd}>
+                      <Table>
+                        <TableHeader className="bg-muted/50">
+                          <TableRow className="hover:bg-transparent border-b">
+                            <SortableContext items={detailColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
+                              {detailColumns.map((column) => (
+                                <SortableReportHeader key={column.id} id={column.id} label={column.label} className={column.className} />
+                              ))}
+                            </SortableContext>
                           </TableRow>
-                        ))}
-                      </TableBody>
-                      <TableFooter className="bg-muted/30 font-bold border-t">
-                        <TableRow>
-                          <TableCell colSpan={8} className="px-4 h-12">GRAND TOTAL (ALL PAGES)</TableCell>
-                          <TableCell className="px-4 text-right text-xs">{formatUSD(totals.usdCost)}</TableCell>
-                          <TableCell className="px-4" />
-                          <TableCell className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.prevAccum)}</TableCell>
-                          <TableCell className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.cyAccum)}</TableCell>
-                          <TableCell className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.cmAccum)}</TableCell>
-                          <TableCell className="px-4 text-right text-xs">{formatUSD(totals.accumulated)}</TableCell>
-                          <TableCell className="px-4 text-right text-xs text-primary">{formatUSD(totals.nbv)}</TableCell>
-                          <TableCell className="px-4" />
-                        </TableRow>
-                      </TableFooter>
-                    </Table>
+                        </TableHeader>
+                        <TableBody>
+                          {paginatedAssetSummaries.map(row => (
+                            <TableRow key={row.id} className="hover:bg-muted/20 transition-colors border-b last:border-0 h-14">
+                              {detailColumns.map(column => renderDetailCell(row, column.id))}
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                        <TableFooter className="bg-muted/30 font-bold border-t">
+                          <TableRow>
+                            {detailColumns.map(column => renderDetailFooterCell(column.id))}
+                          </TableRow>
+                        </TableFooter>
+                      </Table>
+                    </DndContext>
                   </div>
                 </CardContent>
               </Card>
