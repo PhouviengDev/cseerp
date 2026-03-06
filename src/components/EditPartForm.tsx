@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -644,7 +643,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6">
             <Button type="submit" size="lg" disabled={form.formState.isSubmitting} className="min-w-[160px] shadow-lg">
               {form.formState.isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}
-              {partToClone ? 'Save Changes' : 'Save Changes'}
+              Save Changes
             </Button>
         </div>
       </form>
