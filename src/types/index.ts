@@ -113,6 +113,7 @@ export interface Department {
 export interface Color {
   id: string;
   name: string;
+  code?: string;
 }
 
 export interface Project {
@@ -203,6 +204,7 @@ export interface SparePart {
   image_url?: string;
   
   group_id?: string;
+  category_id?: string;
   subgroup_id?: string;
   location_id?: string;
   stock_id?: string;

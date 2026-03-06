@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -7,7 +8,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Search, Edit, Trash2, Download } from 'lucide-react';
+import { PlusCircle, Search, Edit, Trash2, Download, Hash, Info } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -33,7 +34,7 @@ function ColorsSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(4)].map((_, i) => (
+              {[...Array(5)].map((_, i) => (
                 <TableHead key={i}><Skeleton className="h-5 w-24" /></TableHead>
               ))}
             </TableRow>
@@ -41,7 +42,7 @@ function ColorsSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(4)].map((_, j) => (
+                {[...Array(5)].map((_, j) => (
                   <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
                 ))}
               </TableRow>
@@ -65,6 +66,7 @@ export function ColorManagement() {
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(20);
   const [name, setName] = useState('');
+  const [code, setCode] = useState('');
 
   const fetchColors = async () => {
     try {
@@ -97,12 +99,14 @@ export function ColorManagement() {
   const openCreateDialog = () => {
     setSelectedColor(null);
     setName('');
+    setCode('');
     setFormOpen(true);
   };
 
   const openEditDialog = (color: Color) => {
     setSelectedColor(color);
     setName(color.name);
+    setCode(color.code || '');
     setFormOpen(true);
   };
 
@@ -121,7 +125,11 @@ export function ColorManagement() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('You must be logged in.');
 
-      const dataToSave = { name: name.trim(), user_id: user.id };
+      const dataToSave = { 
+        name: name.trim(), 
+        code: code.trim() || null,
+        user_id: user.id 
+      };
 
       if (selectedColor) {
         const { error } = await supabase.from('colors').update(dataToSave).eq('id', selectedColor.id);
@@ -158,7 +166,11 @@ export function ColorManagement() {
   const handleExport = () => {
     if (colors.length === 0) { toast({ title: 'No data to export' }); return; }
     const dataToExport = searchQuery ? filteredColors : colors;
-    const csv = Papa.unparse(dataToExport.map(c => ({ Name: c.name, Assets: c.assets_count })));
+    const csv = Papa.unparse(dataToExport.map(c => ({ 
+      Code: c.code || '',
+      Name: c.name, 
+      Assets: c.assets_count 
+    })));
     const bom = '\uFEFF';
     const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
@@ -171,7 +183,11 @@ export function ColorManagement() {
   };
 
   const filteredColors = useMemo(() => {
-    return colors.filter(c => c.name?.toLowerCase().includes(searchQuery.toLowerCase()));
+    const query = searchQuery.toLowerCase();
+    return colors.filter(c => 
+      c.name?.toLowerCase().includes(query) || 
+      c.code?.toLowerCase().includes(query)
+    );
   }, [colors, searchQuery]);
 
   const paginatedColors = useMemo(() => {
@@ -201,7 +217,8 @@ export function ColorManagement() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="px-4 w-[50px]"><Checkbox /></TableHead>
+              <TableHead className="px-4 w-[50px]"><Checkbox disabled /></TableHead>
+              <TableHead className="w-[120px]">CODE</TableHead>
               <TableHead>NAME</TableHead>
               <TableHead>ASSETS</TableHead>
               <TableHead className="text-center">EDIT</TableHead>
@@ -213,6 +230,7 @@ export function ColorManagement() {
               paginatedColors.map((color) => (
                 <TableRow key={color.id}>
                   <TableCell className="px-4"><Checkbox /></TableCell>
+                  <TableCell className="font-mono text-xs">{color.code || '-'}</TableCell>
                   <TableCell className="font-medium">{color.name}</TableCell>
                   <TableCell>{color.assets_count}</TableCell>
                   <TableCell className="text-center">
@@ -225,7 +243,7 @@ export function ColorManagement() {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">No colors found.</TableCell>
+                <TableCell colSpan={6} className="h-24 text-center">No colors found.</TableCell>
               </TableRow>
             )}
           </TableBody>
@@ -262,8 +280,16 @@ export function ColorManagement() {
             </DialogHeader>
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="color-name" className="text-right">Name</Label>
-                <Input id="color-name" value={name} onChange={(e) => setName(e.target.value)} className="col-span-3" />
+                <Label htmlFor="color-code" className="text-right flex items-center gap-2 justify-end text-xs uppercase font-bold text-muted-foreground">
+                  <Hash className="h-3.5 w-3.5" /> Code
+                </Label>
+                <Input id="color-code" value={code} onChange={(e) => setCode(e.target.value)} className="col-span-3 font-mono" placeholder="e.g. RD" />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="color-name" className="text-right flex items-center gap-2 justify-end text-xs uppercase font-bold text-muted-foreground">
+                  <Info className="h-3.5 w-3.5" /> Name *
+                </Label>
+                <Input id="color-name" value={name} onChange={(e) => setName(e.target.value)} className="col-span-3" placeholder="Color Name" />
               </div>
             </div>
             <DialogFooter>
