@@ -122,6 +122,7 @@ const navItems = [
       { href: '/reports/activity', label: 'Activity Report' },
       { href: '/reports/asset-report', label: 'Asset Report' },
       { href: '/reports/depreciation', label: 'Depreciation' },
+      { href: '/reports/inspections', label: 'Inspection Report' },
     ],
   },
   { href: '/inspections', icon: ClipboardCheck, label: 'Inspections', color: 'text-chart-1' },
