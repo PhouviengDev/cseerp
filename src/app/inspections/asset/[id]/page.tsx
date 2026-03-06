@@ -96,17 +96,15 @@ function InspectionFormComponent() {
         }
 
         if (!batchId || !projectId) {
-            toast({ title: "Error", description: "Missing Inspection Batch or Project ID. Please restart the inspection from the menu.", variant: "destructive" });
+            toast({ title: "Error", description: "Missing Inspection Batch or Project ID.", variant: "destructive" });
             return;
         }
 
         setIsSubmitting(true);
         
         try {
-            console.log('Starting inspection submission lifecycle...');
             let photoUrl = '';
             if (photo) {
-                console.log('Uploading inspection photo...');
                 const fileExt = photo.name.split('.').pop();
                 const fileName = `${session.user.id}-${Date.now()}.${fileExt}`;
                 const filePath = `inspections/${fileName}`;
@@ -115,17 +113,13 @@ function InspectionFormComponent() {
                     .from('images')
                     .upload(filePath, photo);
 
-                if (uploadError) {
-                    console.error('Photo upload failed:', uploadError);
-                    throw new Error(`Photo upload failed: ${uploadError.message}`);
-                }
+                if (uploadError) throw new Error(`Photo upload failed: ${uploadError.message}`);
 
                 const { data: publicUrlData } = supabase.storage
                     .from('images')
                     .getPublicUrl(filePath);
                 
                 photoUrl = publicUrlData.publicUrl;
-                console.log('Photo uploaded successfully:', photoUrl);
             }
 
             const sanitizedMileage = currentMileage.toString().replace(/,/g, '').trim();
@@ -149,30 +143,32 @@ function InspectionFormComponent() {
                 inspector_email: session.user.email || null
             };
 
-            console.log('Submitting payload to Supabase:', payload);
-
             const { error: insertError } = await supabase
                 .from('asset_inspections')
                 .insert(payload);
 
             if (insertError) {
-                // Verbose diagnostic logging for the "Submission Failed" issue
                 console.group('Supabase Insert Failure Diagnostics');
-                console.error('Error Object (JSON):', JSON.stringify(insertError, null, 2));
                 console.error('Error Message:', insertError.message);
                 console.error('Error Code:', insertError.code);
                 console.error('Error Details:', insertError.details);
                 console.error('Error Hint:', insertError.hint);
                 console.groupEnd();
                 
-                const detailedErrorMessage = insertError.message 
-                    ? `${insertError.message} (${insertError.code || 'No Code'})`
-                    : `Database error ${insertError.code || 'unknown'}. Please check the table structure or RLS policies.`;
-                
-                throw new Error(detailedErrorMessage);
+                let userFriendlyMessage = insertError.message;
+                if (insertError.code === '42P01') {
+                    userFriendlyMessage = 'The database table "asset_inspections" is missing. Please check your database schema.';
+                }
+
+                toast({ 
+                    title: "Submission Failed", 
+                    description: userFriendlyMessage || "An error occurred while saving the record.",
+                    variant: "destructive" 
+                });
+                setIsSubmitting(false);
+                return;
             }
 
-            console.log('Inspection saved successfully!');
             toast({ title: "Success", description: "Inspection record saved successfully." });
             router.push(`/inspections/scan?batchId=${batchId}&projectId=${projectId}`);
         } catch (error: any) {
@@ -182,7 +178,6 @@ function InspectionFormComponent() {
                 description: error.message || "An unexpected error occurred during submission.",
                 variant: "destructive" 
             });
-        } finally {
             setIsSubmitting(false);
         }
     };
@@ -412,17 +407,10 @@ function InspectionFormComponent() {
                         </div>
 
                         <div className="pt-6 pb-12">
-                            {assetFound ? (
-                                <Button size="lg" className="w-full shadow-lg h-14 text-base font-bold" onClick={handleSubmit} disabled={isSubmitting}>
-                                    {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}
-                                    {isSubmitting ? 'Saving...' : 'Submit Inspection'}
-                                </Button>
-                            ) : (
-                                <Button size="lg" variant="destructive" className="w-full shadow-lg h-14 text-base font-bold" onClick={handleSubmit} disabled={isSubmitting}>
-                                    {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <AlertTriangle className="mr-2 h-5 w-5" />}
-                                    {isSubmitting ? 'Flagging...' : 'Flag as Missing'}
-                                </Button>
-                            )}
+                            <Button size="lg" className="w-full shadow-lg h-14 text-base font-bold" onClick={handleSubmit} disabled={isSubmitting}>
+                                {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : (assetFound ? <Save className="mr-2 h-5 w-5" /> : <AlertTriangle className="mr-2 h-5 w-5" />)}
+                                {isSubmitting ? 'Saving...' : (assetFound ? 'Submit Inspection' : 'Flag as Missing')}
+                            </Button>
                         </div>
                         </>
                      ) : (
