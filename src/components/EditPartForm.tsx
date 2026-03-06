@@ -20,6 +20,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import { 
@@ -696,10 +702,34 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                   )} />
                   <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="flex items-center gap-2">
-                        <Banknote className="h-3.5 w-3.5" />
-                        Cost (USD)
-                      </FormLabel>
+                      <div className="flex items-center justify-between">
+                        <FormLabel className="flex items-center gap-2">
+                          <Banknote className="h-3.5 w-3.5" />
+                          Cost (USD)
+                        </FormLabel>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="sm" className="h-6 px-2 text-[10px] uppercase font-bold text-primary hover:bg-primary/10">
+                              <RefreshCw className="h-3 w-3 mr-1" />
+                              Auto-Fill
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => {
+                              const val = (form.getValues('purchase_value') || 0) / (form.getValues('exchange_rate') || 1);
+                              form.setValue('equivalent_in_usd', val, { shouldDirty: true });
+                            }}>
+                              Divide: Cost / Rate
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => {
+                              const val = (form.getValues('purchase_value') || 0) * (form.getValues('exchange_rate') || 1);
+                              form.setValue('equivalent_in_usd', val, { shouldDirty: true });
+                            }}>
+                              Multiply: Cost * Rate
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
                       <FormControl>
                         <Input 
                           type="text" 
