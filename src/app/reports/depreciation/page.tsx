@@ -242,7 +242,7 @@ export default function DepreciationReportPage() {
       setLoading(true);
       try {
         const [assetsRes, categoriesRes] = await Promise.all([
-          supabase.from('asset_parts').select('*, groups (useful_life, category_id, categories (id, name, code))').not('purchase_value', 'is', null).order('item_code'),
+          supabase.from('asset_parts').select('*, groups (useful_life, category_id, categories (id, name, code, description))').not('purchase_value', 'is', null).order('item_code'),
           supabase.from('categories').select('*').order('name', { ascending: true })
         ]);
         if (assetsRes.error) throw assetsRes.error;
@@ -379,8 +379,8 @@ export default function DepreciationReportPage() {
 
     assetSummaries.forEach(asset => {
       const catName = asset.groups?.categories?.name || 'Uncategorized';
-      const catCode = asset.groups?.categories?.code;
-      const categoryDisplayName = catCode ? `${catName} (${catCode})` : catName;
+      const catDescription = asset.groups?.categories?.description;
+      const categoryDisplayName = catDescription ? `${catName} (${catDescription})` : catName;
 
       const existing = aggregates.get(categoryDisplayName) || { 
         usdCost: 0, yearlyDepr: 0, cmAccum: 0, cyAccum: 0, prevAccum: 0, accumulated: 0, nbv: 0,
