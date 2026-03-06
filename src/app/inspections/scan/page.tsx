@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import { ScanLine, ClipboardList, Search, ArrowRight, Loader2, Filter, X, Check, ChevronsUpDown } from 'lucide-react';
+import { ScanLine, ClipboardList, Search, ArrowRight, Loader2, Filter, X, Check, ChevronsUpDown, RotateCcw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
@@ -33,6 +33,8 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
+import { Separator } from '@/components/ui/separator';
+import { CommandSeparator } from '@/components/ui/command';
 
 interface MultiSelectFilterProps {
   title: string;
@@ -149,9 +151,6 @@ function MultiSelectFilter({ title, options, selectedValues, onChange }: MultiSe
   );
 }
 
-import { Separator } from '@/components/ui/separator';
-import { CommandSeparator } from '@/components/ui/command';
-
 function ScannerComponent() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const router = useRouter();
@@ -194,38 +193,39 @@ function ScannerComponent() {
     getSession();
   }, [router]);
 
-  useEffect(() => {
-    const fetchData = async () => {
-        if (!projectId || !batchId || !session) return;
-        setLoading(true);
-        try {
-            const assetsRes = await supabase
-                .from('asset_parts')
-                .select('*, locations(name), projects(name), departments(name), floors(name)')
-                .eq('project_id', projectId);
-            
-            if (assetsRes.error) throw assetsRes.error;
-            setProjectAssets(assetsRes.data || []);
+  const fetchData = async () => {
+    if (!projectId || !batchId || !session) return;
+    setLoading(true);
+    try {
+        const assetsRes = await supabase
+            .from('asset_parts')
+            .select('*, locations(name), projects(name), departments(name), floors(name)')
+            .eq('project_id', projectId);
+        
+        if (assetsRes.error) throw assetsRes.error;
+        setProjectAssets(assetsRes.data || []);
 
-            try {
-                const { data: batchInspections, error: inspectionError } = await supabase
-                    .from('asset_inspections')
-                    .select('*')
-                    .eq('batch_id', batchId);
-                
-                if (inspectionError && (inspectionError as any).code !== '42P01') throw inspectionError;
-                setInspections(batchInspections || []);
-            } catch (e) {
-                console.warn('Inspections table error or missing:', e);
-                setInspections([]);
-            }
-        } catch (error) {
-            console.error('Error fetching tracking data:', JSON.stringify(error, null, 2));
-            toast({ title: 'Error', description: 'Failed to load assets for inspection.', variant: 'destructive' });
-        } finally {
-            setLoading(false);
+        try {
+            const { data: batchInspections, error: inspectionError } = await supabase
+                .from('asset_inspections')
+                .select('*')
+                .eq('batch_id', batchId);
+            
+            if (inspectionError && (inspectionError as any).code !== '42P01') throw inspectionError;
+            setInspections(batchInspections || []);
+        } catch (e) {
+            console.warn('Inspections table error or missing:', e);
+            setInspections([]);
         }
-    };
+    } catch (error) {
+        console.error('Error fetching tracking data:', JSON.stringify(error, null, 2));
+        toast({ title: 'Error', description: 'Failed to load assets for inspection.', variant: 'destructive' });
+    } finally {
+        setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchData();
   }, [projectId, batchId, session, toast]);
 
@@ -273,6 +273,34 @@ function ScannerComponent() {
 
     if (controlsRef.current) controlsRef.current.stop();
     router.push(`/inspections/asset/${foundAsset.id}?batchId=${batchId}&projectId=${projectId}`);
+  };
+
+  const handleResetInspection = async (assetId: string) => {
+    if (!batchId) return;
+    
+    try {
+        const { error } = await supabase
+            .from('asset_inspections')
+            .delete()
+            .eq('asset_id', assetId)
+            .eq('batch_id', batchId);
+
+        if (error) throw error;
+
+        // Update local state
+        setInspections(prev => prev.filter(i => i.asset_id !== assetId));
+        
+        toast({
+            title: "Inspection Reset",
+            description: "The inspection record for this asset has been removed.",
+        });
+    } catch (error) {
+        toast({
+            title: "Error Resetting Inspection",
+            description: (error as Error).message,
+            variant: "destructive",
+        });
+    }
   };
 
   const inspectedIds = useMemo(() => new Set(inspections.map(i => i.asset_id)), [inspections]);
@@ -418,7 +446,27 @@ function ScannerComponent() {
                                                     <TableCell className="hidden xl:table-cell text-sm">{asset.floors?.name || 'N/A'}</TableCell>
                                                     <TableCell className="hidden xl:table-cell text-sm">{asset.departments?.name || 'N/A'}</TableCell>
                                                     <TableCell className="hidden lg:table-cell text-sm">{asset.locations?.name || 'N/A'}</TableCell>
-                                                    <TableCell className="text-right"><Button variant="ghost" size="sm" asChild><Link href={`/inspections/asset/${asset.id}?batchId=${batchId}&projectId=${projectId}`}>{isInspected ? 'Review' : 'Inspect'}<ArrowRight className="ml-2 h-3.5 w-3.5" /></Link></Button></TableCell>
+                                                    <TableCell className="text-right">
+                                                        <div className="flex justify-end gap-1">
+                                                            <Button variant="ghost" size="sm" asChild>
+                                                                <Link href={`/inspections/asset/${asset.id}?batchId=${batchId}&projectId=${projectId}`}>
+                                                                    {isInspected ? 'Review' : 'Inspect'}
+                                                                    <ArrowRight className="ml-2 h-3.5 w-3.5" />
+                                                                </Link>
+                                                            </Button>
+                                                            {isInspected && (
+                                                                <Button 
+                                                                    variant="ghost" 
+                                                                    size="sm" 
+                                                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                                                    onClick={() => handleResetInspection(asset.id)}
+                                                                >
+                                                                    <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                                                                    Reset
+                                                                </Button>
+                                                            )}
+                                                        </div>
+                                                    </TableCell>
                                                 </TableRow>
                                             );
                                         })
