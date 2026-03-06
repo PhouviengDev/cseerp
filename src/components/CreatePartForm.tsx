@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -243,7 +242,11 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
       form.setValue('equivalent_in_usd', purchaseValue || 0);
       form.setValue('exchange_rate', 1);
     } else if (purchaseValue && exchangeRate && exchangeRate > 0) {
-      form.setValue('equivalent_in_usd', purchaseValue / exchangeRate);
+      const calculated = purchaseValue / exchangeRate;
+      const isEquivalentDirty = form.getFieldState('equivalent_in_usd').isDirty;
+      if (!isEquivalentDirty) {
+        form.setValue('equivalent_in_usd', calculated);
+      }
     }
   }, [originalCurrency, purchaseValue, exchangeRate, form]);
 

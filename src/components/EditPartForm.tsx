@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -59,7 +58,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils';
 import { format, addMonths, isValid } from 'date-fns';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
-import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor, Department } from '@/types';
+import type { SparePart, Category, Group, Location, Type, Color, Condition, Floor, Department } from '@/types';
 import { useEffect, useState, useRef, useMemo } from 'react';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -231,7 +230,11 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       form.setValue('equivalent_in_usd', purchaseValue || 0);
       form.setValue('exchange_rate', 1);
     } else if (purchaseValue && exchangeRate && exchangeRate > 0) {
-      form.setValue('equivalent_in_usd', purchaseValue / exchangeRate);
+      const calculated = purchaseValue / exchangeRate;
+      const isEquivalentDirty = form.getFieldState('equivalent_in_usd').isDirty;
+      if (!isEquivalentDirty) {
+        form.setValue('equivalent_in_usd', calculated);
+      }
     }
   }, [originalCurrency, purchaseValue, exchangeRate, form]);
 
