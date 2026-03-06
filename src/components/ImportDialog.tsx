@@ -28,56 +28,46 @@ interface ImportDialogProps {
 }
 
 const ASSET_IMPORT_HEADERS = [
-  'Image', 'Item Code', 'Item Name', 'Status', 'Useful Life', 'Project', 'Serial', 
-  'Purchase Date', 'Purchase Cost', 'Exchange Rate', 'COST USD', 'Warranty Period (Months)', 
-  'Warranty Expiry', 'Type', 'Category', 'Group', 'Manufacturer', 'Asset PO Number', 
-  'Receive Date', 'Color', 'Size', 'License Plate', 'Engine No', 'VIN', 'Brand', 
-  'Model', 'Year', 'Mileage', 'Location', 'Notes', 'Model Number', 'CPU', 'GPU', 
-  'OS', 'RAM', 'Screen Size', 'Storage', 'Floor', 'Department', 'Condition', 'Owner'
+  'item_code', 'item_name', 'asset_name', 'serial_number', 'manufacturer', 'model_number', 
+  'category_code', 'category_name', 'group_code', 'group_name', 'type_code', 'type_name', 
+  'location_code', 'location_name', 'department_code', 'department_name', 'project_code', 
+  'project_name', 'floor_code', 'floor_name', 'purchase_value', 'original_currency', 
+  'purchase_date', 'receive_date', 'warranty_period', 'status', 'condition', 'notes', 
+  'asset_po_number', 'order_number', 'brand', 'vehicle_model', 'license_plate', 
+  'engine_no', 'vin', 'year', 'mileage', 'cpu', 'gpu', 'ram', 'storage_size', 
+  'screen_size', 'operating_system'
 ];
 
 const HEADER_MAP: Record<string, string> = {
-  'Image': 'image_url',
-  'Item Code': 'item_code',
-  'Item Name': 'item_name',
-  'Status': 'status',
-  'Useful Life': 'useful_life',
-  'Project': 'project_name',
-  'Serial': 'serial_number',
-  'Purchase Date': 'purchase_date',
-  'Purchase Cost': 'purchase_value',
-  'Exchange Rate': 'exchange_rate',
-  'COST USD': 'equivalent_in_usd',
-  'Warranty Period (Months)': 'warranty_period',
-  'Warranty Expiry': 'warranty_expiry',
-  'Type': 'type_name',
-  'Category': 'category_name',
-  'Group': 'group_name',
-  'Manufacturer': 'manufacturer',
-  'Asset PO Number': 'asset_po_number',
-  'Receive Date': 'receive_date',
-  'Color': 'color_name',
-  'Size': 'size',
-  'License Plate': 'license_plate',
-  'Engine No': 'engine_no',
-  'VIN': 'vin',
-  'Brand': 'brand',
-  'Model': 'vehicle_model',
-  'Year': 'year',
-  'Mileage': 'mileage',
-  'Location': 'location_name',
-  'Notes': 'notes',
-  'Model Number': 'model_number',
-  'CPU': 'cpu',
-  'GPU': 'gpu',
-  'OS': 'operating_system',
-  'RAM': 'ram',
-  'Screen Size': 'screen_size',
-  'Storage': 'storage_size',
-  'Floor': 'floor_name',
-  'Department': 'department_name',
-  'Condition': 'condition',
-  'Owner': 'owner'
+  'item_code': 'item_code',
+  'item_name': 'item_name',
+  'asset_name': 'asset_name',
+  'serial_number': 'serial_number',
+  'manufacturer': 'manufacturer',
+  'model_number': 'model_number',
+  'purchase_value': 'purchase_value',
+  'original_currency': 'original_currency',
+  'purchase_date': 'purchase_date',
+  'receive_date': 'receive_date',
+  'warranty_period': 'warranty_period',
+  'status': 'status',
+  'condition': 'condition',
+  'notes': 'notes',
+  'asset_po_number': 'asset_po_number',
+  'order_number': 'order_number',
+  'brand': 'brand',
+  'vehicle_model': 'vehicle_model',
+  'license_plate': 'license_plate',
+  'engine_no': 'engine_no',
+  'vin': 'vin',
+  'year': 'year',
+  'mileage': 'mileage',
+  'cpu': 'cpu',
+  'gpu': 'gpu',
+  'ram': 'ram',
+  'storage_size': 'storage_size',
+  'screen_size': 'screen_size',
+  'operating_system': 'operating_system'
 };
 
 export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {
@@ -141,8 +131,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 { data: depts },
                 { data: projs },
                 { data: flrs },
-                { data: typs },
-                { data: clrs }
+                { data: typs }
             ] = await Promise.all([
                 supabase.from('categories').select('id, name'),
                 supabase.from('groups').select('id, name'),
@@ -150,8 +139,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 supabase.from('departments').select('id, name'),
                 supabase.from('projects').select('id, name'),
                 supabase.from('floors').select('id, name'),
-                supabase.from('types').select('id, name'),
-                supabase.from('colors').select('id, name')
+                supabase.from('types').select('id, name')
             ]);
 
             const lookup = {
@@ -161,8 +149,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 departments: new Map(depts?.map(d => [d.name.toLowerCase(), d.id])),
                 projects: new Map(projs?.map(p => [p.name.toLowerCase(), p.id])),
                 floors: new Map(flrs?.map(f => [f.name.toLowerCase(), f.id])),
-                types: new Map(typs?.map(t => [t.name.toLowerCase(), t.id])),
-                colors: new Map(clrs?.map(c => [c.name.toLowerCase(), c.id]))
+                types: new Map(typs?.map(t => [t.name.toLowerCase(), t.id]))
             };
 
             // Identify and create new entities
@@ -172,25 +159,70 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 departments: new Map(),
                 projects: new Map(),
                 floors: new Map(),
-                types: new Map(),
-                colors: new Map()
+                types: new Map()
             };
 
             parsedData.forEach(row => {
-                if (row['Category'] && !lookup.categories.has(row['Category'].toLowerCase())) 
-                    entitiesToCreate.categories.set(row['Category'].toLowerCase(), { name: row['Category'], code: row['Category'].substring(0, 3).toUpperCase(), user_id: user.id });
-                if (row['Location'] && !lookup.locations.has(row['Location'].toLowerCase())) 
-                    entitiesToCreate.locations.set(row['Location'].toLowerCase(), { name: row['Location'], code: row['Location'].substring(0, 3).toUpperCase(), user_id: user.id });
-                if (row['Department'] && !lookup.departments.has(row['Department'].toLowerCase())) 
-                    entitiesToCreate.departments.set(row['Department'].toLowerCase(), { name: row['Department'], code: row['Department'].substring(0, 3).toUpperCase(), user_id: user.id });
-                if (row['Project'] && !lookup.projects.has(row['Project'].toLowerCase())) 
-                    entitiesToCreate.projects.set(row['Project'].toLowerCase(), { name: row['Project'], code: row['Project'].substring(0, 3).toUpperCase(), user_id: user.id });
-                if (row['Floor'] && !lookup.floors.has(row['Floor'].toLowerCase())) 
-                    entitiesToCreate.floors.set(row['Floor'].toLowerCase(), { name: row['Floor'], code: row['Floor'].substring(0, 3).toUpperCase(), user_id: user.id });
-                if (row['Type'] && !lookup.types.has(row['Type'].toLowerCase())) 
-                    entitiesToCreate.types.set(row['Type'].toLowerCase(), { name: row['Type'], code: row['Type'].substring(0, 3).toUpperCase(), user_id: user.id, category: 'A-TYPE' });
-                if (row['Color'] && !lookup.colors.has(row['Color'].toLowerCase()))
-                    entitiesToCreate.colors.set(row['Color'].toLowerCase(), { name: row['Color'] });
+                const catName = row['category_name'];
+                const catCode = row['category_code'];
+                if (catName && !lookup.categories.has(catName.toLowerCase())) {
+                    entitiesToCreate.categories.set(catName.toLowerCase(), { 
+                        name: catName, 
+                        code: catCode || catName.substring(0, 3).toUpperCase(), 
+                        user_id: user.id 
+                    });
+                }
+                
+                const locName = row['location_name'];
+                const locCode = row['location_code'];
+                if (locName && !lookup.locations.has(locName.toLowerCase())) {
+                    entitiesToCreate.locations.set(locName.toLowerCase(), { 
+                        name: locName, 
+                        code: locCode || locName.substring(0, 3).toUpperCase(), 
+                        user_id: user.id 
+                    });
+                }
+
+                const deptName = row['department_name'];
+                const deptCode = row['department_code'];
+                if (deptName && !lookup.departments.has(deptName.toLowerCase())) {
+                    entitiesToCreate.departments.set(deptName.toLowerCase(), { 
+                        name: deptName, 
+                        code: deptCode || deptName.substring(0, 3).toUpperCase(), 
+                        user_id: user.id 
+                    });
+                }
+
+                const projName = row['project_name'];
+                const projCode = row['project_code'];
+                if (projName && !lookup.projects.has(projName.toLowerCase())) {
+                    entitiesToCreate.projects.set(projName.toLowerCase(), { 
+                        name: projName, 
+                        code: projCode || projName.substring(0, 3).toUpperCase(), 
+                        user_id: user.id 
+                    });
+                }
+
+                const floorName = row['floor_name'];
+                const floorCode = row['floor_code'];
+                if (floorName && !lookup.floors.has(floorName.toLowerCase())) {
+                    entitiesToCreate.floors.set(floorName.toLowerCase(), { 
+                        name: floorName, 
+                        code: floorCode || floorName.substring(0, 3).toUpperCase(), 
+                        user_id: user.id 
+                    });
+                }
+
+                const typeName = row['type_name'];
+                const typeCode = row['type_code'];
+                if (typeName && !lookup.types.has(typeName.toLowerCase())) {
+                    entitiesToCreate.types.set(typeName.toLowerCase(), { 
+                        name: typeName, 
+                        code: typeCode || typeName.substring(0, 3).toUpperCase(), 
+                        user_id: user.id, 
+                        category: 'A-TYPE' 
+                    });
+                }
             });
 
             const insertEntity = async (table: string, items: any[], map: Map<string, string>) => {
@@ -207,19 +239,21 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 insertEntity('projects', Array.from(entitiesToCreate.projects.values()), lookup.projects),
                 insertEntity('floors', Array.from(entitiesToCreate.floors.values()), lookup.floors),
                 insertEntity('types', Array.from(entitiesToCreate.types.values()), lookup.types),
-                insertEntity('colors', Array.from(entitiesToCreate.colors.values()), lookup.colors),
             ]);
 
             // Groups creation (requires category_id)
             const newGroups: any[] = [];
             parsedData.forEach(row => {
-                if (row['Group'] && !lookup.groups.has(row['Group'].toLowerCase())) {
+                const groupName = row['group_name'];
+                const groupCode = row['group_code'];
+                const categoryName = row['category_name'];
+                if (groupName && !lookup.groups.has(groupName.toLowerCase())) {
                     newGroups.push({ 
-                        name: row['Group'], 
-                        code: row['Group'].substring(0, 3).toUpperCase(),
-                        category_id: lookup.categories.get(row['Category']?.toLowerCase()),
+                        name: groupName, 
+                        code: groupCode || groupName.substring(0, 3).toUpperCase(),
+                        category_id: lookup.categories.get(categoryName?.toLowerCase()),
                         user_id: user.id,
-                        useful_life: row['Useful Life'] ? Number(row['Useful Life']) : null
+                        useful_life: null
                     });
                 }
             });
@@ -238,7 +272,6 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                     const dbKey = HEADER_MAP[header];
                     if (dbKey && row[header] !== '') {
                         const val = row[header];
-                        // Auto-detect numbers for cost, year, mileage
                         if (['purchase_value', 'exchange_rate', 'equivalent_in_usd', 'warranty_period', 'year', 'mileage'].includes(dbKey)) {
                             part[dbKey] = Number(val);
                         } else {
@@ -248,14 +281,13 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 });
 
                 // Map relation IDs
-                part.group_id = lookup.groups.get(row['Group']?.toLowerCase());
-                part.location_id = lookup.locations.get(row['Location']?.toLowerCase());
-                part.department_id = lookup.departments.get(row['Department']?.toLowerCase());
-                part.project_id = lookup.projects.get(row['Project']?.toLowerCase());
-                part.floor_id = lookup.floors.get(row['Floor']?.toLowerCase());
-                part.type_id = lookup.types.get(row['Type']?.toLowerCase());
-                part.color_id = lookup.colors.get(row['Color']?.toLowerCase());
-                part.category_id = lookup.categories.get(row['Category']?.toLowerCase());
+                part.group_id = lookup.groups.get(row['group_name']?.toLowerCase());
+                part.location_id = lookup.locations.get(row['location_name']?.toLowerCase());
+                part.department_id = lookup.departments.get(row['department_name']?.toLowerCase());
+                part.project_id = lookup.projects.get(row['project_name']?.toLowerCase());
+                part.floor_id = lookup.floors.get(row['floor_name']?.toLowerCase());
+                part.type_id = lookup.types.get(row['type_name']?.toLowerCase());
+                part.category_id = lookup.categories.get(row['category_name']?.toLowerCase());
 
                 return part;
             }).filter(p => p.item_code || p.serial_number);
