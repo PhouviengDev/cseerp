@@ -391,6 +391,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       toast({ title: 'Upload Error', description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
@@ -549,7 +550,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                               <CommandEmpty>No category found.</CommandEmpty>
                               <CommandGroup>
                                 {allCategories.map(c => (
-                                  <CommandItem key={c.id} onSelect={() => { field.onChange(c.id); setCategoryPopoverOpen(false); setFilteredGroups(allGroups.filter(g => g.category_id === c.id)); form.setValue('group_id', ''); }}>
+                                  <CommandItem key={c.id} onSelect={() => { handleCategoryChange(c.id); field.onChange(c.id); setCategoryPopoverOpen(false); }}>
                                     <Check className={cn("mr-2 h-4 w-4", c.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {c.code} — {c.name}
                                   </CommandItem>
@@ -1100,7 +1101,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6">
             <Button type="submit" size="lg" disabled={form.formState.isSubmitting} className="min-w-[160px] shadow-lg">
               {form.formState.isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}
-              {partToClone ? 'Clone Asset' : 'Create Asset'}
+              Save Changes
             </Button>
         </div>
       </form>
