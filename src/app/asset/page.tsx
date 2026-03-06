@@ -210,6 +210,7 @@ const initialColumns = [
     { id: 'department_name', label: 'Department', visible: true, sortable: true },
     { id: 'condition', label: 'Condition', visible: true, sortable: true },
     { id: 'owner', label: 'Owner', visible: true, sortable: true },
+    { id: 'location_details', label: 'Location Details', visible: true, sortable: true },
   ];
 
 const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v2';
@@ -650,7 +651,8 @@ export default function AssetPage() {
         part.item_name?.toLowerCase().includes(query) ||
         part.types?.name?.toLowerCase().includes(query) ||
         part.owner?.toLowerCase().includes(query) ||
-        part.departments?.name?.toLowerCase().includes(query)
+        part.departments?.name?.toLowerCase().includes(query) ||
+        part.location_details?.toLowerCase().includes(query)
       );
 
       const projectMatch = projectFilter === 'all' || part.project_id === projectFilter;
@@ -740,6 +742,7 @@ export default function AssetPage() {
       case 'color_name': return (part as any).colors?.name || 'N/A';
       case 'department_name': return part.departments?.name || 'N/A';
       case 'owner': return part.owner || 'N/A';
+      case 'location_details': return part.location_details || 'N/A';
       case 'location_name': return part.locations?.name || 'N/A';
       case 'stock_name': return part.stocks ? `${part.stocks.name} (${part.stocks.code})` : 'N/A';
       case 'opening_balance_quantity': return part.opening_balance_quantity || 0;
