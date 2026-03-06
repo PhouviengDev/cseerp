@@ -16,7 +16,7 @@ import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
-import { Loader2, Download, Upload, Info } from 'lucide-react';
+import { Loader2, Download, Upload, Info, CheckCircle2 } from 'lucide-react';
 
 interface ImportDialogProps {
   isOpen: boolean;
@@ -38,37 +38,14 @@ const ASSET_IMPORT_HEADERS = [
   'screen_size', 'operating_system'
 ];
 
-const HEADER_MAP: Record<string, string> = {
-  'item_code': 'item_code',
-  'item_name': 'item_name',
-  'asset_name': 'asset_name',
-  'serial_number': 'serial_number',
-  'manufacturer': 'manufacturer',
-  'model_number': 'model_number',
-  'purchase_value': 'purchase_value',
-  'original_currency': 'original_currency',
-  'purchase_date': 'purchase_date',
-  'receive_date': 'receive_date',
-  'warranty_period': 'warranty_period',
-  'status': 'status',
-  'condition': 'condition',
-  'notes': 'notes',
-  'asset_po_number': 'asset_po_number',
-  'order_number': 'order_number',
-  'brand': 'brand',
-  'vehicle_model': 'vehicle_model',
-  'license_plate': 'license_plate',
-  'engine_no': 'engine_no',
-  'vin': 'vin',
-  'year': 'year',
-  'mileage': 'mileage',
-  'cpu': 'cpu',
-  'gpu': 'gpu',
-  'ram': 'ram',
-  'storage_size': 'storage_size',
-  'screen_size': 'screen_size',
-  'operating_system': 'operating_system'
-};
+// Only primitive columns that exist directly in the database tables
+const PRIMITIVE_DB_COLUMNS = [
+  'item_code', 'item_name', 'asset_name', 'serial_number', 'manufacturer', 'model_number',
+  'purchase_value', 'original_currency', 'purchase_date', 'receive_date', 'warranty_period',
+  'status', 'condition', 'notes', 'asset_po_number', 'order_number', 'brand', 'vehicle_model',
+  'license_plate', 'engine_no', 'vin', 'year', 'mileage', 'cpu', 'gpu', 'ram', 'storage_size',
+  'screen_size', 'operating_system'
+];
 
 export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {
   const [file, setFile] = useState<File | null>(null);
@@ -267,11 +244,10 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             const partsToImport = parsedData.map(row => {
                 const part: any = { user_id: user.id };
                 
-                // Map based on HEADER_MAP
-                Object.keys(row).forEach(header => {
-                    const dbKey = HEADER_MAP[header];
-                    if (dbKey && row[header] !== '') {
-                        const val = row[header];
+                // Map primitive database columns only
+                PRIMITIVE_DB_COLUMNS.forEach(dbKey => {
+                    if (row[dbKey] !== undefined && row[dbKey] !== '') {
+                        const val = row[dbKey];
                         if (['purchase_value', 'exchange_rate', 'equivalent_in_usd', 'warranty_period', 'year', 'mileage'].includes(dbKey)) {
                             part[dbKey] = Number(val);
                         } else {
@@ -280,7 +256,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                     }
                 });
 
-                // Map relation IDs
+                // Map relation IDs from lookups
                 part.group_id = lookup.groups.get(row['group_name']?.toLowerCase());
                 part.location_id = lookup.locations.get(row['location_name']?.toLowerCase());
                 part.department_id = lookup.departments.get(row['department_name']?.toLowerCase());
@@ -303,7 +279,14 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
 
             if (importError) throw importError;
 
-            toast({ title: 'Import Successful', description: `${partsToImport.length} records processed.` });
+            const categoryName = tableName === 'asset_parts' ? 'Assets' : tableName === 'spare_parts' ? 'Spare Parts' : 'Inventory';
+            
+            toast({ 
+              title: 'Import Successful', 
+              description: `Successfully imported ${partsToImport.length} records into ${categoryName}. You can find them at the top of the list.`,
+              variant: 'default'
+            });
+            
             onImported();
             onOpenChange(false);
             setFile(null);
