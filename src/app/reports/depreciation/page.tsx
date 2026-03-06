@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo, useRef } from 'react';
@@ -22,6 +23,16 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 const formatUSD = (amount: number | null | undefined) => {
   const val = amount || 0;
   return `$${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
+
+const formatLAK = (amount: number | null | undefined) => {
+  const val = amount || 0;
+  return `${val.toLocaleString('en-US')} ₭`;
+};
+
+const formatTHB = (amount: number | null | undefined) => {
+  const val = amount || 0;
+  return `${val.toLocaleString('en-US')} ฿`;
 };
 
 const MONTHS = [
@@ -169,22 +180,29 @@ export default function DepreciationReportPage() {
       acc.prevAccum += curr.prevAccum;
       acc.accumulated += curr.accumulated;
       acc.nbv += curr.nbv;
+      
+      if (curr.original_currency === 'LAK') acc.lakTotal += (curr.purchase_value || 0);
+      if (curr.original_currency === 'THB') acc.thbTotal += (curr.purchase_value || 0);
+      if (curr.original_currency === 'USD') acc.usdOrigTotal += (curr.purchase_value || 0);
+      
       return acc;
-    }, { usdCost: 0, yearlyDepr: 0, cmAccum: 0, cyAccum: 0, prevAccum: 0, accumulated: 0, nbv: 0 });
+    }, { usdCost: 0, yearlyDepr: 0, cmAccum: 0, cyAccum: 0, prevAccum: 0, accumulated: 0, nbv: 0, lakTotal: 0, thbTotal: 0, usdOrigTotal: 0 });
   }, [assetSummaries]);
 
   const categoryAggregates = useMemo(() => {
     const aggregates = new Map<string, { 
       usdCost: number, yearlyDepr: number, cmAccum: number, cyAccum: number, prevAccum: number, accumulated: number, nbv: number,
+      lakTotal: number, thbTotal: number, usdOrigTotal: number
     }>();
 
     assetSummaries.forEach(asset => {
       const categoryName = asset.groups?.categories?.name || 'Uncategorized';
       const existing = aggregates.get(categoryName) || { 
         usdCost: 0, yearlyDepr: 0, cmAccum: 0, cyAccum: 0, prevAccum: 0, accumulated: 0, nbv: 0,
+        lakTotal: 0, thbTotal: 0, usdOrigTotal: 0
       };
       
-      aggregates.set(categoryName, {
+      const newStats = {
         usdCost: existing.usdCost + asset.usdCost,
         yearlyDepr: existing.yearlyDepr + asset.yearlyDepr,
         cmAccum: existing.cmAccum + asset.cmAccum,
@@ -192,7 +210,12 @@ export default function DepreciationReportPage() {
         prevAccum: existing.prevAccum + asset.prevAccum,
         accumulated: existing.accumulated + asset.accumulated,
         nbv: existing.nbv + asset.nbv,
-      });
+        lakTotal: existing.lakTotal + (asset.original_currency === 'LAK' ? (asset.purchase_value || 0) : 0),
+        thbTotal: existing.thbTotal + (asset.original_currency === 'THB' ? (asset.purchase_value || 0) : 0),
+        usdOrigTotal: existing.usdOrigTotal + (asset.original_currency === 'USD' ? (asset.purchase_value || 0) : 0),
+      };
+      
+      aggregates.set(categoryName, newStats);
     });
     return Array.from(aggregates.entries()).map(([name, stats]) => ({ name, ...stats })).sort((a, b) => a.name.localeCompare(b.name));
   }, [assetSummaries]);
@@ -212,7 +235,10 @@ export default function DepreciationReportPage() {
     const filename = `Depreciation_Category_Report_${selectedDay}_${selectedMonth}_${selectedYear}.csv`;
     const exportData = categoryAggregates.map(row => ({
       'Category': row.name,
-      'Total Cost (USD)': row.usdCost.toFixed(2),
+      'Total LAK': row.lakTotal.toFixed(0),
+      'Total THB': row.thbTotal.toFixed(0),
+      'Total USD': row.usdOrigTotal.toFixed(2),
+      'Total Cost (USD Equivalent)': row.usdCost.toFixed(2),
       'Opening Accum. (USD)': row.prevAccum.toFixed(2),
       'CY Accum. (USD)': row.cyAccum.toFixed(2),
       'Month Depr. (USD)': row.cmAccum.toFixed(2),
@@ -301,9 +327,59 @@ export default function DepreciationReportPage() {
         <Tabs defaultValue="groups" className="w-full">
           <TabsList className="bg-slate-200/50 p-1"><TabsTrigger value="groups" className="gap-2"><Layers className="h-4 w-4" /> Category Groups</TabsTrigger><TabsTrigger value="details" className="gap-2"><List className="h-4 w-4" /> Asset Details ({assets.length})</TabsTrigger></TabsList>
           <TabsContent value="groups" className="pt-4">
-            <Card className="border-slate-200 shadow-sm overflow-hidden bg-white"><CardContent className="p-0"><Table><TableHeader className="bg-[#EBE6DE]/50"><TableRow className="hover:bg-transparent border-none"><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">CATEGORY</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">ORIGINAL CURR.</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">TOTAL COST (USD)</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">OPENING ACCUM.</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">CY ACCUM.</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">MONTH DEPR.</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">TOTAL ACCUM.</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">TOTAL NBV</TableHead><TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-center">% DEPR.</TableHead></TableRow></TableHeader><TableBody>{categoryAggregates.map(row => (
-                <TableRow key={row.name} className="hover:bg-slate-50 border-slate-100 h-14"><TableCell className="text-xs font-semibold text-slate-800">{row.name}</TableCell><TableCell className="text-[10px] font-bold text-slate-500 uppercase">USD</TableCell><TableCell className="text-right text-xs">{formatUSD(row.usdCost)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(row.prevAccum)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(row.cyAccum)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(row.cmAccum)}</TableCell><TableCell className="text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell><TableCell className="text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell><TableCell className="text-center text-[10px] font-bold">{row.usdCost > 0 ? ((row.accumulated / row.usdCost) * 100).toFixed(1) : 0}%</TableCell></TableRow>
-              ))}</TableBody><TableFooter className="bg-slate-50 font-bold"><TableRow><TableCell className="h-12" colSpan={2}>GRAND TOTAL</TableCell><TableCell className="text-right text-xs">{formatUSD(totals.usdCost)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.prevAccum)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.cyAccum)}</TableCell><TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.cmAccum)}</TableCell><TableCell className="text-right text-xs">{formatUSD(totals.accumulated)}</TableCell><TableCell className="text-right text-xs text-primary">{formatUSD(totals.nbv)}</TableCell><TableCell className="text-center text-xs">{totals.usdCost > 0 ? (totals.accumulated / totals.usdCost * 100).toFixed(1) : 0}%</TableCell></TableRow></TableFooter></Table></CardContent></Card>
+            <Card className="border-slate-200 shadow-sm overflow-hidden bg-white">
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader className="bg-[#EBE6DE]/50">
+                    <TableRow className="hover:bg-transparent border-none">
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10">CATEGORY</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">LAK</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">THB</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">USD</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">TOTAL COST (USD)</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">OPENING ACCUM.</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">CY ACCUM.</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">MONTH DEPR.</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">TOTAL ACCUM.</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-right">TOTAL NBV</TableHead>
+                      <TableHead className="text-[10px] font-bold text-slate-500 uppercase h-10 text-center">% DEPR.</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {categoryAggregates.map(row => (
+                      <TableRow key={row.name} className="hover:bg-slate-50 border-slate-100 h-14">
+                        <TableCell className="text-xs font-semibold text-slate-800">{row.name}</TableCell>
+                        <TableCell className="text-right text-[11px] font-medium text-slate-600">{formatLAK(row.lakTotal)}</TableCell>
+                        <TableCell className="text-right text-[11px] font-medium text-slate-600">{formatTHB(row.thbTotal)}</TableCell>
+                        <TableCell className="text-right text-[11px] font-medium text-slate-600">{formatUSD(row.usdOrigTotal)}</TableCell>
+                        <TableCell className="text-right text-xs">{formatUSD(row.usdCost)}</TableCell>
+                        <TableCell className="text-right text-xs text-amber-600">{formatUSD(row.prevAccum)}</TableCell>
+                        <TableCell className="text-right text-xs text-amber-600">{formatUSD(row.cyAccum)}</TableCell>
+                        <TableCell className="text-right text-xs text-amber-600">{formatUSD(row.cmAccum)}</TableCell>
+                        <TableCell className="text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell>
+                        <TableCell className="text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell>
+                        <TableCell className="text-center text-[10px] font-bold">{row.usdCost > 0 ? ((row.accumulated / row.usdCost) * 100).toFixed(1) : 0}%</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                  <TableFooter className="bg-slate-50 font-bold">
+                    <TableRow>
+                      <TableCell className="h-12">GRAND TOTAL</TableCell>
+                      <TableCell className="text-right text-[11px]">{formatLAK(totals.lakTotal)}</TableCell>
+                      <TableCell className="text-right text-[11px]">{formatTHB(totals.thbTotal)}</TableCell>
+                      <TableCell className="text-right text-[11px]">{formatUSD(totals.usdOrigTotal)}</TableCell>
+                      <TableCell className="text-right text-xs">{formatUSD(totals.usdCost)}</TableCell>
+                      <TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.prevAccum)}</TableCell>
+                      <TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.cyAccum)}</TableCell>
+                      <TableCell className="text-right text-xs text-amber-600">{formatUSD(totals.cmAccum)}</TableCell>
+                      <TableCell className="text-right text-xs">{formatUSD(totals.accumulated)}</TableCell>
+                      <TableCell className="text-right text-xs text-primary">{formatUSD(totals.nbv)}</TableCell>
+                      <TableCell className="text-center text-xs">{totals.usdCost > 0 ? (totals.accumulated / totals.usdCost * 100).toFixed(1) : 0}%</TableCell>
+                    </TableRow>
+                  </TableFooter>
+                </Table>
+              </CardContent>
+            </Card>
           </TabsContent>
           <TabsContent value="details" className="pt-4">
             <div className="space-y-4">
