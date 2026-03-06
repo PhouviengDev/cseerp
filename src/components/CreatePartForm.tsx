@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -84,6 +85,7 @@ const formSchema = z.object({
   exchange_rate: z.coerce.number().optional(),
   equivalent_in_usd: z.coerce.number().optional(),
   warranty_period: z.coerce.number().optional(),
+  useful_life: z.coerce.number().optional(),
   cpu: z.string().optional().or(z.literal('')),
   gpu: z.string().optional().or(z.literal('')),
   operating_system: z.string().optional().or(z.literal('')),
@@ -145,7 +147,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         serial_number: '', order_number: '', project_id: '', location_id: '', department_id: '',
         floor_id: '', status: '', condition: '', size: '', cpu: '', gpu: '', operating_system: '',
         ram: '', screen_size: '', storage_size: '', brand: '', vehicle_model: '',
-        license_plate: '', engine_no: '', vin: '', year: 0, mileage: 0, warranty_period: 0,
+        license_plate: '', engine_no: '', vin: '', year: 0, mileage: 0, warranty_period: 0, useful_life: 0,
     };
     if (!part) return baseDefaults;
     const clonedValues: Partial<CreatePartFormValues> = {};
@@ -678,6 +680,14 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                 </FormItem>
               )} />
               
+              <FormField control={form.control} name="useful_life" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-2"><Clock className="h-3.5 w-3.5" />Useful Life (Years)</FormLabel>
+                  <FormControl><Input type="number" placeholder="e.g. 5" {...field} value={field.value ?? ''} /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+
               <FormField control={form.control} name="warranty_period" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />Warranty (Months)</FormLabel>

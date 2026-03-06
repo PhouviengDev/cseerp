@@ -17,7 +17,7 @@ import {
   Upload, PlusCircle, Link as LinkIcon, DownloadCloud, Loader2, 
   Archive, Info, Cpu, Car, Banknote, MessageSquare, Hash, Palette, 
   CheckCircle2, Package, Tag, Building, Briefcase, HardDrive, 
-  Settings, Monitor, Gauge, Maximize, Settings2, Layers 
+  Settings, Monitor, Gauge, Maximize, Settings2, Layers, Clock
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -370,7 +370,7 @@ export default function AssetDetailPage() {
     if (!asset || !now) return null;
     const usdCost = Number(asset.equivalent_in_usd || 0);
     const receiveDate = asset.receive_date ? new Date(asset.receive_date) : (asset.purchase_date ? new Date(asset.purchase_date) : new Date());
-    const usefulLifeYears = asset.groups?.useful_life || 5;
+    const usefulLifeYears = asset.useful_life || asset.groups?.useful_life || 5;
     const yearlyDepr = usefulLifeYears > 0 ? usdCost / usefulLifeYears : 0;
     const dailyDepr = yearlyDepr / 365;
     const daysPassed = Math.max(0, differenceInDays(now, receiveDate) + 1);
@@ -411,6 +411,8 @@ export default function AssetDetailPage() {
       </div>
     );
   };
+
+  const displayUsefulLife = asset.useful_life || asset.groups?.useful_life;
 
   return (
     <AppLayout session={session}>
@@ -489,7 +491,7 @@ export default function AssetDetailPage() {
                             <DetailRow label="Manufacturer" value={asset.manufacturer} icon={Building} />
                             <DetailRow label="Current Location" value={asset.locations?.name} icon={MapPin} />
                             <DetailRow label="Department" value={asset.departments?.name} icon={Briefcase} />
-                            <DetailRow label="Useful Life" value={asset.groups?.useful_life ? `${asset.groups.useful_life} Years` : null} icon={RefreshCw} />
+                            <DetailRow label="Useful Life" value={displayUsefulLife ? `${displayUsefulLife} Years` : null} icon={Clock} />
                         </div>
                     </div>
 

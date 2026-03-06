@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -49,7 +50,8 @@ import {
   Maximize,
   ShieldCheck,
   Briefcase,
-  RefreshCw
+  RefreshCw,
+  Clock
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
@@ -86,6 +88,7 @@ const formSchema = z.object({
   exchange_rate: z.coerce.number().optional(),
   equivalent_in_usd: z.coerce.number().optional(),
   warranty_period: z.coerce.number().optional(),
+  useful_life: z.coerce.number().optional(),
   cpu: z.string().optional().or(z.literal('')),
   gpu: z.string().optional().or(z.literal('')),
   operating_system: z.string().optional().or(z.literal('')),
@@ -148,6 +151,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         receive_date: part.receive_date ? new Date(part.receive_date) : undefined,
         warranty_expiry: part.warranty_expiry ? new Date(part.warranty_expiry) : undefined,
         warranty_period: part.warranty_period || 0,
+        useful_life: part.useful_life || 0,
         notes: part.notes || '', asset_name: part.asset_name || '', serial_number: part.serial_number || '',
         order_number: part.order_number || '', project_id: part.project_id || '', location_id: part.location_id || '',
         department_id: part.department_id || '', floor_id: part.floor_id || '', status: part.status || '',
@@ -575,6 +579,14 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                 </FormItem>
               )} />
               
+              <FormField control={form.control} name="useful_life" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-2"><Clock className="h-3.5 w-3.5" />Useful Life (Years)</FormLabel>
+                  <FormControl><Input type="number" placeholder="e.g. 5" {...field} value={field.value ?? ''} /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+
               <FormField control={form.control} name="warranty_period" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />Warranty (Months)</FormLabel>
@@ -632,7 +644,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6">
             <Button type="submit" size="lg" disabled={form.formState.isSubmitting} className="min-w-[160px] shadow-lg">
               {form.formState.isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}
-              {form.formState.isSubmitting ? 'Updating...' : 'Save Changes'}
+              {partToClone ? 'Save Changes' : 'Save Changes'}
             </Button>
         </div>
       </form>

@@ -243,6 +243,7 @@ export interface SparePart {
   expected_return_date?: string;
   manufacturer?: string;
   depreciation?: number;
+  useful_life?: number;
   model_number?: string;
   end_of_life_date?: string;
   supplier?: string;

@@ -546,9 +546,9 @@ export default function AssetPage() {
             case 'warranty_period': value = part.warranty_period ? `${part.warranty_period} Months` : ''; break;
             case 'warranty_expiry': value = part.warranty_expiry ? new Date(part.warranty_expiry).toLocaleDateString() : ''; break;
             case 'useful_life': {
-              const groupLife = part.groups?.useful_life;
-              if (groupLife) {
-                value = `${groupLife} Years`;
+              const life = part.useful_life || part.groups?.useful_life;
+              if (life) {
+                value = `${life} Years`;
               } else {
                 value = 'N/A';
               }
@@ -680,7 +680,7 @@ export default function AssetPage() {
             case 'project_name': return part.projects?.name;
             case 'floor_name': return part.floors?.name;
             case 'status': return getPartStatus(part);
-            case 'useful_life': return part.groups?.useful_life || 0;
+            case 'useful_life': return part.useful_life || part.groups?.useful_life || 0;
             default: return (part as any)[column];
           }
         }
@@ -767,8 +767,8 @@ export default function AssetPage() {
       case 'expire_date': return part.expire_date ? new Date(part.expire_date).toLocaleDateString() : 'N/A';
       case 'manufacturer': return part.manufacturer || 'N/A';
       case 'useful_life': {
-        const groupLife = part.groups?.useful_life;
-        return <span>{groupLife ? `${groupLife} Years` : 'N/A'}</span>;
+        const life = part.useful_life || part.groups?.useful_life;
+        return <span>{life ? `${life} Years` : 'N/A'}</span>;
       }
       case 'model_number': return part.model_number || 'N/A';
       case 'supplier': return part.supplier || 'N/A';
