@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState, useCallback } from 'react';
@@ -198,6 +197,7 @@ const initialColumns = [
     { id: 'year', label: 'Year', visible: true, sortable: true },
     { id: 'mileage', label: 'Mileage', visible: true, sortable: true },
     { id: 'location_name', label: 'Location', visible: true, sortable: true },
+    { id: 'location_details', label: 'Location Details', visible: true, sortable: true },
     { id: 'notes', label: 'Notes', visible: true, sortable: true },
     { id: 'model_number', label: 'Model Number', visible: true, sortable: true },
     { id: 'cpu', label: 'CPU', visible: true, sortable: true },
@@ -210,7 +210,6 @@ const initialColumns = [
     { id: 'department_name', label: 'Department', visible: true, sortable: true },
     { id: 'condition', label: 'Condition', visible: true, sortable: true },
     { id: 'owner', label: 'Owner', visible: true, sortable: true },
-    { id: 'location_details', label: 'Location Details', visible: true, sortable: true },
   ];
 
 const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v2';

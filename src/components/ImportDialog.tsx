@@ -255,6 +255,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 part.floor_id = lookup.floors.get(row['Floor']?.toLowerCase());
                 part.type_id = lookup.types.get(row['Type']?.toLowerCase());
                 part.color_id = lookup.colors.get(row['Color']?.toLowerCase());
+                part.category_id = lookup.categories.get(row['Category']?.toLowerCase());
 
                 return part;
             }).filter(p => p.item_code || p.serial_number);
@@ -331,7 +332,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
 
         <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleImport} disabled={!file || isImporting} className="min-w-[120px]">
+          <Button onClick={handleImport} disabled={!file || isImporting} className="min-w-[160px]">
             {isImporting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
