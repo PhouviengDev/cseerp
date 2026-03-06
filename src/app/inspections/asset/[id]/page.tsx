@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, Suspense, useRef } from 'react';
@@ -148,21 +147,15 @@ function InspectionFormComponent() {
                 .insert(payload);
 
             if (insertError) {
-                console.group('Supabase Insert Failure Diagnostics');
-                console.error('Error Message:', insertError.message);
-                console.error('Error Code:', insertError.code);
-                console.error('Error Details:', insertError.details);
-                console.error('Error Hint:', insertError.hint);
-                console.groupEnd();
-                
                 let userFriendlyMessage = insertError.message;
+                // Code 42P01 means table does not exist
                 if (insertError.code === '42P01') {
-                    userFriendlyMessage = 'The database table "asset_inspections" is missing. Please check your database schema.';
+                    userFriendlyMessage = 'The database table "asset_inspections" is missing. Please contact your administrator to run the required SQL setup.';
                 }
 
                 toast({ 
                     title: "Submission Failed", 
-                    description: userFriendlyMessage || "An error occurred while saving the record.",
+                    description: userFriendlyMessage,
                     variant: "destructive" 
                 });
                 setIsSubmitting(false);
@@ -172,9 +165,8 @@ function InspectionFormComponent() {
             toast({ title: "Success", description: "Inspection record saved successfully." });
             router.push(`/inspections/scan?batchId=${batchId}&projectId=${projectId}`);
         } catch (error: any) {
-            console.error('Submission catch block error:', error);
             toast({ 
-                title: "Submission Failed", 
+                title: "Error", 
                 description: error.message || "An unexpected error occurred during submission.",
                 variant: "destructive" 
             });
