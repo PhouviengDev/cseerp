@@ -31,11 +31,11 @@ const ASSET_IMPORT_HEADERS = [
   'item_code', 'item_name', 'asset_name', 'serial_number', 'manufacturer', 'model_number', 
   'category_code', 'category_name', 'group_code', 'group_name', 'type_code', 'type_name', 
   'location_code', 'location_name', 'department_code', 'department_name', 'project_code', 
-  'project_name', 'floor_code', 'floor_name', 'purchase_value', 'original_currency', 
-  'purchase_date', 'receive_date', 'warranty_period', 'status', 'condition', 'notes', 
-  'asset_po_number', 'order_number', 'brand', 'vehicle_model', 'license_plate', 
-  'engine_no', 'vin', 'year', 'mileage', 'cpu', 'gpu', 'ram', 'storage_size', 
-  'screen_size', 'operating_system'
+  'project_name', 'floor_code', 'floor_name', 'color_code', 'color_name', 'purchase_value', 
+  'original_currency', 'purchase_date', 'receive_date', 'warranty_period', 'status', 
+  'condition', 'notes', 'asset_po_number', 'order_number', 'brand', 'vehicle_model', 
+  'license_plate', 'engine_no', 'vin', 'year', 'mileage', 'cpu', 'gpu', 'ram', 
+  'storage_size', 'screen_size', 'operating_system'
 ];
 
 const PRIMITIVE_DB_COLUMNS = [
@@ -115,7 +115,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 { data: depts },
                 { data: projs },
                 { data: flrs },
-                { data: typs }
+                { data: typs },
+                { data: cols }
             ] = await Promise.all([
                 supabase.from('categories').select('id, name'),
                 supabase.from('groups').select('id, name'),
@@ -123,7 +124,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 supabase.from('departments').select('id, name'),
                 supabase.from('projects').select('id, name'),
                 supabase.from('floors').select('id, name'),
-                supabase.from('types').select('id, name')
+                supabase.from('types').select('id, name'),
+                supabase.from('colors').select('id, name')
             ]);
 
             const lookup = {
@@ -133,7 +135,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 departments: new Map(depts?.map(d => [d.name.toLowerCase(), d.id])),
                 projects: new Map(projs?.map(p => [p.name.toLowerCase(), p.id])),
                 floors: new Map(flrs?.map(f => [f.name.toLowerCase(), f.id])),
-                types: new Map(typs?.map(t => [t.name.toLowerCase(), t.id]))
+                types: new Map(typs?.map(t => [t.name.toLowerCase(), t.id])),
+                colors: new Map(cols?.map(c => [c.name.toLowerCase(), c.id]))
             };
 
             const entitiesToCreate = {
@@ -142,7 +145,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 departments: new Map(),
                 projects: new Map(),
                 floors: new Map(),
-                types: new Map()
+                types: new Map(),
+                colors: new Map()
             };
 
             parsedData.forEach(row => {
@@ -206,6 +210,15 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                         category: 'A-TYPE' 
                     });
                 }
+
+                const colorName = row['color_name'];
+                const colorCode = row['color_code'];
+                if (colorName && !lookup.colors.has(colorName.toLowerCase())) {
+                    entitiesToCreate.colors.set(colorName.toLowerCase(), {
+                        name: colorName,
+                        code: colorCode || colorName.substring(0, 2).toUpperCase()
+                    });
+                }
             });
 
             const insertEntity = async (table: string, items: any[], map: Map<string, string>) => {
@@ -222,6 +235,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 insertEntity('projects', Array.from(entitiesToCreate.projects.values()), lookup.projects),
                 insertEntity('floors', Array.from(entitiesToCreate.floors.values()), lookup.floors),
                 insertEntity('types', Array.from(entitiesToCreate.types.values()), lookup.types),
+                insertEntity('colors', Array.from(entitiesToCreate.colors.values()), lookup.colors),
             ]);
 
             const newGroups: any[] = [];
@@ -267,6 +281,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 part.floor_id = lookup.floors.get(row['floor_name']?.toLowerCase());
                 part.type_id = lookup.types.get(row['type_name']?.toLowerCase());
                 part.category_id = lookup.categories.get(row['category_name']?.toLowerCase());
+                part.color_id = lookup.colors.get(row['color_name']?.toLowerCase());
 
                 return part;
             }).filter(p => p.item_code || p.serial_number);
