@@ -600,7 +600,7 @@ export default function AssetPage() {
   };
 
   const openCheckinDialog = (part: SparePart) => {
-    setSelectedAsset(part);
+    setSelectedPart(part);
     setCheckinDialogOpen(true);
   };
 
