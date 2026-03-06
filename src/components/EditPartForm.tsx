@@ -28,18 +28,19 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { 
-  Calendar as CalendarIcon, 
-  Save, 
-  Loader2, 
-  Upload, 
-  Trash2, 
-  Monitor, 
-  Car, 
-  Settings2, 
-  Banknote, 
-  MapPin, 
-  MessageSquare, 
+import {
+  Calendar as CalendarIcon,
+  Loader2,
+  Save,
+  RefreshCw,
+  Upload,
+  Trash2,
+  Monitor,
+  Car,
+  Settings2,
+  Banknote,
+  MapPin,
+  MessageSquare,
   Image as ImageIcon,
   Tag,
   Hash,
@@ -55,19 +56,18 @@ import {
   Maximize,
   ShieldCheck,
   Briefcase,
-  RefreshCw,
   Clock,
   ChevronsUpDown,
   Check
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { cn } from '@/lib/utils';
 import { format, addMonths, isValid } from 'date-fns';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
-import type { SparePart, Category, Group, Location, Type, Color, Condition, Floor, Department } from '@/types';
-import { useEffect, useState, useRef, useMemo } from 'react';
-import { Textarea } from '@/components/ui/textarea';
+import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
+import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor, Department } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
+import { Textarea } from '@/components/ui/textarea';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 
 const formatWithCommas = (value: string | number | undefined | null) => {
@@ -86,12 +86,10 @@ const formSchema = z.object({
   category_id: z.string().optional(),
   type_id: z.string().optional(),
   color_id: z.string().optional(),
-  department_id: z.string().optional(),
   owner: z.string().optional().or(z.literal('')),
-  status: z.string().optional().or(z.literal('')),
   asset_po_number: z.string().optional().or(z.literal('')),
   purchase_value: z.coerce.number().optional(),
-  purchase_date: z.date().optional(),
+  original_currency: z.string().optional(),
   receive_date: z.date().optional(),
   exchange_rate: z.coerce.number().optional(),
   equivalent_in_usd: z.coerce.number().optional(),
@@ -112,9 +110,10 @@ const formSchema = z.object({
   project_id: z.string().optional(),
   location_id: z.string().optional(),
   location_details: z.string().optional(),
+  department_id: z.string().optional(),
   floor_id: z.string().optional(),
+  status: z.string().optional().or(z.literal('')),
   condition: z.string().optional(),
-  original_currency: z.string().optional(),
   brand: z.string().optional(),
   vehicle_model: z.string().optional(),
   license_plate: z.string().optional(),
@@ -129,10 +128,9 @@ type EditPartFormValues = z.infer<typeof formSchema>;
 interface EditPartFormProps {
   part: SparePart;
   onPartUpdated: () => void;
-  tableName: 'spare_parts' | 'inventory_parts' | 'asset_parts';
 }
 
-export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormProps) {
+export function EditPartForm({ part, onPartUpdated }: EditPartFormProps) {
   const { toast } = useToast();
   const [allCategories, setAllCategories] = useState<Category[]>([]);
   const [allGroups, setAllGroups] = useState<Group[]>([]);
@@ -144,6 +142,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [conditions, setConditions] = useState<Condition[]>([]);
   const [floors, setFloors] = useState<Floor[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [isGeneratingCode, setIsGeneratingCode] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [receiveDateOpen, setReceiveDateOpen] = useState(false);
   const [warrantyDateOpen, setWarrantyDateOpen] = useState(false);
@@ -159,30 +158,56 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [floorPopoverOpen, setFloorPopoverOpen] = useState(false);
   const [departmentPopoverOpen, setDepartmentPopoverOpen] = useState(false);
 
+  const getDefaultValues = (part: SparePart): EditPartFormValues => {
+    return {
+      group_id: part.group_id || '',
+      item_code: part.item_code ?? '',
+      item_name: part.item_name || '',
+      image_url: part.image_url ?? '',
+      category_id: part.groups?.category_id ?? '',
+      type_id: part.type_id ?? '',
+      color_id: part.color_id ?? '',
+      owner: part.owner ?? '',
+      asset_po_number: part.asset_po_number ?? '',
+      purchase_value: part.purchase_value ?? 0,
+      original_currency: part.original_currency ?? 'USD',
+      receive_date: part.receive_date ? new Date(part.receive_date) : undefined,
+      exchange_rate: part.exchange_rate ?? 1,
+      equivalent_in_usd: part.equivalent_in_usd ?? 0,
+      warranty_period: part.warranty_period ?? 0,
+      useful_life: part.useful_life ?? part.groups?.useful_life,
+      cpu: part.cpu ?? '',
+      gpu: part.gpu ?? '',
+      operating_system: part.operating_system ?? '',
+      ram: part.ram ?? '',
+      screen_size: part.screen_size ?? '',
+      storage_size: part.storage_size ?? '',
+      size: part.size ?? '',
+      notes: part.notes ?? '',
+      asset_name: part.asset_name ?? '',
+      serial_number: part.serial_number ?? '',
+      warranty_expiry: part.warranty_expiry ? new Date(part.warranty_expiry) : undefined,
+      order_number: part.order_number ?? '',
+      project_id: part.project_id ?? '',
+      location_id: part.location_id ?? '',
+      location_details: part.location_details ?? '',
+      department_id: part.department_id ?? '',
+      floor_id: part.floor_id ?? '',
+      status: part.status ?? '',
+      condition: part.condition ?? '',
+      brand: part.brand ?? '',
+      vehicle_model: part.vehicle_model ?? '',
+      license_plate: part.license_plate ?? '',
+      engine_no: part.engine_no ?? '',
+      vin: part.vin ?? '',
+      year: part.year ?? 0,
+      mileage: part.mileage ?? 0,
+    };
+  };
+
   const form = useForm<EditPartFormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-        item_name: part.item_name || '', item_code: part.item_code || '', image_url: part.image_url || '',
-        category_id: part.groups?.category_id || '', group_id: part.group_id || '', type_id: part.type_id || '',
-        color_id: part.color_id || '', owner: part.owner || '', asset_po_number: part.asset_po_number || '',
-        purchase_value: part.purchase_value || 0, original_currency: part.original_currency || 'USD',
-        purchase_date: part.purchase_date ? new Date(part.purchase_date) : undefined,
-        receive_date: part.receive_date ? new Date(part.receive_date) : undefined,
-        warranty_expiry: part.warranty_expiry ? new Date(part.warranty_expiry) : undefined,
-        warranty_period: part.warranty_period || 0,
-        useful_life: part.useful_life ?? part.groups?.useful_life ?? 0,
-        notes: part.notes || '', asset_name: part.asset_name || '', serial_number: part.serial_number || '',
-        order_number: part.order_number || '', project_id: part.project_id || '', location_id: part.location_id || '',
-        location_details: part.location_details || '',
-        department_id: part.department_id || '', floor_id: part.floor_id || '', status: part.status || '',
-        condition: part.condition || '', brand: part.brand || '', vehicle_model: part.vehicle_model || '',
-        license_plate: part.license_plate || '', engine_no: part.engine_no || '', vin: part.vin || '',
-        year: part.year || 0, mileage: part.mileage || 0, size: part.size || '',
-        cpu: part.cpu || '', gpu: part.gpu || '', ram: part.ram || '', storage_size: part.storage_size || '',
-        screen_size: part.screen_size || '', operating_system: part.operating_system || '',
-        exchange_rate: part.exchange_rate || 1,
-        equivalent_in_usd: part.equivalent_in_usd || 0,
-    },
+    defaultValues: getDefaultValues(part),
   });
 
   const originalCurrency = form.watch('original_currency');
@@ -191,17 +216,19 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const watchedCategoryId = form.watch('category_id');
   const watchedReceiveDate = form.watch('receive_date');
   const watchedWarrantyPeriod = form.watch('warranty_period');
+  const watchedProjectId = form.watch('project_id');
+  const watchedTypeId = form.watch('type_id');
   const watchedGroupId = form.watch('group_id');
 
   useEffect(() => {
     if (watchedReceiveDate && watchedWarrantyPeriod !== undefined) {
       const period = Number(watchedWarrantyPeriod);
       const baseDate = new Date(watchedReceiveDate);
-      
+
       if (isValid(baseDate) && period > 0) {
         const expiryDate = addMonths(baseDate, period);
         const currentExpiry = form.getValues('warranty_expiry');
-        
+
         if (!expiryDate || !currentExpiry || currentExpiry.getTime() !== expiryDate.getTime()) {
           form.setValue('warranty_expiry', expiryDate, { shouldValidate: true });
         }
@@ -213,14 +240,13 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
 
   useEffect(() => {
     const isGroupDirty = form.getFieldState('group_id').isDirty;
-    
-    if (isGroupDirty && watchedGroupId) {
+    if (watchedGroupId && (isGroupDirty || !part)) {
       const selectedGroup = allGroups.find(g => g.id === watchedGroupId);
       if (selectedGroup?.useful_life !== undefined && selectedGroup.useful_life !== null) {
         form.setValue('useful_life', selectedGroup.useful_life, { shouldValidate: true });
       }
     }
-  }, [watchedGroupId, allGroups, form]);
+  }, [watchedGroupId, allGroups, form, part]);
 
   const categoryType = useMemo(() => {
     const cat = allCategories.find(c => c.id === watchedCategoryId);
@@ -245,27 +271,102 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   }, [originalCurrency, purchaseValue, exchangeRate, form]);
 
   useEffect(() => {
-    async function fetchFormData() {
-      const [catRes, grpRes, projRes, typeRes, colRes, locRes, depRes, condRes, floorRes] = await Promise.all([
-        supabase.from('categories').select('*'), supabase.from('groups').select('*'),
-        supabase.from('projects').select('*'), supabase.from('types').select('*').eq('category', 'A-TYPE'),
-        supabase.from('colors').select('*'), supabase.from('locations').select('*'),
-        supabase.from('departments').select('*'), supabase.from('conditions').select('*'),
-        supabase.from('floors').select('*'),
-      ]);
-      setAllCategories(catRes.data || []);
-      setAllGroups(grpRes.data || []);
-      setProjects(projRes.data || []);
-      setTypes(typeRes.data || []);
-      setColors(colRes.data || []);
-      setLocations(locRes.data || []);
-      setDepartments(depRes.data || []);
-      setConditions(condRes.data || []);
-      setFloors(floorRes.data || []);
-      if (watchedCategoryId) setFilteredGroups((grpRes.data || []).filter(g => g.category_id === watchedCategoryId));
-    }
+    const fetchFormData = async () => {
+      try {
+        const [catRes, grpRes, projRes, typeRes, colRes, locRes, depRes, condRes, floorRes] = await Promise.all([
+          supabase.from('categories').select('*'),
+          supabase.from('groups').select('*'),
+          supabase.from('projects').select('*'),
+          supabase.from('types').select('*').eq('category', 'A-TYPE'),
+          supabase.from('colors').select('*'),
+          supabase.from('locations').select('*'),
+          supabase.from('departments').select('*'),
+          supabase.from('conditions').select('*'),
+          supabase.from('floors').select('*'),
+        ]);
+        setAllCategories(catRes.data || []);
+        setAllGroups(grpRes.data || []);
+        setProjects(projRes.data || []);
+        setTypes(typeRes.data || []);
+        setColors(colRes.data || []);
+        setLocations(locRes.data || []);
+        setDepartments(depRes.data || []);
+        setConditions(condRes.data || []);
+        setFloors(floorRes.data || []);
+
+        if (part.groups?.category_id) {
+          setFilteredGroups((grpRes.data || []).filter(g => g.category_id === part.groups?.category_id));
+        } else if (watchedCategoryId) {
+          setFilteredGroups((grpRes.data || []).filter(g => g.category_id === watchedCategoryId));
+        }
+      } catch (error) {
+        console.error(error);
+      }
+    };
     fetchFormData();
-  }, [watchedCategoryId]);
+  }, [part, watchedCategoryId]);
+
+  const handleCategoryChange = (val: string) => {
+    setFilteredGroups(allGroups.filter(g => g.category_id === val));
+    form.setValue('group_id', '');
+  }
+
+  const handleAutoGenerateItemCode = useCallback(async () => {
+    const pId = form.getValues('project_id');
+    const tId = form.getValues('type_id');
+    const gId = form.getValues('group_id');
+
+    if (!pId || !tId || !gId) return;
+
+    setIsGeneratingCode(true);
+    try {
+      const project = projects.find(p => p.id === pId);
+      const type = types.find(t => t.id === tId);
+      const group = allGroups.find(g => g.id === gId);
+
+      if (!project || !type || !group) return;
+
+      const projectPart = (project.code || project.name).substring(0, 3).toUpperCase();
+      const typePart = type.name.split(' ')[0].toUpperCase();
+      const groupPart = group.code.toUpperCase();
+
+      const prefix = `${projectPart}-${typePart}-${groupPart}-`.replace(/\s+/g, '');
+
+      const { data, error } = await supabase
+        .from('spare_parts')
+        .select('item_code')
+        .like('item_code', `${prefix}%`)
+        .order('item_code', { ascending: false })
+        .limit(1);
+
+      if (error) throw error;
+
+      let nextNumber = 1;
+      if (data && data.length > 0) {
+        const lastCode = data[0].item_code;
+        const lastParts = lastCode.split('-');
+        const lastNumStr = lastParts[lastParts.length - 1];
+        const lastNum = parseInt(lastNumStr, 10);
+        if (!isNaN(lastNum)) {
+          nextNumber = lastNum + 1;
+        }
+      }
+
+      const runningNumber = String(nextNumber).padStart(4, '0');
+      const newItemCode = `${prefix}${runningNumber}`;
+      form.setValue('item_code', newItemCode);
+    } catch (err) {
+      console.error('Error generating item code:', err);
+    } finally {
+      setIsGeneratingCode(false);
+    }
+  }, [projects, types, allGroups, form]);
+
+  useEffect(() => {
+    if (watchedProjectId && watchedTypeId && watchedGroupId) {
+      handleAutoGenerateItemCode();
+    }
+  }, [watchedProjectId, watchedTypeId, watchedGroupId, handleAutoGenerateItemCode]);
 
   const handleUploadClick = () => fileInputRef.current?.click();
 
@@ -288,7 +389,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       toast({ title: 'Upload Error', description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -302,25 +402,82 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
 
   async function onSubmit(values: EditPartFormValues) {
     try {
-      const uuidFields = ['group_id', 'type_id', 'color_id', 'project_id', 'location_id', 'department_id', 'floor_id'];
-      const submissionValues: any = {
-        ...values,
-        purchase_date: toDateString(values.purchase_date),
-        receive_date: toDateString(values.receive_date),
-        warranty_expiry: toDateString(values.warranty_expiry),
-      };
-      for (const key of uuidFields) {
-        if (submissionValues[key] === '') submissionValues[key] = null;
+      const { category_id, group_id, item_code, item_name, image_url, type_id, color_id, owner, asset_po_number, purchase_value,
+        original_currency, receive_date, exchange_rate, equivalent_in_usd, warranty_period, useful_life, cpu, gpu, operating_system,
+        ram, screen_size, storage_size, size, notes, asset_name, serial_number, warranty_expiry, order_number, project_id,
+        location_id, location_details, department_id, floor_id, status, condition, brand, vehicle_model, license_plate,
+        engine_no, vin, year, mileage
+      } = values;
+
+      const receiveDateFormatted = receive_date ? format(new Date(receive_date), 'yyyy-MM-dd') : null;
+      const warrantyExpiryFormatted = warranty_expiry ? format(new Date(warranty_expiry), 'yyyy-MM-dd') : null;
+      const parsedPurchaseValue = purchase_value !== undefined && purchase_value !== null ? parseFloat(String(purchase_value)) : null;
+      const parsedExchangeRate = exchange_rate !== undefined && exchange_rate !== null ? parseFloat(String(exchange_rate)) : null;
+      const parsedEquivalentInUsd = equivalent_in_usd !== undefined && equivalent_in_usd !== null ? parseFloat(String(equivalent_in_usd)) : null;
+      const parsedWarrantyPeriod = warranty_period !== undefined && warranty_period !== null ? parseFloat(String(warranty_period)) : null;
+      const parsedUsefulLife = useful_life !== undefined && useful_life !== null ? parseFloat(String(useful_life)) : null;
+      const parsedYear = year !== undefined && year !== null ? parseFloat(String(year)) : null;
+      const parsedMileage = mileage !== undefined && mileage !== null ? parseFloat(String(mileage)) : null;
+
+      const { error } = await supabase
+        .from(tableName)
+        .update({
+          category_id,
+          group_id,
+          item_code,
+          item_name,
+          image_url,
+          type_id,
+          color_id,
+          owner,
+          asset_po_number,
+          purchase_value: parsedPurchaseValue,
+          original_currency,
+          receive_date: receiveDateFormatted,
+          exchange_rate: parsedExchangeRate,
+          equivalent_in_usd: parsedEquivalentInUsd,
+          warranty_period: parsedWarrantyPeriod,
+          useful_life: parsedUsefulLife,
+          cpu,
+          gpu,
+          operating_system,
+          ram,
+          screen_size,
+          storage_size,
+          size,
+          notes,
+          asset_name,
+          serial_number,
+          warranty_expiry: warrantyExpiryFormatted,
+          order_number,
+          project_id,
+          location_id,
+          location_details,
+          department_id,
+          floor_id,
+          status,
+          condition,
+          brand,
+          vehicle_model,
+          license_plate,
+          engine_no,
+          vin,
+          year: parsedYear,
+          mileage: parsedMileage,
+        })
+        .eq('id', part.id);
+
+      if (error) {
+        toast({ title: 'Error', description: error.message, variant: 'destructive' });
+        return;
       }
-      const { category_id, ...finalValues } = submissionValues;
-      const { error } = await supabase.from(tableName).update(finalValues).eq('id', part.id);
-      if (error) throw error;
-      toast({ title: 'Success!' });
+      toast({ title: 'Success', description: 'Part updated successfully!' });
       onPartUpdated();
-    } catch (error) {
-      toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
+    } catch (err) {
+      console.error(err);
+      toast({ title: 'Error', description: 'Failed to update part.', variant: 'destructive' });
     }
-  }
+  };
 
   const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md";
 
@@ -716,10 +873,10 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => {
-                              const val = (form.getValues('purchase_value') || 0) / (form.getValues('exchange_rate') || 1);
+                              const val = (form.getValues('purchase_value') || 0);
                               form.setValue('equivalent_in_usd', val, { shouldDirty: true });
                             }}>
-                              Divide: Cost / Rate
+                              Cost
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => {
                               const val = (form.getValues('purchase_value') || 0) * (form.getValues('exchange_rate') || 1);
@@ -831,7 +988,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                       <Command>
                         <CommandInput placeholder="Search location..." />
                         <CommandList>
-                          <CommandEmpty>No department found.</CommandEmpty>
+                          <CommandEmpty>No location found.</CommandEmpty>
                           <CommandGroup>
                             {locations.map(l => (
                               <CommandItem key={l.id} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }}>

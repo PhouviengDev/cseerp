@@ -375,7 +375,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
       toast({ title: 'Upload Error', description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
@@ -822,10 +822,10 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => {
-                              const val = (form.getValues('purchase_value') || 0) / (form.getValues('exchange_rate') || 1);
+                              const val = (form.getValues('purchase_value') || 0);
                               form.setValue('equivalent_in_usd', val, { shouldDirty: true });
                             }}>
-                              Divide: Cost / Rate
+                              Cost
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => {
                               const val = (form.getValues('purchase_value') || 0) * (form.getValues('exchange_rate') || 1);
