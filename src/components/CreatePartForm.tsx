@@ -161,6 +161,13 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         }
     }
     if (part.groups?.category_id) clonedValues.category_id = part.groups.category_id;
+    
+    // Fallback for useful life during cloning
+    const effectiveUsefulLife = part.useful_life ?? part.groups?.useful_life;
+    if (effectiveUsefulLife !== null && effectiveUsefulLife !== undefined) {
+        clonedValues.useful_life = effectiveUsefulLife;
+    }
+
     return { ...baseDefaults, ...clonedValues };
   };
 
