@@ -40,8 +40,8 @@ import {
   sortableKeyboardCoordinates,
   horizontalListSortingStrategy,
   useSortable,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+} from '@nd-kit/sortable';
+import { CSS } from '@nd-kit/utilities';
 
 const formatUSD = (amount: number | null | undefined) => {
   const val = amount || 0;
@@ -383,11 +383,11 @@ export default function DepreciationReportPage() {
       const catCode = asset.groups?.categories?.code;
       
       let categoryDisplayName = catName;
-      if (catDescription) {
-        categoryDisplayName += ` (${catDescription})`;
-      }
       if (catCode) {
-        categoryDisplayName += ` "${catCode}"`;
+        categoryDisplayName += ` (${catCode})`;
+      }
+      if (catDescription) {
+        categoryDisplayName += ` ${catDescription}`;
       }
 
       const existing = aggregates.get(categoryDisplayName) || { 
