@@ -391,17 +391,17 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const uuidFields = ['group_id', 'type_id', 'color_id', 'project_id', 'location_id', 'department_id', 'floor_id'];
+      const uuidFields = ['group_id', 'type_id', 'color_id', 'project_id', 'location_id', 'department_id', 'floor_id', 'category_id'];
       const submissionValues: any = {
         ...values,
         receive_date: toDateString(values.receive_date),
         warranty_expiry: toDateString(values.warranty_expiry),
       };
       for (const key of uuidFields) {
-        if (submissionValues[key] === '') submissionValues[key] = null;
+        if (submissionValues[key] === '' || submissionValues[key] === 'new') submissionValues[key] = null;
       }
-      const { category_id, ...finalValues } = submissionValues;
-      const { error } = await supabase.from(tableName).insert({ ...finalValues, user_id: user.id });
+      
+      const { error } = await supabase.from(tableName).insert({ ...submissionValues, user_id: user.id });
       if (error) throw error;
       toast({ title: 'Success!' });
       onPartCreated();
@@ -497,7 +497,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                         <PopoverTrigger asChild>
                           <FormControl>
                             <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")} disabled={!watchedCategoryId}>
-                              {field.value ? filteredGroups.find(g => g.id === field.value)?.name : (watchedCategoryId ? "Select group" : "Select category first")}
+                              {field.value ? allGroups.find(g => g.id === field.value)?.name : (watchedCategoryId ? "Select group" : "Select category first")}
                               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>

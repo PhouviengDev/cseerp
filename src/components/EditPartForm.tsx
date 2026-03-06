@@ -165,7 +165,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       item_code: part.item_code ?? '',
       item_name: part.item_name || '',
       image_url: part.image_url ?? '',
-      category_id: part.groups?.category_id ?? '',
+      category_id: part.category_id ?? part.groups?.category_id ?? '',
       type_id: part.type_id ?? '',
       color_id: part.color_id ?? '',
       owner: part.owner ?? '',
@@ -295,8 +295,9 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         setConditions(condRes.data || []);
         setFloors(floorRes.data || []);
 
-        if (part.groups?.category_id) {
-          setFilteredGroups((grpRes.data || []).filter(g => g.category_id === part.groups?.category_id));
+        const initialCatId = part.category_id || part.groups?.category_id;
+        if (initialCatId) {
+          setFilteredGroups((grpRes.data || []).filter(g => g.category_id === initialCatId));
         } else if (watchedCategoryId) {
           setFilteredGroups((grpRes.data || []).filter(g => g.category_id === watchedCategoryId));
         }
@@ -1099,7 +1100,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6">
             <Button type="submit" size="lg" disabled={form.formState.isSubmitting} className="min-w-[160px] shadow-lg">
               {form.formState.isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}
-              Save Changes
+              {partToClone ? 'Clone Asset' : 'Create Asset'}
             </Button>
         </div>
       </form>
