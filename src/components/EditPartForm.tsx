@@ -150,7 +150,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         receive_date: part.receive_date ? new Date(part.receive_date) : undefined,
         warranty_expiry: part.warranty_expiry ? new Date(part.warranty_expiry) : undefined,
         warranty_period: part.warranty_period || 0,
-        useful_life: part.useful_life || 0,
+        useful_life: part.useful_life ?? part.groups?.useful_life ?? 0,
         notes: part.notes || '', asset_name: part.asset_name || '', serial_number: part.serial_number || '',
         order_number: part.order_number || '', project_id: part.project_id || '', location_id: part.location_id || '',
         department_id: part.department_id || '', floor_id: part.floor_id || '', status: part.status || '',
@@ -191,7 +191,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   }, [watchedReceiveDate, watchedWarrantyPeriod, form]);
 
   useEffect(() => {
-    // Only auto-update if the user is changing the group, not on initial load
     const isGroupDirty = form.getFieldState('group_id').isDirty;
     
     if (isGroupDirty && watchedGroupId) {
