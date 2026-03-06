@@ -294,7 +294,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
 
             if (partsToImport.length === 0) throw new Error("No valid records found to import.");
 
-            const conflictCols = tableName === 'asset_parts' ? 'serial_number' : 'item_code,location_id';
+            // Standardize conflict columns - using item_code for assets as primary identity
+            const conflictCols = tableName === 'asset_parts' ? 'item_code' : 'item_code,location_id';
             
             const { error: importError } = await supabase
                 .from(tableName)
