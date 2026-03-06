@@ -50,7 +50,8 @@ import {
   Gauge,
   Maximize,
   ShieldCheck,
-  Briefcase
+  Briefcase,
+  Clock
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format, addMonths, isValid } from 'date-fns';
@@ -91,7 +92,7 @@ const formSchema = z.object({
   operating_system: z.string().optional().or(z.literal('')),
   ram: z.string().optional().or(z.literal('')),
   screen_size: z.string().optional().or(z.literal('')),
-  storage_size: z.string().optional().or(z.literal('')),
+  storage_size: z.string().optional(),
   size: z.string().optional(),
   notes: z.string().optional().or(z.literal('')),
   asset_name: z.string().optional().or(z.literal('')),
