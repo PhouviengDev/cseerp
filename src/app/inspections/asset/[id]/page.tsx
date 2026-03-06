@@ -115,43 +115,51 @@ function InspectionFormComponent() {
 
                 if (uploadError) throw new Error(`Photo upload failed: ${uploadError.message}`);
 
-                const { data: { publicUrl } } = supabase.storage
+                const { data: publicUrlData } = supabase.storage
                     .from('images')
                     .getPublicUrl(filePath);
-                photoUrl = publicUrl;
+                
+                photoUrl = publicUrlData.publicUrl;
             }
 
-            // Robust mileage handling
-            const mileageNum = currentMileage ? parseInt(currentMileage.replace(/,/g, '')) : null;
+            // Robust mileage handling - ensure we handle formatted strings and NaNs
+            const sanitizedMileage = currentMileage.toString().replace(/,/g, '').trim();
+            const mileageNum = sanitizedMileage !== '' ? parseInt(sanitizedMileage, 10) : null;
+            const finalMileage = (mileageNum !== null && !isNaN(mileageNum)) ? mileageNum : null;
 
-            const { error } = await supabase
+            const payload = {
+                asset_id: assetId,
+                batch_id: batchId,
+                project_id: projectId,
+                status: assetFound ? 'Found' : 'Missing',
+                condition: assetFound ? (condition || null) : null,
+                condition_rating: assetFound ? (conditionRating || null) : null,
+                location_correct: locationCorrect,
+                actual_location: locationCorrect ? (asset?.locations?.name || null) : (actualLocation || null),
+                mileage: finalMileage,
+                plate_verified: plateVerified,
+                notes: notes || null,
+                photo_url: photoUrl || null,
+                user_id: session.user.id,
+                inspector_email: session.user.email
+            };
+
+            const { error: insertError } = await supabase
                 .from('asset_inspections')
-                .insert({
-                    asset_id: assetId,
-                    batch_id: batchId,
-                    project_id: projectId,
-                    status: assetFound ? 'Found' : 'Missing',
-                    condition: assetFound ? condition : null,
-                    condition_rating: assetFound ? conditionRating : null,
-                    location_correct: locationCorrect,
-                    actual_location: locationCorrect ? (asset?.locations?.name || '') : actualLocation,
-                    mileage: isNaN(Number(mileageNum)) ? null : mileageNum,
-                    plate_verified: plateVerified,
-                    notes: notes,
-                    photo_url: photoUrl,
-                    user_id: session.user.id,
-                    inspector_email: session.user.email
-                });
+                .insert(payload);
 
-            if (error) throw error;
+            if (insertError) {
+                console.error('Supabase Insert Error:', insertError);
+                throw new Error(insertError.message || 'Failed to save inspection record.');
+            }
 
             toast({ title: "Success", description: "Inspection record saved successfully." });
             router.push(`/inspections/scan?batchId=${batchId}&projectId=${projectId}`);
-        } catch (error) {
-            console.error('Submission error:', error);
+        } catch (error: any) {
+            console.error('Full submission error details:', error);
             toast({ 
                 title: "Submission Failed", 
-                description: (error as Error).message || "An unexpected error occurred during submission.",
+                description: error.message || "An unexpected error occurred during submission.",
                 variant: "destructive" 
             });
         } finally {
