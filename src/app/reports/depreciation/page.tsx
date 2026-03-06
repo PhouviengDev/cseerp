@@ -8,7 +8,7 @@ import { AppLayout } from '@/components/AppLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
-import { format, startOfYear, startOfMonth, isAfter, differenceInDays, getDaysInMonth, endOfYear } from 'date-fns';
+import { format, startOfYear, startOfMonth, isAfter, differenceInMonths, differenceInDays, getDaysInMonth, endOfYear } from 'date-fns';
 import type { SparePart, Category } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -242,7 +242,11 @@ export default function DepreciationReportPage() {
       setLoading(true);
       try {
         const [assetsRes, categoriesRes] = await Promise.all([
-          supabase.from('asset_parts').select('*, groups (useful_life, category_id, categories (id, name, code, description))').not('purchase_value', 'is', null).order('item_code'),
+          supabase.from('asset_parts')
+            .select('*, groups (useful_life, category_id, categories (id, name, code, description))')
+            .not('purchase_value', 'is', null)
+            .neq('status', 'Disposed') // Exclude disposed assets from report
+            .order('item_code'),
           supabase.from('categories').select('*').order('name', { ascending: true })
         ]);
         if (assetsRes.error) throw assetsRes.error;
@@ -293,7 +297,7 @@ export default function DepreciationReportPage() {
       const usdCost = asset.equivalent_in_usd || asset.purchase_value || 0;
       const receiveDateRaw = asset.receive_date || asset.purchase_date;
       const receiveDate = receiveDateRaw ? new Date(receiveDateRaw) : new Date();
-      const usefulLifeYears = asset.groups?.useful_life || 5;
+      const usefulLifeYears = asset.useful_life || asset.groups?.useful_life || 5;
       const yearlyDepr = usefulLifeYears > 0 ? usdCost / usefulLifeYears : 0;
       const dailyDepr = yearlyDepr / 365;
 
@@ -512,7 +516,7 @@ export default function DepreciationReportPage() {
       case 'usdOrigTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-medium text-muted-foreground">{formatUSD(row.usdOrigTotal)}</TableCell>;
       case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(row.usdCost)}</TableCell>;
       case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.prevAccum)}</TableCell>;
-      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.cyAccum)}</TableCell>;
+      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.prevAccum + row.cyAccum)}</TableCell>; // Total year to date
       case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.cmAccum)}</TableCell>;
       case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell>;
       case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell>;
@@ -657,7 +661,14 @@ export default function DepreciationReportPage() {
         </Collapsible>
 
         <Tabs defaultValue="groups" className="w-full">
-          <TabsList className="bg-slate-200/50 p-1"><TabsTrigger value="groups" className="gap-2"><Layers className="h-4 w-4" /> Category Groups</TabsTrigger><TabsTrigger value="details" className="gap-2"><List className="h-4 w-4" /> Asset Details ({assets.length})</TabsTrigger></TabsList>
+          <TabsList className="bg-slate-200/50 p-1">
+            <TabsTrigger value="groups" className="gap-2">
+              <Layers className="h-4 w-4" /> Category Groups
+            </TabsTrigger>
+            <TabsTrigger value="details" className="gap-2">
+              <List className="h-4 w-4" /> Asset Details ({assets.length})
+            </TabsTrigger>
+          </TabsList>
           <TabsContent value="groups" className="pt-4">
             <Card className="border-border shadow-sm overflow-hidden bg-card">
               <CardContent className="p-0">
