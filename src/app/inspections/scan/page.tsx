@@ -206,7 +206,8 @@ function ScannerComponent() {
         const assetsRes = await supabase
             .from('asset_parts')
             .select('*, locations(name), projects(name), departments(name), floors(name), groups(name)')
-            .eq('project_id', projectId);
+            .eq('project_id', projectId)
+            .neq('status', 'Disposed');
         
         if (assetsRes.error) throw assetsRes.error;
         setProjectAssets(assetsRes.data || []);
