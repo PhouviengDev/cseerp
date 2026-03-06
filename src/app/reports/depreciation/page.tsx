@@ -380,7 +380,15 @@ export default function DepreciationReportPage() {
     assetSummaries.forEach(asset => {
       const catName = asset.groups?.categories?.name || 'Uncategorized';
       const catDescription = asset.groups?.categories?.description;
-      const categoryDisplayName = catDescription ? `${catName} (${catDescription})` : catName;
+      const catCode = asset.groups?.categories?.code;
+      
+      let categoryDisplayName = catName;
+      if (catDescription) {
+        categoryDisplayName += ` (${catDescription})`;
+      }
+      if (catCode) {
+        categoryDisplayName += ` "${catCode}"`;
+      }
 
       const existing = aggregates.get(categoryDisplayName) || { 
         usdCost: 0, yearlyDepr: 0, cmAccum: 0, cyAccum: 0, prevAccum: 0, accumulated: 0, nbv: 0,
