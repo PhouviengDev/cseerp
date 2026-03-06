@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useRef, Suspense, useMemo } from 'react';
@@ -5,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import { ScanLine, ClipboardList, Search, ArrowRight, Loader2, Filter, X, Check, ChevronsUpDown, RotateCcw } from 'lucide-react';
+import { ScanLine, ClipboardList, Search, ArrowRight, Loader2, Filter, X, Check, ChevronsUpDown, RotateCcw, ArrowUpDown } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
@@ -173,9 +174,14 @@ function ScannerComponent() {
 
   // Filter States
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
+  const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
   const [selectedDepartments, setSelectedDepartments] = useState<string[]>([]);
   const [selectedFloors, setSelectedFloors] = useState<string[]>([]);
   const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
+
+  // Sorting state
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   // Pagination state
   const [page, setPage] = useState(1);
@@ -199,7 +205,7 @@ function ScannerComponent() {
     try {
         const assetsRes = await supabase
             .from('asset_parts')
-            .select('*, locations(name), projects(name), departments(name), floors(name)')
+            .select('*, locations(name), projects(name), departments(name), floors(name), groups(name)')
             .eq('project_id', projectId);
         
         if (assetsRes.error) throw assetsRes.error;
@@ -310,31 +316,89 @@ function ScannerComponent() {
   const filterOptions = useMemo(() => {
     return {
       projects: Array.from(new Set(projectAssets.map(a => a.projects?.name).filter(Boolean))) as string[],
+      groups: Array.from(new Set(projectAssets.map(a => a.groups?.name).filter(Boolean))) as string[],
       departments: Array.from(new Set(projectAssets.map(a => a.departments?.name).filter(Boolean))) as string[],
       floors: Array.from(new Set(projectAssets.map(a => a.floors?.name).filter(Boolean))) as string[],
       locations: Array.from(new Set(projectAssets.map(a => a.locations?.name).filter(Boolean))) as string[],
     };
   }, [projectAssets]);
 
+  const handleSort = (column: string) => {
+    if (sortColumn === column) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortColumn(column);
+      setSortDirection('asc');
+    }
+  };
+
   const filteredAssets = useMemo(() => {
-    return projectAssets.filter(asset => {
+    let result = projectAssets.filter(asset => {
         const searchMatch = (asset.asset_name || asset.item_name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
             (asset.item_code || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
             (asset.serial_number || '').toLowerCase().includes(searchQuery.toLowerCase());
         
         const projectMatch = selectedProjects.length === 0 || selectedProjects.includes(asset.projects?.name || '');
+        const groupMatch = selectedGroups.length === 0 || selectedGroups.includes(asset.groups?.name || '');
         const deptMatch = selectedDepartments.length === 0 || selectedDepartments.includes(asset.departments?.name || '');
         const floorMatch = selectedFloors.length === 0 || selectedFloors.includes(asset.floors?.name || '');
         const locMatch = selectedLocations.length === 0 || selectedLocations.includes(asset.locations?.name || '');
 
-        return searchMatch && projectMatch && deptMatch && floorMatch && locMatch;
+        return searchMatch && projectMatch && groupMatch && deptMatch && floorMatch && locMatch;
     });
-  }, [projectAssets, searchQuery, selectedProjects, selectedDepartments, selectedFloors, selectedLocations]);
 
-  const isFiltered = selectedProjects.length > 0 || selectedDepartments.length > 0 || selectedFloors.length > 0 || selectedLocations.length > 0;
+    if (sortColumn) {
+      result.sort((a, b) => {
+        let aValue: any;
+        let bValue: any;
+
+        switch (sortColumn) {
+          case 'status':
+            aValue = inspectedIds.has(a.id) ? 'Done' : 'Pending';
+            bValue = inspectedIds.has(b.id) ? 'Done' : 'Pending';
+            break;
+          case 'asset_info':
+            aValue = (a.asset_name || a.item_name || '').toLowerCase();
+            bValue = (b.asset_name || b.item_name || '').toLowerCase();
+            break;
+          case 'project':
+            aValue = (a.projects?.name || '').toLowerCase();
+            bValue = (b.projects?.name || '').toLowerCase();
+            break;
+          case 'group':
+            aValue = (a.groups?.name || '').toLowerCase();
+            bValue = (b.groups?.name || '').toLowerCase();
+            break;
+          case 'floor':
+            aValue = (a.floors?.name || '').toLowerCase();
+            bValue = (b.floors?.name || '').toLowerCase();
+            break;
+          case 'department':
+            aValue = (a.departments?.name || '').toLowerCase();
+            bValue = (b.departments?.name || '').toLowerCase();
+            break;
+          case 'location':
+            aValue = (a.locations?.name || '').toLowerCase();
+            bValue = (b.locations?.name || '').toLowerCase();
+            break;
+          default:
+            return 0;
+        }
+
+        if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
+        if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
+        return 0;
+      });
+    }
+
+    return result;
+  }, [projectAssets, searchQuery, selectedProjects, selectedGroups, selectedDepartments, selectedFloors, selectedLocations, sortColumn, sortDirection, inspectedIds]);
+
+  const isFiltered = selectedProjects.length > 0 || selectedGroups.length > 0 || selectedDepartments.length > 0 || selectedFloors.length > 0 || selectedLocations.length > 0;
 
   const resetAllFilters = () => {
     setSelectedProjects([]);
+    setSelectedGroups([]);
     setSelectedDepartments([]);
     setSelectedFloors([]);
     setSelectedLocations([]);
@@ -352,7 +416,7 @@ function ScannerComponent() {
   // Reset page when search or filters change
   useEffect(() => {
     setPage(1);
-  }, [searchQuery, selectedProjects, selectedDepartments, selectedFloors, selectedLocations]);
+  }, [searchQuery, selectedProjects, selectedGroups, selectedDepartments, selectedFloors, selectedLocations]);
 
   return (
     <AppLayout session={session}>
@@ -397,6 +461,7 @@ function ScannerComponent() {
                                     <Input placeholder="Filter assets..." className="pl-8" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
                                 </div>
                                 <MultiSelectFilter title="Project" options={filterOptions.projects} selectedValues={selectedProjects} onChange={setSelectedProjects} />
+                                <MultiSelectFilter title="Category Group" options={filterOptions.groups} selectedValues={selectedGroups} onChange={setSelectedGroups} />
                                 <MultiSelectFilter title="Department" options={filterOptions.departments} selectedValues={selectedDepartments} onChange={setSelectedDepartments} />
                                 <MultiSelectFilter title="Floor" options={filterOptions.floors} selectedValues={selectedFloors} onChange={setSelectedFloors} />
                                 <MultiSelectFilter title="Location" options={filterOptions.locations} selectedValues={selectedLocations} onChange={setSelectedLocations} />
@@ -418,12 +483,42 @@ function ScannerComponent() {
                             <Table>
                                 <TableHeader>
                                     <TableRow>
-                                        <TableHead>Status</TableHead>
-                                        <TableHead>Asset Info</TableHead>
-                                        <TableHead className="hidden lg:table-cell">Project</TableHead>
-                                        <TableHead className="hidden xl:table-cell">Floor</TableHead>
-                                        <TableHead className="hidden xl:table-cell">Department</TableHead>
-                                        <TableHead className="hidden lg:table-cell">Location</TableHead>
+                                        <TableHead>
+                                            <Button variant="ghost" onClick={() => handleSort('status')} className="h-8 px-2 hover:bg-transparent font-bold text-xs uppercase tracking-wider">
+                                                Status
+                                                <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />
+                                            </Button>
+                                        </TableHead>
+                                        <TableHead>
+                                            <Button variant="ghost" onClick={() => handleSort('asset_info')} className="h-8 px-2 hover:bg-transparent font-bold text-xs uppercase tracking-wider">
+                                                Asset Info
+                                                <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />
+                                            </Button>
+                                        </TableHead>
+                                        <TableHead className="hidden lg:table-cell">
+                                            <Button variant="ghost" onClick={() => handleSort('project')} className="h-8 px-2 hover:bg-transparent font-bold text-xs uppercase tracking-wider">
+                                                Project
+                                                <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />
+                                            </Button>
+                                        </TableHead>
+                                        <TableHead className="hidden xl:table-cell">
+                                            <Button variant="ghost" onClick={() => handleSort('floor')} className="h-8 px-2 hover:bg-transparent font-bold text-xs uppercase tracking-wider">
+                                                Floor
+                                                <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />
+                                            </Button>
+                                        </TableHead>
+                                        <TableHead className="hidden xl:table-cell">
+                                            <Button variant="ghost" onClick={() => handleSort('department')} className="h-8 px-2 hover:bg-transparent font-bold text-xs uppercase tracking-wider">
+                                                Department
+                                                <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />
+                                            </Button>
+                                        </TableHead>
+                                        <TableHead className="hidden lg:table-cell">
+                                            <Button variant="ghost" onClick={() => handleSort('location')} className="h-8 px-2 hover:bg-transparent font-bold text-xs uppercase tracking-wider">
+                                                Location
+                                                <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />
+                                            </Button>
+                                        </TableHead>
                                         <TableHead className="text-right">Action</TableHead>
                                     </TableRow>
                                 </TableHeader>
