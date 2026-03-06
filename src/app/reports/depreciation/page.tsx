@@ -119,6 +119,7 @@ const groupColumnDefs = [
   { id: 'usdCost', label: 'TOTAL COST (USD)', className: 'text-right' },
   { id: 'prevAccum', label: 'OPENING ACCUM.', className: 'text-right' },
   { id: 'cyAccum', label: 'CY ACCUM.', className: 'text-right' },
+  { id: 'dailyDepr', label: 'DAY DEPR.', className: 'text-right' },
   { id: 'cmAccum', label: 'MONTH DEPR.', className: 'text-right' },
   { id: 'accumulated', label: 'TOTAL ACCUM.', className: 'text-right' },
   { id: 'nbv', label: 'TOTAL NBV', className: 'text-right' },
@@ -138,6 +139,7 @@ const detailColumnDefs = [
   { id: 'usefulLifeDisplay', label: 'LIFE', className: 'text-right' },
   { id: 'prevAccum', label: 'OPENING ACCUM.', className: 'text-right' },
   { id: 'cyAccum', label: 'CY ACCUM.', className: 'text-right' },
+  { id: 'dailyDepr', label: 'DAY DEPR.', className: 'text-right' },
   { id: 'cmAccum', label: 'MONTH DEPR.', className: 'text-right' },
   { id: 'accumulated', label: 'TOTAL ACCUM.', className: 'text-right' },
   { id: 'nbv', label: 'NBV', className: 'text-right' },
@@ -323,6 +325,7 @@ export default function DepreciationReportPage() {
         usdCost,
         usefulLifeDisplay: `${usefulLifeYears}y`,
         yearlyDepr,
+        dailyDepr,
         accumulated,
         cyAccum,
         cmAccum,
@@ -361,6 +364,7 @@ export default function DepreciationReportPage() {
     return assetSummaries.reduce((acc, curr) => {
       acc.usdCost += curr.usdCost;
       acc.yearlyDepr += curr.yearlyDepr;
+      acc.dailyDepr += curr.dailyDepr;
       acc.cmAccum += curr.cmAccum;
       acc.cyAccum += curr.cyAccum;
       acc.prevAccum += curr.prevAccum;
@@ -372,12 +376,12 @@ export default function DepreciationReportPage() {
       if (curr.original_currency === 'USD') acc.usdOrigTotal += (curr.purchase_value || 0);
       
       return acc;
-    }, { usdCost: 0, yearlyDepr: 0, cmAccum: 0, cyAccum: 0, prevAccum: 0, accumulated: 0, nbv: 0, lakTotal: 0, thbTotal: 0, usdOrigTotal: 0 });
+    }, { usdCost: 0, yearlyDepr: 0, dailyDepr: 0, cmAccum: 0, cyAccum: 0, prevAccum: 0, accumulated: 0, nbv: 0, lakTotal: 0, thbTotal: 0, usdOrigTotal: 0 });
   }, [assetSummaries]);
 
   const categoryAggregates = useMemo(() => {
     const aggregates = new Map<string, { 
-      usdCost: number, yearlyDepr: number, cmAccum: number, cyAccum: number, prevAccum: number, accumulated: number, nbv: number,
+      usdCost: number, yearlyDepr: number, dailyDepr: number, cmAccum: number, cyAccum: number, prevAccum: number, accumulated: number, nbv: number,
       lakTotal: number, thbTotal: number, usdOrigTotal: number
     }>();
 
@@ -395,13 +399,14 @@ export default function DepreciationReportPage() {
       }
 
       const existing = aggregates.get(categoryDisplayName) || { 
-        usdCost: 0, yearlyDepr: 0, cmAccum: 0, cyAccum: 0, prevAccum: 0, accumulated: 0, nbv: 0,
+        usdCost: 0, yearlyDepr: 0, dailyDepr: 0, cmAccum: 0, cyAccum: 0, prevAccum: 0, accumulated: 0, nbv: 0,
         lakTotal: 0, thbTotal: 0, usdOrigTotal: 0
       };
       
       const newStats = {
         usdCost: existing.usdCost + asset.usdCost,
         yearlyDepr: existing.yearlyDepr + asset.yearlyDepr,
+        dailyDepr: existing.dailyDepr + asset.dailyDepr,
         cmAccum: existing.cmAccum + asset.cmAccum,
         cyAccum: existing.cyAccum + asset.cyAccum,
         prevAccum: existing.prevAccum + asset.prevAccum,
@@ -459,6 +464,7 @@ export default function DepreciationReportPage() {
       'Total Cost (USD Equivalent)': row.usdCost.toFixed(2),
       'Opening Accum. (USD)': row.prevAccum.toFixed(2),
       'CY Accum. (USD)': row.cyAccum.toFixed(2),
+      'Day Depr. (USD)': row.dailyDepr.toFixed(2),
       'Month Depr. (USD)': row.cmAccum.toFixed(2),
       'Total Accum. Depr.': row.accumulated.toFixed(2),
       'Total NBV': row.nbv.toFixed(2),
@@ -493,6 +499,7 @@ export default function DepreciationReportPage() {
       'Useful Life': row.usefulLifeDisplay,
       'Opening Accum. (USD)': row.prevAccum.toFixed(2),
       'CY Accum. (USD)': row.cyAccum.toFixed(2),
+      'Day Depr. (USD)': row.dailyDepr.toFixed(2),
       'Month Depr. (USD)': row.cmAccum.toFixed(2),
       'Total Accum. (USD)': row.accumulated.toFixed(2),
       'Total NBV': row.nbv.toFixed(2),
@@ -517,6 +524,7 @@ export default function DepreciationReportPage() {
       case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(row.usdCost)}</TableCell>;
       case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.prevAccum)}</TableCell>;
       case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.prevAccum + row.cyAccum)}</TableCell>; // Total year to date
+      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.dailyDepr)}</TableCell>;
       case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.cmAccum)}</TableCell>;
       case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell>;
       case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell>;
@@ -539,6 +547,7 @@ export default function DepreciationReportPage() {
       case 'usefulLifeDisplay': return <TableCell key={columnId} className="px-4 text-right text-xs">{row.usefulLifeDisplay}</TableCell>;
       case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.prevAccum)}</TableCell>;
       case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.cyAccum)}</TableCell>;
+      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.dailyDepr)}</TableCell>;
       case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.cmAccum)}</TableCell>;
       case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell>;
       case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell>;
@@ -556,6 +565,7 @@ export default function DepreciationReportPage() {
       case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(totals.usdCost)}</TableCell>;
       case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.prevAccum)}</TableCell>;
       case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.cyAccum)}</TableCell>;
+      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.dailyDepr)}</TableCell>;
       case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.cmAccum)}</TableCell>;
       case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(totals.accumulated)}</TableCell>;
       case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs text-primary">{formatUSD(totals.nbv)}</TableCell>;
@@ -570,6 +580,7 @@ export default function DepreciationReportPage() {
       case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(totals.usdCost)}</TableCell>;
       case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.prevAccum)}</TableCell>;
       case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.cyAccum)}</TableCell>;
+      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.dailyDepr)}</TableCell>;
       case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.cmAccum)}</TableCell>;
       case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(totals.accumulated)}</TableCell>;
       case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs text-primary">{formatUSD(totals.nbv)}</TableCell>;
