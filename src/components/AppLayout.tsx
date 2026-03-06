@@ -27,6 +27,7 @@ import {
   ChevronDown,
   ClipboardCheck,
   FileText,
+  Trash2,
 } from 'lucide-react';
 import { Header } from './Header';
 import { usePathname, useRouter } from 'next/navigation';
@@ -38,7 +39,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 
 interface AppLayoutProps {
   session: AuthSession | null;
-  children: React.HealthyNode;
+  children: React.ReactNode;
 }
 
 const navItems = [
@@ -63,6 +64,7 @@ const navItems = [
     subItems: [
       { href: '/asset', label: 'All Assets' },
       { href: '/asset/licenses', label: 'Licenses' },
+      { href: '/asset/disposal', label: 'Disposal' },
       { href: '/asset/scan-barcode', label: 'Print Barcodes' },
     ],
   },

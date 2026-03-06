@@ -403,6 +403,7 @@ export default function AssetPage() {
           uom (name),
           floors(name)
         `)
+        .neq('status', 'Disposed')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -976,7 +977,6 @@ export default function AssetPage() {
                       <SelectItem value="Lost or Stolen">Lost or Stolen</SelectItem>
                       <SelectItem value="Being Repaired">Being Repaired</SelectItem>
                       <SelectItem value="Broken">Broken</SelectItem>
-                      <SelectItem value="Disposed">Disposed</SelectItem>
                   </SelectContent>
               </Select>
             </div>
