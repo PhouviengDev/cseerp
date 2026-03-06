@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, Suspense, useRef } from 'react';
@@ -89,7 +90,16 @@ function InspectionFormComponent() {
     };
 
     const handleSubmit = async () => {
-        if (!session || !batchId || !projectId) return;
+        if (!session) {
+            toast({ title: "Error", description: "You must be logged in to submit an inspection.", variant: "destructive" });
+            return;
+        }
+
+        if (!batchId || !projectId) {
+            toast({ title: "Error", description: "Missing Inspection Batch or Project ID. Please restart the inspection from the menu.", variant: "destructive" });
+            return;
+        }
+
         setIsSubmitting(true);
         
         try {
@@ -103,13 +113,16 @@ function InspectionFormComponent() {
                     .from('images')
                     .upload(filePath, photo);
 
-                if (uploadError) throw uploadError;
+                if (uploadError) throw new Error(`Photo upload failed: ${uploadError.message}`);
 
                 const { data: { publicUrl } } = supabase.storage
                     .from('images')
                     .getPublicUrl(filePath);
                 photoUrl = publicUrl;
             }
+
+            // Robust mileage handling
+            const mileageNum = currentMileage ? parseInt(currentMileage.replace(/,/g, '')) : null;
 
             const { error } = await supabase
                 .from('asset_inspections')
@@ -118,11 +131,11 @@ function InspectionFormComponent() {
                     batch_id: batchId,
                     project_id: projectId,
                     status: assetFound ? 'Found' : 'Missing',
-                    condition: condition,
-                    condition_rating: conditionRating,
+                    condition: assetFound ? condition : null,
+                    condition_rating: assetFound ? conditionRating : null,
                     location_correct: locationCorrect,
                     actual_location: locationCorrect ? (asset?.locations?.name || '') : actualLocation,
-                    mileage: currentMileage ? parseInt(currentMileage) : null,
+                    mileage: isNaN(Number(mileageNum)) ? null : mileageNum,
                     plate_verified: plateVerified,
                     notes: notes,
                     photo_url: photoUrl,
@@ -132,12 +145,13 @@ function InspectionFormComponent() {
 
             if (error) throw error;
 
-            toast({ title: "Success", description: "Inspection record saved." });
+            toast({ title: "Success", description: "Inspection record saved successfully." });
             router.push(`/inspections/scan?batchId=${batchId}&projectId=${projectId}`);
         } catch (error) {
+            console.error('Submission error:', error);
             toast({ 
-                title: "Error", 
-                description: (error as Error).message,
+                title: "Submission Failed", 
+                description: (error as Error).message || "An unexpected error occurred during submission.",
                 variant: "destructive" 
             });
         } finally {
@@ -145,7 +159,7 @@ function InspectionFormComponent() {
         }
     };
 
-    const isVehicle = asset?.groups?.categories?.name === 'ພາຫະນະ';
+    const isVehicle = asset?.groups?.categories?.name === 'ພາຫະນະ' || asset?.groups?.categories?.name?.toLowerCase().includes('vehicle');
 
     if (loading) {
         return (
