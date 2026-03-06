@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -251,6 +250,15 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
     };
     fetchFormData();
   }, [partToClone, watchedCategoryId]);
+
+  useEffect(() => {
+    if (watchedGroupId) {
+      const selectedGroup = allGroups.find(g => g.id === watchedGroupId);
+      if (selectedGroup?.useful_life !== undefined && selectedGroup.useful_life !== null) {
+        form.setValue('useful_life', selectedGroup.useful_life, { shouldValidate: true });
+      }
+    }
+  }, [watchedGroupId, allGroups, form]);
 
   const handleCategoryChange = (val: string) => {
     setFilteredGroups(allGroups.filter(g => g.category_id === val));
