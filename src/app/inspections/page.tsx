@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -12,9 +13,9 @@ import { Label } from '@/components/ui/label';
 import Link from 'next/link';
 import type { Project } from '@/types';
 
-// Mock data for inspection batches
+// Mock data for inspection batches using valid UUID format
 const inspectionBatches = [
-    { id: '1', name: 'Annual Inspection 2026' },
+    { id: '00000000-0000-0000-0000-000000000001', name: 'Annual Inspection 2026' },
 ];
 
 export default function InspectionsPage() {

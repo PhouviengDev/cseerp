@@ -113,7 +113,10 @@ function InspectionFormComponent() {
                     .from('images')
                     .upload(filePath, photo);
 
-                if (uploadError) throw new Error(`Photo upload failed: ${uploadError.message}`);
+                if (uploadError) {
+                    console.error('Photo upload failed:', uploadError);
+                    throw new Error(`Photo upload failed: ${uploadError.message}`);
+                }
 
                 const { data: publicUrlData } = supabase.storage
                     .from('images')
@@ -141,32 +144,34 @@ function InspectionFormComponent() {
                 notes: notes?.trim() || null,
                 photo_url: photoUrl || null,
                 user_id: session.user.id,
-                inspector_email: session.user.email
+                inspector_email: session.user.email || null
             };
+
+            // Log payload for visual verification in console
+            console.log('--- Submission Payload ---');
+            console.table(payload);
 
             const { error: insertError } = await supabase
                 .from('asset_inspections')
                 .insert(payload);
 
             if (insertError) {
-                // Log detailed error for debugging
-                console.error('Supabase Insert Error Details:', {
-                    message: insertError.message,
-                    code: insertError.code,
-                    details: insertError.details,
-                    hint: insertError.hint,
-                    payload: payload
-                });
-                throw new Error(insertError.message || 'Failed to save inspection record to database.');
+                // Log detailed error properties directly to bypass serialization issues
+                console.error('Supabase Error Message:', insertError.message);
+                console.error('Supabase Error Code:', insertError.code);
+                console.error('Supabase Error Details:', insertError.details);
+                console.error('Supabase Error Hint:', insertError.hint);
+                
+                throw new Error(insertError.message || 'Failed to save inspection record.');
             }
 
             toast({ title: "Success", description: "Inspection record saved successfully." });
             router.push(`/inspections/scan?batchId=${batchId}&projectId=${projectId}`);
         } catch (error: any) {
-            console.error('Full submission error details:', error);
+            console.error('Full catch block error:', error);
             toast({ 
                 title: "Submission Failed", 
-                description: error.message || "An unexpected error occurred during submission. Check console for details.",
+                description: error.message || "An unexpected error occurred.",
                 variant: "destructive" 
             });
         } finally {
