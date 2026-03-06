@@ -171,6 +171,7 @@ function ScannerComponent() {
   const [inspections, setInspections] = useState<AssetInspection[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('list');
 
   // Filter States
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
@@ -236,34 +237,53 @@ function ScannerComponent() {
     fetchData();
   }, [projectId, batchId, session, toast]);
 
-  useEffect(() => {
-    const startScanner = async () => {
-        if (videoRef.current) {
-            try {
-                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-                setHasCameraPermission(true);
-                const controls = await codeReader.current.decodeFromStream(stream, videoRef.current!, (result, err) => {
-                    if (result) {
-                        handleScanSuccess(result.getText());
-                    }
-                });
-                controlsRef.current = controls;
-            } catch (err) {
-                console.error("Error accessing camera: ", err);
-                setHasCameraPermission(false);
-            }
+  const startScanner = async () => {
+    if (!videoRef.current) return;
+    
+    // Stop any existing scanner first
+    if (controlsRef.current) {
+      controlsRef.current.stop();
+      controlsRef.current = null;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      setHasCameraPermission(true);
+      
+      const controls = await codeReader.current.decodeFromStream(stream, videoRef.current!, (result, err) => {
+        if (result) {
+          handleScanSuccess(result.getText());
         }
-    };
+      });
+      controlsRef.current = controls;
+    } catch (err) {
+      console.error("Error accessing camera: ", err);
+      setHasCameraPermission(false);
+    }
+  };
 
-    startScanner();
+  const stopScanner = () => {
+    if (controlsRef.current && typeof controlsRef.current.stop === 'function') {
+      controlsRef.current.stop();
+      controlsRef.current = null;
+    }
+  };
 
-    return () => {
-      if (controlsRef.current && typeof controlsRef.current.stop === 'function') {
-        controlsRef.current.stop();
-        controlsRef.current = null;
-      }
-    };
-  }, []);
+  // Re-initialize scanner whenever tab changes to 'scanner'
+  useEffect(() => {
+    if (activeTab === 'scanner') {
+      // Small delay to ensure the video element is mounted and accessible
+      const timer = setTimeout(() => {
+        startScanner();
+      }, 150);
+      return () => {
+        clearTimeout(timer);
+        stopScanner();
+      };
+    } else {
+      stopScanner();
+    }
+  }, [activeTab]);
   
   const handleScanSuccess = async (scannedCode: string) => {
     const { data: foundAsset, error } = await supabase
@@ -278,7 +298,7 @@ function ScannerComponent() {
         return;
     }
 
-    if (controlsRef.current) controlsRef.current.stop();
+    stopScanner();
     router.push(`/inspections/asset/${foundAsset.id}?batchId=${batchId}&projectId=${projectId}`);
   };
 
@@ -441,7 +461,7 @@ function ScannerComponent() {
             </Card>
          </div>
 
-         <Tabs defaultValue="list" className="w-full">
+         <Tabs defaultValue="list" value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="list" className="gap-2">
                     <ClipboardList className="h-4 w-4" /> Asset List
@@ -632,7 +652,13 @@ function ScannerComponent() {
                     </CardHeader>
                     <CardContent>
                         <div className="relative aspect-video w-full rounded-md overflow-hidden bg-black mt-2">
-                            <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
+                            <video 
+                              ref={videoRef} 
+                              className="w-full h-full object-cover" 
+                              autoPlay 
+                              playsInline 
+                              muted 
+                            />
                             <div className="absolute inset-0 border-4 border-primary/40 rounded-md pointer-events-none" style={{
                                 clipPath: 'polygon(0% 0%, 0% 25%, 5% 25%, 5% 5%, 25% 5%, 25% 0%, 75% 0%, 75% 5%, 95% 5%, 95% 25%, 100% 25%, 100% 75%, 95% 75%, 95% 95%, 75% 95%, 75% 100%, 25% 100%, 25% 95%, 5% 95%, 5% 75%, 0% 75%)'
                             }}></div>
@@ -640,9 +666,15 @@ function ScannerComponent() {
                         {hasCameraPermission === false && (
                             <Alert variant="destructive" className="mt-4">
                                 <AlertTitle>Camera Access Required</AlertTitle>
-                                <AlertDescription>Please enable camera permissions.</AlertDescription>
+                                <AlertDescription>Please enable camera permissions in your browser settings to use the scanner.</AlertDescription>
                             </Alert>
                         )}
+                        <div className="mt-4 flex justify-center">
+                          <Button variant="outline" size="sm" onClick={startScanner}>
+                            <RotateCcw className="h-4 w-4 mr-2" />
+                            Reset Camera
+                          </Button>
+                        </div>
                     </CardContent>
                 </Card>
             </TabsContent>
