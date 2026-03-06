@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -35,6 +34,14 @@ import { Textarea } from './ui/textarea';
 import { Switch } from './ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 import { SupplierForm } from './SupplierForm';
+
+const formatWithCommas = (value: string | number | undefined | null) => {
+  if (value === undefined || value === null || value === '') return '';
+  const stringValue = value.toString().replace(/,/g, '');
+  const parts = stringValue.split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return parts.join('.');
+};
 
 const formSchema = z.object({
   item_name: z.string().min(1, 'Accessory Name is required.'),
@@ -385,7 +392,7 @@ export function CreateAccessoryForm({ onAccessoryCreated }: CreateAccessoryFormP
           </div>
 
           <div className="flex gap-2 items-end">
-             <FormField control={form.control} name="location_id" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Location *</FormLabel><Select onValueChange={handleLocationChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Search for Location" /></SelectTrigger></FormControl><SelectContent>{locations.map((l) => (<SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>))}<SelectItem value="new">+ New</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
+             <FormField control={form.control} name="location_id" render={({ field }) => (<FormItem className="flex-grow"><FormLabel>Location *</FormLabel><Select onValueChange={handleLocationChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Search for Location" /></SelectTrigger></FormControl><SelectContent>{locations.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}<SelectItem value="new">+ New</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
             {!isNewLocation && <Button type="button" onClick={() => setIsNewLocation(true)}>+ New</Button>}
           </div>
           {isNewLocation && <div className='p-4 border rounded-md space-y-4 md:col-span-2'><h3 className='font-medium'>New Location</h3><div className="grid grid-cols-2 gap-4"><Input placeholder='Location Code' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} /><Input placeholder='Location Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} /></div><div className="flex justify-end gap-2"><Button type='button' variant="ghost" onClick={() => setIsNewLocation(false)}>Cancel</Button><Button type='button' onClick={handleAddNewLocation}>Add Location</Button></div></div>}
@@ -400,7 +407,7 @@ export function CreateAccessoryForm({ onAccessoryCreated }: CreateAccessoryFormP
           <FormField control={form.control} name="order_number" render={({ field }) => (<FormItem><FormLabel>Order Number</FormLabel><FormControl><Input placeholder="Order Number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
 
           <FormField control={form.control} name="purchase_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Purchase Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>{field.value ? (format(field.value, 'PPP')) : (<span>mm/dd/yyyy</span>)}<CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
-          <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem><FormLabel>Purchase Cost</FormLabel><div className="relative"><Select defaultValue="USD"><SelectTrigger className="absolute left-0 w-[80px] rounded-r-none"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="USD">USD</SelectItem></SelectContent></Select><FormControl><Input type="number" step="0.01" placeholder="Purchase Cost" {...field} value={field.value ?? ''} className="pl-24" /></FormControl></div><FormMessage /></FormItem>)} />
+          <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem><FormLabel>Purchase Cost</FormLabel><div className="relative"><Select defaultValue="USD"><SelectTrigger className="absolute left-0 w-[80px] rounded-r-none"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="USD">USD</SelectItem></SelectContent></Select><FormControl><Input type="text" placeholder="0" {...field} value={formatWithCommas(field.value)} onChange={(e) => { const val = e.target.value.replace(/,/g, ''); if (val === '' || /^\d*\.?\d*$/.test(val)) { field.onChange(val); } }} className="pl-24" /></FormControl></div><FormMessage /></FormItem>)} />
         
           <FormField control={form.control} name="quantity" render={({ field }) => (<FormItem><FormLabel>Quantity *</FormLabel><FormControl><Input type="number" placeholder="Quantity" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
           <FormField control={form.control} name="minimum_quantity" render={({ field }) => (<FormItem><FormLabel>Minimum Quantity</FormLabel><FormControl><Input type="number" placeholder="Minimum Quantity" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />

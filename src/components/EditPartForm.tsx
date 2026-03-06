@@ -60,6 +60,14 @@ import { useEffect, useState, useRef, useMemo } from 'react';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
+const formatWithCommas = (value: string | number | undefined | null) => {
+  if (value === undefined || value === null || value === '') return '';
+  const stringValue = value.toString().replace(/,/g, '');
+  const parts = stringValue.split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return parts.join('.');
+};
+
 const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
   item_code: z.string().optional().or(z.literal('')),
@@ -475,7 +483,25 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                     </Select>
                   </FormItem>
                 )} />
-                <FormField control={form.control} name="purchase_value" render={({ field }) => (<FormItem className="flex-1"><FormLabel className="flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Cost</FormLabel><FormControl><Input type="number" step="0.01" {...field} value={field.value ?? ''} className="rounded-l-none" /></FormControl></FormItem>)} />
+                <FormField control={form.control} name="purchase_value" render={({ field }) => (
+                  <FormItem className="flex-1">
+                    <FormLabel className="flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Cost</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="text" 
+                        placeholder="0" 
+                        className="rounded-l-none" 
+                        value={formatWithCommas(field.value)}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/,/g, '');
+                          if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                            field.onChange(val);
+                          }
+                        }}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )} />
               </div>
 
               {originalCurrency !== 'USD' && (
@@ -487,7 +513,17 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                         Exchange Rate
                       </FormLabel>
                       <FormControl>
-                        <Input type="number" step="0.01" placeholder="Rate to 1 USD" {...field} value={field.value ?? ''} />
+                        <Input 
+                          type="text" 
+                          placeholder="Rate to 1 USD" 
+                          value={formatWithCommas(field.value)}
+                          onChange={(e) => {
+                            const val = e.target.value.replace(/,/g, '');
+                            if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                              field.onChange(val);
+                            }
+                          }}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -499,7 +535,13 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                         Cost (USD)
                       </FormLabel>
                       <FormControl>
-                        <Input type="number" step="0.01" readOnly className="bg-muted/50" {...field} value={field.value ?? ''} />
+                        <Input 
+                          type="text" 
+                          readOnly 
+                          className="bg-muted/50" 
+                          {...field} 
+                          value={formatWithCommas(field.value)} 
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -579,7 +621,9 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                     <MessageSquare className="h-3.5 w-3.5" />
                     Additional Notes
                   </FormLabel>
-                  <FormControl><Textarea placeholder="Any other relevant information..." className="min-h-[120px] resize-none bg-muted/10 focus:bg-background transition-colors" {...field} value={field.value ?? ''}/></FormControl>
+                  <FormControl>
+                    <Textarea placeholder="Any other relevant information..." className="min-h-[120px] resize-none bg-muted/10 focus:bg-background transition-colors" {...field} value={field.value ?? ''}/>
+                  </FormControl>
                 </FormItem>
               )} />
           </CardContent>

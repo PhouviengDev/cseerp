@@ -41,6 +41,14 @@ import {
 } from '@/components/ui/command';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 
+const formatWithCommas = (value: string | number | undefined | null) => {
+  if (value === undefined || value === null || value === '') return '';
+  const stringValue = value.toString().replace(/,/g, '');
+  const parts = stringValue.split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return parts.join('.');
+};
+
 const formSchema = z.object({
   part_type: z.enum(['spare_parts', 'inventory_parts', 'asset_parts']),
   item_code: z.string().min(1, "Please select an item."),
@@ -368,7 +376,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                 <FormItem>
                   <FormLabel>Unit Price</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="Unit Price" {...field} value={field.value ?? ''} readOnly/>
+                    <Input type="text" placeholder="0.00" {...field} value={formatWithCommas(field.value)} readOnly/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -441,7 +449,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                   <FormItem>
                     <FormLabel>Total Price</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="Total Price" {...field} value={field.value ?? ''} />
+                      <Input type="text" placeholder="0.00" {...field} value={formatWithCommas(field.value)} readOnly />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -454,7 +462,17 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                   <FormItem>
                     <FormLabel>Total Price LAK</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="Total Price LAK" {...field} value={field.value ?? ''} />
+                      <Input 
+                        type="text" 
+                        placeholder="0" 
+                        value={formatWithCommas(field.value)}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/,/g, '');
+                          if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                            field.onChange(val);
+                          }
+                        }}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -556,7 +574,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                   <FormItem>
                     <FormLabel>Total Price USD</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="Total Price USD" {...field} value={field.value ?? ''} />
+                      <Input type="text" placeholder="0.00" {...field} value={formatWithCommas(field.value)} readOnly />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

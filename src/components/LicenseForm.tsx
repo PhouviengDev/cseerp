@@ -50,6 +50,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 
+const formatWithCommas = (value: string | number | undefined | null) => {
+  if (value === undefined || value === null || value === '') return '';
+  const stringValue = value.toString().replace(/,/g, '');
+  const parts = stringValue.split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return parts.join('.');
+};
+
 const formSchema = z.object({
   name: z.string().min(1, 'License Name is required.'),
   product: z.string().min(1, 'Product Name is required.'),
@@ -359,7 +367,21 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
                 <FormField control={form.control} name="purchase_cost" render={({ field }) => (
                   <FormItem className="flex-1">
                     <FormLabel className="flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Cost</FormLabel>
-                    <FormControl><Input type="number" step="0.01" {...field} className="rounded-l-none bg-muted/10" /></FormControl>
+                    <FormControl>
+                      <Input 
+                        type="text" 
+                        placeholder="0" 
+                        {...field} 
+                        value={formatWithCommas(field.value)}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/,/g, '');
+                          if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                            field.onChange(val);
+                          }
+                        }}
+                        className="rounded-l-none bg-muted/10" 
+                      />
+                    </FormControl>
                   </FormItem>
                 )} />
               </div>
@@ -373,7 +395,18 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
                         Exchange Rate
                       </FormLabel>
                       <FormControl>
-                        <Input type="number" step="0.01" placeholder="Rate to 1 USD" {...field} value={field.value ?? ''} className="bg-muted/10" />
+                        <Input 
+                          type="text" 
+                          placeholder="Rate to 1 USD" 
+                          value={formatWithCommas(field.value)}
+                          onChange={(e) => {
+                            const val = e.target.value.replace(/,/g, '');
+                            if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                              field.onChange(val);
+                            }
+                          }}
+                          className="bg-muted/10" 
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -385,7 +418,13 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
                         Cost (USD)
                       </FormLabel>
                       <FormControl>
-                        <Input type="number" step="0.01" readOnly className="bg-muted/20" {...field} value={field.value ?? ''} />
+                        <Input 
+                          type="text" 
+                          readOnly 
+                          className="bg-muted/20" 
+                          {...field} 
+                          value={formatWithCommas(field.value)} 
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
