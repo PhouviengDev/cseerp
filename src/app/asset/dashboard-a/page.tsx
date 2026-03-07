@@ -191,25 +191,44 @@ export default function AssetDashboardPage() {
       .sort((a, b) => b[distributionType] - a[distributionType]);
   }, [dashboardData, distributionType]);
 
-  const KPICard = ({ icon: Icon, value, color, sublabel }: { icon: LucideIcon, value: string | number, color: string, sublabel: string }) => (
-    <Card className="rounded-[1.5rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-      <CardContent className="p-5 flex flex-col items-center text-center space-y-3">
-        <div className="relative size-16 flex items-center justify-center">
-          <svg className="absolute inset-0 size-full -rotate-90" viewBox="0 0 80 80">
-            <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="2" className="text-slate-100" />
-            <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="226" strokeDashoffset="60" className={cn("transition-all duration-1000", color)} strokeLinecap="round" />
-          </svg>
-          <div className={cn("size-10 rounded-full flex items-center justify-center bg-white shadow-md z-10", color.replace('stroke-', 'text-'))}>
-            <Icon className="h-5 w-5" />
+  const KPICard = ({ icon: Icon, value, color, sublabel, isCurrency }: { icon: LucideIcon, value: number, color: string, sublabel: string, isCurrency?: boolean }) => {
+    const formattedValue = isCurrency 
+      ? new Intl.NumberFormat('en-US', { 
+          style: 'currency', 
+          currency: 'USD', 
+          notation: 'compact', 
+          maximumFractionDigits: 1 
+        }).format(value)
+      : new Intl.NumberFormat('en-US', { 
+          notation: 'compact', 
+          maximumFractionDigits: 1 
+        }).format(value);
+
+    return (
+      <Card className="rounded-[1.5rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+        <CardContent className="p-4 flex flex-col items-center text-center space-y-2">
+          <div className="relative size-12 flex items-center justify-center">
+            <svg className="absolute inset-0 size-full -rotate-90" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="2" className="text-slate-100" />
+              <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="226" strokeDashoffset="60" className={cn("transition-all duration-1000", color)} strokeLinecap="round" />
+            </svg>
+            <div className={cn("size-8 rounded-full flex items-center justify-center bg-white shadow-md z-10", color.replace('stroke-', 'text-'))}>
+              <Icon className="h-4 w-4" />
+            </div>
           </div>
-        </div>
-        <div className="space-y-0.5">
-          <h3 className="text-2xl font-bold text-slate-900 tracking-tight">{value}</h3>
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{sublabel}</p>
-        </div>
-      </CardContent>
-    </Card>
-  );
+          <div className="space-y-0 w-full min-w-0">
+            <h3 
+              className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight truncate px-1" 
+              title={isCurrency ? `$${value.toLocaleString()}` : value.toLocaleString()}
+            >
+              {formattedValue}
+            </h3>
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">{sublabel}</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  };
 
   if (loading || !session) return <AppLayout session={session}><div className="p-8"><Skeleton className="h-96 w-full rounded-[2.5rem]" /></div></AppLayout>;
 
@@ -242,21 +261,24 @@ export default function AssetDashboardPage() {
           />
           <KPICard 
             icon={DollarSign} 
-            value={`$${(dashboardData?.totalValue || 0).toLocaleString()}`} 
+            value={dashboardData?.totalValue || 0} 
             color="stroke-orange-500" 
             sublabel="Value of Assets" 
+            isCurrency
           />
           <KPICard 
             icon={TrendingUp} 
-            value={`$${(dashboardData?.netValue || 0).toLocaleString()}`} 
+            value={dashboardData?.netValue || 0} 
             color="stroke-purple-500" 
             sublabel="Net Book Value" 
+            isCurrency
           />
           <KPICard 
             icon={ShieldCheck} 
-            value={`$${(dashboardData?.recentPurchases || 0).toLocaleString()}`} 
+            value={dashboardData?.recentPurchases || 0} 
             color="stroke-green-500" 
             sublabel="Purchases in Fiscal Year" 
+            isCurrency
           />
         </div>
 
@@ -429,7 +451,7 @@ export default function AssetDashboardPage() {
                         fontWeight={700} 
                         fill="#64748B"
                         formatter={(value: number) => distributionType === 'value' 
-                          ? `$${(value / 1000).toFixed(1)}k` 
+                          ? new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(value)
                           : value
                         }
                       />
