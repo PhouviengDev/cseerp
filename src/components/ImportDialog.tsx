@@ -16,7 +16,7 @@ import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
-import { Loader2, Download, Upload, Info } from 'lucide-react';
+import { Loader2, Download, Upload } from 'lucide-react';
 import { addMonths, isValid, format, parse } from 'date-fns';
 
 interface ImportDialogProps {
@@ -335,7 +335,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
 
             if (partsToImport.length === 0) throw new Error("No valid records found to import.");
 
-            const conflictCols = tableName === 'asset_parts' ? 'serial_number' : 'item_code,location_id';
+            // Use 'id' for conflict resolution to avoid the "no unique constraint" error
+            const conflictCols = 'id';
             
             const { error: importError } = await supabase
                 .from(tableName)

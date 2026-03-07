@@ -677,7 +677,7 @@ export default function InventoryPage() {
         </div>
         <div className="flex items-center justify-between mt-4 text-sm text-muted-foreground bg-muted/20 p-4 rounded-xl border">
           <div className="flex items-center gap-4">
-            <span>Page {page} of {totalPages || 1}</span>
+            <span>Page {page} of {totalPages}</span>
             <div className="flex items-center gap-2">
                 <span>Rows:</span>
                 <Select
