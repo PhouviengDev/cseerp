@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, useCallback } from 'react';
@@ -39,7 +40,8 @@ import {
   Filter,
   Layers,
   ShieldCheck,
-  Briefcase
+  Briefcase,
+  ChevronRight
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -104,15 +106,15 @@ import { format } from 'date-fns';
 
 function AssetSkeleton() {
   return (
-    <div className="p-4 sm:p-8 space-y-6">
+    <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
       <div className="flex justify-between items-center">
-        <Skeleton className="h-10 w-48" />
-        <Skeleton className="h-10 w-32" />
+        <Skeleton className="h-10 w-48 rounded-xl" />
+        <Skeleton className="h-10 w-32 rounded-xl" />
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full" />)}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-32 w-full rounded-[2rem]" />)}
       </div>
-      <Skeleton className="h-96 w-full rounded-xl" />
+      <Skeleton className="h-[500px] w-full rounded-[2rem]" />
     </div>
   );
 }
@@ -129,18 +131,18 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
   };
 
   return (
-    <TableHead ref={setNodeRef} style={style} {...attributes}>
-        <div className="flex items-center gap-1">
-            <span {...listeners} className="cursor-grab p-1">
-                <GripVertical className="h-4 w-4 text-muted-foreground/40" />
+    <TableHead ref={setNodeRef} style={style} {...attributes} className="h-14 px-4 bg-slate-50/50">
+        <div className="flex items-center gap-1.5 group">
+            <span {...listeners} className="cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <GripVertical className="h-3.5 w-3.5 text-slate-400" />
             </span>
             {sortable ? (
-                <Button variant="ghost" onClick={() => onSort(id)} className="px-2 py-1 -ml-1 text-[10px] uppercase font-bold tracking-widest hover:bg-transparent">
+                <Button variant="ghost" onClick={() => onSort(id)} className="h-8 px-2 -ml-2 text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900 transition-colors">
                 {label}
                 <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
                 </Button>
             ) : (
-                <span className="font-bold text-[10px] uppercase tracking-widest px-2 opacity-70">{label}</span>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 px-2">{label}</span>
             )}
         </div>
     </TableHead>
@@ -204,8 +206,8 @@ const initialColumns = [
     { id: 'owner', label: 'Owner', visible: true, sortable: true },
   ];
 
-const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v2';
-const COLUMN_TEMPLATES_KEY = 'assetColumnTemplates_v1';
+const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v3';
+const COLUMN_TEMPLATES_KEY = 'assetColumnTemplates_v2';
 
 type ColumnTemplate = {
   id: string;
@@ -491,7 +493,7 @@ export default function AssetPage() {
   
   const handleCheckin = () => {
     fetchParts();
-    setCheckinDialogOpen(false);
+    setCheckinOpen(false);
     setSelectedPart(null);
   };
   
@@ -803,99 +805,92 @@ export default function AssetPage() {
         {/* Header Section */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
           <div className="space-y-1">
-            <h1 className="text-3xl font-serif font-bold text-slate-900 flex items-center gap-3">
-              <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
-                <Archive className="h-6 w-6 text-primary" />
-              </div>
-              All Physical Assets
+            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
+              <span>Assets</span>
+              <ChevronRight className="h-3 w-3" />
+              <span className="text-primary">Inventory</span>
+            </div>
+            <h1 className="text-4xl font-serif font-bold text-slate-900 flex items-center gap-4">
+              Physical Assets
             </h1>
-            <p className="text-slate-500 text-sm pl-1">Track and manage every piece of hardware across the entire organization.</p>
+            <p className="text-slate-500 text-sm font-medium">Organization-wide hardware tracking and deployment control.</p>
           </div>
-          <div className="flex items-center gap-2 w-full lg:w-auto">
-            <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none shadow-sm rounded-xl h-11 px-6">
-              <PlusCircle className="mr-2 h-4 w-4" />Register Asset
+          <div className="flex items-center gap-3 w-full lg:w-auto">
+            <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none shadow-md rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest">
+              <PlusCircle className="mr-2 h-4 w-4" /> Register
             </Button>
-            <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white lg:flex-none shadow-sm rounded-xl h-11 px-4">
-              <Upload className="mr-2 h-4 w-4" />Import
+            <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200">
+              <Upload className="h-4 w-4" />
             </Button>
-            <Button variant="outline" onClick={handleExport} className="bg-white lg:flex-none shadow-sm rounded-xl h-11 px-4 text-primary border-primary/20 hover:bg-primary/5">
-              <Download className="mr-2 h-4 w-4" />Export
+            <Button variant="outline" onClick={handleExport} className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200">
+              <Download className="h-4 w-4" />
             </Button>
           </div>
         </div>
 
-        {/* Quick Stats Grid */}
+        {/* Analytical Stats Bar */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
-            <CardContent className="p-6 flex items-center gap-4">
-              <div className="size-12 bg-primary/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-primary/10">
-                <Archive className="h-6 w-6 text-primary" />
+          <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+            <CardContent className="p-8 flex items-center gap-6">
+              <div className="size-14 bg-primary/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-primary/10">
+                <Archive className="h-7 w-7 text-primary" />
               </div>
-              <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total Inventory</p>
-                <h3 className="text-2xl font-bold">{filteredAndSortedParts.length}</h3>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
-            <CardContent className="p-6 flex items-center gap-4">
-              <div className="size-12 bg-success/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-success/10">
-                <CheckCircle2 className="h-6 w-6 text-success" />
-              </div>
-              <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Available Assets</p>
-                <h3 className="text-2xl font-bold text-success">{availableCount}</h3>
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Total Inventory</p>
+                <h3 className="text-3xl font-bold text-slate-900">{filteredAndSortedParts.length}</h3>
               </div>
             </CardContent>
           </Card>
-          <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
-            <CardContent className="p-6 flex items-center gap-4">
-              <div className="size-12 bg-primary/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-primary/10">
-                <User className="h-6 w-6 text-primary" />
+          <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+            <CardContent className="p-8 flex items-center gap-6">
+              <div className="size-14 bg-success/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-success/10">
+                <CheckCircle2 className="h-7 w-7 text-success" />
               </div>
-              <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Active Deployments</p>
-                <h3 className="text-2xl font-bold text-primary">{deployedCount}</h3>
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Available</p>
+                <h3 className="text-3xl font-bold text-success">{availableCount}</h3>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+            <CardContent className="p-8 flex items-center gap-6">
+              <div className="size-14 bg-primary/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-primary/10">
+                <User className="h-7 w-7 text-primary" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Active Deployments</p>
+                <h3 className="text-3xl font-bold text-primary">{deployedCount}</h3>
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Action & Filter Bar */}
-        <div className="flex flex-col xl:flex-row items-center gap-4">
+        {/* Unified Search & Utility Bar */}
+        <div className="flex flex-col xl:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
             <div className="relative flex-1 w-full">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <Input 
                   placeholder="Search by code, name, type, owner or locations..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20" 
+                  className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
                 />
             </div>
-            <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto">
+            <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto px-2">
               <Select value={projectFilter} onValueChange={setProjectFilter}>
-                  <SelectTrigger className="h-12 bg-white border-none shadow-sm rounded-2xl min-w-[140px] text-xs font-semibold">
+                  <SelectTrigger className="h-12 bg-white border-none shadow-sm rounded-2xl min-w-[140px] text-xs font-bold uppercase tracking-widest text-slate-600">
                       <SelectValue placeholder="All Projects" />
                   </SelectTrigger>
-                  <SelectContent className="rounded-2xl">
+                  <SelectContent className="rounded-2xl border-none shadow-xl">
                       <SelectItem value="all">All Projects</SelectItem>
                       {allProjects.map(proj => <SelectItem key={proj.id} value={proj.id}>{proj.name}</SelectItem>)}
                   </SelectContent>
               </Select>
-              <Select value={categoryFilter} onValueChange={setProjectCategoryFilter}>
-                  <SelectTrigger className="h-12 bg-white border-none shadow-sm rounded-2xl min-w-[140px] text-xs font-semibold">
-                      <SelectValue placeholder="All Categories" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-2xl">
-                      <SelectItem value="all">All Categories</SelectItem>
-                      {allCategories.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
-                  </SelectContent>
-              </Select>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="h-12 bg-white border-none shadow-sm rounded-2xl min-w-[140px] text-xs font-semibold">
+                  <SelectTrigger className="h-12 bg-white border-none shadow-sm rounded-2xl min-w-[140px] text-xs font-bold uppercase tracking-widest text-slate-600">
                       <SelectValue placeholder="All Statuses" />
                   </SelectTrigger>
-                  <SelectContent className="rounded-2xl">
+                  <SelectContent className="rounded-2xl border-none shadow-xl">
                       <SelectItem value="all">All Statuses</SelectItem>
                       <SelectItem value="Deployed">Deployed</SelectItem>
                       <SelectItem value="Ready to Deploy">Ready to Deploy</SelectItem>
@@ -907,21 +902,21 @@ export default function AssetPage() {
               
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="h-12 px-4 rounded-2xl bg-white border-none shadow-sm text-xs font-semibold">
-                    <Columns className="mr-2 h-4 w-4 opacity-60" />
-                    Columns
+                  <Button variant="outline" className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600">
+                    <Columns className="mr-2 h-4 w-4 text-primary" />
+                    Layout
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="h-96 w-56 p-2 rounded-2xl shadow-xl">
+                <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none">
                   <ScrollArea className="h-full">
-                    <div className="px-2 py-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Toggle Columns</div>
+                    <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>
                     {columns.map(col => (
                       <DropdownMenuCheckboxItem 
                         key={col.id} 
                         checked={col.visible} 
                         onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} 
                         onSelect={(e) => e.preventDefault()}
-                        className="rounded-lg text-xs"
+                        className="rounded-xl text-xs font-medium py-2.5"
                       >
                         {col.label}
                       </DropdownMenuCheckboxItem>
@@ -932,52 +927,57 @@ export default function AssetPage() {
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="h-12 px-4 rounded-2xl bg-white border-none shadow-sm min-w-[160px] justify-between text-xs font-semibold">
+                  <Button variant="outline" className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm min-w-[180px] justify-between text-xs font-bold uppercase tracking-widest text-slate-600">
                     <div className="flex items-center">
-                      <List className="h-4 w-4 mr-2 text-primary opacity-60" />
+                      <List className="h-4 w-4 mr-2 text-primary" />
                       <span className="truncate">
                         {selectedTemplateId === 'default' ? 'Default View' : 
-                         selectedTemplateId === 'custom' ? 'Custom (Unsaved)' : 
+                         selectedTemplateId === 'custom' ? 'Custom View' : 
                          savedTemplates.find(t => t.id === selectedTemplateId)?.name || 'Select Template'}
                       </span>
                     </div>
                     <ChevronDown className="h-4 w-4 opacity-50" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-[200px] p-2 rounded-2xl shadow-xl">
-                  <DropdownMenuItem onClick={() => handleApplyTemplate('default')} className="rounded-lg text-xs">
+                <DropdownMenuContent className="w-[240px] p-2 rounded-2xl shadow-xl border-none">
+                  <DropdownMenuItem onClick={() => handleApplyTemplate('default')} className="rounded-xl text-xs py-2.5 font-semibold">
                     Default View
                   </DropdownMenuItem>
                   {selectedTemplateId === 'custom' && (
-                    <DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-2">
-                      Custom (Unsaved)
+                    <DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">
+                      Unsaved Custom View
                     </DropdownMenuItem>
                   )}
-                  {savedTemplates.length > 0 && <DropdownMenuSeparator />}
+                  {savedTemplates.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
                   {savedTemplates.map(tmpl => (
-                    <div key={tmpl.id} className="flex items-center justify-between group px-2 py-1.5 hover:bg-accent hover:text-accent-foreground cursor-pointer rounded-lg text-xs" onClick={() => handleApplyTemplate(tmpl.id)}>
-                      <span className="flex-grow truncate">{tmpl.name}</span>
+                    <div key={tmpl.id} className="flex items-center justify-between group px-1 py-0.5">
+                      <DropdownMenuItem 
+                        onClick={() => handleApplyTemplate(tmpl.id)} 
+                        className="flex-1 rounded-xl text-xs py-2.5 font-semibold"
+                      >
+                        {tmpl.name}
+                      </DropdownMenuItem>
                       <Button 
                         variant="ghost" 
                         size="icon" 
-                        className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/20 rounded-md"
+                        className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg"
                         onClick={(e) => { e.stopPropagation(); handleDeleteTemplate(e, tmpl.id); }}
                       >
-                        <Trash2 className="h-3 w-3" />
+                        <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     </div>
                   ))}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setSaveTemplateDialogOpen(true)} className="rounded-lg text-xs text-primary font-bold">
-                    <Save className="h-3.5 w-3.5 mr-2" /> Save Current as Template
+                  <DropdownMenuSeparator className="bg-slate-50" />
+                  <DropdownMenuItem onClick={() => setSaveTemplateDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold">
+                    <Save className="h-4 w-4 mr-2" /> Save Current as Template
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
         </div>
 
-        {/* Main Table Card */}
-        <Card className="rounded-[2rem] border-none shadow-sm bg-white/80 backdrop-blur-xl overflow-hidden">
+        {/* Enhanced Table Card */}
+        <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
             <div className="overflow-x-auto">
               <Table>
@@ -988,7 +988,7 @@ export default function AssetPage() {
                         <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
                       ))}
                     </SortableContext>
-                    <TableHead className="text-right pr-8 text-[10px] font-bold tracking-widest text-muted-foreground uppercase">Action</TableHead>
+                    <TableHead className="text-right pr-10 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -998,14 +998,14 @@ export default function AssetPage() {
                     paginatedParts.map((part) => (
                       <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0">
                         {visibleColumns.map(column => (
-                          <TableCell key={column.id} className="py-4 h-20">
+                          <TableCell key={column.id} className="py-5 h-24 px-4">
                             {renderCellContent(part, column.id)}
                           </TableCell>
                         ))}
-                        <TableCell className="text-right pr-8 py-4">
+                        <TableCell className="text-right pr-10 py-5">
                           <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                            <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm"><Edit className="h-4 w-4" /></Button>
-                            <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5"><Trash2 className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
+                            <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -1019,57 +1019,69 @@ export default function AssetPage() {
           </DndContext>
         </Card>
 
-        {/* Pagination Footer */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground bg-white/40 p-6 rounded-[2rem] border border-white/60 shadow-sm">
-          <div className="flex items-center gap-6">
-            <span className="font-medium text-slate-600">Total: {filteredAndSortedParts.length} Assets</span>
+        {/* Clean Pagination Footer */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-6 text-sm text-slate-500 bg-white/40 p-6 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
+          <div className="flex items-center gap-8">
             <div className="flex items-center gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-widest opacity-60">Rows:</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory</span>
+              <span className="font-bold text-slate-900">{filteredAndSortedParts.length} Records</span>
+            </div>
+            <div className="h-4 w-px bg-slate-300 hidden sm:block" />
+            <div className="flex items-center gap-3">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span>
                 <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
-                    <SelectTrigger className="w-20 h-9 bg-white border-none shadow-sm rounded-xl"><SelectValue /></SelectTrigger>
-                    <SelectContent className="rounded-xl"><SelectItem value="10">10</SelectItem><SelectItem value="25">25</SelectItem><SelectItem value="50">50</SelectItem><SelectItem value="100">100</SelectItem></SelectContent>
+                    <SelectTrigger className="w-[70px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs"><SelectValue /></SelectTrigger>
+                    <SelectContent className="rounded-xl border-none shadow-2xl">
+                      {[10, 20, 50, 100].map(v => <SelectItem key={v} value={String(v)} className="rounded-lg">{v}</SelectItem>)}
+                    </SelectContent>
                 </Select>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-9 px-4 rounded-xl bg-white border-none shadow-sm">Previous</Button>
-            <div className="h-9 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs">{page} / {totalPages || 1}</div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-9 px-4 rounded-xl bg-white border-none shadow-sm">Next</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Previous</Button>
+            <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">
+              Page {page} of {totalPages || 1}
+            </div>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Next</Button>
           </div>
         </div>
       </div>
 
       {/* Dialogs */}
       <Dialog open={isSaveTemplateDialogOpen} onOpenChange={setSaveTemplateDialogOpen}>
-        <DialogContent className="rounded-3xl border-none shadow-2xl">
+        <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold">Save Column Template</DialogTitle>
-            <DialogDescription>Save the current column visibility and order as a preset view.</DialogDescription>
+            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Column Template</DialogTitle>
+            <DialogDescription className="font-medium text-slate-500">Save the current column visibility and order as a reusable preset view.</DialogDescription>
           </DialogHeader>
-          <div className="py-4">
-            <Label htmlFor="templateName" className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2 block">Template Name</Label>
+          <div className="py-6 space-y-2">
+            <Label htmlFor="templateName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Template Name</Label>
             <Input 
               id="templateName" 
               placeholder="e.g. IT Audit View" 
               value={newTemplateName} 
               onChange={(e) => setNewTemplateName(e.target.value)} 
-              className="h-12 rounded-xl"
+              className="h-12 rounded-xl bg-slate-50 border-slate-100"
             />
           </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setSaveTemplateDialogOpen(false)} className="rounded-xl">Cancel</Button>
-            <Button onClick={handleSaveTemplate} disabled={!newTemplateName.trim()} className="rounded-xl px-6">Save View</Button>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="ghost" onClick={() => setSaveTemplateDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest">Cancel</Button>
+            <Button onClick={handleSaveTemplate} disabled={!newTemplateName.trim()} className="rounded-xl px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest">Save View</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
        <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl border-none shadow-2xl">
-            <DialogHeader>
-              <DialogTitle className="text-2xl font-serif font-bold">Register Physical Asset</DialogTitle>
-              <DialogDescription>Define a new hardware asset in the system inventory.</DialogDescription>
-            </DialogHeader>
-            <CreatePartForm onPartCreated={handlePartCreated} tableName="asset_parts" />
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0">
+            <div className="p-8 pb-4">
+              <DialogHeader>
+                <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Register Asset</DialogTitle>
+                <DialogDescription className="text-slate-500 font-medium">Define a new hardware asset in the organization inventory.</DialogDescription>
+              </DialogHeader>
+            </div>
+            <div className="px-8 pb-8">
+              <CreatePartForm onPartCreated={handlePartCreated} tableName="asset_parts" />
+            </div>
           </DialogContent>
         </Dialog>
 
@@ -1083,85 +1095,98 @@ export default function AssetPage() {
       />
 
       {selectedPart && (
-        <Dialog 
-          open={isEditDialogOpen} 
-          onOpenChange={(open) => {
-            setEditDialogOpen(open);
-            if (!open) setSelectedPart(null);
-          }}
-        >
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl border-none shadow-2xl">
-            <DialogHeader>
-              <DialogTitle className="text-2xl font-serif font-bold">Edit Asset: {selectedPart.item_name}</DialogTitle>
-              <DialogDescription>Update technical specifications and tracking metadata.</DialogDescription>
-            </DialogHeader>
-            <EditPartForm
-              part={selectedPart}
-              onPartUpdated={handlePartUpdated}
-              tableName="asset_parts"
-            />
-          </DialogContent>
-        </Dialog>
-      )}
+        <>
+          <Dialog 
+            open={isEditDialogOpen} 
+            onOpenChange={(open) => {
+              setEditDialogOpen(open);
+              if (!open) setSelectedPart(null);
+            }}
+          >
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0">
+              <div className="p-8 pb-4">
+                <DialogHeader>
+                  <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Asset</DialogTitle>
+                  <DialogDescription className="text-slate-500 font-medium">Updating technical specifications for: <span className="text-primary font-bold">{selectedPart.item_name}</span></DialogDescription>
+                </DialogHeader>
+              </div>
+              <div className="px-8 pb-8">
+                <EditPartForm
+                  part={selectedPart}
+                  onPartUpdated={handlePartUpdated}
+                  tableName="asset_parts"
+                />
+              </div>
+            </DialogContent>
+          </Dialog>
 
-      {selectedPart && (
-        <Dialog 
-          open={isCheckoutDialogOpen} 
-          onOpenChange={(open) => {
-            setCheckoutDialogOpen(open);
-            if (!open) setSelectedPart(null);
-          }}
-        >
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl border-none shadow-2xl">
-            <DialogHeader>
-              <DialogTitle className="text-2xl font-serif font-bold">Asset Deployment: {selectedPart.item_name}</DialogTitle>
-              <DialogDescription>Assign this hardware to a specific employee or project.</DialogDescription>
-            </DialogHeader>
-            <CheckoutForm part={selectedPart} onCheckout={handleCheckout} tableName="asset_parts" />
-          </DialogContent>
-        </Dialog>
-      )}
+          <Dialog 
+            open={isCheckoutDialogOpen} 
+            onOpenChange={(open) => {
+              setCheckoutDialogOpen(open);
+              if (!open) setSelectedPart(null);
+            }}
+          >
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0">
+              <div className="p-8 pb-4">
+                <DialogHeader>
+                  <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Deploy Hardware</DialogTitle>
+                  <DialogDescription className="text-slate-500 font-medium">Assign <span className="text-primary font-bold">{selectedPart.item_name}</span> to an employee or project.</DialogDescription>
+                </DialogHeader>
+              </div>
+              <div className="px-8 pb-8">
+                <CheckoutForm part={selectedPart} onCheckout={handleCheckout} tableName="asset_parts" />
+              </div>
+            </DialogContent>
+          </Dialog>
 
-      {selectedPart && (
-        <Dialog 
-          open={isCheckinDialogOpen} 
-          onOpenChange={(open) => {
-            setCheckinDialogOpen(open);
-            if (!open) setSelectedPart(null);
-          }}
-        >
-          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl border-none shadow-2xl">
-            <DialogHeader>
-              <DialogTitle className="text-2xl font-serif font-bold">Return Asset: {selectedPart.item_name}</DialogTitle>
-              <DialogDescription>Record the return of this asset to central inventory.</DialogDescription>
-            </DialogHeader>
-            <CheckinForm part={selectedPart} onCheckin={handleCheckin} tableName="asset_parts" />
-          </DialogContent>
-      </Dialog>
-      )}
+          <Dialog 
+            open={isCheckinDialogOpen} 
+            onOpenChange={(open) => {
+              setCheckinDialogOpen(open);
+              if (!open) setSelectedPart(null);
+            }}
+          >
+            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0">
+              <div className="p-8 pb-4">
+                <DialogHeader>
+                  <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Return Asset</DialogTitle>
+                  <DialogDescription className="text-slate-500 font-medium">Check hardware back into inventory from <span className="text-primary font-bold">{selectedPart.owner}</span></DialogDescription>
+                </DialogHeader>
+              </div>
+              <div className="px-8 pb-8">
+                <CheckinForm part={selectedPart} onCheckin={handleCheckin} tableName="asset_parts" />
+              </div>
+            </DialogContent>
+          </Dialog>
 
-      <AlertDialog 
-        open={isDeleteDialogOpen} 
-        onOpenChange={(open) => {
-          setDeleteDialogOpen(open);
-          if (!open) setSelectedPart(null);
-        }}
-      >
-        <AlertDialogContent className="rounded-3xl border-none shadow-2xl p-8">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-xl font-bold">Permanently delete asset?</AlertDialogTitle>
-            <AlertDialogDescription className="text-base">
-              This action is destructive and cannot be reversed. The record for <strong>"{selectedPart?.item_name}"</strong> will be removed from the primary database.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="mt-6 gap-3">
-            <AlertDialogCancel className="rounded-xl h-11 px-6 border-none bg-slate-100">Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-xl h-11 px-6 bg-destructive text-white hover:bg-destructive/90">
-              Delete Permanently
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          <AlertDialog 
+            open={isDeleteDialogOpen} 
+            onOpenChange={(open) => {
+              setDeleteDialogOpen(open);
+              if (!open) setSelectedPart(null);
+            }}
+          >
+            <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10">
+              <AlertDialogHeader className="space-y-4">
+                <div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0">
+                  <Trash2 className="h-8 w-8 text-destructive" />
+                </div>
+                <div className="space-y-2">
+                  <AlertDialogTitle className="text-2xl font-bold text-slate-900">Permanently delete asset?</AlertDialogTitle>
+                  <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
+                    This will remove <strong>"{selectedPart.item_name}"</strong> from the primary database. Tracking history will be purged. This action is final.
+                  </AlertDialogDescription>
+                </div>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="mt-10 gap-3">
+                <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Asset</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 transition-all font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </>
+      )}
     </AppLayout>
   );
 }
