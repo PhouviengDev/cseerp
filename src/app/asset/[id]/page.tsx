@@ -18,7 +18,7 @@ import {
   Layers, Clock, ArrowUpRight, ArrowDownLeft, 
   History, Image as ImageIcon, ShieldCheck, 
   Calendar as CalendarIcon, ChevronRight, Maximize, 
-  Settings, Monitor, Gauge
+  Settings, Monitor, Gauge, Briefcase, ArrowLeft
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
