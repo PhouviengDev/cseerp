@@ -16,9 +16,10 @@ import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
-import { Loader2, Download, Upload, FileDown, CheckCircle2, Info, ChevronRight } from 'lucide-react';
+import { Loader2, Download, Upload, FileDown, CheckCircle2, Info, ChevronRight, X } from 'lucide-react';
 import { addMonths, isValid, format, parse } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 interface ImportDialogProps {
   isOpen: boolean;
@@ -475,8 +476,4 @@ const Card = ({ children, className }: { children: React.ReactNode, className?: 
 
 const CardContent = ({ children, className }: { children: React.ReactNode, className?: string }) => (
   <div className={cn("p-6 pt-0", className)}>{children}</div>
-);
-
-const X = ({ className }: { className?: string }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
 );
