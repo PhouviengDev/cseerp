@@ -36,7 +36,13 @@ import {
   RefreshCw,
   Save,
   List,
-  ChevronDown
+  ChevronDown,
+  LayoutGrid,
+  MoreVertical,
+  KeyRound,
+  ExternalLink,
+  ShieldCheck,
+  ArrowUpRight
 } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -68,7 +74,7 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { format, isPast, isBefore, addDays } from 'date-fns';
 import { LicenseForm } from '@/components/LicenseForm';
 import { AssignLicenseDialog } from '@/components/AssignLicenseDialog';
@@ -95,6 +101,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 type LicenseWithRelations = License & {
   categories: Category | null;
@@ -179,11 +186,13 @@ function LicensesPageContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(20);
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const router = useRouter();
   const { toast } = useToast();
 
   const COLUMN_STORAGE_KEY = 'licenseColumnsOrder_v5';
   const COLUMN_TEMPLATES_KEY = 'licenseColumnTemplates_v1';
+  const VIEW_MODE_KEY = 'licenseViewMode_v1';
   
   const [columns, setColumns] = useState(initialColumns);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
@@ -220,6 +229,11 @@ function LicensesPageContent() {
       if (savedTmpl) {
         setSavedTemplates(JSON.parse(savedTmpl));
       }
+
+      const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
+      if (savedViewMode === 'grid' || savedViewMode === 'list') {
+        setViewMode(savedViewMode);
+      }
     } catch (e) {
       console.error("Failed to load columns config", e);
     }
@@ -229,8 +243,9 @@ function LicensesPageContent() {
   useEffect(() => {
     if (!isInitialLoad) {
       localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
+      localStorage.setItem(VIEW_MODE_KEY, viewMode);
     }
-  }, [columns, isInitialLoad]);
+  }, [columns, viewMode, isInitialLoad]);
 
   const handleSaveTemplate = () => {
     if (!newTemplateName.trim()) return;
@@ -641,6 +656,20 @@ function LicensesPageContent() {
                   className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
                 />
             </div>
+            
+            <div className="flex items-center gap-2 bg-white/50 p-1 rounded-2xl border border-slate-200/50">
+              <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-auto">
+                <TabsList className="bg-transparent h-10 p-0 gap-1">
+                  <TabsTrigger value="list" className="rounded-xl h-8 px-4 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                    <List className="h-3.5 w-3.5 mr-2" /> List
+                  </TabsTrigger>
+                  <TabsTrigger value="grid" className="rounded-xl h-8 px-4 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                    <LayoutGrid className="h-3.5 w-3.5 mr-2" /> Grid
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
+
             <div className="flex items-center gap-2 w-full md:w-auto px-2">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -722,58 +751,150 @@ function LicensesPageContent() {
             </div>
         </div>
 
-        {/* Enhanced Table Card */}
-        <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader className="bg-slate-50/50">
-                  <TableRow className="hover:bg-transparent border-b border-slate-100">
-                    <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
-                      {visibleColumns.map((column) => (
-                        <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
-                      ))}
-                    </SortableContext>
-                    <TableHead className="text-right pr-10 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paginatedLicenses.length > 0 ? (
-                    paginatedLicenses.map((license) => (
-                      <TableRow key={license.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0">
-                        {visibleColumns.map(column => (
-                          <TableCell key={column.id} className="py-5 h-24 px-4">
-                            {renderCellContent(license, column.id)}
-                          </TableCell>
+        {/* Conditional Rendering based on View Mode */}
+        {viewMode === 'list' ? (
+          <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader className="bg-slate-50/50">
+                    <TableRow className="hover:bg-transparent border-b border-slate-100">
+                      <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
+                        {visibleColumns.map((column) => (
+                          <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
                         ))}
-                        <TableCell className="text-right pr-10 py-5">
-                          <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                            <Button variant="ghost" size="icon" onClick={() => openEditDialog(license)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
-                            <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(license)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                      </SortableContext>
+                      <TableHead className="text-right pr-10 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {paginatedLicenses.length > 0 ? (
+                      paginatedLicenses.map((license) => (
+                        <TableRow key={license.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0">
+                          {visibleColumns.map(column => (
+                            <TableCell key={column.id} className="py-5 h-24 px-4">
+                              {renderCellContent(license, column.id)}
+                            </TableCell>
+                          ))}
+                          <TableCell className="text-right pr-10 py-5">
+                            <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                              <Button variant="ghost" size="icon" onClick={() => openEditDialog(license)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
+                              <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(license)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center">
+                          <div className="flex flex-col items-center justify-center gap-3">
+                            <div className="size-16 bg-slate-50 rounded-3xl flex items-center justify-center">
+                              <Ticket className="h-8 w-8 text-slate-200" />
+                            </div>
+                            <div className="space-y-1">
+                              <p className="font-bold text-slate-900">No licenses found</p>
+                              <p className="text-xs text-slate-400 max-w-[240px] mx-auto">Try adjusting your filters or adding a new software license to the system.</p>
+                            </div>
                           </div>
                         </TableCell>
                       </TableRow>
-                    ))
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center">
-                        <div className="flex flex-col items-center justify-center gap-3">
-                          <div className="size-16 bg-slate-50 rounded-3xl flex items-center justify-center">
-                            <Ticket className="h-8 w-8 text-slate-200" />
-                          </div>
-                          <div className="space-y-1">
-                            <p className="font-bold text-slate-900">No licenses found</p>
-                            <p className="text-xs text-slate-400 max-w-[240px] mx-auto">Try adjusting your filters or adding a new software license to the system.</p>
-                          </div>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </DndContext>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {paginatedLicenses.length > 0 ? (
+              paginatedLicenses.map((license) => {
+                const assignments = license.assignments || [];
+                const assigned = assignments.length;
+                const available = license.total_seats - assigned;
+                const util = (assigned / license.total_seats) * 100;
+                const expDate = license.expiration_date ? new Date(license.expiration_date) : null;
+                const expired = expDate ? isPast(expDate) : false;
+
+                return (
+                  <Card key={license.id} className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-xl transition-all duration-500 hover:-translate-y-1 flex flex-col">
+                    <div className="p-6 pb-4 flex justify-between items-start border-b border-slate-50">
+                      <div className="size-14 rounded-2xl border bg-white shadow-sm flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-110 transition-transform duration-500">
+                        {license.image_url ? (
+                          <img src={license.image_url} alt={license.name} className="h-full w-full object-contain p-2" />
+                        ) : (
+                          <KeyRound className="h-6 w-6 text-slate-200" />
+                        )}
+                      </div>
+                      <div className="flex flex-col items-end gap-2">
+                        <Badge variant={expired ? 'destructive' : 'success'} className="text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 border-none shadow-sm">
+                          {expired ? 'Expired' : 'Active'}
+                        </Badge>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg opacity-40 hover:opacity-100">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl w-40 p-1.5">
+                            <DropdownMenuItem onClick={() => openEditDialog(license)} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />Edit Record</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openAssignDialog(license)} className="rounded-lg text-xs py-2"><ArrowUpRight className="h-3.5 w-3.5 mr-2" />Manage Seats</DropdownMenuItem>
+                            <DropdownMenuSeparator className="bg-slate-50" />
+                            <DropdownMenuItem onClick={() => openDeleteDialog(license)} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />Delete License</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </div>
+                    
+                    <CardContent className="p-6 space-y-6 flex-1 flex flex-col">
+                      <div className="space-y-1">
+                        <h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1">{license.name}</h3>
+                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{license.manufacturer || 'Unknown Vendor'}</p>
+                      </div>
+
+                      <div className="space-y-3 bg-slate-50/50 p-4 rounded-2xl border border-slate-100/50">
+                        <div className="flex justify-between items-end text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                          <span>Utilization</span>
+                          <span className="text-primary">{util.toFixed(0)}%</span>
                         </div>
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </DndContext>
-        </Card>
+                        <Progress value={util} className="h-1.5 bg-slate-200/50" />
+                        <div className="flex justify-between text-[9px] font-bold text-slate-500 uppercase tracking-tighter">
+                          <span className="flex items-center gap-1"><Users className="h-3 w-3" /> {assigned} Assigned</span>
+                          <span>{available} Free</span>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                        <div className="space-y-1">
+                          <p className="flex items-center gap-1.5"><CalendarIcon className="h-3 w-3 opacity-60" /> Expiry</p>
+                          <p className="text-slate-900">{expDate ? format(expDate, 'MMM d, yyyy') : 'Indefinite'}</p>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="flex items-center gap-1.5"><ShieldCheck className="h-3 w-3 opacity-60" /> Cost</p>
+                          <p className="text-slate-900">{license.purchase_cost ? `$${license.purchase_cost.toLocaleString()}` : '-'}</p>
+                        </div>
+                      </div>
+
+                      <div className="pt-2 mt-auto">
+                        <Button 
+                          className="w-full h-10 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] uppercase tracking-widest shadow-lg active:scale-95 transition-all"
+                          onClick={() => openAssignDialog(license)}
+                          disabled={available <= 0}
+                        >
+                          <Users className="h-3.5 w-3.5 mr-2" /> Assign Seat
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })
+            ) : (
+              <div className="col-span-full h-64 flex flex-col items-center justify-center bg-white/50 rounded-[2.5rem] border border-dashed border-slate-200">
+                <Ticket className="h-10 w-10 text-slate-200 mb-2" />
+                <p className="text-sm font-medium text-slate-400">No licenses matching current filters.</p>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Clean Pagination Footer */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-6 text-sm text-slate-500 bg-white/40 p-6 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
