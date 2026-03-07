@@ -22,7 +22,8 @@ import {
   CheckCircle2,
   Clock,
   LayoutGrid,
-  Info
+  Info,
+  MapPin
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
@@ -184,6 +185,7 @@ function ScannerComponent() {
   const { toast } = useToast();
   const sessionRef = useRef<AuthSession | null>(null);
   
+  const [mounted, setMounted] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const codeReader = useRef(new BrowserMultiFormatReader());
@@ -214,6 +216,7 @@ function ScannerComponent() {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   
   useEffect(() => {
+    setMounted(true);
     const getSession = async () => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       if (currentSession?.user.id !== sessionRef.current?.user.id) {
@@ -259,8 +262,10 @@ function ScannerComponent() {
   };
 
   useEffect(() => {
-    fetchData();
-  }, [projectId, batchId, session, toast]);
+    if (mounted) {
+      fetchData();
+    }
+  }, [projectId, batchId, session, toast, mounted]);
 
   const startScanner = async () => {
     if (!videoRef.current) return;
@@ -294,7 +299,7 @@ function ScannerComponent() {
   };
 
   useEffect(() => {
-    if (activeTab === 'scanner') {
+    if (activeTab === 'scanner' && mounted) {
       const timer = setTimeout(() => {
         startScanner();
       }, 150);
@@ -305,7 +310,7 @@ function ScannerComponent() {
     } else {
       stopScanner();
     }
-  }, [activeTab]);
+  }, [activeTab, mounted]);
   
   const handleScanSuccess = async (scannedCode: string) => {
     const { data: foundAsset, error } = await supabase
@@ -452,6 +457,10 @@ function ScannerComponent() {
   useEffect(() => {
     setPage(1);
   }, [searchQuery, selectedProjects, selectedGroups, selectedDepartments, selectedFloors, selectedLocations]);
+
+  if (!mounted) {
+    return <AppLayout session={session}><div className="p-8 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary/20" /></div></AppLayout>;
+  }
 
   const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
     <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
@@ -686,7 +695,7 @@ function ScannerComponent() {
                         <div className="absolute top-0 left-0 w-16 h-16 border-t-4 border-l-4 border-primary/60 rounded-tl-3xl shadow-[-5px_-5px_15px_rgba(var(--primary),0.3)]" />
                         <div className="absolute top-0 right-0 w-16 h-16 border-t-4 border-r-4 border-primary/60 rounded-tr-3xl shadow-[5px_-5px_15px_rgba(var(--primary),0.3)]" />
                         <div className="absolute bottom-0 left-0 w-16 h-16 border-b-4 border-l-4 border-primary/60 rounded-bl-3xl shadow-[-5px_5px_15px_rgba(var(--primary),0.3)]" />
-                        <div className="absolute bottom-0 right-0 w-16 h-16 border-b-4 border-r-4 border-primary/60 rounded-br-3xl shadow-[5px_5px_15px_rgba(var(--primary),0.3)]" />
+                        <div className="absolute bottom-0 right-0 w-16 h-16 border-b-4 border-r-4 border-primary/60 rounded-br-3xl shadow-[5px_-5px_15px_rgba(var(--primary),0.3)]" />
                         
                         <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-primary/40 animate-bounce shadow-[0_0_20px_rgba(var(--primary),0.5)]" />
                       </div>
