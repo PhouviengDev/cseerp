@@ -1,4 +1,3 @@
-
 'use client';
 
 import { AuthSession } from '@supabase/supabase-js';
@@ -31,7 +30,7 @@ import {
 } from 'lucide-react';
 import { Header } from './Header';
 import { usePathname, useRouter } from 'next/navigation';
-import Link from 'next/link';
+import { Link } from './LinkComponent';
 import { cn } from '@/lib/utils';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -65,7 +64,7 @@ const navItems = [
       { href: '/asset', label: 'All Assets' },
       { href: '/asset/licenses', label: 'Licenses' },
       { href: '/asset/disposal', label: 'Disposal' },
-      { href: '/asset/scan-barcode', label: 'Print Barcodes' },
+      { href: '/asset/scan-barcode', label: 'Print QR Codes' },
     ],
   },
   {

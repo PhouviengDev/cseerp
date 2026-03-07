@@ -6,7 +6,7 @@ import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
 import { 
-  Barcode as BarcodeIcon, 
+  QrCode as QrCodeIcon, 
   ScanLine, 
   Download, 
   Printer, 
@@ -21,7 +21,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import Barcode from 'react-barcode';
+import { QRCodeCanvas } from 'qrcode.react';
 import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -99,7 +99,7 @@ export default function ScanBarcodePage() {
         toast({ title: 'Asset Found!', description: `Redirecting to asset: ${foundAsset.asset_name || foundAsset.item_name}` });
         router.push(`/asset/${foundAsset.id}`);
     } else {
-        toast({ title: 'Asset Not Found', description: `No asset found with barcode: ${scannedCode}`, variant: 'destructive' });
+        toast({ title: 'Asset Not Found', description: `No asset found with code: ${scannedCode}`, variant: 'destructive' });
     }
   };
 
@@ -157,7 +157,7 @@ export default function ScanBarcodePage() {
 
   const handleDownloadPdf = () => {
     const doc = new jsPDF();
-    doc.text("Asset Barcodes", 14, 15);
+    doc.text("Asset QR Codes", 14, 15);
 
     const body = filteredAssets.map(asset => ({
         id: asset.id,
@@ -168,16 +168,16 @@ export default function ScanBarcodePage() {
 
     autoTable(doc, {
         startY: 20,
-        head: [['Name', 'Serial Number', 'Barcode']],
+        head: [['Name', 'Serial Number', 'QR Code']],
         body: body.map(b => [b.name, b.serial, '']),
         didDrawCell: (data: any) => {
             if (data.section === 'body' && data.column.index === 2) {
                 const assetId = body[data.row.index].id;
-                const container = document.getElementById(`barcode-container-${assetId}`);
+                const container = document.getElementById(`qr-container-${assetId}`);
                 const canvas = container?.querySelector('canvas');
                 if (canvas) {
                     const dataUrl = canvas.toDataURL('image/png');
-                    doc.addImage(dataUrl, 'PNG', data.cell.x + 2, data.cell.y + 2, data.cell.width - 4, data.cell.height - 4);
+                    doc.addImage(dataUrl, 'PNG', data.cell.x + 10, data.cell.y + 2, data.cell.height - 4, data.cell.height - 4);
                 }
             }
         },
@@ -185,13 +185,13 @@ export default function ScanBarcodePage() {
             cellPadding: 2,
         },
         columnStyles: {
-            2: { cellWidth: 60, minCellHeight: 20 }
+            2: { cellWidth: 40, minCellHeight: 40 }
         },
         rowPageBreak: 'avoid',
     });
 
-    doc.save('asset-barcodes.pdf');
-    toast({ title: "PDF Generated", description: "Your asset barcodes PDF is downloading." });
+    doc.save('asset-qrcodes.pdf');
+    toast({ title: "PDF Generated", description: "Your asset QR codes PDF is downloading." });
   };
 
   const handlePrint = () => {
@@ -223,15 +223,15 @@ export default function ScanBarcodePage() {
           <div className="space-y-1">
             <h1 className="text-3xl font-serif font-bold text-slate-900 flex items-center gap-3">
               <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
-                <BarcodeIcon className="h-6 w-6 text-primary" />
+                <QrCodeIcon className="h-6 w-6 text-primary" />
               </div>
-              Labeling Hub
+              Labeling Hub (QR)
             </h1>
-            <p className="text-slate-500 text-sm pl-1">Generate and print physical barcodes for your equipment inventory.</p>
+            <p className="text-slate-500 text-sm pl-1">Generate and print modern QR codes for your equipment inventory.</p>
           </div>
           <div className="flex items-center gap-2 w-full lg:w-auto">
             <Button onClick={handlePrint} className="flex-1 lg:flex-none shadow-sm rounded-xl h-11 px-6 bg-slate-900 hover:bg-slate-800 text-white">
-              <Printer className="mr-2 h-4 w-4" />Print Current View
+              <Printer className="mr-2 h-4 w-4" />Print Labels
             </Button>
             <Button variant="outline" onClick={handleDownloadPdf} className="bg-white lg:flex-none shadow-sm rounded-xl h-11 px-4 border-slate-200">
               <FileDown className="mr-2 h-4 w-4" />Download PDF
@@ -282,7 +282,7 @@ export default function ScanBarcodePage() {
             </Button>
         </div>
 
-        {/* Barcode Grid */}
+        {/* QR Code Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pb-12">
           {filteredAssets.length > 0 ? (
             filteredAssets.map(asset => (
@@ -297,26 +297,23 @@ export default function ScanBarcodePage() {
                       </div>
                   </CardHeader>
                   <CardContent className="flex flex-col items-center p-6 space-y-6">
-                    <div className="bg-white p-2 rounded-lg border border-slate-100 shadow-inner group-hover:border-primary/20 transition-colors">
+                    <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-inner group-hover:border-primary/20 transition-colors">
                       {asset.item_code ? (
-                        <div id={`barcode-container-${asset.id}`}>
-                          <Barcode 
+                        <div id={`qr-container-${asset.id}`}>
+                          <QRCodeCanvas 
                             value={asset.item_code} 
-                            width={1.2} 
-                            height={60} 
-                            fontSize={10}
-                            margin={0}
-                            background="#ffffff"
-                            renderer="canvas"
+                            size={120}
+                            level="H"
+                            includeMargin={false}
                           />
                         </div>
                       ) : (
-                        <div className="h-[60px] w-[140px] flex items-center justify-center bg-slate-50 rounded italic text-[10px] text-muted-foreground">
+                        <div className="size-[120px] flex items-center justify-center bg-slate-50 rounded-xl italic text-[10px] text-muted-foreground text-center px-4">
                           Missing item code
                         </div>
                       )}
                     </div>
-                    <Button variant="ghost" size="sm" asChild className="no-print w-full rounded-xl group-hover:bg-primary group-hover:text-white transition-all font-bold text-[10px] uppercase tracking-widest h-9">
+                    <Button variant="ghost" size="sm" asChild className="no-print w-full rounded-xl group-hover:bg-primary group-hover:text-white transition-all font-bold text-[10px] uppercase tracking-widest h-9 border border-slate-100">
                       <Link href={`/asset/${asset.id}`}>
                         <ExternalLink className="mr-2 h-3.5 w-3.5" />
                         View Asset record
@@ -345,7 +342,7 @@ export default function ScanBarcodePage() {
         <DialogContent className="rounded-[2rem] border-none shadow-2xl">
             <DialogHeader>
                 <DialogTitle className="text-2xl font-serif font-bold text-center">Quick Search Scanner</DialogTitle>
-                <DialogDescription className="text-center">Point your camera at an existing label to find its record instantly.</DialogDescription>
+                <DialogDescription className="text-center">Point your camera at a QR code to find its record instantly.</DialogDescription>
             </DialogHeader>
             <div className="relative aspect-video w-full rounded-3xl overflow-hidden bg-slate-900 mt-4 shadow-inner">
                 <video ref={videoRef} className="w-full h-full object-cover" />
