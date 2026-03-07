@@ -65,7 +65,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -144,7 +143,7 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
                 <GripVertical className="h-3.5 w-3.5 text-slate-400" />
             </span>
             {sortable ? (
-                <Button variant="ghost" onClick={() => onSort(id)} className="h-8 px-2 -ml-2 text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900 transition-colors">
+                <Button variant="ghost" onClick={() => onSort(id)} className="h-8 px-2 -ml-2 text-[10px] uppercase font-bold tracking-wider text-slate-500 hover:bg-transparent hover:text-slate-900 transition-colors">
                 {label}
                 <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
                 </Button>
@@ -843,37 +842,37 @@ export default function AssetPage() {
         </div>
 
         {/* Analytical Stats Bar */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="p-8 flex items-center gap-6">
-              <div className="size-14 bg-primary/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-primary/10">
-                <Archive className="h-7 w-7 text-primary" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+            <CardContent className="p-4 flex items-center gap-4">
+              <div className="size-10 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10">
+                <Archive className="h-5 w-5 text-primary" />
               </div>
-              <div className="space-y-1">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Total Assets</p>
-                <h3 className="text-3xl font-bold text-slate-900">{analyticalStats.total}</h3>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="p-8 flex items-center gap-6">
-              <div className="size-14 bg-success/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-success/10">
-                <CheckCircle2 className="h-7 w-7 text-success" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Available</p>
-                <h3 className="text-3xl font-bold text-success">{analyticalStats.available}</h3>
+              <div className="space-y-0.5">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Assets</p>
+                <h3 className="text-xl font-bold text-slate-900">{analyticalStats.total}</h3>
               </div>
             </CardContent>
           </Card>
-          <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="p-8 flex items-center gap-6">
-              <div className="size-14 bg-primary/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-primary/10">
-                <User className="h-7 w-7 text-primary" />
+          <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+            <CardContent className="p-4 flex items-center gap-4">
+              <div className="size-10 bg-success/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-success/10">
+                <CheckCircle2 className="h-5 w-5 text-success" />
               </div>
-              <div className="space-y-1">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Active Deployments</p>
-                <h3 className="text-3xl font-bold text-primary">{analyticalStats.deployed}</h3>
+              <div className="space-y-0.5">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Available</p>
+                <h3 className="text-xl font-bold text-success">{analyticalStats.available}</h3>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+            <CardContent className="p-4 flex items-center gap-4">
+              <div className="size-10 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10">
+                <User className="h-5 w-5 text-primary" />
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Active Deployments</p>
+                <h3 className="text-xl font-bold text-primary">{analyticalStats.deployed}</h3>
               </div>
             </CardContent>
           </Card>
@@ -997,6 +996,10 @@ export default function AssetPage() {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+
+              <Button variant="outline" className="h-12 w-12 p-0 rounded-2xl bg-white border-none shadow-sm">
+                <Filter className="h-4 w-4 text-slate-400" />
+              </Button>
             </div>
         </div>
 
