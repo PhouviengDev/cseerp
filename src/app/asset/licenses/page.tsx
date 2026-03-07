@@ -395,7 +395,7 @@ function LicensesPageContent() {
           <div className="flex flex-wrap gap-1.5 max-w-[200px]">
             {assignments.slice(0, 2).map(a => (
               <div key={a.id} className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[9px] font-bold text-slate-700 border border-slate-200 shadow-sm transition-all hover:border-primary/30">
-                {a.employee_name ? <User className="h-3 w-3 text-primary/60" /> : <Monitor className="h-3 w-3 text-primary/60" />}
+                {a.employee_name ? <User className="h-3.5 w-3.5 text-primary/60" /> : <Monitor className="h-3.5 w-3.5 text-primary/60" />}
                 <span className="truncate max-w-[80px] text-xs leading-none">{a.employee_name || a.asset_id?.substring(0, 6)}</span>
               </div>
             ))}
@@ -683,14 +683,14 @@ function LicensesPageContent() {
       
       {/* Dialogs */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0">
-          <div className="p-8 pb-4">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
+          <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
             <DialogHeader>
-              <DialogTitle className="text-3xl font-serif font-bold">Register License</DialogTitle>
+              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Register License</DialogTitle>
               <DialogDescription className="text-slate-500 font-medium">Add a new software entitlement to the organization inventory.</DialogDescription>
             </DialogHeader>
           </div>
-          <div className="p-8 pt-0">
+          <div className="p-8 overflow-y-auto flex-1">
             <LicenseForm license={null} onFormSubmitted={handleActionComplete} />
           </div>
         </DialogContent>
@@ -718,14 +718,14 @@ function LicensesPageContent() {
           </Dialog>
 
           <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0">
-              <div className="p-8 pb-4 text-center sm:text-left">
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
+              <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
                 <DialogHeader>
-                  <DialogTitle className="text-3xl font-serif font-bold">Edit License Record</DialogTitle>
+                  <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit License Record</DialogTitle>
                   <DialogDescription className="font-medium text-slate-500">Updating metadata for: <span className="text-primary font-bold">{selectedLicense.name}</span></DialogDescription>
                 </DialogHeader>
               </div>
-              <div className="px-8 pb-8">
+              <div className="p-8 overflow-y-auto flex-1">
                 <LicenseForm license={selectedLicense} onFormSubmitted={handleActionComplete} />
               </div>
             </DialogContent>

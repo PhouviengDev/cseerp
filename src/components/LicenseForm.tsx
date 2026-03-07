@@ -193,47 +193,47 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
     }
   }
 
-  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md";
+  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl";
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-muted/50 pb-4">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <ImageIcon className="h-5 w-5 text-primary"/>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <ImageIcon className="h-3.5 w-3.5 text-primary"/>
               Identity & Media
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
               <FormField control={form.control} name="image_url" render={({ field }) => (
                 <FormItem className="mb-8">
-                  <FormLabel className="text-muted-foreground flex items-center gap-2">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
                     <ImageIcon className="h-3.5 w-3.5" />
                     Software Logo / Box Shot
                   </FormLabel>
                   <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
                   <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 mt-2">
-                    <div className="h-32 w-32 rounded-xl border-2 border-dashed bg-muted/20 flex items-center justify-center overflow-hidden shrink-0 transition-all hover:bg-muted/30">
+                    <div className="h-32 w-32 rounded-2xl border-2 border-dashed bg-slate-50 flex items-center justify-center overflow-hidden shrink-0 transition-all hover:bg-slate-100">
                       {field.value ? (
-                        <img src={field.value} alt="Preview" className="h-full w-full object-contain p-2" />
+                        <img src={field.value} alt="Preview" className="h-full w-full object-contain p-3" />
                       ) : (
-                        <ImageIcon className="h-10 w-10 text-muted-foreground/30" />
+                        <ImageIcon className="h-10 w-10 text-slate-200" />
                       )}
                     </div>
                     <div className="flex flex-col gap-3 justify-center">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Button type="button" variant="outline" onClick={handleUploadClick} disabled={isUploading} size="sm">
-                          {isUploading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Upload className="mr-2 h-4 w-4" />}
+                        <Button type="button" variant="outline" onClick={handleUploadClick} disabled={isUploading} size="sm" className="rounded-xl h-10 border-slate-200 font-bold text-[10px] uppercase tracking-widest px-5">
+                          {isUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" /> : <Upload className="mr-2 h-3.5 w-3.5" />}
                           {field.value ? 'Replace' : 'Upload Image'}
                         </Button>
                         {field.value && (
-                          <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10" onClick={() => field.onChange('')}>
-                            <Trash2 className="mr-2 h-4 w-4" />Remove
+                          <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-destructive/5 rounded-xl h-10 font-bold text-[10px] uppercase tracking-widest px-5" onClick={() => field.onChange('')}>
+                            <Trash2 className="mr-2 h-3.5 w-3.5" />Remove
                           </Button>
                         )}
                       </div>
-                      <p className="text-xs text-muted-foreground max-w-[240px]">
+                      <p className="text-[10px] text-slate-400 font-medium max-w-[240px] leading-relaxed">
                         Add a visual reference for the software product.
                       </p>
                     </div>
@@ -244,22 +244,22 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <FormField control={form.control} name="name" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="flex items-center gap-2"><Info className="h-3.5 w-3.5" />License Name *</FormLabel>
-                      <FormControl><Input {...field} placeholder="e.g. Adobe Creative Cloud" className="bg-muted/10"/></FormControl>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />License Name *</FormLabel>
+                      <FormControl><Input {...field} placeholder="e.g. Adobe Creative Cloud" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="product" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="flex items-center gap-2"><Package className="h-3.5 w-3.5" />Product *</FormLabel>
-                      <FormControl><Input {...field} placeholder="e.g. Photoshop / Acrobat" className="bg-muted/10"/></FormControl>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Package className="h-3.5 w-3.5" />Product *</FormLabel>
+                      <FormControl><Input {...field} placeholder="e.g. Photoshop / Acrobat" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="manufacturer" render={({ field }) => (
                     <FormItem className="md:col-span-2">
-                      <FormLabel className="flex items-center gap-2"><Building className="h-3.5 w-3.5" />Manufacturer</FormLabel>
-                      <FormControl><Input {...field} placeholder="e.g. Adobe" className="bg-muted/10"/></FormControl>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Building className="h-3.5 w-3.5" />Manufacturer</FormLabel>
+                      <FormControl><Input {...field} placeholder="e.g. Adobe" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                     </FormItem>
                   )} />
               </div>
@@ -267,37 +267,37 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
         </Card>
 
         <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-muted/50 pb-4">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <KeyRound className="h-5 w-5 text-primary"/>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <KeyRound className="h-3.5 w-3.5 text-primary"/>
               Entitlement & Seats
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
               <FormField control={form.control} name="license_key" render={({ field }) => (
                 <FormItem className="md:col-span-2">
-                  <FormLabel className="flex items-center gap-2"><KeyRound className="h-3.5 w-3.5" />License Key</FormLabel>
-                  <FormControl><Input {...field} placeholder="XXXXX-XXXXX-XXXXX" className="font-mono bg-muted/10"/></FormControl>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><KeyRound className="h-3.5 w-3.5" />License Key</FormLabel>
+                  <FormControl><Input {...field} placeholder="XXXXX-XXXXX-XXXXX" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                 </FormItem>
               )} />
               <FormField control={form.control} name="total_seats" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-center gap-2"><Users className="h-3.5 w-3.5" />Total Seats *</FormLabel>
-                  <FormControl><Input type="number" {...field} className="bg-muted/10"/></FormControl>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Users className="h-3.5 w-3.5" />Total Seats *</FormLabel>
+                  <FormControl><Input type="number" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
               <FormField control={form.control} name="reorder_threshold" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Reorder Threshold</FormLabel>
-                  <FormControl><Input type="number" {...field} placeholder="Notify when seats reach..." className="bg-muted/10"/></FormControl>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Reorder Threshold</FormLabel>
+                  <FormControl><Input type="number" {...field} placeholder="Notify when seats reach..." className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                 </FormItem>
               )} />
               <FormField control={form.control} name="auto_renewal_enabled" render={({ field }) => (
-                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm md:col-span-2">
+                <FormItem className="flex flex-row items-center justify-between rounded-2xl border p-4 shadow-sm md:col-span-2 bg-slate-50/30 border-slate-100">
                   <div className="space-y-0.5">
-                    <FormLabel className="flex items-center gap-2"><RefreshCw className="h-3.5 w-3.5" />Auto-Renewal</FormLabel>
-                    <p className="text-xs text-muted-foreground">Enabled if this license renews automatically.</p>
+                    <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-600 flex items-center gap-2"><RefreshCw className="h-3.5 w-3.5" />Auto-Renewal</FormLabel>
+                    <p className="text-[10px] text-slate-400 font-medium leading-relaxed">Check this if the license renews automatically.</p>
                   </div>
                   <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
                 </FormItem>
@@ -306,26 +306,26 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
         </Card>
 
         <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-muted/50 pb-4">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Banknote className="h-5 w-5 text-primary"/>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <Banknote className="h-3.5 w-3.5 text-primary"/>
               Finance & Lifecycle
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <FormField control={form.control} name="purchase_date" render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Purchase Date</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Purchase Date</FormLabel>
                   <Popover open={purchaseDateOpen} onOpenChange={setPurchaseDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button type="button" variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>
-                          {field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        <Button type="button" variant={'outline'} className={cn('w-full pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs', !field.value && 'text-muted-foreground')}>
+                          {field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}
+                          <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50" />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                       <CalendarComponent mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setPurchaseDateOpen(false); }} defaultMonth={field.value || new Date()} initialFocus />
                     </PopoverContent>
                   </Popover>
@@ -333,17 +333,17 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
               )} />
               <FormField control={form.control} name="expiration_date" render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Expiration Date</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Expiration Date</FormLabel>
                   <Popover open={expirationDateOpen} onOpenChange={setExpirationDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button type="button" variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>
-                          {field.value ? format(field.value, 'PPP') : <span>mm/dd/yyyy</span>}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        <Button type="button" variant={'outline'} className={cn('w-full pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs', !field.value && 'text-muted-foreground')}>
+                          {field.value ? format(field.value, 'MMM do, yyyy') : <span>mm/dd/yyyy</span>}
+                          <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50" />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                       <CalendarComponent mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setExpirationDateOpen(false); }} initialFocus />
                     </PopoverContent>
                   </Popover>
@@ -352,11 +352,11 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
               
               <div className="flex gap-0 items-end">
                 <FormField control={form.control} name="purchase_currency" render={({ field }) => (
-                  <FormItem className="w-[100px] shrink-0">
-                    <FormLabel className="flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Currency</FormLabel>
+                  <FormItem className="w-[80px] shrink-0">
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Curr.</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl><SelectTrigger className="rounded-r-none border-r-0 bg-muted/10"><SelectValue /></SelectTrigger></FormControl>
-                      <SelectContent>
+                      <FormControl><SelectTrigger className="rounded-r-none border-r-0 h-10 bg-slate-50/50 border-slate-200 rounded-l-xl font-bold px-3 text-xs"><SelectValue /></SelectTrigger></FormControl>
+                      <SelectContent className="rounded-xl border-none shadow-2xl">
                         <SelectItem value="USD">USD</SelectItem>
                         <SelectItem value="LAK">LAK</SelectItem>
                         <SelectItem value="THB">THB</SelectItem>
@@ -366,7 +366,7 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
                 )} />
                 <FormField control={form.control} name="purchase_cost" render={({ field }) => (
                   <FormItem className="flex-1">
-                    <FormLabel className="flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Cost</FormLabel>
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Purchase Cost</FormLabel>
                     <FormControl>
                       <Input 
                         type="text" 
@@ -379,7 +379,7 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
                             field.onChange(val);
                           }
                         }}
-                        className="rounded-l-none bg-muted/10" 
+                        className="rounded-l-none h-10 bg-slate-50/50 border-slate-200 rounded-r-xl font-bold px-4 text-xs" 
                       />
                     </FormControl>
                   </FormItem>
@@ -390,7 +390,7 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
                 <>
                   <FormField control={form.control} name="exchange_rate" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="flex items-center gap-2">
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
                         <RefreshCw className="h-3.5 w-3.5" />
                         Exchange Rate
                       </FormLabel>
@@ -405,7 +405,7 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
                               field.onChange(val);
                             }
                           }}
-                          className="bg-muted/10" 
+                          className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs" 
                         />
                       </FormControl>
                       <FormMessage />
@@ -413,7 +413,7 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
                   )} />
                   <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="flex items-center gap-2">
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
                         <Banknote className="h-3.5 w-3.5" />
                         Cost (USD)
                       </FormLabel>
@@ -421,7 +421,7 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
                         <Input 
                           type="text" 
                           readOnly 
-                          className="bg-muted/20" 
+                          className="h-10 bg-primary/5 border-primary/10 rounded-xl font-bold px-4 text-xs text-primary shadow-inner" 
                           {...field} 
                           value={formatWithCommas(field.value)} 
                         />
@@ -434,16 +434,16 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
 
               <FormField control={form.control} name="order_number" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Order Number</FormLabel>
-                  <FormControl><Input {...field} placeholder="PO Number" className="bg-muted/10"/></FormControl>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Order Number</FormLabel>
+                  <FormControl><Input {...field} placeholder="PO Number" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                 </FormItem>
               )} />
               <FormField control={form.control} name="supplier" render={({ field }) => (
                 <FormItem className="md:col-span-2">
-                  <FormLabel className="flex items-center gap-2"><Building className="h-3.5 w-3.5" />Supplier</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Building className="h-3.5 w-3.5" />Supplier</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value ?? ''}>
-                    <FormControl><SelectTrigger className="bg-muted/10"><SelectValue placeholder="Select supplier" /></SelectTrigger></FormControl>
-                    <SelectContent>{suppliers.map(s => <SelectItem key={s.id} value={s.supplier_company_name!}>{s.supplier_company_name}</SelectItem>)}</SelectContent>
+                    <FormControl><SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="Select supplier" /></SelectTrigger></FormControl>
+                    <SelectContent className="rounded-xl border-none shadow-2xl">{suppliers.map(s => <SelectItem key={s.id} value={s.supplier_company_name!} className="text-xs py-2.5">{s.supplier_company_name}</SelectItem>)}</SelectContent>
                   </Select>
                 </FormItem>
               )} />
@@ -451,24 +451,24 @@ export function LicenseForm({ license, onFormSubmitted }: LicenseFormProps) {
         </Card>
 
         <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-muted/50 pb-4">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <MessageSquare className="h-5 w-5 text-primary"/>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <MessageSquare className="h-3.5 w-3.5 text-primary"/>
               Notes
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
               <FormField control={form.control} name="notes" render={({ field }) => (
                 <FormItem>
-                  <FormControl><Textarea placeholder="Any additional information about this license..." className="min-h-[120px] resize-none bg-muted/10 focus:bg-background transition-colors" {...field} value={field.value ?? ''}/></FormControl>
+                  <FormControl><Textarea placeholder="Any additional information about this license..." className="min-h-[100px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-colors py-3 text-xs" {...field} value={field.value ?? ''}/></FormControl>
                 </FormItem>
               )} />
           </CardContent>
         </Card>
 
-        <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6">
-            <Button type="submit" size="lg" disabled={form.formState.isSubmitting} className="min-w-[160px] shadow-lg">
-              {form.formState.isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}
+        <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 pb-8">
+            <Button type="submit" size="lg" disabled={form.formState.isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
+              {form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
               {license ? 'Update License' : 'Save License'}
             </Button>
         </div>
