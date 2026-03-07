@@ -34,7 +34,7 @@ const ASSET_IMPORT_HEADERS = [
   'location_code', 'location_name', 'department_code', 'department_name', 'project_code', 
   'project_name', 'floor_code', 'floor_name', 'color_code', 'color_name', 'purchase_value', 
   'original_currency', 'purchase_date', 'receive_date', 'warranty_period', 'status', 
-  'condition', 'notes', 'asset_po_number', 'order_number', 'brand', 'vehicle_model', 
+  'condition', 'size', 'notes', 'asset_po_number', 'order_number', 'brand', 'vehicle_model', 
   'license_plate', 'engine_no', 'vin', 'year', 'mileage', 'cpu', 'gpu', 'ram', 
   'storage_size', 'screen_size', 'operating_system', 'equivalent_in_usd', 'exchange_rate'
 ];
@@ -50,7 +50,7 @@ const DATE_COLUMNS = [
 const PRIMITIVE_DB_COLUMNS = [
   'item_code', 'item_name', 'asset_name', 'serial_number', 'manufacturer', 'model_number',
   'purchase_value', 'original_currency', 'exchange_rate', 'equivalent_in_usd', 'purchase_date', 
-  'receive_date', 'warranty_period', 'warranty_expiry', 'status', 'condition', 'notes', 
+  'receive_date', 'warranty_period', 'warranty_expiry', 'status', 'condition', 'size', 'notes', 
   'asset_po_number', 'order_number', 'brand', 'vehicle_model', 'license_plate', 
   'engine_no', 'vin', 'year', 'mileage', 'cpu', 'gpu', 'ram', 'storage_size', 
   'screen_size', 'operating_system'
@@ -66,7 +66,8 @@ const HEADER_MAP: { [key: string]: string } = {
   'asset_po': 'asset_po_number',
   'po_number': 'asset_po_number',
   'po': 'asset_po_number',
-  'order_num': 'order_number'
+  'order_num': 'order_number',
+  'asset_po_num': 'asset_po_number'
 };
 
 export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {
@@ -334,7 +335,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
 
             if (partsToImport.length === 0) throw new Error("No valid records found to import.");
 
-            const conflictCols = tableName === 'asset_parts' ? 'item_code' : 'item_code,location_id';
+            const conflictCols = tableName === 'asset_parts' ? 'serial_number' : 'item_code,location_id';
             
             const { error: importError } = await supabase
                 .from(tableName)
