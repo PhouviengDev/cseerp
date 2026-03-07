@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState, useCallback } from 'react';
@@ -59,7 +58,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -689,8 +687,8 @@ export default function AssetPage() {
         }
         
         if (['record_date', 'created_at', 'purchase_date', 'receive_date', 'expire_date', 'warranty_expiry'].includes(sortColumn)) {
-            const dateA = new Date(aValue).getTime();
-            const dateB = new Date(bValue).getTime();
+            const dateA = aValue ? new Date(aValue).getTime() : 0;
+            const dateB = bValue ? new Date(bValue).getTime() : 0;
             return sortDirection === 'asc' ? dateA - dateB : dateB - dateA;
         }
 
@@ -718,7 +716,7 @@ export default function AssetPage() {
   
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
-      case 'image_url': return <Link href={`/asset/${part.id}`}><div className="size-12 rounded-xl border bg-muted/20 flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm"><img src={part.image_url || 'https://placehold.co/100'} alt={part.item_name} className="h-full w-full object-cover" /></div></Link>;
+      case 'image_url': return <Link href={`/asset/${part.id}`}><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm"><img src={part.image_url || 'https://placehold.co/100'} alt={part.item_name} className="h-full w-full object-cover" /></div></Link>;
       case 'item_code': return <Link href={`/asset/${part.id}`} className="font-bold text-foreground hover:text-primary transition-colors font-mono text-xs">{part.item_code || 'N/A'}</Link>;
       case 'item_name': return <span className="font-semibold text-sm">{part.item_name || 'N/A'}</span>;
       case 'category_name': return <span className="text-xs font-medium text-muted-foreground">{part.groups?.categories?.name || 'N/A'}</span>;
@@ -1127,14 +1125,14 @@ export default function AssetPage() {
               if (!open) setSelectedPart(null);
             }}
           >
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0">
-              <div className="p-8 pb-4">
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
+              <div className="bg-slate-50 p-8 border-b border-slate-100">
                 <DialogHeader>
-                  <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Deploy Hardware</DialogTitle>
+                  <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Deploy Asset</DialogTitle>
                   <DialogDescription className="text-slate-500 font-medium">Assign <span className="text-primary font-bold">{selectedPart.item_name}</span> to an employee or project.</DialogDescription>
                 </DialogHeader>
               </div>
-              <div className="px-8 pb-8">
+              <div className="p-8 overflow-y-auto">
                 <CheckoutForm part={selectedPart} onCheckout={handleCheckout} tableName="asset_parts" />
               </div>
             </DialogContent>
@@ -1147,14 +1145,14 @@ export default function AssetPage() {
               if (!open) setSelectedPart(null);
             }}
           >
-            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0">
-              <div className="p-8 pb-4">
+            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
+              <div className="bg-slate-50 p-8 border-b border-slate-100">
                 <DialogHeader>
                   <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Return Asset</DialogTitle>
                   <DialogDescription className="text-slate-500 font-medium">Check hardware back into inventory from <span className="text-primary font-bold">{selectedPart.owner}</span></DialogDescription>
                 </DialogHeader>
               </div>
-              <div className="px-8 pb-8">
+              <div className="p-8 overflow-y-auto">
                 <CheckinForm part={selectedPart} onCheckin={handleCheckin} tableName="asset_parts" />
               </div>
             </DialogContent>
