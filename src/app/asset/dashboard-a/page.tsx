@@ -51,7 +51,8 @@ import {
   CartesianGrid, 
   Tooltip, 
   ResponsiveContainer,
-  Cell
+  Cell,
+  LabelList
 } from 'recharts';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -306,7 +307,7 @@ export default function AssetDashboardPage() {
 
             <div className="h-[280px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={sortedCategoryData}>
+                <BarChart data={sortedCategoryData} margin={{ top: 25 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
                   <XAxis 
                     dataKey="name" 
@@ -322,6 +323,17 @@ export default function AssetDashboardPage() {
                     formatter={(value: number) => distributionType === 'value' ? `$${value.toLocaleString()}` : `${value} Assets`}
                   />
                   <Bar dataKey={distributionType} fill="#3B82F6" radius={[10, 10, 0, 0]} barSize={40}>
+                    <LabelList 
+                      dataKey={distributionType} 
+                      position="top" 
+                      fontSize={10} 
+                      fontWeight={700} 
+                      fill="#64748B"
+                      formatter={(value: number) => distributionType === 'value' 
+                        ? `$${(value / 1000).toFixed(1)}k` 
+                        : value
+                      }
+                    />
                     {sortedCategoryData.map((entry: any, index: number) => (
                       <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#3B82F6' : '#E2E8F0'} />
                     ))}
