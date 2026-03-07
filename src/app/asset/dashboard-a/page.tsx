@@ -169,11 +169,6 @@ export default function AssetDashboardPage() {
       .sort((a, b) => b[distributionType] - a[distributionType]);
   }, [dashboardData, distributionType]);
 
-  const totalCurrentMetric = useMemo(() => {
-    if (!dashboardData?.categoryData) return 0;
-    return dashboardData.categoryData.reduce((acc: number, curr: any) => acc + curr[distributionType], 0);
-  }, [dashboardData, distributionType]);
-
   const KPICard = ({ icon: Icon, value, color, sublabel }: { icon: LucideIcon, value: string | number, color: string, sublabel: string }) => (
     <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
       <CardContent className="p-8 flex flex-col items-center text-center space-y-6">
@@ -244,7 +239,7 @@ export default function AssetDashboardPage() {
         </div>
 
         {/* Charts Row */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
           {/* Asset Value Trend */}
           <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden p-8 space-y-8">
             <div className="flex justify-between items-center">
@@ -438,67 +433,6 @@ export default function AssetDashboardPage() {
               </ResponsiveContainer>
             </div>
           </Card>
-
-          {/* Donut Chart Composition */}
-          <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden p-8 space-y-8">
-            <div className="flex justify-between items-center">
-              <h3 className="text-lg font-bold text-slate-900">Composition</h3>
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><PieChartIcon className="h-4 w-4 text-slate-400" /></Button>
-              </div>
-            </div>
-
-            <div className="h-[280px] w-full relative flex items-center justify-center">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Tooltip 
-                    contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                    formatter={(value: number) => distributionType === 'value' ? `$${value.toLocaleString()}` : `${value} Assets`}
-                  />
-                  <Pie
-                    data={sortedCategoryData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={70}
-                    outerRadius={100}
-                    paddingAngle={5}
-                    dataKey={distributionType}
-                    stroke="none"
-                  >
-                    {sortedCategoryData.map((entry: any, index: number) => (
-                      <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-              
-              {/* Centered Summary Text */}
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none pb-2">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total</span>
-                <span className="text-xl font-bold text-slate-900 leading-tight">
-                  {distributionType === 'value' 
-                    ? `$${(totalCurrentMetric / 1000).toFixed(1)}k` 
-                    : totalCurrentMetric
-                  }
-                </span>
-              </div>
-            </div>
-
-            {/* Custom Legend */}
-            <ScrollArea className="h-20 w-full">
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2 px-2">
-                {sortedCategoryData.map((entry: any, index: number) => (
-                  <div key={entry.name} className="flex items-center gap-2">
-                    <div className="size-2 rounded-full shrink-0" style={{ backgroundColor: CHART_COLORS[index % CHART_COLORS.length] }} />
-                    <span className="text-[10px] font-bold text-slate-500 truncate max-w-[100px]">{entry.name}</span>
-                    <span className="text-[9px] font-medium text-slate-300 ml-auto">
-                      {totalCurrentMetric > 0 ? ((entry[distributionType] / totalCurrentMetric) * 100).toFixed(0) : 0}%
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </ScrollArea>
-          </Card>
         </div>
 
         {/* Asset Locations Row */}
@@ -661,8 +595,3 @@ export default function AssetDashboardPage() {
     </AppLayout>
   );
 }
-
-// Custom ScrollArea for custom legends
-const ScrollArea = ({ children, className }: { children: React.ReactNode, className?: string }) => (
-  <div className={cn("overflow-y-auto", className)}>{children}</div>
-);
