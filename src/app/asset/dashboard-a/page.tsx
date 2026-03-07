@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
@@ -46,12 +45,19 @@ import {
   Ticket,
   Package,
   HelpCircle,
+  X,
+  Calendar as CalendarIcon
 } from 'lucide-react';
 import type { Icon as LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
 import { useToast } from '@/hooks/use-toast';
-import { isPast, addDays, startOfToday, format } from 'date-fns';
+import { isPast, addDays, startOfToday, format, isSameDay } from 'date-fns';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 
 interface StatCardProps {
   href?: string;
@@ -100,6 +106,12 @@ export default function AssetDashboardPage() {
   const [dashboardData, setDashboardData] = useState<any>(null);
   const [dashboardLoading, setDashboardLoading] = useState(true);
   const [isLowStockDialogOpen, setIsLowStockDialogOpen] = useState(false);
+  
+  // Filter States
+  const [dateFilter, setDateFilter] = useState<Date | undefined>(undefined);
+  const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [eventFilter, setEventFilter] = useState<string>('all');
+
   const router = useRouter();
   const { toast } = useToast();
 
@@ -122,7 +134,7 @@ export default function AssetDashboardPage() {
         const [assetsRes, licensesRes, transactionsRes, accessoriesRes, componentsRes] = await Promise.all([
           supabase.from('asset_parts').select('*, groups(*, categories(*))'),
           supabase.from('licenses').select('*'),
-          supabase.from('transactions').select('*').order('created_at', { ascending: false }).limit(10),
+          supabase.from('transactions').select('*').order('created_at', { ascending: false }).limit(50),
           supabase.from('accessories').select('item_code, item_name, owner, minimum_quantity'),
           supabase.from('components').select('item_code, item_name, owner, minimum_quantity'),
         ]);
@@ -236,35 +248,10 @@ export default function AssetDashboardPage() {
         }, {} as Record<string, number>);
         const statusData = Object.entries(statusCounts).map(([name, value]) => ({ name, value }));
 
-        const activityLog = transactions.map(log => {
-          let typeIcon: LucideIcon = HelpCircle;
-          switch(log.part_type) {
-              case 'asset_parts': typeIcon = Cpu; break;
-              case 'licenses': typeIcon = Ticket; break;
-              case 'accessories': case 'components': default: typeIcon = Package; break;
-          }
-          
-          let event = log.transaction_type;
-          if (log.remarks?.toLowerCase().includes('transfer')) event = 'Transfer';
-          else if (log.remarks?.toLowerCase().includes('update')) event = 'Update';
-
-
-          return {
-              date: format(new Date(log.created_at), 'MMMM d, yyyy p'),
-              user: log.issued_by || log.received_by || 'System',
-              type: log.part_type?.replace('_parts', '').replace(/s$/, '').replace('_', ' ') || 'N/A',
-              typeIcon,
-              event,
-              item: log.item_name || log.item_code || 'N/A',
-              toFrom: log.requested_by || '-',
-              notes: log.remarks || '-',
-          };
-        });
-        
         setDashboardData({
           dueForReturn, overdueForReturn, upcomingEol, reachedEol, expiringWarranties, expiredWarranties,
           expiringLicenses, expiredLicenses, lowStock: allLowStockItems.length, lowStockItems: allLowStockItems, pendingOffboarding,
-          activityLog, totalAssetValueByCurrency, assetUtilization, categoryData, statusData
+          rawTransactions: transactions, totalAssetValueByCurrency, assetUtilization, categoryData, statusData
         });
 
       } catch (error) {
@@ -287,6 +274,49 @@ export default function AssetDashboardPage() {
 
     return () => { authListener?.subscription.unsubscribe(); };
   }, [router, toast]);
+
+  const filteredActivityLog = useMemo(() => {
+    if (!dashboardData?.rawTransactions) return [];
+    
+    return dashboardData.rawTransactions.filter((log: any) => {
+        // Type filter
+        if (typeFilter !== 'all' && log.part_type !== typeFilter) return false;
+        
+        // Event filter (includes logic for Transfer/Update)
+        let event = log.transaction_type;
+        if (log.remarks?.toLowerCase().includes('transfer')) event = 'Transfer';
+        else if (log.remarks?.toLowerCase().includes('update')) event = 'Update';
+        
+        if (eventFilter !== 'all' && event !== eventFilter) return false;
+        
+        // Date filter
+        if (dateFilter && !isSameDay(new Date(log.created_at), dateFilter)) return false;
+        
+        return true;
+    }).map((log: any) => {
+        let typeIcon: LucideIcon = HelpCircle;
+        switch(log.part_type) {
+            case 'asset_parts': typeIcon = Cpu; break;
+            case 'licenses': typeIcon = Ticket; break;
+            case 'accessories': case 'components': default: typeIcon = Package; break;
+        }
+        
+        let event = log.transaction_type;
+        if (log.remarks?.toLowerCase().includes('transfer')) event = 'Transfer';
+        else if (log.remarks?.toLowerCase().includes('update')) event = 'Update';
+
+        return {
+            date: format(new Date(log.created_at), 'MMMM d, yyyy p'),
+            user: log.issued_by || log.received_by || 'System',
+            type: log.part_type?.replace('_parts', '').replace(/s$/, '').replace('_', ' ') || 'N/A',
+            typeIcon,
+            event,
+            item: log.item_name || log.item_code || 'N/A',
+            toFrom: log.requested_by || '-',
+            notes: log.remarks || '-',
+        };
+    });
+  }, [dashboardData?.rawTransactions, typeFilter, eventFilter, dateFilter]);
   
   if (loading || !session) {
     return <AppLayout session={session}><div className="p-8"><Skeleton className="h-96 w-full" /></div></AppLayout>;
@@ -333,7 +363,64 @@ export default function AssetDashboardPage() {
         {dashboardLoading ? <Skeleton className="h-96 w-full" /> : (
             <Card>
                 <CardHeader>
-                    <CardTitle>Activity Log</CardTitle>
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <CardTitle>Activity Log</CardTitle>
+                        
+                        <div className="flex flex-wrap items-center gap-4">
+                            <div className="flex flex-col gap-1.5">
+                                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Date</Label>
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button variant="outline" size="sm" className={cn("h-8 justify-start text-left font-normal w-[140px]", !dateFilter && "text-muted-foreground")}>
+                                            <CalendarIcon className="mr-2 h-3.5 w-3.5" />
+                                            {dateFilter ? format(dateFilter, "MMM d, yyyy") : <span>Pick date</span>}
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0" align="start">
+                                        <Calendar mode="single" selected={dateFilter} onSelect={setDateFilter} initialFocus />
+                                    </PopoverContent>
+                                </Popover>
+                            </div>
+
+                            <div className="flex flex-col gap-1.5">
+                                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Type</Label>
+                                <Select value={typeFilter} onValueChange={setTypeFilter}>
+                                    <SelectTrigger className="h-8 w-[130px] text-xs">
+                                        <SelectValue placeholder="All Types" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Types</SelectItem>
+                                        <SelectItem value="asset_parts">Asset</SelectItem>
+                                        <SelectItem value="licenses">License</SelectItem>
+                                        <SelectItem value="accessories">Accessory</SelectItem>
+                                        <SelectItem value="components">Component</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="flex flex-col gap-1.5">
+                                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Event</Label>
+                                <Select value={eventFilter} onValueChange={setEventFilter}>
+                                    <SelectTrigger className="h-8 w-[120px] text-xs">
+                                        <SelectValue placeholder="All Events" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Events</SelectItem>
+                                        <SelectItem value="Receive">Receive</SelectItem>
+                                        <SelectItem value="Issue">Issue</SelectItem>
+                                        <SelectItem value="Transfer">Transfer</SelectItem>
+                                        <SelectItem value="Update">Update</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            {(dateFilter || typeFilter !== 'all' || eventFilter !== 'all') && (
+                                <Button variant="ghost" size="sm" onClick={() => { setDateFilter(undefined); setTypeFilter('all'); setEventFilter('all'); }} className="h-8 px-2 mt-5 text-muted-foreground">
+                                    <X className="h-3.5 w-3.5 mr-1" /> Clear
+                                </Button>
+                            )}
+                        </div>
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <Table>
@@ -349,39 +436,47 @@ export default function AssetDashboardPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {dashboardData?.activityLog.map((log: any, index: number) => (
-                                <TableRow key={index}>
-                                    <TableCell className="text-muted-foreground text-xs">{log.date}</TableCell>
-                                    <TableCell>
-                                        <div className="flex items-center gap-2">
-                                            <div className="w-6 h-6 rounded-full bg-muted-foreground/20 flex items-center justify-center text-xs">
-                                                {log.user.substring(0,2).toUpperCase()}
+                            {filteredActivityLog.length > 0 ? (
+                                filteredActivityLog.map((log: any, index: number) => (
+                                    <TableRow key={index}>
+                                        <TableCell className="text-muted-foreground text-xs">{log.date}</TableCell>
+                                        <TableCell>
+                                            <div className="flex items-center gap-2">
+                                                <div className="w-6 h-6 rounded-full bg-muted-foreground/20 flex items-center justify-center text-xs font-semibold">
+                                                    {log.user.substring(0,2).toUpperCase()}
+                                                </div>
+                                                {log.user}
                                             </div>
-                                            {log.user}
-                                        </div>
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="flex items-center gap-1.5">
+                                                <log.typeIcon className="h-4 w-4 text-muted-foreground" />
+                                                {log.type}
+                                            </div>
+                                        </TableCell>
+                                        <TableCell>{log.event}</TableCell>
+                                        <TableCell>
+                                            <Link href="#" className="text-primary hover:underline">{log.item}</Link>
+                                        </TableCell>
+                                        <TableCell>
+                                            <Link href="#" className="text-primary hover:underline">{log.toFrom}</Link>
+                                        </TableCell>
+                                        <TableCell className="text-muted-foreground max-w-[200px] truncate">{log.notes}</TableCell>
+                                    </TableRow>
+                                ))
+                            ) : (
+                                <TableRow>
+                                    <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                                        No matching activities found.
                                     </TableCell>
-                                    <TableCell>
-                                        <div className="flex items-center gap-1.5">
-                                            <log.typeIcon className="h-4 w-4 text-muted-foreground" />
-                                            {log.type}
-                                        </div>
-                                    </TableCell>
-                                    <TableCell>{log.event}</TableCell>
-                                    <TableCell>
-                                        <Link href="#" className="text-primary hover:underline">{log.item}</Link>
-                                    </TableCell>
-                                    <TableCell>
-                                        <Link href="#" className="text-primary hover:underline">{log.toFrom}</Link>
-                                    </TableCell>
-                                    <TableCell className="text-muted-foreground">{log.notes}</TableCell>
                                 </TableRow>
-                            ))}
+                            )}
                         </TableBody>
                     </Table>
                 </CardContent>
                 <CardFooter>
                     <Button className="w-full" asChild>
-                      <Link href="/reports/activity">Browse All</Link>
+                      <Link href="/reports/activity">Browse All History</Link>
                     </Button>
                 </CardFooter>
             </Card>
