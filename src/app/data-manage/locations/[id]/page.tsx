@@ -230,7 +230,6 @@ export default function LocationDetailPage() {
       }
     };
     getSession();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
   }, []);
 
   useEffect(() => {
@@ -602,7 +601,6 @@ export default function LocationDetailPage() {
                       </div>
                       <div className="flex items-center gap-2">
                           <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Search..." value={allAssetsSearchQuery} onChange={(e) => setAllAssetsSearchQuery(e.target.value)} className="pl-10 w-64" /></div>
-                          <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
                           <Button variant="outline" disabled><Columns className="mr-2 h-4 w-4"/>Columns</Button>
                           <Button variant="outline" disabled><Filter className="mr-2 h-4 w-4"/>Filter</Button>
                           <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
@@ -724,7 +722,6 @@ export default function LocationDetailPage() {
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                 <Input placeholder="Search..." value={licensesSearchQuery} onChange={(e) => setLicensesSearchQuery(e.target.value)} className="pl-10 w-full sm:w-auto"/>
                             </div>
-                            <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
                             <Button variant="outline" disabled><Columns className="mr-2 h-4 w-4"/>Columns</Button>
                             <Button variant="outline" disabled><Filter className="mr-2 h-4 w-4"/>Filter</Button>
                             <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
@@ -812,10 +809,8 @@ export default function LocationDetailPage() {
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                 <Input placeholder="Search..." value={employeesSearchQuery} onChange={(e) => setEmployeesSearchQuery(e.target.value)} className="pl-10 w-full sm:w-auto"/>
                             </div>
-                            <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
                             <Button variant="outline" disabled><Filter className="mr-2 h-4 w-4"/>Filter</Button>
                             <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
-                            <Button variant="outline" disabled><RefreshCw className="mr-2 h-4 w-4"/>Synchronization</Button>
                             <Button onClick={() => setEmployeeFormOpen(true)}><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
                         </div>
                     </div>

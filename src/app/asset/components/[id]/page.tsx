@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Copy, Printer, Download, Upload } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Copy, Download } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -153,8 +153,7 @@ export default function ComponentDetailPage() {
       }
     };
     getSession();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     if (session) {
@@ -320,7 +319,6 @@ export default function ComponentDetailPage() {
                   </CardHeader>
                   <CardContent>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
-                        {/* Left Column */}
                         <div>
                             <h4 className="font-semibold mb-2 text-lg">Details</h4>
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Model Number</span><span className="font-medium">{componentType.model_number || '-'}</span></div>
@@ -334,7 +332,6 @@ export default function ComponentDetailPage() {
                             <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Updated</span><span className="font-medium">{format(new Date(componentType.created_at), 'PPP')}</span></div>
                         </div>
 
-                        {/* Right Column */}
                         <div>
                             <h4 className="font-semibold mb-2 text-lg text-transparent select-none">.</h4>
                             <div className="flex justify-between items-center py-1.5 border-b"><span className="text-muted-foreground">Category</span><span className="font-medium">{componentType.groups?.categories?.name || '-'}</span></div>
@@ -357,9 +354,6 @@ export default function ComponentDetailPage() {
                         <div className="flex gap-2 pt-2">
                             <Button onClick={openCheckoutDialog} disabled={componentType.available_count === 0} className="bg-green-600 hover:bg-green-700 text-white">
                                 &gt; Checkout
-                            </Button>
-                            <Button variant="secondary" disabled>
-                                &lt; Bulk Checkin All
                             </Button>
                             <Button variant="outline" disabled>
                                 <Download className="mr-2 h-4 w-4" /> Export
@@ -496,7 +490,7 @@ export default function ComponentDetailPage() {
                                     &lt; Prev
                                 </Button>
                                 <span>{checkoutLogPage} of {totalCheckoutLogPages}</span>
-                                <Button variant="outline" size="sm" disabled={checkoutLogPage >= totalCheckoutLogPages} onClick={() => setCheckoutLogPage(p => p + 1)}>
+                                <Button variant="outline" size="sm" disabled={checkoutLogPage >= totalCheckoutLogPages} onClick={() => setCheckoutLogPage(p + 1)}>
                                     Next &gt;
                                 </Button>
                             </div>
@@ -569,7 +563,7 @@ export default function ComponentDetailPage() {
                                 &lt; Prev
                             </Button>
                             <span>Page {changelogPage} of {totalChangelogPages || 1}</span>
-                            <Button variant="outline" size="sm" disabled={changelogPage >= totalChangelogPages} onClick={() => setChangelogPage(p => p + 1)}>
+                            <Button variant="outline" size="sm" disabled={changelogPage >= totalChangelogPages} onClick={() => setChangelogPage(p + 1)}>
                                 Next &gt;
                             </Button>
                         </div>

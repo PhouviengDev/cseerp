@@ -12,7 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Search, Edit, Trash2, Filter, Download, RefreshCw, Tag, Keyboard, Droplet, Barcode } from 'lucide-react';
+import { PlusCircle, Search, Edit, Trash2, Filter, Download, Tag, Keyboard, Droplet, Barcode } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -71,7 +71,6 @@ function EmployeesSkeleton() {
   );
 }
 
-// Augment Employee type for the table
 type EmployeeWithRelations = Employee & {
     departments: Department | null;
     locations: Location | null;
@@ -99,8 +98,6 @@ export function EmployeeManagement() {
   const fetchEmployees = async () => {
     try {
       setLoading(true);
-      
-      // Fetch data in parallel to perform manual join for projects
       const [
         { data: employeesData, error: employeesError },
         { data: projectsData, error: projectsError },
@@ -121,7 +118,6 @@ export function EmployeeManagement() {
       ]);
 
       if (employeesError) throw employeesError;
-      if (projectsError) console.warn('Projects data could not be joined.');
       if (!employeesData) {
         setEmployees([]);
         setLoading(false);
@@ -280,10 +276,8 @@ export function EmployeeManagement() {
                     className="pl-10 w-full sm:w-auto"
                 />
             </div>
-            <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
             <Button variant="outline" disabled><Filter className="mr-2 h-4 w-4"/>Filter</Button>
             <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
-            <Button variant="outline" disabled><RefreshCw className="mr-2 h-4 w-4"/>Synchronization</Button>
             <Button onClick={openCreateDialog}><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
           </div>
       </div>
@@ -384,7 +378,6 @@ export function EmployeeManagement() {
           </div>
         </div>
       
-      {/* Create/Edit Dialog */}
       <Dialog open={isFormOpen} onOpenChange={setFormOpen}>
         <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
           <DialogHeader>
@@ -402,7 +395,6 @@ export function EmployeeManagement() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>

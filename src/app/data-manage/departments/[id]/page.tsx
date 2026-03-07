@@ -6,6 +6,7 @@ import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
 import type { Department, SparePart, Location, Component, License, Employee, Project } from '@/types';
+import { TransactionType } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -521,7 +522,6 @@ export default function DepartmentDetailPage() {
                     </div>
                      <div className="flex items-center gap-2 flex-wrap">
                         <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Search..." value={assetsSearchQuery} onChange={(e) => setAssetsSearchQuery(e.target.value)} className="pl-10 w-64" /></div>
-                        <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
                         <Button variant="outline" disabled><Columns className="mr-2 h-4 w-4"/>Columns</Button>
                         <Button variant="outline" disabled><Filter className="mr-2 h-4 w-4"/>Filter</Button>
                         <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
@@ -639,7 +639,6 @@ export default function DepartmentDetailPage() {
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                 <Input placeholder="Search..." value={componentsSearchQuery} onChange={(e) => setComponentsSearchQuery(e.target.value)} className="pl-10 w-full sm:w-auto"/>
                             </div>
-                            <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
                             <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
                             <Dialog open={isComponentFormOpen} onOpenChange={setIsComponentFormOpen}>
                               <DialogTrigger asChild>
@@ -739,7 +738,6 @@ export default function DepartmentDetailPage() {
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                 <Input placeholder="Search..." value={licensesSearchQuery} onChange={(e) => setLicensesSearchQuery(e.target.value)} className="pl-10 w-full sm:w-auto"/>
                             </div>
-                            <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
                             <Button variant="outline" disabled><Columns className="mr-2 h-4 w-4"/>Columns</Button>
                             <Button variant="outline" disabled><Filter className="mr-2 h-4 w-4"/>Filter</Button>
                             <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
@@ -827,10 +825,8 @@ export default function DepartmentDetailPage() {
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                 <Input placeholder="Search..." value={employeesSearchQuery} onChange={(e) => setEmployeesSearchQuery(e.target.value)} className="pl-10 w-full sm:w-auto"/>
                             </div>
-                            <Button variant="outline" disabled><Edit className="mr-2 h-4 w-4"/>Bulk Edit</Button>
                             <Button variant="outline" disabled><Filter className="mr-2 h-4 w-4"/>Filter</Button>
                             <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
-                            <Button variant="outline" disabled><RefreshCw className="mr-2 h-4 w-4"/>Synchronization</Button>
                             <Button onClick={() => setEmployeeFormOpen(true)}><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
                         </div>
                     </div>
