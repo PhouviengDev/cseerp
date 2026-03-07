@@ -68,14 +68,6 @@ const trendData = [
   { name: 'May 07', value: 70, value2: 55 },
 ];
 
-const acquisitionData = [
-  { name: 'Mar 1 - 7', value: 2400 },
-  { name: 'Mar 8 - 14', value: 3200 },
-  { name: 'Mar 15 - 21', value: 2800 },
-  { name: 'Mar 22 - 28', value: 3500 },
-  { name: 'Mar 30', value: 4200 },
-];
-
 const locationDistribution = [
   { name: 'Vientiane Capital', count: 42, top: 125, left: 35 },
   { name: 'Luang Prabang', count: 18, top: 75, left: 30 },
@@ -109,12 +101,24 @@ export default function AssetDashboardPage() {
       const totalValue = assets.reduce((acc, a) => acc + (a.purchase_value || 0), 0);
       const netValue = assets.reduce((acc, a) => acc + (a.equivalent_in_usd || 0), 0);
 
+      // Group by category for the distribution chart
+      const categoryMap = new Map<string, number>();
+      assets.forEach(a => {
+        const name = a.groups?.categories?.name || 'Other';
+        categoryMap.set(name, (categoryMap.get(name) || 0) + (a.equivalent_in_usd || 0));
+      });
+      const categoryData = Array.from(categoryMap.entries())
+        .map(([name, value]) => ({ name, value }))
+        .sort((a, b) => b.value - a.value)
+        .slice(0, 5); // Take top 5 for visual clarity
+
       setDashboardData({
         totalAssets: assets.length,
         totalValue,
         netValue,
         recentPurchases: 8658,
         recentActivity: transactionsRes.data || [],
+        categoryData,
       });
 
     } catch (error) {
@@ -275,14 +279,14 @@ export default function AssetDashboardPage() {
 
           <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden p-8 space-y-8">
             <div className="flex justify-between items-center">
-              <h3 className="text-lg font-bold text-slate-900">Capital Expenditure</h3>
+              <h3 className="text-lg font-bold text-slate-900">Category Distribution</h3>
               <div className="flex items-center gap-2">
-                <Select defaultValue="month">
+                <Select defaultValue="value">
                   <SelectTrigger className="h-8 border-none bg-slate-50 font-bold text-[10px] uppercase tracking-widest w-[100px] rounded-lg">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border-none shadow-2xl">
-                    <SelectItem value="month" className="text-xs">Monthly</SelectItem>
+                    <SelectItem value="value" className="text-xs">By Value</SelectItem>
                   </SelectContent>
                 </Select>
                 <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><ArrowUpRight className="h-4 w-4 text-slate-400" /></Button>
@@ -291,7 +295,7 @@ export default function AssetDashboardPage() {
 
             <div className="h-[280px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={acquisitionData}>
+                <BarChart data={dashboardData?.categoryData || []}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
                   <XAxis 
                     dataKey="name" 
@@ -304,10 +308,11 @@ export default function AssetDashboardPage() {
                   <Tooltip 
                     cursor={{ fill: '#F8FAFC' }}
                     contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                    formatter={(value: number) => `$${value.toLocaleString()}`}
                   />
                   <Bar dataKey="value" fill="#3B82F6" radius={[10, 10, 0, 0]} barSize={40}>
-                    {acquisitionData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={index === 4 ? '#3B82F6' : '#E2E8F0'} />
+                    {(dashboardData?.categoryData || []).map((entry: any, index: number) => (
+                      <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#3B82F6' : '#E2E8F0'} />
                     ))}
                   </Bar>
                 </BarChart>
