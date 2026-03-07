@@ -98,7 +98,6 @@ export default function AssetDashboardPage() {
   const [dashboardLoading, setDashboardLoading] = useState(true);
   const [distributionType, setDistributionType] = useState<'value' | 'count'>('count');
   const [distChartType, setDistChartType] = useState<'bar' | 'pie' | 'line'>('bar');
-  const [projectChartType, setProjectChartType] = useState<'bar' | 'pie'>('bar');
   const [mapType, setMapType] = useState<'territory' | 'satellite'>('territory');
   
   const router = useRouter();
@@ -182,12 +181,6 @@ export default function AssetDashboardPage() {
   const sortedCategoryData = useMemo(() => {
     if (!dashboardData?.categoryData) return [];
     return [...dashboardData.categoryData]
-      .sort((a, b) => b[distributionType] - a[distributionType]);
-  }, [dashboardData, distributionType]);
-
-  const sortedProjectData = useMemo(() => {
-    if (!dashboardData?.projectData) return [];
-    return [...dashboardData.projectData]
       .sort((a, b) => b[distributionType] - a[distributionType]);
   }, [dashboardData, distributionType]);
 
@@ -283,99 +276,7 @@ export default function AssetDashboardPage() {
         </div>
 
         {/* Charts Row */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-          {/* Project Assets Distribution */}
-          <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden p-6 space-y-6">
-            <div className="flex justify-between items-center">
-              <div className="flex items-center gap-3">
-                <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center">
-                  <Briefcase className="h-5 w-5 text-primary" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900">Project Assets</h3>
-              </div>
-              <div className="flex items-center gap-2">
-                <Select value={distributionType} onValueChange={(v) => setDistributionType(v as 'value' | 'count')}>
-                  <SelectTrigger className="h-8 border-none bg-slate-50 font-bold text-[10px] uppercase tracking-widest w-[140px] rounded-lg">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl border-none shadow-2xl">
-                    <SelectItem value="value" className="text-xs">By Value</SelectItem>
-                    <SelectItem value="count" className="text-xs">By Count</SelectItem>
-                  </SelectContent>
-                </Select>
-                
-                <div className="flex items-center gap-1 bg-slate-50 p-1 rounded-xl">
-                  <Button 
-                    variant={projectChartType === 'bar' ? 'secondary' : 'ghost'} 
-                    size="icon" 
-                    className="h-7 w-7 rounded-lg"
-                    onClick={() => setProjectChartType('bar')}
-                  >
-                    <BarChart3 className={cn("h-3.5 w-3.5", projectChartType === 'bar' ? "text-primary" : "text-slate-400")} />
-                  </Button>
-                  <Button 
-                    variant={projectChartType === 'pie' ? 'secondary' : 'ghost'} 
-                    size="icon" 
-                    className="h-7 w-7 rounded-lg"
-                    onClick={() => setProjectChartType('pie')}
-                  >
-                    <PieChartIcon className={cn("h-3.5 w-3.5", projectChartType === 'pie' ? "text-primary" : "text-slate-400")} />
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            <div className="h-[280px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                {projectChartType === 'bar' ? (
-                  <BarChart data={sortedProjectData} layout="vertical" margin={{ left: 40, right: 40 }}>
-                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#F1F5F9" />
-                    <XAxis type="number" hide />
-                    <YAxis 
-                      type="category" 
-                      dataKey="name" 
-                      axisLine={false} 
-                      tickLine={false} 
-                      tick={{ fontSize: 10, fontWeight: 600, fill: '#64748B' }}
-                      width={100}
-                    />
-                    <Tooltip 
-                      cursor={{ fill: '#F8FAFC' }}
-                      contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                      formatter={(value: number) => distributionType === 'value' ? `$${value.toLocaleString()}` : `${value} Assets`}
-                    />
-                    <Bar dataKey={distributionType} fill="#3B82F6" radius={[0, 10, 10, 0]} barSize={20}>
-                      {sortedProjectData.map((entry: any, index: number) => (
-                        <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                ) : (
-                  <PieChart>
-                    <Tooltip 
-                      contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                      formatter={(value: number) => distributionType === 'value' ? `$${value.toLocaleString()}` : `${value} Assets`}
-                    />
-                    <Pie
-                      data={sortedProjectData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={100}
-                      paddingAngle={5}
-                      dataKey={distributionType}
-                      stroke="none"
-                    >
-                      {sortedProjectData.map((entry: any, index: number) => (
-                        <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-                      ))}
-                    </Pie>
-                  </PieChart>
-                )}
-              </ResponsiveContainer>
-            </div>
-          </Card>
-
+        <div className="grid grid-cols-1 gap-8">
           {/* Category Distribution with View Toggle */}
           <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden p-6 space-y-6">
             <div className="flex justify-between items-center">
