@@ -12,7 +12,26 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Search, Edit, Trash2, Filter, Download, Tag, Keyboard, Droplet, Barcode } from 'lucide-react';
+import { 
+  PlusCircle, 
+  Search, 
+  Edit, 
+  Trash2, 
+  Filter, 
+  Download, 
+  Tag, 
+  Keyboard, 
+  Droplet, 
+  Barcode, 
+  ChevronRight, 
+  User, 
+  Mail, 
+  Briefcase, 
+  Building, 
+  Save, 
+  Loader2, 
+  LayoutGrid 
+} from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -36,37 +55,20 @@ import { Input } from '@/components/ui/input';
 import { EmployeeForm } from '@/components/EmployeeForm';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from './ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Link from 'next/link';
+import { Card, CardContent } from './ui/card';
+import { cn } from '@/lib/utils';
 
 function EmployeesSkeleton() {
   return (
-    <div className="p-4 sm:p-8">
-      <Skeleton className="h-8 w-48 mb-4" />
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {[...Array(13)].map((_, i) => (
-                <TableHead key={i}>
-                  <Skeleton className="h-5 w-24" />
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {[...Array(10)].map((_, i) => (
-              <TableRow key={i}>
-                {[...Array(13)].map((_, j) => (
-                  <TableCell key={j}>
-                    <Skeleton className="h-5 w-full" />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+    <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
+      <Skeleton className="h-4 w-48 rounded-md" />
+      <div className="flex justify-between items-center">
+        <Skeleton className="h-10 w-64 rounded-xl" />
+        <Skeleton className="h-12 w-48 rounded-xl" />
       </div>
+      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
     </div>
   );
 }
@@ -101,10 +103,10 @@ export function EmployeeManagement() {
       const [
         { data: employeesData, error: employeesError },
         { data: projectsData, error: projectsError },
-        { data: assetsData, error: assetsError },
-        { data: accessoriesData, error: accessoriesError },
-        { data: consumablesData, error: consumablesError },
-        { data: licenseAssignmentsData, error: licenseAssignmentsError },
+        { data: assetsData },
+        { data: accessoriesData },
+        { data: consumablesData },
+        { data: licenseAssignmentsData },
       ] = await Promise.all([
         supabase
           .from('employees')
@@ -171,7 +173,7 @@ export function EmployeeManagement() {
     fetchEmployees();
   }, []);
   
-  const handleFormSubmitted = (newEmployee: Employee) => {
+  const handleFormSubmitted = () => {
     fetchEmployees();
     setFormOpen(false);
     setSelectedEmployee(null);
@@ -263,152 +265,186 @@ export function EmployeeManagement() {
   }
 
   return (
-    <div className="p-4 sm:p-8">
-      <div className="flex flex-wrap justify-between items-center mb-4 gap-4">
-        <h1 className="text-2xl font-bold">Employees ({filteredEmployees.length})</h1>
-         <div className="flex items-center gap-2 flex-wrap">
-            <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                    placeholder="Search..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10 w-full sm:w-auto"
-                />
-            </div>
-            <Button variant="outline" disabled><Filter className="mr-2 h-4 w-4"/>Filter</Button>
-            <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
-            <Button onClick={openCreateDialog}><PlusCircle className="mr-2 h-4 w-4"/>New</Button>
-          </div>
+    <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
+      <div className="space-y-4">
+        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
+          <Link href="/data-manage" className="hover:text-primary transition-colors">Data Manage</Link>
+          <ChevronRight className="h-3 w-3" />
+          <span className="text-primary">Employees</span>
+        </div>
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Staff Directory</h1>
+          <Button onClick={openCreateDialog} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
+            <PlusCircle className="mr-2 h-4 w-4" /> Register Employee
+          </Button>
+        </div>
       </div>
-        <div className="rounded-md border bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="px-4">
-                  <Checkbox 
-                    onCheckedChange={(checked) => handleSelectAll(checked as boolean)}
-                    checked={selectedRows.size === paginatedEmployees.length && paginatedEmployees.length > 0}
-                  />
-                </TableHead>
-                <TableHead>NAME</TableHead>
-                <TableHead>EMAIL</TableHead>
-                <TableHead>TITLE</TableHead>
-                <TableHead>PROJECT</TableHead>
-                <TableHead>DEPARTMENT</TableHead>
-                <TableHead>MANAGER</TableHead>
-                <TableHead>BADGE NUMBER</TableHead>
-                <TableHead className="text-center"><Tag className="h-5 w-5 inline-block" /></TableHead>
-                <TableHead className="text-center"><Keyboard className="h-5 w-5 inline-block" /></TableHead>
-                <TableHead className="text-center"><Droplet className="h-5 w-5 inline-block" /></TableHead>
-                <TableHead className="text-center"><Barcode className="h-5 w-5 inline-block" /></TableHead>
-                <TableHead className="text-center">EDIT</TableHead>
-                <TableHead className="text-center">DELETE</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {paginatedEmployees.length > 0 ? (
-                paginatedEmployees.map((employee) => (
-                  <TableRow key={employee.id}>
-                    <TableCell className="px-4">
-                       <Checkbox 
-                         checked={selectedRows.has(employee.id)}
-                         onCheckedChange={(checked) => handleSelectRow(employee.id, Boolean(checked))}
-                       />
-                    </TableCell>
-                    <TableCell className="font-medium">
-                      <Link href={`/data-manage/employees/${employee.id}`} className="text-primary hover:underline">
-                        <div className="flex items-center gap-2">
-                            <span>{employee.name || 'N/A'}</span>
-                            {employee.archived && <Badge variant="secondary">Archived</Badge>}
+
+      <div className="flex flex-col md:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="relative flex-1 w-full">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Input 
+            placeholder="Search by name, email or badge ID..." 
+            value={searchQuery} 
+            onChange={(e) => setSearchQuery(e.target.value)} 
+            className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" disabled className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600">
+            <Filter className="mr-2 h-4 w-4 text-primary" /> Filter
+          </Button>
+          <Button variant="outline" disabled className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600">
+            <Download className="mr-2 h-4 w-4 text-primary" /> Export
+          </Button>
+        </div>
+      </div>
+
+      <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader className="bg-slate-50/50">
+                <TableRow className="hover:bg-transparent border-b border-slate-100">
+                  <TableHead className="px-6 w-[50px] h-14">
+                    <Checkbox 
+                      onCheckedChange={(checked) => handleSelectAll(checked as boolean)}
+                      checked={selectedRows.size > 0 && selectedRows.size === paginatedEmployees.length}
+                    />
+                  </TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Identify</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Position & Org</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Reference</TableHead>
+                  <TableHead className="text-center text-[10px] font-bold uppercase tracking-widest text-slate-400"><Tag className="h-3.5 w-3.5 mx-auto" /></TableHead>
+                  <TableHead className="text-center text-[10px] font-bold uppercase tracking-widest text-slate-400"><Keyboard className="h-3.5 w-3.5 mx-auto" /></TableHead>
+                  <TableHead className="text-center text-[10px] font-bold uppercase tracking-widest text-slate-400"><Droplet className="h-3.5 w-3.5 mx-auto" /></TableHead>
+                  <TableHead className="text-center text-[10px] font-bold uppercase tracking-widest text-slate-400"><Barcode className="h-3.5 w-3.5 mx-auto" /></TableHead>
+                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {paginatedEmployees.length > 0 ? (
+                  paginatedEmployees.map((employee) => (
+                    <TableRow key={employee.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">
+                      <TableCell className="px-6">
+                        <Checkbox 
+                          checked={selectedRows.has(employee.id)}
+                          onCheckedChange={(checked) => handleSelectRow(employee.id, Boolean(checked))}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col gap-1">
+                          <Link href={`/data-manage/employees/${employee.id}`} className="font-bold text-slate-900 text-sm hover:text-primary hover:underline transition-colors flex items-center gap-2">
+                            {employee.name}
+                            {employee.archived && <Badge variant="secondary" className="text-[8px] h-4">Archived</Badge>}
+                          </Link>
+                          <span className="text-[11px] text-slate-400 flex items-center gap-1.5"><Mail className="h-3 w-3" /> {employee.email}</span>
                         </div>
-                      </Link>
-                    </TableCell>
-                    <TableCell>{employee.email || 'N/A'}</TableCell>
-                    <TableCell>{employee.title || 'N/A'}</TableCell>
-                    <TableCell>{employee.projects?.name || 'N/A'}</TableCell>
-                    <TableCell>{employee.departments?.name || 'N/A'}</TableCell>
-                    <TableCell>{employee.manager?.name || 'N/A'}</TableCell>
-                    <TableCell>{employee.badge_number || 'N/A'}</TableCell>
-                    <TableCell className="text-center">{employee.assets_count || 0}</TableCell>
-                    <TableCell className="text-center">{employee.accessories_count || 0}</TableCell>
-                    <TableCell className="text-center">{employee.consumables_count || 0}</TableCell>
-                    <TableCell className="text-center">{employee.licenses_count || 0}</TableCell>
-                    <TableCell className="text-center">
-                        <Button variant="ghost" size="icon" onClick={() => openEditDialog(employee)}>
-                            <Edit className="h-4 w-4" />
-                        </Button>
-                    </TableCell>
-                    <TableCell className="text-center">
-                         <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(employee)} className="text-destructive hover:text-destructive">
-                            <Trash2 className="h-4 w-4" />
-                        </Button>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col gap-1">
+                          <span className="text-xs font-bold text-slate-700">{employee.title || '—'}</span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{employee.departments?.name || 'Unassigned'}</span>
+                            <span className="text-slate-200">|</span>
+                            <span className="text-[10px] text-primary font-bold uppercase tracking-wider">{employee.projects?.name || 'General'}</span>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col gap-1">
+                          <span className="text-xs font-medium text-slate-500">Badge: <span className="font-mono font-bold text-slate-900">{employee.badge_number || '—'}</span></span>
+                          <span className="text-[10px] text-slate-400 italic truncate max-w-[150px]">{employee.notes || 'No remarks'}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-center font-bold text-slate-900 text-xs">{employee.assets_count}</TableCell>
+                      <TableCell className="text-center font-bold text-slate-900 text-xs">{employee.accessories_count}</TableCell>
+                      <TableCell className="text-center font-bold text-slate-900 text-xs">{employee.consumables_count}</TableCell>
+                      <TableCell className="text-center font-bold text-slate-900 text-xs">{employee.licenses_count}</TableCell>
+                      <TableCell className="text-right pr-10">
+                        <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                          <Button variant="ghost" size="icon" onClick={() => openEditDialog(employee)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
+                          <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(employee)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={9} className="h-64 text-center text-muted-foreground italic">
+                      No employees found matching your search.
                     </TableCell>
                   </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={14} className="h-24 text-center">
-                    No employees found.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
 
-        <div className="flex items-center justify-between mt-4">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span>Show</span>
-            <Select value={String(rowsPerPage)} onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}>
-              <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="10">10</SelectItem>
-                <SelectItem value="20">20</SelectItem>
-                <SelectItem value="50">50</SelectItem>
-                <SelectItem value="100">100</SelectItem>
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Workforce Database</span>
+          <span className="font-bold text-slate-900">{filteredEmployees.length} Records</span>
+        </div>
+        <div className="flex items-center gap-6">
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span>
+            <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
+              <SelectTrigger className="w-20 h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent className="rounded-xl border-none shadow-2xl">
+                {[10, 20, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}
               </SelectContent>
             </Select>
-            <span>items per page</span>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>{'< Prev'}</Button>
-            <span>{page} of {totalPages || 1}</span>
-            <Button variant="outline" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>{'Next >'}</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Previous</Button>
+            <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">Page {page} of {totalPages || 1}</div>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Next</Button>
           </div>
         </div>
+      </div>
       
       <Dialog open={isFormOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle>{selectedEmployee ? 'Edit Employee' : 'Create New Employee'}</DialogTitle>
-            <DialogDescription>
-              {selectedEmployee ? `Update the details for "${selectedEmployee.name}".` : 'Fill out the form below to add a new employee.'}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex-grow overflow-y-auto pr-6 -mr-6">
-            <EmployeeForm
-                employee={selectedEmployee}
-                onFormSubmitted={handleFormSubmitted}
-            />
+        <DialogContent className="max-w-3xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
+          <div className="bg-slate-50 p-6 border-b border-slate-100 shrink-0">
+            <DialogHeader>
+              <div className="flex items-center gap-3 mb-1">
+                <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                  <LayoutGrid className="h-5 w-5 text-primary" />
+                </div>
+                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedEmployee ? 'Edit Employee Profile' : 'Register New Staff Member'}</DialogTitle>
+              </div>
+              <DialogDescription className="font-medium text-slate-500 pl-1">Update organizational details and identification for this member.</DialogDescription>
+            </DialogHeader>
+          </div>
+          <div className="flex-grow overflow-y-auto">
+            <div className="p-8">
+              <EmployeeForm
+                  employee={selectedEmployee}
+                  onFormSubmitted={handleFormSubmitted}
+              />
+            </div>
           </div>
         </DialogContent>
       </Dialog>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the employee
-              "{selectedEmployee?.name}" from the database.
-            </AlertDialogDescription>
+        <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10">
+          <AlertDialogHeader className="space-y-4">
+            <div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0">
+              <Trash2 className="h-8 w-8 text-destructive" />
+            </div>
+            <div className="space-y-2">
+              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Employee Profile?</AlertDialogTitle>
+              <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
+                This will permanently remove <strong>"{selectedEmployee?.name}"</strong> from the directory. Any assets currently in their possession will be orphaned.
+              </AlertDialogDescription>
+            </div>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm}>
-              Continue
-            </AlertDialogAction>
+          <AlertDialogFooter className="mt-10 gap-3">
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep profile</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg">Confirm Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
