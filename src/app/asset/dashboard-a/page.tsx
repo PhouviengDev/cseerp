@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
@@ -41,7 +42,8 @@ import {
   Minus,
   PieChart as PieChartIcon,
   BarChart3,
-  LineChart as LineChartIcon
+  LineChart as LineChartIcon,
+  MapPin as MapPinIcon
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { 
@@ -62,6 +64,8 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import Image from 'next/image';
+import placeholderImages from '@/app/lib/placeholder-images.json';
 
 // Mock trend data for the line chart
 const trendData = [
@@ -74,13 +78,14 @@ const trendData = [
   { name: 'May 07', value: 70, value2: 55 },
 ];
 
+// Recalibrated coordinates for standard Laos map proportions
 const locationDistribution = [
-  { name: 'Vientiane Capital', count: 42, top: 125, left: 35 },
-  { name: 'Luang Prabang', count: 18, top: 75, left: 30 },
-  { name: 'Savannakhet', count: 25, top: 215, left: 65 },
-  { name: 'Champasak', count: 12, top: 310, left: 85 },
-  { name: 'Bokeo', count: 8, top: 55, left: 15 },
-  { name: 'Khammouane', count: 15, top: 185, left: 60 },
+  { name: 'Vientiane Capital', count: 42, top: '55%', left: '42%' },
+  { name: 'Luang Prabang', count: 18, top: '32%', left: '38%' },
+  { name: 'Savannakhet', count: 25, top: '68%', left: '68%' },
+  { name: 'Champasak', count: 12, top: '88%', left: '78%' },
+  { name: 'Bokeo', count: 8, top: '22%', left: '22%' },
+  { name: 'Khammouane', count: 15, top: '62%', left: '62%' },
 ];
 
 const CHART_COLORS = [
@@ -444,23 +449,49 @@ export default function AssetDashboardPage() {
             </div>
             
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-              <div className="relative aspect-[1/2] max-h-[450px] mx-auto w-full flex items-center justify-center bg-slate-50/50 rounded-[2.5rem] p-10 border border-slate-100/50">
-                <svg viewBox="0 0 120 350" className="h-full w-auto fill-slate-200 stroke-white stroke-[0.5] drop-shadow-sm">
-                  <path d="M25,10 C35,12 40,15 45,15 C55,15 60,12 65,10 C75,15 80,20 75,35 C70,55 80,75 85,85 C90,100 85,115 80,120 C90,140 95,150 100,165 C105,180 115,200 110,220 C105,250 110,280 105,300 C100,320 90,335 80,340 C70,345 60,335 55,325 C50,310 45,290 50,270 C55,250 50,230 45,215 C40,200 30,180 30,165 C30,150 35,140 35,130 C30,120 25,110 25,100 C25,90 20,80 15,75 C10,65 15,50 20,40 C25,30 10,20 25,10 Z" />
-                  
-                  {locationDistribution.map((loc) => (
-                    <g key={loc.name}>
-                      <circle cx={loc.left} cy={loc.top} r="4" className="fill-primary/20" />
-                      <circle cx={loc.left} cy={loc.top} r="1.5" className="fill-primary" />
-                      <circle cx={loc.left} cy={loc.top} r="6" className="fill-none stroke-primary/20 stroke-[0.5] animate-ping" />
-                    </g>
-                  ))}
-                </svg>
+              <div className="relative aspect-square max-h-[500px] mx-auto w-full flex items-center justify-center bg-slate-50/50 rounded-[2.5rem] overflow-hidden border border-slate-100/50 shadow-inner group">
+                {/* Topographic Map of Laos */}
+                <Image 
+                  src={placeholderImages.laos_topographic_map.url}
+                  alt="Laos Topographic Map"
+                  fill
+                  className="object-cover opacity-80 group-hover:scale-105 transition-transform duration-1000"
+                  data-ai-hint={placeholderImages.laos_topographic_map.hint}
+                />
                 
-                <div className="absolute bottom-8 left-8 flex flex-col gap-1 bg-white rounded-xl shadow-xl border border-slate-100 p-1">
-                  <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-slate-50 transition-colors"><Plus className="h-4 w-4 text-slate-600" /></Button>
-                  <div className="h-px w-5 bg-slate-100 mx-auto" />
-                  <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-slate-50 transition-colors"><Minus className="h-4 w-4 text-slate-600" /></Button>
+                {/* Visual Overlay for Map Feel */}
+                <div className="absolute inset-0 bg-primary/5 pointer-events-none mix-blend-overlay" />
+                
+                {/* Interactive Location Markers */}
+                {locationDistribution.map((loc) => (
+                  <div 
+                    key={loc.name} 
+                    className="absolute z-10 transition-transform hover:scale-125 duration-300" 
+                    style={{ top: loc.top, left: loc.left }}
+                  >
+                    <div className="relative flex items-center justify-center">
+                      <span className="absolute size-8 bg-primary/20 rounded-full animate-ping" />
+                      <div className="size-3 bg-primary rounded-full border-2 border-white shadow-lg" />
+                      
+                      {/* Tooltip on Hover */}
+                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded whitespace-nowrap pointer-events-none shadow-xl">
+                        {loc.name}: {loc.count} Assets
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                
+                <div className="absolute bottom-8 left-8 flex flex-col gap-1 bg-white/90 backdrop-blur-md rounded-xl shadow-xl border border-slate-100 p-1 z-20">
+                  <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-white transition-colors"><Plus className="h-4 w-4 text-slate-600" /></Button>
+                  <div className="h-px w-5 bg-slate-200 mx-auto" />
+                  <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-white transition-colors"><Minus className="h-4 w-4 text-slate-600" /></Button>
+                </div>
+
+                <div className="absolute top-6 right-6 z-20">
+                  <Badge className="bg-slate-900/80 backdrop-blur-md text-white border-none px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-widest flex items-center gap-2">
+                    <MapPinIcon className="h-3 w-3 text-primary" />
+                    Live Regional Distribution
+                  </Badge>
                 </div>
               </div>
 
