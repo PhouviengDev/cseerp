@@ -850,7 +850,7 @@ export default function AssetPage() {
                 <Archive className="h-7 w-7 text-primary" />
               </div>
               <div className="space-y-1">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Total Inventory</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Total Assets</p>
                 <h3 className="text-3xl font-bold text-slate-900">{filteredAndSortedParts.length}</h3>
               </div>
             </CardContent>
