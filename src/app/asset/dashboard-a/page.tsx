@@ -96,7 +96,7 @@ export default function AssetDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [dashboardData, setDashboardData] = useState<any>(null);
   const [dashboardLoading, setDashboardLoading] = useState(true);
-  const [distributionType, setDistributionType] = useState<'value' | 'count'>('value');
+  const [distributionType, setDistributionType] = useState<'value' | 'count'>('count');
   const [distChartType, setDistChartType] = useState<'bar' | 'pie' | 'line'>('bar');
   const [projectChartType, setProjectChartType] = useState<'bar' | 'pie'>('bar');
   const [mapType, setMapType] = useState<'territory' | 'satellite'>('territory');
