@@ -40,7 +40,12 @@ import {
   Layers,
   ShieldCheck,
   Briefcase,
-  ChevronRight
+  ChevronRight,
+  LayoutGrid,
+  MoreVertical,
+  ArrowUpRight,
+  Monitor,
+  Package
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -98,9 +103,10 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Link from 'next/link';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 
 function AssetSkeleton() {
@@ -207,6 +213,7 @@ const initialColumns = [
 
 const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v3';
 const COLUMN_TEMPLATES_KEY = 'assetColumnTemplates_v2';
+const VIEW_MODE_KEY = 'assetViewMode_v1';
 
 type ColumnTemplate = {
   id: string;
@@ -232,6 +239,7 @@ export default function AssetPage() {
   const [projectFilter, setProjectFilter] = useState('all');
   const [categoryFilter, setProjectCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const router = useRouter();
   const { toast } = useToast();
 
@@ -274,6 +282,11 @@ export default function AssetPage() {
       if (savedTmpl) {
         setSavedTemplates(JSON.parse(savedTmpl));
       }
+
+      const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
+      if (savedViewMode === 'grid' || savedViewMode === 'list') {
+        setViewMode(savedViewMode);
+      }
     } catch (e) {
       console.error("Failed to load configs from localStorage", e);
     }
@@ -284,11 +297,12 @@ export default function AssetPage() {
     if (!isInitialLoad) {
       try {
         localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
+        localStorage.setItem(VIEW_MODE_KEY, viewMode);
       } catch(e) {
         console.error("Failed to save columns config", e);
       }
     }
-  }, [columns, isInitialLoad]);
+  }, [columns, viewMode, isInitialLoad]);
 
   const handleSaveTemplate = () => {
     if (!newTemplateName.trim()) return;
@@ -898,6 +912,19 @@ export default function AssetPage() {
                       <SelectItem value="Broken">Broken</SelectItem>
                   </SelectContent>
               </Select>
+
+              <div className="flex items-center gap-2 bg-white/50 p-1 rounded-2xl border border-slate-200/50">
+                <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-auto">
+                  <TabsList className="bg-transparent h-10 p-0 gap-1">
+                    <TabsTrigger value="list" className="rounded-xl h-8 px-4 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                      <List className="h-3.5 w-3.5 mr-2" /> List
+                    </TabsTrigger>
+                    <TabsTrigger value="grid" className="rounded-xl h-8 px-4 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                      <LayoutGrid className="h-3.5 w-3.5 mr-2" /> Grid
+                    </TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              </div>
               
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -975,48 +1002,179 @@ export default function AssetPage() {
             </div>
         </div>
 
-        {/* Enhanced Table Card */}
-        <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader className="bg-slate-50/50">
-                  <TableRow className="hover:bg-transparent border-b border-slate-100">
-                    <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
-                      {visibleColumns.map((column) => (
-                        <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
-                      ))}
-                    </SortableContext>
-                    <TableHead className="text-right pr-10 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {loading ? (
-                    <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center py-8"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary/40"/></TableCell></TableRow>
-                  ) : paginatedParts.length > 0 ? (
-                    paginatedParts.map((part) => (
-                      <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0">
-                        {visibleColumns.map(column => (
-                          <TableCell key={column.id} className="py-5 h-24 px-4">
-                            {renderCellContent(part, column.id)}
-                          </TableCell>
+        {/* Conditional View Rendering */}
+        {viewMode === 'list' ? (
+          <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader className="bg-slate-50/50">
+                    <TableRow className="hover:bg-transparent border-b border-slate-100">
+                      <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
+                        {visibleColumns.map((column) => (
+                          <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
                         ))}
-                        <TableCell className="text-right pr-10 py-5">
-                          <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                            <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
-                            <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                      </SortableContext>
+                      <TableHead className="text-right pr-10 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {loading ? (
+                      <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center py-8"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary/40"/></TableCell></TableRow>
+                    ) : paginatedParts.length > 0 ? (
+                      paginatedParts.map((part) => (
+                        <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0">
+                          {visibleColumns.map(column => (
+                            <TableCell key={column.id} className="py-5 h-24 px-4">
+                              {renderCellContent(part, column.id)}
+                            </TableCell>
+                          ))}
+                          <TableCell className="text-right pr-10 py-5">
+                            <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                              <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
+                              <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center text-muted-foreground italic">No assets found matching your criteria.</TableCell></TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </DndContext>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {paginatedParts.length > 0 ? (
+              paginatedParts.map((part) => {
+                const partStatus = getPartStatus(part);
+                const isDeployed = !!part.owner;
+                const isLocationOwner = allLocations.some(loc => loc.name === part.owner);
+
+                return (
+                  <Card key={part.id} className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-xl transition-all duration-500 hover:-translate-y-1 flex flex-col">
+                    <div className="p-6 pb-4 flex justify-between items-start border-b border-slate-50">
+                      <Link href={`/asset/${part.id}`}>
+                        <div className="size-16 rounded-2xl border bg-white shadow-sm flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-110 transition-transform duration-500">
+                          {part.image_url ? (
+                            <img src={part.image_url} alt={part.item_name} className="h-full w-full object-cover" />
+                          ) : (
+                            <Package className="h-7 w-7 text-slate-200" />
+                          )}
+                        </div>
+                      </Link>
+                      <div className="flex flex-col items-end gap-2">
+                        {isDeployed ? (
+                          <Badge variant="default" className="bg-primary/5 text-primary border-none shadow-none text-[8px] font-bold uppercase tracking-widest px-2 py-0.5">
+                            {isLocationOwner ? <MapPin className="mr-1 h-2.5 w-2.5" /> : <User className="mr-1 h-2.5 w-2.5" />}
+                            Deployed
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className={cn(
+                            "text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 border-none shadow-sm",
+                            partStatus === 'Ready to Deploy' ? "bg-success/5 text-success" : "bg-amber-50 text-amber-700"
+                          )}>
+                            {partStatus}
+                          </Badge>
+                        )}
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg opacity-40 hover:opacity-100">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl w-40 p-1.5">
+                            <DropdownMenuItem onClick={() => openEditDialog(part)} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />Edit Record</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => part.owner ? openCheckinDialog(part) : openCheckoutDialog(part)} className="rounded-lg text-xs py-2">
+                              <ArrowUpRight className="h-3.5 w-3.5 mr-2" />
+                              {part.owner ? 'Return Asset' : 'Deploy Asset'}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator className="bg-slate-50" />
+                            <DropdownMenuItem onClick={() => openDeleteDialog(part)} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />Delete Asset</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </div>
+                    
+                    <CardContent className="p-6 space-y-6 flex-1 flex flex-col">
+                      <div className="space-y-1">
+                        <Link href={`/asset/${part.id}`}>
+                          <h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1">{part.item_name}</h3>
+                        </Link>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[9px] font-mono font-bold text-slate-400 uppercase tracking-tighter">TAG: {part.item_code}</span>
+                          <span className="text-[9px] text-slate-300">|</span>
+                          <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">{part.groups?.categories?.name || 'Asset'}</span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-3 bg-slate-50/50 p-4 rounded-2xl border border-slate-100/50">
+                        <div className="flex items-center gap-3">
+                          <div className="size-8 rounded-lg bg-white shadow-sm flex items-center justify-center shrink-0 border border-slate-100">
+                            <MapPin className="h-4 w-4 text-primary/40" />
                           </div>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  ) : (
-                    <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center text-muted-foreground italic">No assets found matching your criteria.</TableCell></TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </DndContext>
-        </Card>
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-[8px] font-bold uppercase tracking-widest text-slate-400 leading-none mb-1">Location</span>
+                            <span className="text-[11px] font-bold text-slate-700 truncate">{part.locations?.name || 'Main Vault'}</span>
+                          </div>
+                        </div>
+                        {part.owner && (
+                          <div className="flex items-center gap-3">
+                            <div className="size-8 rounded-lg bg-white shadow-sm flex items-center justify-center shrink-0 border border-slate-100">
+                              {isLocationOwner ? <MapPin className="h-4 w-4 text-primary/40" /> : <User className="h-4 w-4 text-primary/40" />}
+                            </div>
+                            <div className="flex flex-col min-w-0">
+                              <span className="text-[8px] font-bold uppercase tracking-widest text-slate-400 leading-none mb-1">Possession</span>
+                              <span className="text-[11px] font-bold text-primary truncate">{part.owner}</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                        <div className="space-y-1">
+                          <p className="flex items-center gap-1.5"><ShieldCheck className="h-3 w-3 opacity-60" /> Serial</p>
+                          <p className="text-slate-900 truncate font-mono">{part.serial_number || 'N/A'}</p>
+                        </div>
+                        <div className="space-y-1">
+                          <p className="flex items-center gap-1.5"><Briefcase className="h-3 w-3 opacity-60" /> Project</p>
+                          <p className="text-slate-900 truncate">{part.projects?.name || 'General'}</p>
+                        </div>
+                      </div>
+
+                      <div className="pt-2 mt-auto">
+                        {part.owner ? (
+                          <Button 
+                            variant="outline"
+                            className="w-full h-10 rounded-xl bg-white border-slate-200 text-slate-700 hover:bg-primary hover:text-white font-bold text-[10px] uppercase tracking-widest shadow-sm active:scale-95 transition-all"
+                            onClick={() => openCheckinDialog(part)}
+                          >
+                            <ArrowDownLeft className="h-3.5 w-3.5 mr-2" /> Check-in
+                          </Button>
+                        ) : (
+                          <Button 
+                            className="w-full h-10 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] uppercase tracking-widest shadow-lg active:scale-95 transition-all"
+                            onClick={() => openCheckoutDialog(part)}
+                            disabled={['Being Repaired', 'Broken', 'Lost or Stolen', 'Disposed'].includes(part.status || '')}
+                          >
+                            <ArrowUpRight className="h-3.5 w-3.5 mr-2" /> Deploy Asset
+                          </Button>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })
+            ) : (
+              <div className="col-span-full h-64 flex flex-col items-center justify-center bg-white/50 rounded-[2.5rem] border border-dashed border-slate-200">
+                <Archive className="h-10 w-10 text-slate-200 mb-2" />
+                <p className="text-sm font-medium text-slate-400">No assets matching current filters.</p>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Clean Pagination Footer */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-6 text-sm text-slate-500 bg-white/40 p-6 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
@@ -1142,7 +1300,7 @@ export default function AssetPage() {
           <Dialog 
             open={isCheckinDialogOpen} 
             onOpenChange={(open) => {
-              setCheckinDialogOpen(open);
+              setCheckinOpen(open);
               if (!open) setSelectedPart(null);
             }}
           >
