@@ -82,6 +82,7 @@ export default function AssetDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [dashboardData, setDashboardData] = useState<any>(null);
   const [dashboardLoading, setDashboardLoading] = useState(true);
+  const [distributionType, setDistributionType] = useState<'value' | 'count'>('value');
   
   const router = useRouter();
   const { toast } = useToast();
@@ -102,15 +103,17 @@ export default function AssetDashboardPage() {
       const netValue = assets.reduce((acc, a) => acc + (a.equivalent_in_usd || 0), 0);
 
       // Group by category for the distribution chart
-      const categoryMap = new Map<string, number>();
+      const categoryMap = new Map<string, { value: number, count: number }>();
       assets.forEach(a => {
         const name = a.groups?.categories?.name || 'Other';
-        categoryMap.set(name, (categoryMap.get(name) || 0) + (a.equivalent_in_usd || 0));
+        const stats = categoryMap.get(name) || { value: 0, count: 0 };
+        categoryMap.set(name, {
+          value: stats.value + (a.equivalent_in_usd || 0),
+          count: stats.count + 1
+        });
       });
       const categoryData = Array.from(categoryMap.entries())
-        .map(([name, value]) => ({ name, value }))
-        .sort((a, b) => b.value - a.value)
-        .slice(0, 5); // Take top 5 for visual clarity
+        .map(([name, stats]) => ({ name, ...stats }));
 
       setDashboardData({
         totalAssets: assets.length,
@@ -141,6 +144,13 @@ export default function AssetDashboardPage() {
     };
     getSession();
   }, [router, fetchDashboardData]);
+
+  const sortedCategoryData = useMemo(() => {
+    if (!dashboardData?.categoryData) return [];
+    return [...dashboardData.categoryData]
+      .sort((a, b) => b[distributionType] - a[distributionType])
+      .slice(0, 5);
+  }, [dashboardData, distributionType]);
 
   const KPICard = ({ icon: Icon, value, color, sublabel }: { icon: LucideIcon, value: string | number, color: string, sublabel: string }) => (
     <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
@@ -281,12 +291,13 @@ export default function AssetDashboardPage() {
             <div className="flex justify-between items-center">
               <h3 className="text-lg font-bold text-slate-900">Category Distribution</h3>
               <div className="flex items-center gap-2">
-                <Select defaultValue="value">
-                  <SelectTrigger className="h-8 border-none bg-slate-50 font-bold text-[10px] uppercase tracking-widest w-[100px] rounded-lg">
+                <Select value={distributionType} onValueChange={(v) => setDistributionType(v as 'value' | 'count')}>
+                  <SelectTrigger className="h-8 border-none bg-slate-50 font-bold text-[10px] uppercase tracking-widest w-[160px] rounded-lg">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border-none shadow-2xl">
                     <SelectItem value="value" className="text-xs">By Value</SelectItem>
+                    <SelectItem value="count" className="text-xs">Number of Assets</SelectItem>
                   </SelectContent>
                 </Select>
                 <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><ArrowUpRight className="h-4 w-4 text-slate-400" /></Button>
@@ -295,7 +306,7 @@ export default function AssetDashboardPage() {
 
             <div className="h-[280px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={dashboardData?.categoryData || []}>
+                <BarChart data={sortedCategoryData}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
                   <XAxis 
                     dataKey="name" 
@@ -308,10 +319,10 @@ export default function AssetDashboardPage() {
                   <Tooltip 
                     cursor={{ fill: '#F8FAFC' }}
                     contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                    formatter={(value: number) => `$${value.toLocaleString()}`}
+                    formatter={(value: number) => distributionType === 'value' ? `$${value.toLocaleString()}` : `${value} Assets`}
                   />
-                  <Bar dataKey="value" fill="#3B82F6" radius={[10, 10, 0, 0]} barSize={40}>
-                    {(dashboardData?.categoryData || []).map((entry: any, index: number) => (
+                  <Bar dataKey={distributionType} fill="#3B82F6" radius={[10, 10, 0, 0]} barSize={40}>
+                    {sortedCategoryData.map((entry: any, index: number) => (
                       <Cell key={`cell-${index}`} fill={index % 2 === 0 ? '#3B82F6' : '#E2E8F0'} />
                     ))}
                   </Bar>
