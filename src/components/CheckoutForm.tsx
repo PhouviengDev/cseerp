@@ -330,27 +330,27 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
     setNewEmployeeDialogOpen(false);
   }
 
-  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-[1.5rem]";
+  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl";
 
   return (
     <>
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pb-6">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5 pb-6">
         
         <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-slate-50/50 pb-4">
-            <CardTitle className="text-sm font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-              <User className="h-4 w-4 text-primary" />
+          <CardHeader className="bg-slate-50/50 px-5 py-3 border-b border-slate-100/50">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <User className="h-3.5 w-3.5 text-primary" />
               Deployment Destination
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-6 space-y-6">
+          <CardContent className="px-5 py-4 space-y-4">
             <FormField
               control={form.control}
               name="checkout_to"
               render={({ field }) => (
-                <FormItem className="space-y-3">
-                  <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                <FormItem className="space-y-2">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
                     Target Entity
                   </FormLabel>
                   <FormControl>
@@ -363,16 +363,16 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                         <FormControl>
                           <RadioGroupItem value="employee" />
                         </FormControl>
-                        <FormLabel className="font-bold text-sm flex items-center gap-2 text-slate-700 cursor-pointer">
-                          <User className="h-4 w-4 opacity-60" /> Employee
+                        <FormLabel className="font-bold text-xs flex items-center gap-2 text-slate-700 cursor-pointer">
+                          <User className="h-3.5 w-3.5 opacity-60" /> Employee
                         </FormLabel>
                       </FormItem>
                       <FormItem className="flex items-center space-x-2 space-y-0">
                         <FormControl>
                           <RadioGroupItem value="project" />
                         </FormControl>
-                        <FormLabel className="font-bold text-sm flex items-center gap-2 text-slate-700 cursor-pointer">
-                          <Briefcase className="h-4 w-4 opacity-60" /> Project
+                        <FormLabel className="font-bold text-xs flex items-center gap-2 text-slate-700 cursor-pointer">
+                          <Briefcase className="h-3.5 w-3.5 opacity-60" /> Project
                         </FormLabel>
                       </FormItem>
                     </RadioGroup>
@@ -388,7 +388,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                 name="employee"
                 render={({ field }) => (
                     <FormItem className="flex flex-col">
-                        <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                        <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
                           Search Employee
                         </FormLabel>
                         <div className="flex gap-2 items-center">
@@ -400,7 +400,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                                         variant="outline"
                                         role="combobox"
                                         className={cn(
-                                        "flex-1 justify-between font-bold h-12 bg-slate-50/50 border-slate-200 rounded-xl px-4",
+                                        "flex-1 justify-between font-bold h-10 bg-slate-50/50 border-slate-200 rounded-xl px-4 text-xs",
                                         !field.value && "text-muted-foreground"
                                         )}
                                     >
@@ -415,7 +415,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                                 </PopoverTrigger>
                                 <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                                   <Command className="rounded-xl overflow-hidden border-none shadow-xl">
-                                    <CommandInput placeholder="Type to search..." className="h-12" />
+                                    <CommandInput placeholder="Type to search..." className="h-10" />
                                     <CommandList>
                                       <CommandEmpty>No employee found.</CommandEmpty>
                                       <CommandGroup>
@@ -428,9 +428,9 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                                               form.setValue("employee", employee.value, { shouldValidate: true, shouldDirty: true });
                                               setEmployeeOpen(false);
                                             }}
-                                            className="py-3 px-4 font-medium"
+                                            className="py-2.5 px-4 text-xs font-medium"
                                           >
-                                            <Check className={cn("mr-2 h-4 w-4 text-primary", employee.value === field.value ? "opacity-100" : "opacity-0")} />
+                                            <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", employee.value === field.value ? "opacity-100" : "opacity-0")} />
                                             {employee.label}
                                           </CommandItem>
                                         ))}
@@ -439,8 +439,8 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                                   </Command>
                                 </PopoverContent>
                             </Popover>
-                            <Button type="button" variant="outline" size="icon" onClick={() => setNewEmployeeDialogOpen(true)} className="h-12 w-12 rounded-xl border-slate-200 hover:bg-slate-100 transition-colors shadow-sm" title="Add New Employee">
-                              <PlusCircle className="h-5 w-5 text-primary" />
+                            <Button type="button" variant="outline" size="icon" onClick={() => setNewEmployeeDialogOpen(true)} className="h-10 w-10 rounded-xl border-slate-200 hover:bg-slate-100 transition-colors shadow-sm" title="Add New Employee">
+                              <PlusCircle className="h-4 w-4 text-primary" />
                             </Button>
                         </div>
                         <FormMessage />
@@ -454,18 +454,18 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                     name="project_id"
                     render={({ field }) => (
                     <FormItem>
-                        <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                        <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
                           Project Allocation
                         </FormLabel>
                         <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
-                            <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4">
+                            <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
                             <SelectValue placeholder="Select active project" />
                             </SelectTrigger>
                         </FormControl>
                         <SelectContent className="rounded-xl border-none shadow-2xl">
                             {projects.map((proj) => (
-                                <SelectItem key={proj.id} value={proj.id} className="font-medium py-3">
+                                <SelectItem key={proj.id} value={proj.id} className="text-xs py-2.5">
                                 {proj.name}
                                 </SelectItem>
                             ))}
@@ -480,20 +480,20 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         </Card>
 
         <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-slate-50/50 pb-4">
-            <CardTitle className="text-sm font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-              <Clock className="h-4 w-4 text-primary" />
+          <CardHeader className="bg-slate-50/50 px-5 py-3 border-b border-slate-100/50">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <Clock className="h-3.5 w-3.5 text-primary" />
               Schedule & Condition
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-6 space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <CardContent className="px-5 py-4 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="checkout_date"
                 render={({ field }) => (
                   <FormItem className="flex flex-col">
-                    <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
                       Deployment Date
                     </FormLabel>
                     <Popover open={checkoutDateOpen} onOpenChange={setCheckoutDateOpen}>
@@ -502,10 +502,10 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                           <Button
                             type="button"
                             variant={"outline"}
-                            className={cn("w-full pl-4 h-12 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl shadow-sm", !field.value && "text-muted-foreground")}
+                            className={cn("w-full pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl shadow-sm text-xs", !field.value && "text-muted-foreground")}
                           >
-                            {field.value ? format(field.value, "MMMM do, yyyy") : <span>Select date</span>}
-                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50 text-primary" />
+                            {field.value ? format(field.value, "MMM do, yyyy") : <span>Select date</span>}
+                            <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
@@ -531,7 +531,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                 name="expected_return_date"
                 render={({ field }) => (
                   <FormItem className="flex flex-col">
-                    <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
                       Expected Return
                     </FormLabel>
                     <Popover open={returnDateOpen} onOpenChange={setReturnDateOpen}>
@@ -540,10 +540,10 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                           <Button
                             type="button"
                             variant={"outline"}
-                            className={cn("w-full pl-4 h-12 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl shadow-sm", !field.value && "text-muted-foreground")}
+                            className={cn("w-full pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl shadow-sm text-xs", !field.value && "text-muted-foreground")}
                           >
-                            {field.value ? format(field.value, "MMMM do, yyyy") : <span>Indefinite</span>}
-                            <Clock className="ml-auto h-4 w-4 opacity-50 text-primary" />
+                            {field.value ? format(field.value, "MMM do, yyyy") : <span>Indefinite</span>}
+                            <Clock className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
@@ -571,20 +571,20 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
               name="condition"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
                     Handover Condition
                   </FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
-                      <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4">
+                      <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
                         <SelectValue placeholder="Assess asset state" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent className="rounded-xl border-none shadow-2xl">
-                      <SelectItem value="new" className="py-3">New — Mint condition</SelectItem>
-                      <SelectItem value="good" className="py-3">Good — Minor usage</SelectItem>
-                      <SelectItem value="fair" className="py-3">Fair — Functional wear</SelectItem>
-                      <SelectItem value="damaged" className="py-3">Damaged — Needs attention</SelectItem>
+                      <SelectItem value="new" className="text-xs py-2.5">New — Mint condition</SelectItem>
+                      <SelectItem value="good" className="text-xs py-2.5">Good — Minor usage</SelectItem>
+                      <SelectItem value="fair" className="text-xs py-2.5">Fair — Functional wear</SelectItem>
+                      <SelectItem value="damaged" className="text-xs py-2.5">Damaged — Needs attention</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -595,32 +595,32 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         </Card>
 
         <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-slate-50/50 pb-4">
-            <CardTitle className="text-sm font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-              <Building className="h-4 w-4 text-primary" />
+          <CardHeader className="bg-slate-50/50 px-5 py-3 border-b border-slate-100/50">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <Building className="h-3.5 w-3.5 text-primary" />
               Location & Logistics
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-6 space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <CardContent className="px-5 py-4 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="asset_location_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
                       Destination Location
                     </FormLabel>
                     <div className="flex gap-2 items-end">
                         <Select onValueChange={handleLocationChange} value={field.value}>
                             <FormControl>
-                              <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4">
+                              <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
                                 <SelectValue placeholder="Select room/site" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent className="rounded-xl border-none shadow-2xl">
-                              {locations.map(l => <SelectItem key={l.id} value={l.id} className="py-3">{l.name}</SelectItem>)}
-                              <SelectItem value="new" className="py-3 text-primary font-bold">+ New Location</SelectItem>
+                              {locations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs py-2.5">{l.name}</SelectItem>)}
+                              <SelectItem value="new" className="text-xs py-2.5 text-primary font-bold">+ New Location</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
@@ -633,19 +633,19 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                 name="asset_department_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
                       Assigned Department
                     </FormLabel>
                     <div className="flex gap-2 items-end">
                         <Select onValueChange={handleDepartmentChange} value={field.value}>
                             <FormControl>
-                              <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4">
+                              <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
                                 <SelectValue placeholder="Select business unit" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent className="rounded-xl border-none shadow-2xl">
-                                {departments.map(d => <SelectItem key={d.id} value={d.id} className="py-3">{d.name}</SelectItem>)}
-                                <SelectItem value="new" className="py-3 text-primary font-bold">+ New Department</SelectItem>
+                                {departments.map(d => <SelectItem key={d.id} value={d.id} className="text-xs py-2.5">{d.name}</SelectItem>)}
+                                <SelectItem value="new" className="text-xs py-2.5 text-primary font-bold">+ New Department</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
@@ -660,17 +660,17 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
               name="floor_id"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
                     Floor Level
                   </FormLabel>
                   <Select onValueChange={field.onChange} value={field.value ?? ''}>
                       <FormControl>
-                        <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4">
+                        <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
                           <SelectValue placeholder="Select floor" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent className="rounded-xl border-none shadow-2xl">
-                        {floors.map(f => <SelectItem key={f.id} value={f.id} className="py-3">{f.name}</SelectItem>)}
+                        {floors.map(f => <SelectItem key={f.id} value={f.id} className="text-xs py-2.5">{f.name}</SelectItem>)}
                       </SelectContent>
                   </Select>
                   <FormMessage />
@@ -679,39 +679,39 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
             />
 
             {(isNewLocation || isNewDepartment) && (
-              <div className="space-y-4 pt-4 border-t border-slate-100">
+              <div className="space-y-4 pt-2 border-t border-slate-100">
                 {isNewLocation && (
-                  <div className='p-5 bg-primary/5 border border-primary/10 rounded-2xl space-y-4'>
-                      <h3 className='font-bold text-sm flex items-center gap-2 text-primary'><MapPin className="h-4 w-4" /> Register New Location</h3>
-                      <div className="grid grid-cols-2 gap-4">
-                          <Input placeholder='Code (e.g. WH-1)' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} className="bg-white rounded-xl h-11 border-slate-200 font-medium" />
-                          <Input placeholder='Location Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} className="bg-white rounded-xl h-11 border-slate-200 font-medium" />
+                  <div className='p-4 bg-primary/5 border border-primary/10 rounded-xl space-y-3'>
+                      <h3 className='font-bold text-xs flex items-center gap-2 text-primary'><MapPin className="h-3.5 w-3.5" /> Register New Location</h3>
+                      <div className="grid grid-cols-2 gap-3">
+                          <Input placeholder='Code (e.g. WH-1)' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} className="bg-white rounded-xl h-10 border-slate-200 text-xs font-medium" />
+                          <Input placeholder='Location Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} className="bg-white rounded-xl h-10 border-slate-200 text-xs font-medium" />
                       </div>
                       <div className="flex justify-end gap-2">
-                          <Button type='button' variant="ghost" size="sm" onClick={() => {setIsNewLocation(false); form.setValue('asset_location_id', '')}} className="rounded-lg">Cancel</Button>
-                          <Button type='button' size="sm" onClick={handleAddNewLocation} className="rounded-lg px-6 shadow-md">Add Location</Button>
+                          <Button type='button' variant="ghost" size="sm" onClick={() => {setIsNewLocation(false); form.setValue('asset_location_id', '')}} className="rounded-lg h-8 text-[10px]">Cancel</Button>
+                          <Button type='button' size="sm" onClick={handleAddNewLocation} className="rounded-lg h-8 px-4 text-[10px] shadow-sm">Add Location</Button>
                       </div>
                   </div>
                 )}
                 {isNewDepartment && (
-                  <div className='p-5 bg-primary/5 border border-primary/10 rounded-2xl space-y-4'>
-                      <h3 className='font-bold text-sm flex items-center gap-2 text-primary'><Building className="h-4 w-4" /> Register New Department</h3>
-                      <div className="grid grid-cols-2 gap-4">
-                          <Input placeholder='Dept Code' value={newDepartmentCode} onChange={e => setNewDepartmentCode(e.target.value)} className="bg-white rounded-xl h-11 border-slate-200 font-medium" />
-                          <Input placeholder='Dept Name' value={newDepartmentName} onChange={e => setNewDepartmentName(e.target.value)} className="bg-white rounded-xl h-11 border-slate-200 font-medium" />
+                  <div className='p-4 bg-primary/5 border border-primary/10 rounded-xl space-y-3'>
+                      <h3 className='font-bold text-xs flex items-center gap-2 text-primary'><Building className="h-3.5 w-3.5" /> Register New Department</h3>
+                      <div className="grid grid-cols-2 gap-3">
+                          <Input placeholder='Dept Code' value={newDepartmentCode} onChange={e => setNewDepartmentCode(e.target.value)} className="bg-white rounded-xl h-10 border-slate-200 text-xs font-medium" />
+                          <Input placeholder='Dept Name' value={newDepartmentName} onChange={e => setNewDepartmentName(e.target.value)} className="bg-white rounded-xl h-10 border-slate-200 text-xs font-medium" />
                       </div>
                       <div className="flex justify-end gap-2">
-                          <Button type='button' variant="ghost" size="sm" onClick={() => {setIsNewDepartment(false); form.setValue('asset_department_id', '')}} className="rounded-lg">Cancel</Button>
-                          <Button type='button' size="sm" onClick={handleAddNewDepartment} className="rounded-lg px-6 shadow-md">Add Department</Button>
+                          <Button type='button' variant="ghost" size="sm" onClick={() => {setIsNewDepartment(false); form.setValue('asset_department_id', '')}} className="rounded-lg h-8 text-[10px]">Cancel</Button>
+                          <Button type='button' size="sm" onClick={handleAddNewDepartment} className="rounded-lg h-8 px-4 text-[10px] shadow-sm">Add Department</Button>
                       </div>
                   </div>
                 )}
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormItem>
-                <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
                   Verification Photo
                 </FormLabel>
                 <FormControl>
@@ -723,8 +723,8 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                       onChange={(e) => setPhotoFile(e.target.files ? e.target.files[0] : null)}
                       disabled={isSubmitting}
                     />
-                    <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isSubmitting} className="w-full justify-start font-bold h-12 bg-slate-50/50 border-slate-200 rounded-xl px-4 border-dashed hover:border-solid hover:bg-slate-100 transition-all">
-                      <ImageIcon className="mr-2 h-4 w-4 text-primary" />
+                    <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isSubmitting} className="w-full justify-start font-bold h-10 bg-slate-50/50 border-slate-200 rounded-xl px-4 border-dashed hover:border-solid hover:bg-slate-100 transition-all text-xs">
+                      <ImageIcon className="mr-2 h-3.5 w-3.5 text-primary" />
                       <span className="truncate">{photoFile ? photoFile.name : 'Upload Handover Evidence'}</span>
                     </Button>
                   </div>
@@ -733,13 +733,13 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
 
               <FormField control={form.control} name="notes" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
                     Handover Notes
                   </FormLabel>
                   <FormControl>
                     <Textarea 
                       placeholder="Add any context or remarks..." 
-                      className="h-12 min-h-[48px] bg-slate-50/50 border-slate-200 rounded-xl font-medium focus:bg-white transition-colors py-3" 
+                      className="h-10 min-h-[40px] bg-slate-50/50 border-slate-200 rounded-xl font-medium focus:bg-white transition-colors py-2 text-xs" 
                       {...field} 
                       value={field.value ?? ''}
                     />
@@ -751,9 +751,9 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
           </CardContent>
         </Card>
         
-        <div className="flex justify-end pt-4">
-            <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-[200px] h-14 rounded-2xl shadow-xl font-bold text-base bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
-              {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin"/> : <Save className="mr-2 h-5 w-5" />}
+        <div className="flex justify-end pt-2">
+            <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
+              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4" />}
               {isSubmitting ? 'Processing...' : 'Complete Checkout'}
             </Button>
         </div>
@@ -762,7 +762,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
     
     <Dialog open={isNewEmployeeDialogOpen} onOpenChange={setNewEmployeeDialogOpen}>
       <DialogContent className="max-w-3xl max-h-[90vh] rounded-[2rem] border-none shadow-2xl p-0 overflow-hidden">
-        <div className="bg-slate-50 p-8 border-b border-slate-100">
+        <div className="bg-slate-50 p-5 border-b border-slate-100">
           <DialogHeader>
             <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Register New Employee</DialogTitle>
           </DialogHeader>

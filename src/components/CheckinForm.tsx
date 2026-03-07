@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { z } from 'zod';
@@ -24,7 +22,7 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, User, MapPin, Loader2, Upload } from 'lucide-react';
+import { CalendarIcon, User, MapPin, Loader2, Upload, CheckCircle2, Package, Clock, MessageSquare, Save, ImageIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -34,6 +32,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import type { SparePart, Location, Department, PartType, Floor } from '@/types';
 import { TransactionType } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Badge } from './ui/badge';
 
 const formSchema = z.object({
   checkin_date: z.date({ required_error: 'Checkin date is required.' }),
@@ -114,12 +113,12 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
       const { error } = await supabase
         .from(tableName)
         .update({
-          owner: null, // Clear the owner to check it in
+          owner: null,
           status: values.status,
           location_id: values.asset_location_id,
           department_id: values.asset_department_id || null,
           floor_id: values.floor_id || null,
-          notes: values.notes, // Assuming we update notes field
+          notes: values.notes,
           condition: values.condition || null,
         })
         .eq('id', part.id);
@@ -137,7 +136,7 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
         image_url: part.image_url,
         received_quantity: 1,
         received_by: user.email,
-        requested_by: part.owner, // Person who had it
+        requested_by: part.owner,
         receiving_datetime: new Date().toISOString(),
         remarks: values.notes,
         condition: values.condition,
@@ -168,161 +167,212 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
     }
   }
 
+  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl";
+
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <Card className="bg-muted/50">
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-                Checked out to {part.owner?.includes('@') ? <User className="h-4 w-4" /> : <MapPin className="h-4 w-4" />} {part.owner}
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5 pb-6">
+        <Card className="bg-muted/30 border-none shadow-inner rounded-2xl overflow-hidden">
+          <CardHeader className="py-3 px-5 border-b border-muted-foreground/10">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                <Clock className="h-3.5 w-3.5" /> Currently Deployed
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">This asset is currently deployed. Checking it in will make it available for others.</p>
+          <CardContent className="py-4 px-5">
+            <div className="flex items-center gap-2">
+                <Badge variant="outline" className="bg-white border-slate-200 text-xs py-1 px-3">
+                    {part.owner?.includes('@') ? <User className="h-3.5 w-3.5 mr-2 opacity-60" /> : <MapPin className="h-3.5 w-3.5 mr-2 opacity-60" />}
+                    {part.owner}
+                </Badge>
+                <span className="text-[10px] text-muted-foreground font-medium uppercase italic">Returning to inventory</span>
+            </div>
           </CardContent>
         </Card>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FormField
-            control={form.control}
-            name="checkin_date"
-            render={({ field }) => (
-              <FormItem className="flex flex-col">
-                <FormLabel>Check-in Date *</FormLabel>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button
-                        variant={"outline"}
-                        className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
-                      >
-                        {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="status"
-            render={({ field }) => (
-                <FormItem>
-                <FormLabel>New Status *</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl><SelectTrigger><SelectValue placeholder="Select new status" /></SelectTrigger></FormControl>
-                    <SelectContent>
-                        <SelectItem value="Ready to Deploy">Ready to Deploy</SelectItem>
-                        <SelectItem value="Being Repaired">Being Repaired</SelectItem>
-                        <SelectItem value="Lost or Stolen">Lost or Stolen</SelectItem>
-                        <SelectItem value="Broken">Broken</SelectItem>
-                    </SelectContent>
-                </Select>
-                <FormMessage />
-                </FormItem>
-            )}
-            />
-        </div>
-        
-        <FormField
-          control={form.control}
-          name="condition"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Condition</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger><SelectValue placeholder="Select Condition" /></SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  <SelectItem value="new">New</SelectItem>
-                  <SelectItem value="good">Good</SelectItem>
-                  <SelectItem value="fair">Fair</SelectItem>
-                  <SelectItem value="damaged">Damaged</SelectItem>
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        
-        <FormItem>
-          <FormLabel>Files/Images</FormLabel>
-          <FormControl>
-            <div className="flex items-center gap-2">
-              <Input
-                type="file"
-                className="hidden"
-                ref={fileInputRef}
-                onChange={(e) => setPhotoFile(e.target.files ? e.target.files[0] : null)}
-                disabled={isSubmitting}
+        <Card className={cn("border shadow-sm", cardStyle)}>
+          <CardHeader className="bg-slate-50/50 px-5 py-3 border-b border-slate-100/50">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <Package className="h-3.5 w-3.5 text-primary" />
+              Check-in Logic
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="px-5 py-4 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="checkin_date"
+                render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Return Date</FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            variant={"outline"}
+                            className={cn("w-full pl-3 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs", !field.value && "text-muted-foreground")}
+                          >
+                            {field.value ? format(field.value, "MMM do, yyyy") : <span>Pick a date</span>}
+                            <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start">
+                        <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                      </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-              <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isSubmitting}>
-                <Upload className="mr-2 h-4 w-4" />
-                <span>{photoFile ? 'Change File' : 'Upload File'}</span>
-              </Button>
-              {photoFile && <p className="text-sm text-muted-foreground">{photoFile.name}</p>}
-            </div>
-          </FormControl>
-        </FormItem>
-
-        <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notes</FormLabel><FormControl><Textarea placeholder="Notes about the check-in..." {...field} /></FormControl></FormItem>)} />
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FormField
-            control={form.control}
-            name="asset_location_id"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>New Asset Location *</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl><SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger></FormControl>
-                    <SelectContent>{locations.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-           <FormField
-            control={form.control}
-            name="asset_department_id"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>New Asset Department</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value || ''}>
-                        <FormControl><SelectTrigger><SelectValue placeholder="Search for Department" /></SelectTrigger></FormControl>
-                        <SelectContent>{departments.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Inventory Status</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl><SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"><SelectValue /></SelectTrigger></FormControl>
+                        <SelectContent className="rounded-xl border-none shadow-2xl">
+                            <SelectItem value="Ready to Deploy" className="text-xs py-2.5">Ready to Deploy</SelectItem>
+                            <SelectItem value="Being Repaired" className="text-xs py-2.5">Being Repaired</SelectItem>
+                            <SelectItem value="Lost or Stolen" className="text-xs py-2.5">Lost or Stolen</SelectItem>
+                            <SelectItem value="Broken" className="text-xs py-2.5">Broken</SelectItem>
+                        </SelectContent>
                     </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-           <FormField
-            control={form.control}
-            name="floor_id"
-            render={({ field }) => (
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+            </div>
+            
+            <FormField
+              control={form.control}
+              name="condition"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Current Condition</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="Assess return condition" /></SelectTrigger>
+                    </FormControl>
+                    <SelectContent className="rounded-xl border-none shadow-2xl">
+                      <SelectItem value="new" className="text-xs py-2.5">New — Mint</SelectItem>
+                      <SelectItem value="good" className="text-xs py-2.5">Good — Normal Wear</SelectItem>
+                      <SelectItem value="fair" className="text-xs py-2.5">Fair — Functional Wear</SelectItem>
+                      <SelectItem value="damaged" className="text-xs py-2.5">Damaged — Needs Attention</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+
+        <Card className={cn("border shadow-sm", cardStyle)}>
+          <CardHeader className="bg-slate-50/50 px-5 py-3 border-b border-slate-100/50">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <MapPin className="h-3.5 w-3.5 text-primary" />
+              Storage Destination
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="px-5 py-4 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="asset_location_id"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Vault/Location *</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl><SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"><SelectValue /></SelectTrigger></FormControl>
+                        <SelectContent className="rounded-xl border-none shadow-2xl">{locations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs py-2.5">{l.name}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
+                control={form.control}
+                name="asset_department_id"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Owning Department</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value || ''}>
+                            <FormControl><SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"><SelectValue /></SelectTrigger></FormControl>
+                            <SelectContent className="rounded-xl border-none shadow-2xl">{departments.map(d => <SelectItem key={d.id} value={d.id} className="text-xs py-2.5">{d.name}</SelectItem>)}</SelectContent>
+                        </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <FormField
+              control={form.control}
+              name="floor_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Floor Level</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value || ''}>
+                      <FormControl><SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"><SelectValue /></SelectTrigger></FormControl>
+                      <SelectContent className="rounded-xl border-none shadow-2xl">{floors.map(f => <SelectItem key={f.id} value={f.id} className="text-xs py-2.5">{f.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+
+        <Card className={cn("border shadow-sm", cardStyle)}>
+          <CardHeader className="bg-slate-50/50 px-5 py-3 border-b border-slate-100/50">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <MessageSquare className="h-3.5 w-3.5 text-primary" />
+              Observations
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="px-5 py-4 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormItem>
-                <FormLabel>Floor</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value || ''}>
-                    <FormControl><SelectTrigger><SelectValue placeholder="Select floor" /></SelectTrigger></FormControl>
-                    <SelectContent>{floors.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent>
-                </Select>
-                <FormMessage />
+                <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Return Evidence</FormLabel>
+                <FormControl>
+                  <div className="flex items-center gap-3">
+                    <Input
+                      type="file"
+                      className="hidden"
+                      ref={fileInputRef}
+                      onChange={(e) => setPhotoFile(e.target.files ? e.target.files[0] : null)}
+                      disabled={isSubmitting}
+                    />
+                    <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isSubmitting} className="w-full justify-start font-bold h-10 bg-slate-50/50 border-slate-200 rounded-xl px-4 border-dashed hover:border-solid hover:bg-slate-100 transition-all text-xs">
+                      <ImageIcon className="mr-2 h-3.5 w-3.5 text-primary" />
+                      <span className="truncate">{photoFile ? photoFile.name : 'Upload Condition Photo'}</span>
+                    </Button>
+                  </div>
+                </FormControl>
               </FormItem>
-            )}
-          />
-        </div>
+
+              <FormField control={form.control} name="notes" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Archival Remarks</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      placeholder="Add return observations..." 
+                      className="h-10 min-h-[40px] bg-slate-50/50 border-slate-200 rounded-xl font-medium focus:bg-white transition-colors py-2 text-xs" 
+                      {...field} 
+                      value={field.value ?? ''}
+                    />
+                  </FormControl>
+                </FormItem>
+              )} />
+            </div>
+          </CardContent>
+        </Card>
         
-        <div className="flex justify-end">
-            <Button type="submit" size="lg" disabled={isSubmitting}>
-              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              Save
+        <div className="flex justify-end pt-2">
+            <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
+              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+              {isSubmitting ? 'Processing...' : 'Confirm Return'}
             </Button>
         </div>
       </form>
