@@ -26,7 +26,7 @@ import {
   ChevronDown,
   ClipboardCheck,
   FileText,
-  Trash2,
+  HelpCircle,
 } from 'lucide-react';
 import { Header } from './Header';
 import { usePathname, useRouter } from 'next/navigation';
@@ -46,20 +46,18 @@ const navItems = [
     label: 'Dashboard',
     icon: LayoutDashboard,
     href: '/dashboard',
-    color: 'text-primary',
     subItems: [
       { href: '/', label: 'D-I', exact: true },
       { href: '/dashboard/d-s', label: 'D-S' },
       { href: '/asset/dashboard-a', label: 'D-A' },
     ],
   },
-  { href: '/catalog', icon: Boxes, label: 'Spare Part', color: 'text-chart-2' },
-  { href: '/inventory', icon: FlaskConical, label: 'Inventory', color: 'text-chart-3' },
+  { href: '/catalog', icon: Boxes, label: 'Spare Part' },
+  { href: '/inventory', icon: FlaskConical, label: 'Inventory' },
   {
     label: 'Asset',
     icon: Archive,
     href: '/asset',
-    color: 'text-chart-4',
     subItems: [
       { href: '/asset', label: 'All Assets' },
       { href: '/asset/licenses', label: 'Licenses' },
@@ -71,7 +69,6 @@ const navItems = [
     label: 'Transactions',
     icon: Replace,
     href: '/transactions',
-    color: 'text-chart-5',
     subItems: [
       { href: '/receive', label: 'Receive' },
       { href: '/issue', label: 'Issue' },
@@ -81,19 +78,17 @@ const navItems = [
     label: 'Purchasing',
     icon: ShoppingCart,
     href: '/purchasing',
-    color: 'text-chart-1',
     subItems: [
       { href: '/requests', label: 'Purchase Requests' },
       { href: '/order', label: 'Purchase Orders' },
     ],
   },
-  { href: '/movement', icon: History, label: 'Movement', color: 'text-chart-2' },
-  { href: '/transfer', icon: Replace, label: 'Transfer', color: 'text-chart-3' },
+  { href: '/movement', icon: History, label: 'Movement' },
+  { href: '/transfer', icon: Replace, label: 'Transfer' },
   {
     label: 'Data Manage',
     icon: Database,
     href: '/data-manage',
-    color: 'text-chart-4',
     subItems: [
       { href: '/data-manage/types', label: 'Types' },
       { href: '/data-manage/categories', label: 'Categories' },
@@ -116,7 +111,6 @@ const navItems = [
     label: 'Reports',
     icon: FileText,
     href: '/reports',
-    color: 'text-chart-5',
     subItems: [
       { href: '/reports/activity', label: 'Activity Report' },
       { href: '/reports/asset-report', label: 'Asset Report' },
@@ -124,7 +118,7 @@ const navItems = [
       { href: '/reports/inspections', label: 'Inspection Report' },
     ],
   },
-  { href: '/inspections', icon: ClipboardCheck, label: 'Inspections', color: 'text-chart-1' },
+  { href: '/inspections', icon: ClipboardCheck, label: 'Inspections' },
 ];
 
 export function AppLayout({ session: initialSession, children }: AppLayoutProps) {
@@ -166,17 +160,19 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
   }, [pathname]);
 
   return (
-    <div className="flex min-h-screen w-full">
-      <Sidebar collapsible="icon">
+    <div className="flex min-h-screen w-full bg-white">
+      <Sidebar collapsible="icon" className="border-none bg-white">
         <SidebarRail />
-        <SidebarHeader className="border-b h-14 flex items-center justify-center">
-          <Link href="/" className="flex items-center gap-2 text-lg font-bold">
-            <Boxes className="h-6 w-6 text-primary" />
-            <span className="group-data-[collapsible=icon]:hidden tracking-tight">ISA SYSTEM</span>
+        <SidebarHeader className="h-20 flex items-center justify-center">
+          <Link href="/" className="flex items-center gap-3">
+            <div className="size-8 rounded-lg bg-primary flex items-center justify-center">
+              <Boxes className="h-5 w-5 text-white" />
+            </div>
+            <span className="group-data-[collapsible=icon]:hidden text-lg font-bold text-slate-900 tracking-tight">ISA SYSTEM</span>
           </Link>
         </SidebarHeader>
-        <SidebarContent className="py-4">
-          <SidebarMenu>
+        <SidebarContent className="px-4 pb-4">
+          <SidebarMenu className="gap-2">
             {navItems.map((item) => {
               const isSectionActive = item.subItems ? isActive(item.href!) : isActive(item.href!);
               
@@ -190,22 +186,29 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                   >
                     <SidebarMenuItem>
                       <CollapsibleTrigger asChild>
-                        <SidebarMenuButton tooltip={item.label} isActive={isSectionActive}>
-                          <item.icon className={cn(item.color)} />
-                          <span className="font-medium">{item.label}</span>
-                          <ChevronDown className="ml-auto h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
+                        <SidebarMenuButton 
+                          tooltip={item.label} 
+                          isActive={isSectionActive}
+                          className={cn(
+                            "h-11 px-4 rounded-xl transition-all duration-200",
+                            isSectionActive ? "bg-primary/10 text-primary font-bold shadow-sm" : "text-slate-400 hover:bg-slate-50 hover:text-slate-600"
+                          )}
+                        >
+                          <item.icon className={cn("size-5", isSectionActive ? "text-primary" : "text-slate-400")} />
+                          <span className="text-sm">{item.label}</span>
+                          <ChevronDown className="ml-auto h-4 w-4 shrink-0 opacity-50 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
                         </SidebarMenuButton>
                       </CollapsibleTrigger>
                       <CollapsibleContent>
-                        <SidebarMenuSub className={cn(
-                          "transition-all duration-200",
-                          item.label === 'Data Manage' && "lg:grid lg:grid-cols-2 lg:gap-x-1"
-                        )}>
+                        <SidebarMenuSub className="border-l-0 ml-4 pl-4 space-y-1 mt-1">
                           {item.subItems.map((subItem) => (
                             <SidebarMenuSubItem key={subItem.href}>
-                              <SidebarMenuSubButton asChild isActive={isActive(subItem.href, subItem.exact)}>
+                              <SidebarMenuSubButton asChild isActive={isActive(subItem.href, subItem.exact)} className={cn(
+                                "h-9 rounded-lg transition-all",
+                                isActive(subItem.href, subItem.exact) ? "text-primary font-semibold" : "text-slate-400 hover:text-slate-600"
+                              )}>
                                 <Link href={subItem.href}>
-                                  <span className="truncate">{subItem.label}</span>
+                                  <span className="text-[13px] truncate">{subItem.label}</span>
                                 </Link>
                               </SidebarMenuSubButton>
                             </SidebarMenuSubItem>
@@ -219,22 +222,39 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
 
               return (
                 <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton asChild isActive={isActive(item.href!)} tooltip={item.label}>
+                  <SidebarMenuButton 
+                    asChild 
+                    isActive={isActive(item.href!)} 
+                    tooltip={item.label}
+                    className={cn(
+                      "h-11 px-4 rounded-xl transition-all duration-200",
+                      isActive(item.href!) ? "bg-primary/10 text-primary font-bold shadow-sm" : "text-slate-400 hover:bg-slate-50 hover:text-slate-600"
+                    )}
+                  >
                     <Link href={item.href!}>
-                      <item.icon className={cn(item.color)} />
-                      <span className="font-medium">{item.label}</span>
+                      <item.icon className={cn("size-5", isActive(item.href!) ? "text-primary" : "text-slate-400")} />
+                      <span className="text-sm">{item.label}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               );
             })}
+            
+            <div className="pt-4 mt-4 border-t border-slate-50 group-data-[collapsible=icon]:hidden">
+              <SidebarMenuItem>
+                <SidebarMenuButton className="h-11 px-4 text-slate-400 hover:text-slate-600 rounded-xl">
+                  <HelpCircle className="size-5" />
+                  <span className="text-sm">Help / support</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </div>
           </SidebarMenu>
         </SidebarContent>
       </Sidebar>
 
-      <div className="flex flex-1 flex-col overflow-hidden h-screen">
+      <div className="flex flex-1 flex-col overflow-hidden h-screen bg-white">
         <Header session={session} />
-        <SidebarInset className="flex-1 min-h-0 overflow-y-auto bg-background/50">
+        <SidebarInset className="flex-1 min-h-0 overflow-y-auto bg-[#F8FAFC] rounded-tl-[2.5rem] shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)] border-t border-l">
           {children}
         </SidebarInset>
       </div>
