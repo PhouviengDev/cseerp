@@ -1053,17 +1053,17 @@ export default function AssetPage() {
 
                 return (
                   <Card key={part.id} className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-xl transition-all duration-500 hover:-translate-y-1 flex flex-col">
-                    <div className="p-6 pb-4 flex justify-between items-start border-b border-slate-50">
+                    <div className="p-4 pb-3 flex justify-between items-start border-b border-slate-50">
                       <Link href={`/asset/${part.id}`}>
-                        <div className="size-16 rounded-2xl border bg-white shadow-sm flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-110 transition-transform duration-500">
+                        <div className="size-14 rounded-2xl border bg-white shadow-sm flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-110 transition-transform duration-500">
                           {part.image_url ? (
                             <img src={part.image_url} alt={part.item_name} className="h-full w-full object-cover" />
                           ) : (
-                            <Package className="h-7 w-7 text-slate-200" />
+                            <Package className="h-6 w-6 text-slate-200" />
                           )}
                         </div>
                       </Link>
-                      <div className="flex flex-col items-end gap-2">
+                      <div className="flex flex-col items-end gap-1.5">
                         {isDeployed ? (
                           <Badge variant="default" className="bg-primary/5 text-primary border-none shadow-none text-[8px] font-bold uppercase tracking-widest px-2 py-0.5">
                             {isLocationOwner ? <MapPin className="mr-1 h-2.5 w-2.5" /> : <User className="mr-1 h-2.5 w-2.5" />}
@@ -1079,8 +1079,8 @@ export default function AssetPage() {
                         )}
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg opacity-40 hover:opacity-100">
-                              <MoreVertical className="h-4 w-4" />
+                            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg opacity-40 hover:opacity-100">
+                              <MoreVertical className="h-3.5 w-3.5" />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl w-40 p-1.5">
@@ -1096,10 +1096,10 @@ export default function AssetPage() {
                       </div>
                     </div>
                     
-                    <CardContent className="p-6 space-y-6 flex-1 flex flex-col">
+                    <CardContent className="p-4 space-y-4 flex-1 flex flex-col">
                       <div className="space-y-1">
                         <Link href={`/asset/${part.id}`}>
-                          <h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1">{part.item_name}</h3>
+                          <h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1 text-sm">{part.item_name}</h3>
                         </Link>
                         <div className="flex items-center gap-2">
                           <span className="text-[9px] font-mono font-bold text-slate-400 uppercase tracking-tighter">TAG: {part.item_code}</span>
@@ -1108,56 +1108,56 @@ export default function AssetPage() {
                         </div>
                       </div>
 
-                      <div className="space-y-3 bg-slate-50/50 p-4 rounded-2xl border border-slate-100/50">
-                        <div className="flex items-center gap-3">
-                          <div className="size-8 rounded-lg bg-white shadow-sm flex items-center justify-center shrink-0 border border-slate-100">
-                            <MapPin className="h-4 w-4 text-primary/40" />
+                      <div className="space-y-2 bg-slate-50/50 p-3 rounded-xl border border-slate-100/50">
+                        <div className="flex items-center gap-2.5">
+                          <div className="size-7 rounded-lg bg-white shadow-sm flex items-center justify-center shrink-0 border border-slate-100">
+                            <MapPin className="h-3.5 w-3.5 text-primary/40" />
                           </div>
                           <div className="flex flex-col min-w-0">
-                            <span className="text-[8px] font-bold uppercase tracking-widest text-slate-400 leading-none mb-1">Location</span>
-                            <span className="text-[11px] font-bold text-slate-700 truncate">{part.locations?.name || 'Main Vault'}</span>
+                            <span className="text-[7px] font-bold uppercase tracking-widest text-slate-400 leading-none mb-0.5">Location</span>
+                            <span className="text-[10px] font-bold text-slate-700 truncate">{part.locations?.name || 'Main Vault'}</span>
                           </div>
                         </div>
                         {part.owner && (
-                          <div className="flex items-center gap-3">
-                            <div className="size-8 rounded-lg bg-white shadow-sm flex items-center justify-center shrink-0 border border-slate-100">
-                              {isLocationOwner ? <MapPin className="h-4 w-4 text-primary/40" /> : <User className="h-4 w-4 text-primary/40" />}
+                          <div className="flex items-center gap-2.5">
+                            <div className="size-7 rounded-lg bg-white shadow-sm flex items-center justify-center shrink-0 border border-slate-100">
+                              {isLocationOwner ? <MapPin className="h-3.5 w-3.5 text-primary/40" /> : <User className="h-3.5 w-3.5 text-primary/40" />}
                             </div>
                             <div className="flex flex-col min-w-0">
-                              <span className="text-[8px] font-bold uppercase tracking-widest text-slate-400 leading-none mb-1">Possession</span>
-                              <span className="text-[11px] font-bold text-primary truncate">{part.owner}</span>
+                              <span className="text-[7px] font-bold uppercase tracking-widest text-slate-400 leading-none mb-0.5">Possession</span>
+                              <span className="text-[10px] font-bold text-primary truncate">{part.owner}</span>
                             </div>
                           </div>
                         )}
                       </div>
 
-                      <div className="grid grid-cols-2 gap-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                        <div className="space-y-1">
-                          <p className="flex items-center gap-1.5"><ShieldCheck className="h-3 w-3 opacity-60" /> Serial</p>
+                      <div className="grid grid-cols-2 gap-3 text-[9px] font-bold text-slate-400 uppercase tracking-widest">
+                        <div className="space-y-0.5">
+                          <p className="flex items-center gap-1"><ShieldCheck className="h-3 w-3 opacity-60" /> Serial</p>
                           <p className="text-slate-900 truncate font-mono">{part.serial_number || 'N/A'}</p>
                         </div>
-                        <div className="space-y-1">
-                          <p className="flex items-center gap-1.5"><Briefcase className="h-3 w-3 opacity-60" /> Project</p>
+                        <div className="space-y-0.5">
+                          <p className="flex items-center gap-1"><Briefcase className="h-3 w-3 opacity-60" /> Project</p>
                           <p className="text-slate-900 truncate">{part.projects?.name || 'General'}</p>
                         </div>
                       </div>
 
-                      <div className="pt-2 mt-auto">
+                      <div className="pt-1 mt-auto">
                         {part.owner ? (
                           <Button 
                             variant="outline"
-                            className="w-full h-10 rounded-xl bg-white border-slate-200 text-slate-700 hover:bg-primary hover:text-white font-bold text-[10px] uppercase tracking-widest shadow-sm active:scale-95 transition-all"
+                            className="w-full h-9 rounded-xl bg-white border-slate-200 text-slate-700 hover:bg-primary hover:text-white font-bold text-[9px] uppercase tracking-widest shadow-sm active:scale-95 transition-all"
                             onClick={() => openCheckinDialog(part)}
                           >
-                            <ArrowDownLeft className="h-3.5 w-3.5 mr-2" /> Check-in
+                            <ArrowDownLeft className="h-3 w-3 mr-1.5" /> Check-in
                           </Button>
                         ) : (
                           <Button 
-                            className="w-full h-10 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] uppercase tracking-widest shadow-lg active:scale-95 transition-all"
+                            className="w-full h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[9px] uppercase tracking-widest shadow-lg active:scale-95 transition-all"
                             onClick={() => openCheckoutDialog(part)}
                             disabled={['Being Repaired', 'Broken', 'Lost or Stolen', 'Disposed'].includes(part.status || '')}
                           >
-                            <ArrowUpRight className="h-3.5 w-3.5 mr-2" /> Deploy Asset
+                            <ArrowUpRight className="h-3 w-3 mr-1.5" /> Deploy Asset
                           </Button>
                         )}
                       </div>
