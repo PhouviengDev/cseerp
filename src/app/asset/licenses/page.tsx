@@ -412,9 +412,9 @@ function LicensesPageContent() {
 
   const totalPages = Math.ceil(filteredAndSortedLicenses.length / rowsPerPage);
   
-  const totalAssetsCount = licenses.length;
-  const assignedSeatsTotal = licenses.reduce((acc, lic) => acc + (lic.assignments?.length || 0), 0);
   const totalSeatsCount = licenses.reduce((acc, lic) => acc + lic.total_seats, 0);
+  const assignedSeatsTotal = licenses.reduce((acc, lic) => acc + (lic.assignments?.length || 0), 0);
+  const totalAssetsCount = licenses.length;
   const alertCount = licenses.filter(lic => {
     if (!lic.expiration_date) return false;
     const exp = new Date(lic.expiration_date);
@@ -593,7 +593,6 @@ function LicensesPageContent() {
             <h1 className="text-4xl font-serif font-bold text-slate-900 flex items-center gap-4">
               Software Licenses
             </h1>
-            <p className="text-slate-500 text-sm font-medium">Global entitlement and seat allocation dashboard.</p>
           </div>
           <div className="flex items-center gap-3 w-full lg:w-auto">
             <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none shadow-md rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest">
