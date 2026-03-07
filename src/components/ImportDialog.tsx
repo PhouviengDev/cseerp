@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -31,7 +32,7 @@ interface ImportDialogProps {
 const ASSET_IMPORT_HEADERS = [
   'item_code', 'item_name', 'asset_name', 'serial_number', 'manufacturer', 'model_number', 
   'category_code', 'category_name', 'group_code', 'group_name', 'type_code', 'type_name', 
-  'location_code', 'location_name', 'department_code', 'department_name', 'project_code', 
+  'location_code', 'location_name', 'location_details', 'department_code', 'department_name', 'project_code', 
   'project_name', 'floor_code', 'floor_name', 'color_code', 'color_name', 'purchase_value', 
   'original_currency', 'purchase_date', 'receive_date', 'warranty_period', 'status', 
   'condition', 'size', 'notes', 'asset_po_number', 'order_number', 'brand', 'vehicle_model', 
@@ -53,7 +54,7 @@ const PRIMITIVE_DB_COLUMNS = [
   'receive_date', 'warranty_period', 'warranty_expiry', 'status', 'condition', 'size', 'notes', 
   'asset_po_number', 'order_number', 'brand', 'vehicle_model', 'license_plate', 
   'engine_no', 'vin', 'year', 'mileage', 'cpu', 'gpu', 'ram', 'storage_size', 
-  'screen_size', 'operating_system'
+  'screen_size', 'operating_system', 'location_details'
 ];
 
 const HEADER_MAP: { [key: string]: string } = {
@@ -67,7 +68,11 @@ const HEADER_MAP: { [key: string]: string } = {
   'po_number': 'asset_po_number',
   'po': 'asset_po_number',
   'order_num': 'order_number',
-  'asset_po_num': 'asset_po_number'
+  'asset_po_num': 'asset_po_number',
+  'location_detail': 'location_details',
+  'room': 'location_details',
+  'shelf': 'location_details',
+  'location_details': 'location_details'
 };
 
 export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {
