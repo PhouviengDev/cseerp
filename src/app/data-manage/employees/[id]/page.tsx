@@ -14,7 +14,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { 
   ArrowLeft, Edit, Trash2, Search, Columns, Filter, Download, PlusCircle, User, MapPin, 
   ArrowUpRight, ArrowDownLeft, MessageSquare, Clock, Layers, Briefcase, History, 
-  Image as ImageIcon, ChevronRight, Info, ShieldCheck, Mail, Hash, UserCheck, Ticket, Package
+  Image as ImageIcon, ChevronRight, Info, ShieldCheck, Mail, Hash, UserCheck, Ticket, Package,
+  Building
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
