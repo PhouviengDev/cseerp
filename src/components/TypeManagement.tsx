@@ -98,8 +98,6 @@ export function TypeManagement({ title, category }: TypeManagementProps) {
 
   const filteredAndSortedTypes = useMemo(() => {
     let result = [...types];
-
-    // Filter
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       result = result.filter(
@@ -108,31 +106,18 @@ export function TypeManagement({ title, category }: TypeManagementProps) {
           t.code.toLowerCase().includes(query)
       );
     }
-
-    // Sort
     result.sort((a, b) => {
       let aVal: any;
       let bVal: any;
-
       switch (sortColumn) {
-        case 'code':
-          aVal = a.code;
-          bVal = b.code;
-          break;
-        case 'name':
-          aVal = a.name;
-          bVal = b.name;
-          break;
-        default:
-          aVal = a.code;
-          bVal = b.code;
+        case 'code': aVal = a.code; bVal = b.code; break;
+        case 'name': aVal = a.name; bVal = b.name; break;
+        default: aVal = a.code; bVal = b.code;
       }
-
       if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
       if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
       return 0;
     });
-
     return result;
   }, [types, searchQuery, sortColumn, sortDirection]);
 
@@ -142,7 +127,6 @@ export function TypeManagement({ title, category }: TypeManagementProps) {
       setCode(type.code);
       setName(type.name);
     } else {
-      // Auto-generate next numeric code
       let maxNum = 0;
       types.forEach(t => {
         const num = parseInt(t.code, 10);
@@ -165,27 +149,22 @@ export function TypeManagement({ title, category }: TypeManagementProps) {
       toast({ title: 'Validation Error', description: 'Code and Name are required.', variant: 'destructive' });
       return;
     }
-    
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-        toast({ title: 'Not authenticated', variant: 'destructive' });
-        return;
-    }
-
+    if (!user) return;
     try {
       if (selectedType) {
         const { error } = await supabase.from('types').update({ code, name }).eq('id', selectedType.id);
         if (error) throw error;
-        toast({ title: 'Success', description: 'Type updated successfully.' });
+        toast({ title: 'Type Updated' });
       } else {
         const { error } = await supabase.from('types').insert({ code, name, category, user_id: user.id });
         if (error) throw error;
-        toast({ title: 'Success', description: 'New type created successfully.' });
+        toast({ title: 'Type Created' });
       }
       setFormOpen(false);
       fetchTypes();
     } catch (error) {
-      toast({ title: 'Database Error', description: (error as Error).message, variant: 'destructive' });
+      toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
     }
   };
   
@@ -194,7 +173,7 @@ export function TypeManagement({ title, category }: TypeManagementProps) {
     try {
       const { error } = await supabase.from('types').delete().eq('id', selectedType.id);
       if (error) throw error;
-      toast({ title: 'Success', description: 'Type deleted successfully.' });
+      toast({ title: 'Type Deleted' });
       setDeleteDialogOpen(false);
       fetchTypes();
     } catch(error) {
@@ -245,7 +224,7 @@ export function TypeManagement({ title, category }: TypeManagementProps) {
                   </TableHead>
                   <TableHead className="h-14">
                     <Button variant="ghost" onClick={() => handleSort('name')} className="h-8 px-2 -ml-2 text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900">
-                      Name <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
+                      Type Name <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
                     </Button>
                   </TableHead>
                   <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Actions</TableHead>

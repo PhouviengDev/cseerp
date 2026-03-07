@@ -12,14 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Search, Upload, Edit, Trash2, Download } from 'lucide-react';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { PlusCircle, Search, Upload, Edit, Trash2, Download, ChevronRight, LayoutGrid, Building } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -40,43 +33,13 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SupplierForm } from '@/components/SupplierForm';
 import { SupplierImportDialog } from '@/components/SupplierImportDialog';
 import { Checkbox } from './ui/checkbox';
-
-
-function SuppliersSkeleton() {
-  return (
-    <div className="p-4 sm:p-8">
-      <Skeleton className="h-8 w-48 mb-4" />
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {[...Array(15)].map((_, i) => (
-                <TableHead key={i}>
-                  <Skeleton className="h-5 w-24" />
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {[...Array(5)].map((_, i) => (
-              <TableRow key={i}>
-                {[...Array(15)].map((_, j) => (
-                  <TableCell key={j}>
-                    <Skeleton className="h-5 w-full" />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    </div>
-  );
-}
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Papa from 'papaparse';
+import { Card, CardContent } from './ui/card';
+import Link from 'next/link';
 
 export function SupplierManagement() {
   const [loading, setLoading] = useState(true);
@@ -86,9 +49,7 @@ export function SupplierManagement() {
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  
   const [selectedRows, setSelectedRows] = useState(new Set<string>());
-
   const { toast } = useToast();
 
   const [page, setPage] = useState(1);
@@ -100,12 +61,10 @@ export function SupplierManagement() {
       const { data, error } = await supabase
         .from('suppliers')
         .select('*')
-        .order('created_at', { ascending: false });
+        .order('supplier_company_name', { ascending: true });
 
       if (error) throw error;
-      if (data) {
-        setSuppliers(data);
-      }
+      setSuppliers(data || []);
     } catch (error) {
       toast({
         title: 'Error fetching suppliers',
@@ -149,42 +108,41 @@ export function SupplierManagement() {
 
   const handleDeleteConfirm = async () => {
     if (!selectedSupplier) return;
-
     try {
-      const { error } = await supabase
-        .from('suppliers')
-        .delete()
-        .eq('id', selectedSupplier.id);
-
+      const { error } = await supabase.from('suppliers').delete().eq('id', selectedSupplier.id);
       if (error) throw error;
-
-      toast({
-        title: 'Success!',
-        description: `Supplier "${selectedSupplier.supplier_company_name}" has been deleted.`,
-      });
+      toast({ title: 'Success!', description: 'Supplier has been deleted.' });
       fetchSuppliers();
     } catch (error) {
-      toast({
-        title: 'Error deleting supplier',
-        description: (error as Error).message,
-        variant: 'destructive',
-      });
+      toast({ title: 'Error deleting supplier', description: (error as Error).message, variant: 'destructive' });
     } finally {
       setDeleteDialogOpen(false);
       setSelectedSupplier(null);
     }
   };
+  
+  const handleExport = () => {
+    if (suppliers.length === 0) { toast({ title: 'No data to export' }); return; }
+    const dataToExport = searchQuery ? filteredSuppliers : suppliers;
+    const csv = Papa.unparse(dataToExport);
+    const bom = '\uFEFF';
+    const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.setAttribute('href', URL.createObjectURL(blob));
+    link.setAttribute('download', 'suppliers_export.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Export Successful' });
+  };
 
   const filteredSuppliers = useMemo(() => {
-    return suppliers.filter(supplier => {
-      const query = searchQuery.toLowerCase();
-      
-      return !searchQuery || (
-        supplier.supplier_company_name?.toLowerCase().includes(query) ||
-        supplier.email?.toLowerCase().includes(query) ||
-        supplier.coordinator_name?.toLowerCase().includes(query)
-      );
-    });
+    const query = searchQuery.toLowerCase();
+    return suppliers.filter(s => 
+      s.supplier_company_name?.toLowerCase().includes(query) ||
+      s.email?.toLowerCase().includes(query) ||
+      s.coordinator_name?.toLowerCase().includes(query)
+    );
   }, [suppliers, searchQuery]);
 
   const paginatedSuppliers = useMemo(() => {
@@ -195,188 +153,169 @@ export function SupplierManagement() {
   const totalPages = Math.ceil(filteredSuppliers.length / rowsPerPage);
 
   const handleSelectAll = (checked: boolean) => {
-    if (checked) {
-      setSelectedRows(new Set(paginatedSuppliers.map(s => s.id)));
-    } else {
-      setSelectedRows(new Set());
-    }
+    if (checked) setSelectedRows(new Set(paginatedSuppliers.map(s => s.id)));
+    else setSelectedRows(new Set());
   };
 
   const handleSelectRow = (id: string, checked: boolean) => {
     const newSelectedRows = new Set(selectedRows);
-    if (checked) {
-      newSelectedRows.add(id);
-    } else {
-      newSelectedRows.delete(id);
-    }
+    if (checked) newSelectedRows.add(id);
+    else newSelectedRows.delete(id);
     setSelectedRows(newSelectedRows);
   };
 
-  if (loading) {
-    return <SuppliersSkeleton />;
-  }
-
   return (
-    <div className="p-4 sm:p-8">
-      <div className="flex justify-between items-center mb-4 gap-4">
-        <h1 className="text-2xl font-bold">Suppliers ({filteredSuppliers.length})</h1>
-        <div className="flex items-center gap-2">
-            <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                    placeholder="Search..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10 w-full sm:w-auto"
-                />
-            </div>
-            <Button variant="outline" onClick={() => {}} disabled>
-              <Download className="mr-2 h-4 w-4" />
-              Export
+    <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
+      <div className="space-y-4">
+        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
+          <Link href="/data-manage" className="hover:text-primary transition-colors">Data Manage</Link>
+          <ChevronRight className="h-3 w-3" />
+          <span className="text-primary">Suppliers</span>
+        </div>
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Active Suppliers</h1>
+          <div className="flex items-center gap-3 w-full lg:w-auto">
+            <Button onClick={openCreateDialog} className="flex-1 lg:flex-none rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
+              <PlusCircle className="mr-2 h-4 w-4" /> Create Supplier
             </Button>
-            <Button onClick={openCreateDialog}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                New
+            <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200">
+              <Upload className="h-4 w-4" />
             </Button>
-            <SupplierImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleSuppliersImported}/>
+          </div>
         </div>
       </div>
-     
-      <div className="rounded-md border bg-card">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="px-4"><Checkbox onCheckedChange={handleSelectAll} checked={selectedRows.size > 0 && selectedRows.size === paginatedSuppliers.length} /></TableHead>
-              <TableHead>NAME</TableHead>
-              <TableHead>ADDRESS</TableHead>
-              <TableHead>CITY</TableHead>
-              <TableHead>STATE</TableHead>
-              <TableHead>ZIP</TableHead>
-              <TableHead>COUNTRY</TableHead>
-              <TableHead>CONTACT</TableHead>
-              <TableHead>PHONE</TableHead>
-              <TableHead>FAX</TableHead>
-              <TableHead>EMAIL</TableHead>
-              <TableHead>URL</TableHead>
-              <TableHead>NOTES</TableHead>
-              <TableHead className="text-center">EDIT</TableHead>
-              <TableHead className="text-center">DELETE</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
-              <TableRow>
-                <TableCell colSpan={15} className="h-24 text-center">
-                  Loading suppliers...
-                </TableCell>
-              </TableRow>
-            ) : paginatedSuppliers.length > 0 ? (
-              paginatedSuppliers.map((supplier) => (
-                <TableRow key={supplier.id}>
-                  <TableCell className="px-4"><Checkbox checked={selectedRows.has(supplier.id)} onCheckedChange={(checked) => handleSelectRow(supplier.id, Boolean(checked))} /></TableCell>
-                  <TableCell className="font-medium">
-                      <div className="flex items-center gap-2">
-                          <img src={supplier.image_url || `https://logo.clearbit.com/${supplier.url ? new URL(supplier.url).hostname : 'example.com'}`} alt={supplier.supplier_company_name || ''} className="h-6 w-6 object-contain" onError={(e) => { e.currentTarget.src = 'https://placehold.co/24'; }}/>
-                          <span>{supplier.supplier_company_name || 'N/A'}</span>
-                      </div>
-                  </TableCell>
-                  <TableCell>{supplier.office_address || '-'}</TableCell>
-                  <TableCell>{supplier.city || '-'}</TableCell>
-                  <TableCell>{supplier.state || '-'}</TableCell>
-                  <TableCell>{supplier.zip || '-'}</TableCell>
-                  <TableCell>{supplier.country || '-'}</TableCell>
-                  <TableCell>{supplier.coordinator_name || '-'}</TableCell>
-                  <TableCell>{supplier.phone_number || '-'}</TableCell>
-                  <TableCell>{supplier.fax || '-'}</TableCell>
-                  <TableCell>{supplier.email || '-'}</TableCell>
-                  <TableCell><a href={supplier.url || '#'} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{supplier.url || '-'}</a></TableCell>
-                  <TableCell className="max-w-[150px] truncate">{supplier.remarks || '-'}</TableCell>
-                  <TableCell className="text-center">
-                      <Button variant="ghost" size="icon" onClick={() => openEditDialog(supplier)}>
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(supplier)} className="text-destructive hover:text-destructive">
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
+
+      <div className="flex flex-col md:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="relative flex-1 w-full">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Input 
+            placeholder="Search by company, email, or contact person..." 
+            value={searchQuery} 
+            onChange={(e) => setSearchQuery(e.target.value)} 
+            className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
+          />
+        </div>
+        <Button variant="outline" onClick={handleExport} className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600">
+          <Download className="mr-2 h-4 w-4 text-primary" /> Export CSV
+        </Button>
+      </div>
+
+      <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader className="bg-slate-50/50">
+                <TableRow className="hover:bg-transparent border-b border-slate-100 h-14">
+                  <TableHead className="px-6 w-[50px]"><Checkbox onCheckedChange={handleSelectAll} checked={selectedRows.size > 0 && selectedRows.size === paginatedSuppliers.length} /></TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Corporate Identity</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Headquarters</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Point of Contact</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Digital presence</TableHead>
+                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Actions</TableHead>
                 </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={15} className="h-24 text-center">
-                  No suppliers found.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-      <div className="flex items-center justify-between mt-4">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <span>Show</span>
-          <Select value={String(rowsPerPage)} onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}>
-            <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="10">10</SelectItem>
-              <SelectItem value="20">20</SelectItem>
-              <SelectItem value="50">50</SelectItem>
-              <SelectItem value="100">100</SelectItem>
-            </SelectContent>
-          </Select>
-          <span>items per page</span>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  [...Array(5)].map((_, i) => (
+                    <TableRow key={i} className="h-20 border-b border-slate-50"><TableCell colSpan={6} className="px-6"><Skeleton className="h-4 w-full rounded-md" /></TableCell></TableRow>
+                  ))
+                ) : paginatedSuppliers.length > 0 ? (
+                  paginatedSuppliers.map((supplier) => (
+                    <TableRow key={supplier.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
+                      <TableCell className="px-6">
+                        <Checkbox checked={selectedRows.has(supplier.id)} onCheckedChange={(checked) => handleSelectRow(supplier.id, !!checked)} />
+                      </TableCell>
+                      <TableCell className="font-bold text-slate-900 text-sm">
+                        <div className="flex items-center gap-3">
+                          <div className="size-10 rounded-xl border bg-white flex items-center justify-center overflow-hidden shadow-sm">
+                            <img src={supplier.image_url || 'https://placehold.co/100'} alt={supplier.supplier_company_name} className="h-full w-full object-contain p-1.5"/>
+                          </div>
+                          <span>{supplier.supplier_company_name}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-slate-500 text-xs italic max-w-[200px] truncate">{supplier.office_address || '—'}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-xs font-bold text-slate-900">{supplier.coordinator_name || '—'}</span>
+                          <span className="text-[10px] text-slate-400 font-medium">{supplier.phone_number || '—'}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <a href={supplier.url || '#'} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-primary hover:underline truncate max-w-[150px] block">
+                          {supplier.url || '—'}
+                        </a>
+                      </TableCell>
+                      <TableCell className="text-right pr-10">
+                        <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                          <Button variant="ghost" size="icon" onClick={() => openEditDialog(supplier)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
+                          <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(supplier)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow><TableCell colSpan={6} className="h-64 text-center text-muted-foreground italic">No suppliers found matching your criteria.</TableCell></TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Strategic Partners</span>
+          <span className="font-bold text-slate-900">{filteredSuppliers.length} Records</span>
         </div>
         <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={() => setPage(p => Math.max(1, p - 1))}
-              disabled={page === 1}
-            >
-              &lt; Prev
-            </Button>
-             <div className="w-10 text-center p-2 bg-primary text-primary-foreground rounded-md text-sm">{page}</div>
-            <Button
-              variant="outline"
-              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages}
-            >
-              Next &gt;
-            </Button>
+          <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Previous</Button>
+          <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">Page {page} of {totalPages || 1}</div>
+          <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Next</Button>
         </div>
       </div>
       
-      {/* Create/Edit Supplier Dialog */}
       <Dialog open={isFormOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>{selectedSupplier ? 'Edit Supplier' : 'Create New Supplier'}</DialogTitle>
-            <DialogDescription>
-              {selectedSupplier ? `Update the details for "${selectedSupplier.supplier_company_name}".` : 'Fill out the form below to add a new supplier.'}
-            </DialogDescription>
-          </DialogHeader>
-          <SupplierForm
-            supplier={selectedSupplier}
-            onFormSubmitted={handleFormSubmitted}
-          />
+        <DialogContent className="max-w-4xl rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col max-h-[90vh]">
+          <div className="bg-slate-50 p-6 border-b border-slate-100 shrink-0">
+            <DialogHeader>
+              <div className="flex items-center gap-3 mb-1">
+                <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                  <Building className="h-5 w-5 text-primary" />
+                </div>
+                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedSupplier ? 'Edit Partner Details' : 'Register New Partner'}</DialogTitle>
+              </div>
+              <DialogDescription className="font-medium text-slate-500 pl-1">Modify organizational data for this logistics partner.</DialogDescription>
+            </DialogHeader>
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            <div className="p-8">
+              <SupplierForm
+                  supplier={selectedSupplier}
+                  onFormSubmitted={handleFormSubmitted}
+              />
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation Dialog */}
+      <SupplierImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleSuppliersImported}/>
+
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the supplier
-              "{selectedSupplier?.supplier_company_name}" from the database.
-            </AlertDialogDescription>
+        <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10">
+          <AlertDialogHeader className="space-y-4">
+            <div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0">
+              <Trash2 className="h-8 w-8 text-destructive" />
+            </div>
+            <div className="space-y-2">
+              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Purge Partner Record?</AlertDialogTitle>
+              <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
+                Deleting <strong>"{selectedSupplier?.supplier_company_name}"</strong> is permanent and will remove historical procurement context.
+              </AlertDialogDescription>
+            </div>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm}>
-              Continue
-            </AlertDialogAction>
+          <AlertDialogFooter className="mt-10 gap-3">
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">Keep Partner</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg">Confirm Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

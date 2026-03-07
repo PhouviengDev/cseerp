@@ -7,7 +7,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Search, Edit, Trash2, Download, Hash, Info } from 'lucide-react';
+import { PlusCircle, Search, Edit, Trash2, Download, Hash, Info, ChevronRight, Palette, Save, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -22,36 +22,11 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from './ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import Papa from 'papaparse';
+import { Card, CardContent } from './ui/card';
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
 type ColorWithCount = Color & { assets_count: number };
-
-function ColorsSkeleton() {
-  return (
-    <div className="p-4 sm:p-8">
-      <Skeleton className="h-8 w-48 mb-4" />
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {[...Array(5)].map((_, i) => (
-                <TableHead key={i}><Skeleton className="h-5 w-24" /></TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {[...Array(5)].map((_, i) => (
-              <TableRow key={i}>
-                {[...Array(5)].map((_, j) => (
-                  <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    </div>
-  );
-}
 
 export function ColorManagement() {
   const [loading, setLoading] = useState(true);
@@ -196,120 +171,141 @@ export function ColorManagement() {
 
   const totalPages = Math.ceil(filteredColors.length / rowsPerPage);
 
-  if (loading) return <ColorsSkeleton />;
-
   return (
-    <div className="p-4 sm:p-8">
-      <div className="flex flex-wrap justify-between items-center mb-4 gap-4">
-        <h1 className="text-2xl font-bold">Colors ({filteredColors.length})</h1>
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Search..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 w-full sm:w-auto" />
-          </div>
-          <Button variant="outline" onClick={handleExport}><Download className="mr-2 h-4 w-4" />Export</Button>
-          <Button onClick={openCreateDialog}><PlusCircle className="mr-2 h-4 w-4" />New</Button>
+    <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
+      <div className="space-y-4">
+        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
+          <Link href="/data-manage" className="hover:text-primary transition-colors">Data Manage</Link>
+          <ChevronRight className="h-3 w-3" />
+          <span className="text-primary">Colors</span>
+        </div>
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Visual Identity (Colors)</h1>
+          <Button onClick={openCreateDialog} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
+            <PlusCircle className="mr-2 h-4 w-4" /> Create Color
+          </Button>
         </div>
       </div>
 
-      <div className="rounded-md border bg-card">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="px-4 w-[50px]"><Checkbox disabled /></TableHead>
-              <TableHead className="w-[120px]">CODE</TableHead>
-              <TableHead>NAME</TableHead>
-              <TableHead>ASSETS</TableHead>
-              <TableHead className="text-center">EDIT</TableHead>
-              <TableHead className="text-center">DELETE</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {paginatedColors.length > 0 ? (
-              paginatedColors.map((color) => (
-                <TableRow key={color.id}>
-                  <TableCell className="px-4"><Checkbox /></TableCell>
-                  <TableCell className="font-mono text-xs">{color.code || '-'}</TableCell>
-                  <TableCell className="font-medium">{color.name}</TableCell>
-                  <TableCell>{color.assets_count}</TableCell>
-                  <TableCell className="text-center">
-                    <Button variant="ghost" size="icon" onClick={() => openEditDialog(color)}><Edit className="h-4 w-4" /></Button>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(color)} className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={6} className="h-24 text-center">No colors found.</TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+      <div className="flex flex-col md:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="relative flex-1 w-full">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Input 
+            placeholder="Search by code or name..." 
+            value={searchQuery} 
+            onChange={(e) => setSearchQuery(e.target.value)} 
+            className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
+          />
+        </div>
+        <Button variant="outline" onClick={handleExport} className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600">
+          <Download className="mr-2 h-4 w-4 text-primary" /> Export CSV
+        </Button>
       </div>
 
-      <div className="flex items-center justify-between mt-4">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <span>Show</span>
-          <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
-            <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="10">10</SelectItem>
-              <SelectItem value="20">20</SelectItem>
-              <SelectItem value="50">50</SelectItem>
-              <SelectItem value="100">100</SelectItem>
-            </SelectContent>
-          </Select>
-          <span>items per page</span>
+      <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader className="bg-slate-50/50">
+                <TableRow className="hover:bg-transparent border-b border-slate-100">
+                  <TableHead className="px-6 w-[50px]"><Checkbox disabled/></TableHead>
+                  <TableHead className="h-14 text-[10px] font-bold uppercase tracking-widest text-slate-400">Abbreviation</TableHead>
+                  <TableHead className="h-14 text-[10px] font-bold uppercase tracking-widest text-slate-400">Color name</TableHead>
+                  <TableHead className="h-14 text-[10px] font-bold uppercase tracking-widest text-slate-400">Linked assets</TableHead>
+                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  [...Array(5)].map((_, i) => (
+                    <TableRow key={i} className="h-20 border-b border-slate-50"><TableCell colSpan={5} className="px-6"><Skeleton className="h-4 w-full rounded-md" /></TableCell></TableRow>
+                  ))
+                ) : paginatedColors.length > 0 ? (
+                  paginatedColors.map((color) => (
+                    <TableRow key={color.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
+                      <TableCell className="px-6"><Checkbox checked={selectedRows.has(color.id)}/></TableCell>
+                      <TableCell className="font-mono text-[11px] font-bold text-slate-400">{color.code || '—'}</TableCell>
+                      <TableCell className="font-bold text-slate-900 text-sm">{color.name}</TableCell>
+                      <TableCell className="text-slate-500 text-xs font-bold bg-slate-50 w-fit px-3 py-1 rounded-full">{color.assets_count} items</TableCell>
+                      <TableCell className="text-right pr-10">
+                        <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                          <Button variant="ghost" size="icon" onClick={() => openEditDialog(color)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
+                          <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(color)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow><TableCell colSpan={5} className="h-64 text-center text-muted-foreground italic">No colors found matching your search.</TableCell></TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Palette Library</span>
+          <span className="font-bold text-slate-900">{filteredColors.length} Records</span>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>{'< Prev'}</Button>
-          <span>{page} of {totalPages || 1}</span>
-          <Button variant="outline" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>{'Next >'}</Button>
+          <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Previous</Button>
+          <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">Page {page} of {totalPages || 1}</div>
+          <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Next</Button>
         </div>
       </div>
-
+      
       <Dialog open={isFormOpen} onOpenChange={setFormOpen}>
-        <DialogContent>
-          <form onSubmit={handleSubmit}>
+        <DialogContent className="max-w-xl rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
+          <div className="bg-slate-50 p-6 border-b border-slate-100 shrink-0">
             <DialogHeader>
-              <DialogTitle>{selectedColor ? 'Edit Color' : 'Create New Color'}</DialogTitle>
-              <DialogDescription>Fill out the form below.</DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="color-code" className="text-right flex items-center gap-2 justify-end text-xs uppercase font-bold text-muted-foreground">
-                  <Hash className="h-3.5 w-3.5" /> Code
-                </Label>
-                <Input id="color-code" value={code} onChange={(e) => setCode(e.target.value)} className="col-span-3 font-mono" placeholder="e.g. RD" />
+              <div className="flex items-center gap-3 mb-1">
+                <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                  <Palette className="h-5 w-5 text-primary" />
+                </div>
+                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedColor ? 'Edit Color' : 'Register New Color'}</DialogTitle>
               </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="color-name" className="text-right flex items-center gap-2 justify-end text-xs uppercase font-bold text-muted-foreground">
-                  <Info className="h-3.5 w-3.5" /> Name *
-                </Label>
-                <Input id="color-name" value={name} onChange={(e) => setName(e.target.value)} className="col-span-3" placeholder="Color Name" />
+              <DialogDescription className="font-medium text-slate-500 pl-1">Define structural visual identifiers for assets.</DialogDescription>
+            </DialogHeader>
+          </div>
+          <form onSubmit={handleSubmit} className="p-8 space-y-6">
+            <div className="grid grid-cols-1 gap-6">
+              <div className="space-y-2">
+                <Label htmlFor="color-code" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Hash className="h-3.5 w-3.5" /> Abbreviation/Code</Label>
+                <Input id="color-code" value={code} onChange={(e) => setCode(e.target.value)} className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-mono font-bold focus:bg-white transition-all" placeholder="e.g. BLK" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="color-name" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Info className="h-3.5 w-3.5" /> Display Name</Label>
+                <Input id="color-name" value={name} onChange={(e) => setName(e.target.value)} className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-bold focus:bg-white transition-all" placeholder="e.g. Onyx Black" />
               </div>
             </div>
-            <DialogFooter>
-              <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-              <Button type="submit">{selectedColor ? 'Save Changes' : 'Create Color'}</Button>
+            <DialogFooter className="gap-2 pt-4">
+              <DialogClose asChild><Button type="button" variant="ghost" className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">Cancel</Button></DialogClose>
+              <Button type="submit" className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 transition-all font-bold text-xs uppercase tracking-widest shadow-lg">
+                <Save className="mr-2 h-4 w-4" /> {selectedColor ? 'Save Changes' : 'Create Color'}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the color &quot;{selectedColor?.name}&quot;.
-            </AlertDialogDescription>
+        <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10">
+          <AlertDialogHeader className="space-y-4">
+            <div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0">
+              <Trash2 className="h-8 w-8 text-destructive" />
+            </div>
+            <div className="space-y-2">
+              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Color?</AlertDialogTitle>
+              <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
+                This will permanently remove <strong>"{selectedColor?.name}"</strong>. Assets currently using this color will keep the value as static text.
+              </AlertDialogDescription>
+            </div>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm}>Continue</AlertDialogAction>
+          <AlertDialogFooter className="mt-10 gap-3">
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg">Confirm Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

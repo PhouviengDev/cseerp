@@ -12,7 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, Search, Edit, Trash2, Download } from 'lucide-react';
+import { PlusCircle, Search, Edit, Trash2, Download, ChevronRight, Activity, Save, Loader2, Info, MessageSquare } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -37,46 +37,17 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from './ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from './ui/badge';
 import Papa from 'papaparse';
 import { Textarea } from './ui/textarea';
+import { Card, CardContent } from './ui/card';
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
 type StatusWithCount = Status & {
   assets_count: number;
 };
-
-function StatusesSkeleton() {
-  return (
-    <div className="p-4 sm:p-8">
-      <Skeleton className="h-8 w-48 mb-4" />
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {[...Array(9)].map((_, i) => (
-                <TableHead key={i}>
-                  <Skeleton className="h-5 w-24" />
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {[...Array(5)].map((_, i) => (
-              <TableRow key={i}>
-                {[...Array(9)].map((_, j) => (
-                  <TableCell key={j}>
-                    <Skeleton className="h-5 w-full" />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    </div>
-  );
-}
 
 export function StatusManagement() {
   const [loading, setLoading] = useState(true);
@@ -194,26 +165,13 @@ export function StatusManagement() {
 
   const handleDeleteConfirm = async () => {
     if (!selectedStatus) return;
-
     try {
-      const { error } = await supabase
-        .from('statuses')
-        .delete()
-        .eq('id', selectedStatus.id);
-
+      const { error } = await supabase.from('statuses').delete().eq('id', selectedStatus.id);
       if (error) throw error;
-
-      toast({
-        title: 'Success!',
-        description: `Status "${selectedStatus.name}" has been deleted.`,
-      });
+      toast({ title: 'Success!', description: `Status "${selectedStatus.name}" has been deleted.` });
       fetchStatuses();
     } catch (error) {
-      toast({
-        title: 'Error deleting status',
-        description: (error as Error).message,
-        variant: 'destructive',
-      });
+      toast({ title: 'Error deleting status', description: (error as Error).message, variant: 'destructive' });
     } finally {
       setDeleteDialogOpen(false);
       setSelectedStatus(null);
@@ -221,17 +179,13 @@ export function StatusManagement() {
   };
   
   const handleExport = () => {
-    if (statuses.length === 0) {
-      toast({ title: 'No data to export' });
-      return;
-    }
+    if (statuses.length === 0) { toast({ title: 'No data to export' }); return; }
     const dataToExport = searchQuery ? filteredStatuses : statuses;
     const csv = Papa.unparse(dataToExport.map(s => ({ Name: s.name, Type: s.status_type, Notes: s.notes, Assets: s.assets_count })));
     const bom = '\uFEFF';
     const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
+    link.setAttribute('href', URL.createObjectURL(blob));
     link.setAttribute('download', 'statuses_export.csv');
     document.body.appendChild(link);
     link.click();
@@ -255,177 +209,174 @@ export function StatusManagement() {
   const getBadgeVariant = (type?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
     switch (type) {
         case 'archived': return 'secondary';
-        case 'undeployable':
-        case 'missing':
-        case 'disposed':
-        case 'broken':
-        case 'lost_or_stolen':
-            return 'destructive';
+        case 'undeployable': case 'missing': case 'disposed': case 'broken': case 'lost_or_stolen': return 'destructive';
         case 'deployed': return 'default';
-        case 'pending':
-        case 'repaired':
-            return 'warning';
+        case 'pending': case 'repaired': return 'warning';
         case 'deployable': return 'success';
         default: return 'outline';
     }
   };
   const titleCase = (str: string) => str.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
 
-  if (loading) {
-    return <StatusesSkeleton />;
-  }
-
   return (
-    <div className="p-4 sm:p-8">
-      <div className="flex flex-wrap justify-between items-center mb-4 gap-4">
-        <h1 className="text-2xl font-bold">Statuses ({filteredStatuses.length})</h1>
-         <div className="flex items-center gap-2 flex-wrap">
-            <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                    placeholder="Search..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10 w-full sm:w-auto"
-                />
-            </div>
-            <Button variant="outline" onClick={handleExport}><Download className="mr-2 h-4 w-4"/>Export</Button>
-            <Button onClick={openCreateDialog}>
-                <PlusCircle className="mr-2 h-4 w-4"/>New
-            </Button>
-          </div>
+    <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
+      <div className="space-y-4">
+        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
+          <Link href="/data-manage" className="hover:text-primary transition-colors">Data Manage</Link>
+          <ChevronRight className="h-3 w-3" />
+          <span className="text-primary">Statuses</span>
+        </div>
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Lifecycle States</h1>
+          <Button onClick={openCreateDialog} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
+            <PlusCircle className="mr-2 h-4 w-4" /> Create Status
+          </Button>
+        </div>
       </div>
-        <div className="rounded-md border bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="px-4 w-[50px]"><Checkbox/></TableHead>
-                <TableHead>NAME</TableHead>
-                <TableHead>TYPE</TableHead>
-                <TableHead>SHOW IN NAV</TableHead>
-                <TableHead>NOTES</TableHead>
-                <TableHead>ASSETS</TableHead>
-                <TableHead className="text-center">EDIT</TableHead>
-                <TableHead className="text-center">DELETE</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {paginatedStatuses.length > 0 ? (
-                paginatedStatuses.map((status) => (
-                  <TableRow key={status.id}>
-                    <TableCell className="px-4"><Checkbox /></TableCell>
-                    <TableCell className="font-medium">{status.name}</TableCell>
-                    <TableCell>
-                      <Badge variant={getBadgeVariant(status.status_type)}>
-                          <div className="h-2 w-2 rounded-full mr-2" style={{ backgroundColor: `hsl(var(--${getBadgeVariant(status.status_type)}))` }}/>
-                          {status.status_type ? titleCase(status.status_type) : 'N/A'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{status.show_in_nav ? 'x' : ''}</TableCell>
-                    <TableCell>{status.notes || '-'}</TableCell>
-                    <TableCell>{status.assets_count}</TableCell>
-                    <TableCell className="text-center">
-                        <Button variant="ghost" size="icon" onClick={() => openEditDialog(status)}>
-                            <Edit className="h-4 w-4" />
-                        </Button>
-                    </TableCell>
-                    <TableCell className="text-center">
-                         <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(status)} className="text-destructive hover:text-destructive">
-                            <Trash2 className="h-4 w-4" />
-                        </Button>
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={8} className="h-24 text-center">
-                    No statuses found.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
 
-        <div className="flex items-center justify-between mt-4">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span>Show</span>
-            <Select value={String(rowsPerPage)} onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}>
-              <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="10">10</SelectItem>
-                <SelectItem value="20">20</SelectItem>
-                <SelectItem value="50">50</SelectItem>
-                <SelectItem value="100">100</SelectItem>
-              </SelectContent>
-            </Select>
-            <span>items per page</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>{'< Prev'}</Button>
-            <span>{page} of {totalPages || 1}</span>
-            <Button variant="outline" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>{'Next >'}</Button>
-          </div>
+      <div className="flex flex-col md:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="relative flex-1 w-full">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <Input 
+            placeholder="Search by state name..." 
+            value={searchQuery} 
+            onChange={(e) => setSearchQuery(e.target.value)} 
+            className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
+          />
         </div>
+        <Button variant="outline" onClick={handleExport} className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600">
+          <Download className="mr-2 h-4 w-4 text-primary" /> Export CSV
+        </Button>
+      </div>
+
+      <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader className="bg-slate-50/50">
+                <TableRow className="hover:bg-transparent border-b border-slate-100">
+                  <TableHead className="px-6 w-[50px]"><Checkbox disabled/></TableHead>
+                  <TableHead className="h-14 text-[10px] font-bold uppercase tracking-widest text-slate-400">Display Label</TableHead>
+                  <TableHead className="h-14 text-[10px] font-bold uppercase tracking-widest text-slate-400">Logic Type</TableHead>
+                  <TableHead className="h-14 text-[10px] font-bold uppercase tracking-widest text-slate-400">Notes</TableHead>
+                  <TableHead className="h-14 text-[10px] font-bold uppercase tracking-widest text-slate-400">Linked assets</TableHead>
+                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  [...Array(5)].map((_, i) => (
+                    <TableRow key={i} className="h-20 border-b border-slate-50"><TableCell colSpan={6} className="px-6"><Skeleton className="h-4 w-full rounded-md" /></TableCell></TableRow>
+                  ))
+                ) : paginatedStatuses.length > 0 ? (
+                  paginatedStatuses.map((status) => (
+                    <TableRow key={status.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
+                      <TableCell className="px-6"><Checkbox/></TableCell>
+                      <TableCell className="font-bold text-slate-900 text-sm">{status.name}</TableCell>
+                      <TableCell>
+                        <Badge variant={getBadgeVariant(status.status_type)} className="text-[10px] uppercase font-bold tracking-tight">
+                          <div className="h-1.5 w-1.5 rounded-full mr-2" style={{ backgroundColor: 'currentColor' }}/>
+                          {status.status_type ? titleCase(status.status_type) : 'N/A'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-slate-500 text-xs italic max-w-[250px] truncate">{status.notes || '—'}</TableCell>
+                      <TableCell className="text-slate-900 text-xs font-bold bg-slate-50 w-fit px-3 py-1 rounded-full">{status.assets_count} items</TableCell>
+                      <TableCell className="text-right pr-10">
+                        <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                          <Button variant="ghost" size="icon" onClick={() => openEditDialog(status)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
+                          <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(status)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow><TableCell colSpan={6} className="h-64 text-center text-muted-foreground italic">No statuses defined.</TableCell></TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Status Dictionary</span>
+          <span className="font-bold text-slate-900">{filteredStatuses.length} Records</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Previous</Button>
+          <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">Page {page} of {totalPages || 1}</div>
+          <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Next</Button>
+        </div>
+      </div>
       
-      {/* Create/Edit Dialog */}
       <Dialog open={isFormOpen} onOpenChange={setFormOpen}>
-        <DialogContent>
-          <form onSubmit={handleSubmit}>
+        <DialogContent className="max-w-xl rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
+          <div className="bg-slate-50 p-6 border-b border-slate-100 shrink-0">
             <DialogHeader>
-              <DialogTitle>{selectedStatus ? 'Edit Status' : 'Create New Status'}</DialogTitle>
-              <DialogDescription>Fill out the form below.</DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="name" className="text-right">Name</Label>
-                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="col-span-3" />
+              <div className="flex items-center gap-3 mb-1">
+                <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                  <Activity className="h-5 w-5 text-primary" />
+                </div>
+                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedStatus ? 'Edit Status' : 'New Lifecycle State'}</DialogTitle>
               </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="status_type" className="text-right">Type</Label>
+              <DialogDescription className="font-medium text-slate-500 pl-1">Define operational logic for asset availability and tracking.</DialogDescription>
+            </DialogHeader>
+          </div>
+          <form onSubmit={handleSubmit} className="p-8 space-y-6">
+            <div className="grid grid-cols-1 gap-6">
+              <div className="space-y-2">
+                <Label htmlFor="name" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Info className="h-3.5 w-3.5" /> State Name *</Label>
+                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-bold focus:bg-white transition-all" placeholder="e.g. In Service" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="status_type" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><LayoutGrid className="h-3.5 w-3.5" /> Logical Category *</Label>
                 <Select value={statusType} onValueChange={(v) => setStatusType(v as any)}>
-                    <SelectTrigger className="col-span-3"><SelectValue placeholder="Select a type" /></SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="pending">Pending</SelectItem>
-                        <SelectItem value="deployable">Deployable</SelectItem>
-                        <SelectItem value="undeployable">Undeployable</SelectItem>
-                        <SelectItem value="deployed">Deployed</SelectItem>
-                        <SelectItem value="archived">Archived</SelectItem>
-                        <SelectItem value="missing">Missing</SelectItem>
-                        <SelectItem value="disposed">Disposed</SelectItem>
-                        <SelectItem value="repaired">Repaired</SelectItem>
-                        <SelectItem value="broken">Broken</SelectItem>
-                        <SelectItem value="lost_or_stolen">Lost or Stolen</SelectItem>
+                    <SelectTrigger className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-bold focus:bg-white transition-all">
+                        <SelectValue placeholder="Select logic type" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-none shadow-2xl">
+                        <SelectItem value="pending" className="text-xs py-2.5">Pending (Neutral)</SelectItem>
+                        <SelectItem value="deployable" className="text-xs py-2.5">Deployable (Available)</SelectItem>
+                        <SelectItem value="undeployable" className="text-xs py-2.5">Undeployable (OOS)</SelectItem>
+                        <SelectItem value="deployed" className="text-xs py-2.5">Deployed (Active)</SelectItem>
+                        <SelectItem value="archived" className="text-xs py-2.5">Archived (Legacy)</SelectItem>
+                        <SelectItem value="missing" className="text-xs py-2.5">Missing (Audit Exception)</SelectItem>
+                        <SelectItem value="disposed" className="text-xs py-2.5">Disposed (Retired)</SelectItem>
                     </SelectContent>
                 </Select>
               </div>
-               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="notes" className="text-right">Notes</Label>
-                <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} className="col-span-3" />
+              <div className="space-y-2">
+                <Label htmlFor="notes" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><MessageSquare className="h-3.5 w-3.5" /> Description</Label>
+                <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} className="min-h-[100px] rounded-2xl bg-slate-50 border-slate-100 font-medium focus:bg-white transition-all py-3" placeholder="Context for when to use this state..." />
               </div>
             </div>
-            <DialogFooter>
-              <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-              <Button type="submit">{selectedStatus ? 'Save Changes' : 'Create Status'}</Button>
+            <DialogFooter className="gap-2 pt-4">
+              <DialogClose asChild><Button type="button" variant="ghost" className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">Cancel</Button></DialogClose>
+              <Button type="submit" className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 transition-all font-bold text-xs uppercase tracking-widest shadow-lg">
+                <Save className="mr-2 h-4 w-4" /> {selectedStatus ? 'Save Changes' : 'Create State'}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the status "{selectedStatus?.name}".
-            </AlertDialogDescription>
+        <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10">
+          <AlertDialogHeader className="space-y-4">
+            <div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0">
+              <Trash2 className="h-8 w-8 text-destructive" />
+            </div>
+            <div className="space-y-2">
+              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete State?</AlertDialogTitle>
+              <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
+                This will permanently remove <strong>"{selectedStatus?.name}"</strong>. Assets with this status will lose their logic association.
+              </AlertDialogDescription>
+            </div>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm}>
-              Continue
-            </AlertDialogAction>
+          <AlertDialogFooter className="mt-10 gap-3">
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg">Confirm Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
