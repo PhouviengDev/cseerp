@@ -33,7 +33,10 @@ import {
   Filter,
   Check,
   ChevronRight,
-  RefreshCw
+  RefreshCw,
+  Save,
+  List,
+  ChevronDown
 } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -44,6 +47,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogFooter,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -61,6 +65,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   DropdownMenuCheckboxItem,
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -89,6 +94,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
+import { Label } from '@/components/ui/label';
 
 type LicenseWithRelations = License & {
   categories: Category | null;
@@ -109,6 +115,12 @@ const initialColumns = [
   { id: 'purchase_cost', label: 'Cost (USD)', visible: true, sortable: true },
   { id: 'auto_renewal', label: 'Renew', visible: true, sortable: true },
 ];
+
+type ColumnTemplate = {
+  id: string;
+  name: string;
+  columns: { id: string; visible: boolean }[];
+};
 
 const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: string, onSort: (id: string) => void, sortable: boolean }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
@@ -170,9 +182,15 @@ function LicensesPageContent() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const COLUMN_STORAGE_KEY = 'licenseColumnsOrder_v4';
+  const COLUMN_STORAGE_KEY = 'licenseColumnsOrder_v5';
+  const COLUMN_TEMPLATES_KEY = 'licenseColumnTemplates_v1';
+  
   const [columns, setColumns] = useState(initialColumns);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [savedTemplates, setSavedTemplates] = useState<ColumnTemplate[]>([]);
+  const [isSaveTemplateDialogOpen, setSaveTemplateDialogOpen] = useState(false);
+  const [newTemplateName, setNewTemplateName] = useState('');
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('default');
 
   useEffect(() => {
     setIsInitialLoad(true);
@@ -197,6 +215,11 @@ function LicensesPageContent() {
             setColumns(newColumns as typeof initialColumns);
         }
       }
+
+      const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
+      if (savedTmpl) {
+        setSavedTemplates(JSON.parse(savedTmpl));
+      }
     } catch (e) {
       console.error("Failed to load columns config", e);
     }
@@ -208,6 +231,54 @@ function LicensesPageContent() {
       localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
     }
   }, [columns, isInitialLoad]);
+
+  const handleSaveTemplate = () => {
+    if (!newTemplateName.trim()) return;
+    const newTemplate: ColumnTemplate = {
+      id: crypto.randomUUID(),
+      name: newTemplateName.trim(),
+      columns: columns.map(c => ({ id: c.id, visible: c.visible }))
+    };
+    const updated = [...savedTemplates, newTemplate];
+    setSavedTemplates(updated);
+    localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    setNewTemplateName('');
+    setSaveTemplateDialogOpen(false);
+    setSelectedTemplateId(newTemplate.id);
+    toast({ title: 'View Saved', description: `"${newTemplate.name}" has been created.` });
+  };
+
+  const handleApplyTemplate = (templateId: string) => {
+    setSelectedTemplateId(templateId);
+    if (templateId === 'default') {
+      setColumns(initialColumns);
+      toast({ title: 'Default View Applied' });
+      return;
+    }
+    const template = savedTemplates.find(t => t.id === templateId);
+    if (template) {
+      const templateVisibilityMap = new Map(template.columns.map(c => [c.id, c.visible]));
+      setColumns(prev => prev.map(c => ({
+        ...c,
+        visible: templateVisibilityMap.has(c.id) ? templateVisibilityMap.get(c.id)! : c.visible
+      })));
+      toast({ title: 'View Applied', description: `Applied "${template.name}" template.` });
+    }
+  };
+
+  const handleDeleteTemplate = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    const updated = savedTemplates.filter(t => t.id !== id);
+    setSavedTemplates(updated);
+    localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    if (selectedTemplateId === id) setSelectedTemplateId('default');
+    toast({ title: 'View Deleted' });
+  };
+
+  const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
+    setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
+    setSelectedTemplateId('custom');
+  };
 
   const fetchLicenses = async () => {
     setLoading(true);
@@ -348,6 +419,7 @@ function LicensesPageContent() {
         const newIndex = currentColumns.findIndex((col) => col.id === over.id);
         return arrayMove(currentColumns, oldIndex, newIndex);
       });
+      setSelectedTemplateId('custom');
     }
   };
 
@@ -538,7 +610,7 @@ function LicensesPageContent() {
               </div>
               <div className="space-y-1">
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Active Seats</p>
-                <h3 className="text-3xl font-bold text-slate-900">{assignedSeatsTotal} <span className="text-sm font-bold text-slate-300">/ {totalSeatsCount}</span></h3>
+                <h3 className="text-3xl font-bold text-success">{assignedSeatsTotal} <span className="text-sm font-bold text-slate-300">/ {totalSeatsCount}</span></h3>
               </div>
             </CardContent>
           </Card>
@@ -584,7 +656,7 @@ function LicensesPageContent() {
                       <DropdownMenuCheckboxItem 
                         key={col.id} 
                         checked={col.visible} 
-                        onCheckedChange={(v) => setColumns(prev => prev.map(c => c.id === col.id ? { ...c, visible: v } : c))} 
+                        onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} 
                         onSelect={(e) => e.preventDefault()}
                         className="rounded-xl text-xs font-medium py-2.5"
                       >
@@ -594,6 +666,56 @@ function LicensesPageContent() {
                   </ScrollArea>
                 </DropdownMenuContent>
               </DropdownMenu>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm min-w-[180px] justify-between text-xs font-bold uppercase tracking-widest text-slate-600">
+                    <div className="flex items-center">
+                      <List className="h-4 w-4 mr-2 text-primary" />
+                      <span className="truncate">
+                        {selectedTemplateId === 'default' ? 'Default View' : 
+                         selectedTemplateId === 'custom' ? 'Custom View' : 
+                         savedTemplates.find(t => t.id === selectedTemplateId)?.name || 'Select View'}
+                      </span>
+                    </div>
+                    <ChevronDown className="h-4 w-4 opacity-50" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-[240px] p-2 rounded-2xl shadow-xl border-none">
+                  <DropdownMenuItem onClick={() => handleApplyTemplate('default')} className="rounded-xl text-xs py-2.5 font-semibold">
+                    Default View
+                  </DropdownMenuItem>
+                  {selectedTemplateId === 'custom' && (
+                    <DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">
+                      Unsaved Custom Layout
+                    </DropdownMenuItem>
+                  )}
+                  {savedTemplates.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
+                  {savedTemplates.map(tmpl => (
+                    <div key={tmpl.id} className="flex items-center justify-between group px-1 py-0.5">
+                      <DropdownMenuItem 
+                        onClick={() => handleApplyTemplate(tmpl.id)} 
+                        className="flex-1 rounded-xl text-xs py-2.5 font-semibold"
+                      >
+                        {tmpl.name}
+                      </DropdownMenuItem>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg"
+                        onClick={(e) => { e.stopPropagation(); handleDeleteTemplate(e, tmpl.id); }}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  ))}
+                  <DropdownMenuSeparator className="bg-slate-50" />
+                  <DropdownMenuItem onClick={() => setSaveTemplateDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold">
+                    <Save className="h-4 w-4 mr-2" /> Save Current View
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
               <Button variant="outline" className="h-12 w-12 p-0 rounded-2xl bg-white border-none shadow-sm">
                 <Filter className="h-4 w-4 text-slate-400" />
               </Button>
@@ -682,6 +804,29 @@ function LicensesPageContent() {
       </div>
       
       {/* Dialogs */}
+      <Dialog open={isSaveTemplateDialogOpen} onOpenChange={setSaveTemplateDialogOpen}>
+        <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Column Template</DialogTitle>
+            <DialogDescription className="font-medium text-slate-500">Save the current column visibility and order as a reusable preset view.</DialogDescription>
+          </DialogHeader>
+          <div className="py-6 space-y-2">
+            <Label htmlFor="templateName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Template Name</Label>
+            <Input 
+              id="templateName" 
+              placeholder="e.g. IT Audit View" 
+              value={newTemplateName} 
+              onChange={(e) => setNewTemplateName(e.target.value)} 
+              className="h-12 rounded-xl bg-slate-50 border-slate-100"
+            />
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="ghost" onClick={() => setSaveTemplateDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest">Cancel</Button>
+            <Button onClick={handleSaveTemplate} disabled={!newTemplateName.trim()} className="rounded-xl px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest">Save View</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
           <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
