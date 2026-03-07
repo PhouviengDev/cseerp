@@ -284,7 +284,6 @@ export default function EmployeeDetailPage() {
             <p className="text-muted-foreground">Overview per {format(new Date(), 'PPP p')}</p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" disabled>&lt; Bulk Checkin All</Button>
             <Button variant="outline"><Edit className="mr-2 h-4 w-4" /> Edit</Button>
             <Button variant="destructive"><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
           </div>
@@ -569,9 +568,6 @@ export default function EmployeeDetailPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Licenses</CardTitle>
-                <div className="flex justify-start pt-2">
-                  <Button variant="secondary" disabled>&lt; Bulk Checkin All</Button>
-                </div>
               </CardHeader>
               <CardContent>
                 <Table>
