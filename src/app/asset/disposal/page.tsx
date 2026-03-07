@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState, useCallback } from 'react';
@@ -32,7 +31,12 @@ import {
   X,
   ChevronDown,
   Loader2,
-  History
+  History,
+  Archive,
+  Recycle,
+  Banknote,
+  Calendar as CalendarIcon,
+  Filter
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -86,37 +90,21 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Link from 'next/link';
-import { format } from 'date-fns';
-
+import { format, isPast, isAfter, subDays } from 'date-fns';
+import { Card, CardContent } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 function AssetSkeleton() {
   return (
-    <div className="p-4 sm:p-8">
-      <Skeleton className="h-8 w-48 mb-4" />
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {[...Array(15)].map((_, i) => (
-                <TableHead key={i}>
-                  <Skeleton className="h-5 w-24" />
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {[...Array(5)].map((_, i) => (
-              <TableRow key={i}>
-                {[...Array(15)].map((_, j) => (
-                  <TableCell key={j}>
-                    <Skeleton className="h-5 w-full" />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+    <div className="p-4 sm:p-8 space-y-6">
+      <div className="flex justify-between items-center">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-10 w-32" />
       </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full" />)}
+      </div>
+      <Skeleton className="h-96 w-full rounded-xl" />
     </div>
   );
 }
@@ -136,15 +124,15 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
     <TableHead ref={setNodeRef} style={style} {...attributes}>
         <div className="flex items-center gap-1">
             <span {...listeners} className="cursor-grab p-1">
-                <GripVertical className="h-4 w-4 text-muted-foreground" />
+                <GripVertical className="h-4 w-4 text-muted-foreground/40" />
             </span>
             {sortable ? (
-                <Button variant="ghost" onClick={() => onSort(id)} className="px-2 py-1 -ml-1 text-xs uppercase font-bold tracking-wider">
+                <Button variant="ghost" onClick={() => onSort(id)} className="px-2 py-1 -ml-1 text-[10px] uppercase font-bold tracking-widest hover:bg-transparent">
                 {label}
-                <ArrowUpDown className="ml-2 h-4 w-4" />
+                <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
                 </Button>
             ) : (
-                <span className="font-bold text-xs uppercase tracking-wider px-2">{label}</span>
+                <span className="font-bold text-[10px] uppercase tracking-widest px-2 opacity-70">{label}</span>
             )}
         </div>
     </TableHead>
@@ -179,17 +167,16 @@ const initialColumns = [
     { id: 'manufacturer', label: 'Manufacturer', visible: true, sortable: true },
     { id: 'location_name', label: 'Location', visible: true, sortable: true },
     { id: 'department_name', label: 'Department', visible: true, sortable: true },
-    { id: 'notes', label: 'Notes', visible: true, sortable: true },
+    { id: 'notes', label: 'NOTES', visible: true, sortable: true },
   ];
 
-const COLUMN_STORAGE_KEY = 'disposalColumnsOrder_v1';
+const COLUMN_STORAGE_KEY = 'disposalColumnsOrder_v2';
 
 export default function DisposalPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [parts, setParts] = useState<SparePart[]>([]);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
-  const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const router = useRouter();
@@ -226,10 +213,6 @@ export default function DisposalPage() {
       localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
     }
   }, [columns, isInitialLoad]);
-
-  const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
-    setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
-  };
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -335,19 +318,40 @@ export default function DisposalPage() {
   const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
 
+  // Stats calculation
+  const totalRetired = parts.length;
+  const totalValueRetired = parts.reduce((acc, p) => acc + (p.equivalent_in_usd || 0), 0);
+  const recentRetired = parts.filter(p => p.dispose_date && isAfter(new Date(p.dispose_date), subDays(new Date(), 30))).length;
+
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
-      case 'image_url': return <Link href={`/asset/${part.id}`}><img src={part.image_url || 'https://placehold.co/60'} className="w-10 h-10 object-cover rounded-md" /></Link>;
-      case 'item_code': return <Link href={`/asset/${part.id}`} className="text-primary hover:underline">{part.item_code}</Link>;
-      case 'status': return <Badge variant="destructive">Disposed</Badge>;
-      case 'dispose_date': return part.dispose_date ? format(new Date(part.dispose_date), 'PPP') : 'N/A';
-      case 'category_name': return part.groups?.categories?.name;
-      case 'group_name': return part.groups?.name;
-      case 'type_name': return part.types?.name;
-      case 'location_name': return part.locations?.name;
-      case 'department_name': return part.departments?.name;
-      case 'purchase_value': return formatCurrency(part.purchase_value, part.original_currency);
-      default: return (part as any)[columnId];
+      case 'image_url': return <Link href={`/asset/${part.id}`}><div className="size-12 rounded-xl border bg-muted/20 flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm"><img src={part.image_url || 'https://placehold.co/100'} className="h-full w-full object-cover" /></div></Link>;
+      case 'item_code': return <Link href={`/asset/${part.id}`} className="font-bold text-foreground hover:text-primary transition-colors font-mono text-xs">{part.item_code}</Link>;
+      case 'status': return (
+        <Badge variant="outline" className="border-destructive/20 bg-destructive/5 text-destructive text-[10px] font-bold uppercase rounded-md py-0.5">
+          <Trash2 className="mr-1 h-2.5 w-2.5" />
+          Disposed
+        </Badge>
+      );
+      case 'dispose_date': return <span className="text-xs text-muted-foreground">{part.dispose_date ? format(new Date(part.dispose_date), 'MMM d, yyyy') : 'N/A'}</span>;
+      case 'disposed_by': return (
+        <div className="flex items-center gap-2">
+          <div className="size-6 rounded-full bg-muted flex items-center justify-center text-[10px] font-bold">
+            {part.disposed_by?.substring(0, 1).toUpperCase()}
+          </div>
+          <span className="text-xs font-medium">{part.disposed_by || 'System'}</span>
+        </div>
+      );
+      case 'category_name': return <span className="text-xs font-medium text-muted-foreground">{part.groups?.categories?.name}</span>;
+      case 'group_name': return <span className="text-xs font-medium text-muted-foreground">{part.groups?.name}</span>;
+      case 'type_name': return <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-tight bg-muted/30">{part.types?.name}</Badge>;
+      case 'location_name': return <span className="text-xs font-medium flex items-center gap-1"><MapPin className="h-3 w-3 text-muted-foreground" /> {part.locations?.name}</span>;
+      case 'department_name': return <span className="text-xs">{part.departments?.name}</span>;
+      case 'purchase_value': return <span className="font-mono text-xs">{formatCurrency(part.purchase_value, part.original_currency)}</span>;
+      case 'equivalent_in_usd': return <span className="font-mono text-xs font-bold text-foreground">{formatCurrency(part.equivalent_in_usd, 'USD')}</span>;
+      case 'serial_number': return <span className="font-mono text-xs text-muted-foreground">{part.serial_number}</span>;
+      case 'notes': return <span className="text-xs italic text-muted-foreground max-w-[150px] truncate block">{part.notes || '-'}</span>;
+      default: return <span className="text-xs">{(part as any)[columnId] || 'N/A'}</span>;
     }
   };
 
@@ -355,37 +359,185 @@ export default function DisposalPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold flex items-center gap-2"><Trash2 className="h-6 w-6 text-destructive" /> Disposed Assets ({filteredAndSortedParts.length})</h1>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={handleExport}><Download className="mr-2 h-4 w-4" /> Export</Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button variant="outline"><Columns className="mr-2 h-4 w-4" /> Columns</Button></DropdownMenuTrigger>
-              <DropdownMenuContent className="h-96"><ScrollArea className="h-full">{columns.map(col => (<DropdownMenuCheckboxItem key={col.id} checked={col.visible} onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} onSelect={e => e.preventDefault()}>{col.label}</DropdownMenuCheckboxItem>))}</ScrollArea></DropdownMenuContent>
-            </DropdownMenu>
+      <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+        {/* Header Section */}
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+          <div className="space-y-1">
+            <h1 className="text-3xl font-serif font-bold text-slate-900 flex items-center gap-3">
+              <div className="size-10 bg-destructive/10 rounded-xl flex items-center justify-center">
+                <Recycle className="h-6 w-6 text-destructive" />
+              </div>
+              Retired Inventory
+            </h1>
+            <p className="text-slate-500 text-sm pl-1">Comprehensive trail of assets that have been decommissioned or disposed.</p>
+          </div>
+          <div className="flex items-center gap-2 w-full lg:w-auto">
+            <Button variant="outline" onClick={handleExport} className="bg-white lg:flex-none shadow-sm rounded-xl h-11 px-4 border-slate-200">
+              <Download className="mr-2 h-4 w-4" />Export Archive
+            </Button>
           </div>
         </div>
-        <div className="mb-4 relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input placeholder="Search disposed assets..." className="pl-10 max-w-md" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} /></div>
-        <div className="rounded-md border bg-card">
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>{visibleColumns.map(col => (<SortableHeader key={col.id} id={col.id} label={col.label} onSort={handleSort} sortable={col.sortable} />))}</SortableContext>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>{paginatedParts.map(part => (<TableRow key={part.id}>{visibleColumns.map(col => (<TableCell key={col.id}>{renderCellContent(part, col.id)}</TableCell>))}<TableCell className="text-right"><Button variant="ghost" size="icon" onClick={() => { setSelectedPart(part); setEditDialogOpen(true); }}><Edit className="h-4 w-4" /></Button></TableCell></TableRow>))}</TableBody>
-            </Table>
-          </DndContext>
+
+        {/* Quick Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
+            <CardContent className="p-6 flex items-center gap-4">
+              <div className="size-12 bg-destructive/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-destructive/10">
+                <Trash2 className="h-6 w-6 text-destructive" />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Retired Assets</p>
+                <h3 className="text-2xl font-bold">{totalRetired}</h3>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
+            <CardContent className="p-6 flex items-center gap-4">
+              <div className="size-12 bg-amber-500/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-amber-500/10">
+                <Banknote className="h-6 w-6 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total Retired Value</p>
+                <h3 className="text-2xl font-bold">{formatCurrency(totalValueRetired, 'USD')}</h3>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
+            <CardContent className="p-6 flex items-center gap-4">
+              <div className="size-12 bg-primary/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-primary/10">
+                <CalendarIcon className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Last 30 Days</p>
+                <h3 className="text-2xl font-bold text-primary">{recentRetired}</h3>
+              </div>
+            </CardContent>
+          </Card>
         </div>
-        <div className="flex justify-between items-center mt-4">
-          <div className="text-sm text-muted-foreground">Page {page} of {totalPages}</div>
-          <div className="flex gap-2"><Button variant="outline" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>Prev</Button><Button variant="outline" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>Next</Button></div>
+
+        {/* Action & Filter Bar */}
+        <div className="flex flex-col md:flex-row items-center gap-4">
+            <div className="relative flex-1 w-full">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
+                <input 
+                  placeholder="Search by ID, name, or serial..." 
+                  value={searchQuery} 
+                  onChange={(e) => setSearchQuery(e.target.value)} 
+                  className="w-full pl-11 pr-4 h-12 bg-white border-none shadow-sm rounded-2xl focus:ring-2 focus:ring-primary/20 outline-none text-sm" 
+                />
+            </div>
+            <div className="flex items-center gap-2 w-full md:w-auto">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="h-12 px-4 rounded-2xl bg-white border-none shadow-sm text-xs font-semibold">
+                    <Columns className="mr-2 h-4 w-4 opacity-60" />
+                    Columns
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="h-96 w-56 p-2 rounded-2xl shadow-xl">
+                  <ScrollArea className="h-full">
+                    <div className="px-2 py-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Toggle View</div>
+                    {columns.map(col => (
+                      <DropdownMenuCheckboxItem 
+                        key={col.id} 
+                        checked={col.visible} 
+                        onCheckedChange={(v) => setColumns(prev => prev.map(c => c.id === col.id ? { ...c, visible: v } : c))} 
+                        onSelect={(e) => e.preventDefault()}
+                        className="rounded-lg text-xs"
+                      >
+                        {col.label}
+                      </DropdownMenuCheckboxItem>
+                    ))}
+                  </ScrollArea>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <Button variant="outline" className="h-12 w-12 p-0 rounded-2xl bg-white border-none shadow-sm">
+                <Filter className="h-4 w-4 opacity-60" />
+              </Button>
+            </div>
+        </div>
+
+        {/* Main Table Card */}
+        <Card className="rounded-[2rem] border-none shadow-sm bg-white/80 backdrop-blur-xl overflow-hidden">
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader className="bg-slate-50/50">
+                  <TableRow className="hover:bg-transparent border-b border-slate-100">
+                    <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
+                      {visibleColumns.map((column) => (
+                        <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
+                      ))}
+                    </SortableContext>
+                    <TableHead className="text-right pr-8 text-[10px] font-bold tracking-widest text-muted-foreground uppercase">Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paginatedParts.length > 0 ? (
+                    paginatedParts.map((part) => (
+                      <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0">
+                        {visibleColumns.map(column => (
+                          <TableCell key={column.id} className="py-4 h-20">
+                            {renderCellContent(part, column.id)}
+                          </TableCell>
+                        ))}
+                        <TableCell className="text-right pr-8 py-4">
+                          <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                            <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm"><Edit className="h-4 w-4" /></Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center text-muted-foreground italic">No disposed assets found in the archive.</TableCell></TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </DndContext>
+        </Card>
+
+        {/* Pagination Footer */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground bg-white/40 p-6 rounded-[2rem] border border-white/60 shadow-sm">
+          <div className="flex items-center gap-6">
+            <span className="font-medium text-slate-600">Total: {filteredAndSortedParts.length} Retired Assets</span>
+            <div className="flex items-center gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-widest opacity-60">Rows:</span>
+                <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
+                    <SelectTrigger className="w-20 h-9 bg-white border-none shadow-sm rounded-xl"><SelectValue /></SelectTrigger>
+                    <SelectContent className="rounded-xl"><SelectItem value="10">10</SelectItem><SelectItem value="25">25</SelectItem><SelectItem value="50">50</SelectItem><SelectItem value="100">100</SelectItem></SelectContent>
+                </Select>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-9 px-4 rounded-xl bg-white border-none shadow-sm">Previous</Button>
+            <div className="h-9 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs">{page} / {totalPages || 1}</div>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-9 px-4 rounded-xl bg-white border-none shadow-sm">Next</Button>
+          </div>
         </div>
       </div>
-      {selectedPart && <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}><DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>Edit Disposed Asset</DialogTitle></DialogHeader><EditPartForm part={selectedPart} onPartUpdated={handlePartUpdated} tableName="asset_parts" /></DialogContent></Dialog>}
+
+      {selectedPart && (
+        <Dialog 
+          open={isEditDialogOpen} 
+          onOpenChange={(open) => {
+            setEditDialogOpen(open);
+            if (!open) setSelectedPart(null);
+          }}
+        >
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl border-none shadow-2xl">
+            <DialogHeader>
+              <DialogTitle className="text-2xl font-serif font-bold">Review Retired Asset: {selectedPart.item_name}</DialogTitle>
+              <DialogDescription>Update archival metadata or technical details for this retired record.</DialogDescription>
+            </DialogHeader>
+            <EditPartForm
+              part={selectedPart}
+              onPartUpdated={handlePartUpdated}
+              tableName="asset_parts"
+            />
+          </DialogContent>
+        </Dialog>
+      )}
     </AppLayout>
   );
 }
