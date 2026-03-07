@@ -192,20 +192,20 @@ export default function AssetDashboardPage() {
   }, [dashboardData, distributionType]);
 
   const KPICard = ({ icon: Icon, value, color, sublabel }: { icon: LucideIcon, value: string | number, color: string, sublabel: string }) => (
-    <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-      <CardContent className="p-8 flex flex-col items-center text-center space-y-6">
-        <div className="relative size-20 flex items-center justify-center">
-          <svg className="absolute inset-0 size-full -rotate-90">
+    <Card className="rounded-[1.5rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+      <CardContent className="p-5 flex flex-col items-center text-center space-y-3">
+        <div className="relative size-16 flex items-center justify-center">
+          <svg className="absolute inset-0 size-full -rotate-90" viewBox="0 0 80 80">
             <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="2" className="text-slate-100" />
             <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="226" strokeDashoffset="60" className={cn("transition-all duration-1000", color)} strokeLinecap="round" />
           </svg>
-          <div className={cn("size-12 rounded-full flex items-center justify-center bg-white shadow-lg z-10", color.replace('stroke-', 'text-'))}>
-            <Icon className="h-6 w-6" />
+          <div className={cn("size-10 rounded-full flex items-center justify-center bg-white shadow-md z-10", color.replace('stroke-', 'text-'))}>
+            <Icon className="h-5 w-5" />
           </div>
         </div>
-        <div className="space-y-1">
-          <h3 className="text-3xl font-bold text-slate-900 tracking-tight">{value}</h3>
-          <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">{sublabel}</p>
+        <div className="space-y-0.5">
+          <h3 className="text-2xl font-bold text-slate-900 tracking-tight">{value}</h3>
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{sublabel}</p>
         </div>
       </CardContent>
     </Card>
@@ -215,7 +215,7 @@ export default function AssetDashboardPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-10 space-y-10 bg-[#F8FAFC] min-h-full">
+      <div className="p-4 sm:p-8 space-y-8 bg-[#F8FAFC] min-h-full">
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="space-y-1">
@@ -263,7 +263,7 @@ export default function AssetDashboardPage() {
         {/* Charts Row */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
           {/* Project Assets Distribution */}
-          <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden p-8 space-y-8">
+          <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden p-6 space-y-6">
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-3">
                 <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center">
@@ -355,7 +355,7 @@ export default function AssetDashboardPage() {
           </Card>
 
           {/* Category Distribution with View Toggle */}
-          <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden p-8 space-y-8">
+          <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden p-6 space-y-6">
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-3">
                 <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center">
