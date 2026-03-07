@@ -28,9 +28,8 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Undo2,
   ClipboardCheck,
@@ -51,7 +50,8 @@ import {
   ArrowUpRight,
   ShieldCheck,
   TrendingUp,
-  Layout
+  Trash2,
+  Check
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -61,7 +61,6 @@ import { isPast, addDays, startOfToday, format, isSameDay } from 'date-fns';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
 const CATEGORY_COLORS = ['#6699CC', '#D98880', '#A3C1AD', '#FAD7A0', '#BB8FCE'];
