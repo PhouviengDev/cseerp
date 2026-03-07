@@ -100,7 +100,7 @@ import {
   sortableKeyboardCoordinates,
   horizontalListSortingStrategy,
   useSortable,
-} from '@dnd-kit/sortable';
+} from '@adnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Link from 'next/link';
@@ -1193,7 +1193,7 @@ export default function AssetPage() {
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory</span>
-              <span className="font-bold text-slate-900">{filteredAndSortedLicenses.length} Records</span>
+              <span className="font-bold text-slate-900">{filteredAndSortedParts.length} Records</span>
             </div>
             <div className="h-4 w-px bg-slate-300 hidden sm:block" />
             <div className="flex items-center gap-3">
