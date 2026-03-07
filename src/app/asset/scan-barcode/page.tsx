@@ -1,11 +1,23 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import { Barcode as BarcodeIcon, ScanLine, Download, Printer, XCircle } from 'lucide-react';
+import { 
+  Barcode as BarcodeIcon, 
+  ScanLine, 
+  Download, 
+  Printer, 
+  XCircle, 
+  Search, 
+  Archive, 
+  CheckCircle2, 
+  ExternalLink,
+  Loader2,
+  FileDown
+} from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Barcode from 'react-barcode';
@@ -15,21 +27,24 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { useToast } from '@/hooks/use-toast';
 import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
-import jsPDF from 'jspdf';
+import jsPDF from 'jsPDF';
 import autoTable from 'jspdf-autotable';
-
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
 
 function BarcodeSkeleton() {
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {[...Array(8)].map((_, i) => (
-                <Card key={i}>
-                    <CardHeader>
-                        <Skeleton className="h-5 w-3/4" />
+                <Card key={i} className="rounded-2xl border-none shadow-sm overflow-hidden">
+                    <CardHeader className="pb-2">
+                        <Skeleton className="h-5 w-3/4 mb-2" />
                         <Skeleton className="h-4 w-1/2" />
                     </CardHeader>
-                    <CardContent className="flex justify-center items-center p-4">
+                    <CardContent className="flex flex-col items-center p-6 space-y-4">
                        <Skeleton className="h-20 w-full" />
+                       <Skeleton className="h-8 w-full rounded-xl" />
                     </CardContent>
                 </Card>
             ))}
@@ -41,6 +56,7 @@ export default function ScanBarcodePage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [assets, setAssets] = useState<SparePart[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const router = useRouter();
   const { toast } = useToast();
   
@@ -49,7 +65,6 @@ export default function ScanBarcodePage() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const codeReader = useRef(new BrowserMultiFormatReader());
   const controlsRef = useRef<IScannerControls | null>(null);
-
 
   useEffect(() => {
     const getSessionAndData = async () => {
@@ -62,19 +77,19 @@ export default function ScanBarcodePage() {
       }
       
       try {
-        const { data, error } = await supabase.from('asset_parts').select('*');
+        const { data, error } = await supabase.from('asset_parts').select('*').order('created_at', { ascending: false });
         if (error) throw error;
         setAssets(data || []);
       } catch (error) {
         console.error('Error fetching assets:', error);
+        toast({ title: "Fetch Error", description: "Failed to load assets.", variant: "destructive" });
       } finally {
         setLoading(false);
       }
     };
 
     getSessionAndData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
-  }, []);
+  }, [router, toast]);
   
   const handleScanSuccess = (scannedCode: string) => {
     stopScan();
@@ -128,11 +143,22 @@ export default function ScanBarcodePage() {
     setScannerOpen(false);
   };
   
+  const filteredAssets = useMemo(() => {
+    return assets.filter(asset => {
+      const query = searchQuery.toLowerCase();
+      return (
+        (asset.asset_name || asset.item_name || '').toLowerCase().includes(query) ||
+        (asset.item_code || '').toLowerCase().includes(query) ||
+        (asset.serial_number || '').toLowerCase().includes(query)
+      );
+    });
+  }, [assets, searchQuery]);
+
   const handleDownloadPdf = () => {
     const doc = new jsPDF();
     doc.text("Asset Barcodes", 14, 15);
 
-    const body = assets.map(asset => ({
+    const body = filteredAssets.map(asset => ({
         id: asset.id,
         name: asset.asset_name || asset.item_name,
         serial: asset.serial_number || '',
@@ -144,7 +170,7 @@ export default function ScanBarcodePage() {
         head: [['Name', 'Serial Number', 'Barcode']],
         body: body.map(b => [b.name, b.serial, '']),
         didDrawCell: (data: any) => {
-            if (data.section === 'body' && data.column.index === 2) { // Barcode column
+            if (data.section === 'body' && data.column.index === 2) {
                 const assetId = body[data.row.index].id;
                 const container = document.getElementById(`barcode-container-${assetId}`);
                 const canvas = container?.querySelector('canvas');
@@ -171,87 +197,172 @@ export default function ScanBarcodePage() {
     window.print();
   };
 
-
   if (loading || !session) {
     return (
         <AppLayout session={session}>
-            <div className="p-4 sm:p-8">
-                <h1 className="text-2xl font-bold mb-4 flex items-center gap-2">
-                <BarcodeIcon className="h-6 w-6" />
-                Asset Barcodes
-                </h1>
+            <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+                <Skeleton className="h-10 w-48" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <Skeleton className="h-24 w-full rounded-2xl" />
+                  <Skeleton className="h-24 w-full rounded-2xl" />
+                </div>
                 <BarcodeSkeleton />
             </div>
         </AppLayout>
     );
   }
 
+  const assetsWithCodes = assets.filter(a => !!a.item_code).length;
+
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8">
-        <div className="no-print flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
-            <h1 className="text-2xl font-bold flex items-center gap-2">
-            <BarcodeIcon className="h-6 w-6" />
-            Asset Barcodes
+      <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+        {/* Header Section */}
+        <div className="no-print flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+          <div className="space-y-1">
+            <h1 className="text-3xl font-serif font-bold text-slate-900 flex items-center gap-3">
+              <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                <BarcodeIcon className="h-6 w-6 text-primary" />
+              </div>
+              Labeling Hub
             </h1>
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-                <Button onClick={handlePrint} className="flex-1 sm:flex-none">
-                    <Printer className="mr-2 h-4 w-4"/>
-                    Print Barcode
-                </Button>
-                <Button onClick={handleDownloadPdf} className="flex-1 sm:flex-none">
-                    <Download className="mr-2 h-4 w-4"/>
-                    Download PDF
-                </Button>
-            </div>
+            <p className="text-slate-500 text-sm pl-1">Generate and print physical barcodes for your equipment inventory.</p>
+          </div>
+          <div className="flex items-center gap-2 w-full lg:w-auto">
+            <Button onClick={handlePrint} className="flex-1 lg:flex-none shadow-sm rounded-xl h-11 px-6 bg-slate-900 hover:bg-slate-800 text-white">
+              <Printer className="mr-2 h-4 w-4" />Print Current View
+            </Button>
+            <Button variant="outline" onClick={handleDownloadPdf} className="bg-white lg:flex-none shadow-sm rounded-xl h-11 px-4 border-slate-200">
+              <FileDown className="mr-2 h-4 w-4" />Download PDF
+            </Button>
+          </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {assets.map(asset => (
-            <Card key={asset.id} className="text-center break-inside-avoid-page">
-                <CardHeader>
-                    <CardTitle className="text-base">{asset.asset_name || asset.item_name}</CardTitle>
-                    <CardDescription>{asset.serial_number}</CardDescription>
-                </CardHeader>
-                <CardContent className="flex justify-center items-center p-4">
-                  {asset.item_code && (
-                    <div id={`barcode-container-${asset.id}`}>
-                      <Barcode 
-                        value={asset.item_code} 
-                        width={1.5} 
-                        height={50} 
-                        fontSize={12}
-                        renderer="canvas"
-                      />
+
+        {/* Quick Stats Grid */}
+        <div className="no-print grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
+            <CardContent className="p-6 flex items-center gap-4">
+              <div className="size-12 bg-primary/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-primary/10">
+                <Archive className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total Inventory</p>
+                <h3 className="text-2xl font-bold">{assets.length}</h3>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
+            <CardContent className="p-6 flex items-center gap-4">
+              <div className="size-12 bg-success/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-success/10">
+                <CheckCircle2 className="h-6 w-6 text-success" />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Ready for Printing</p>
+                <h3 className="text-2xl font-bold text-success">{assetsWithCodes}</h3>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Action & Filter Bar */}
+        <div className="no-print flex flex-col md:flex-row items-center gap-4">
+            <div className="relative flex-1 w-full">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
+                <Input 
+                  placeholder="Filter by name, serial, or code..." 
+                  value={searchQuery} 
+                  onChange={(e) => setSearchQuery(e.target.value)} 
+                  className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20" 
+                />
+            </div>
+            <Button variant="outline" onClick={startScan} className="h-12 px-6 rounded-2xl bg-white border-none shadow-sm font-semibold text-xs text-primary hover:bg-primary/5">
+              <ScanLine className="mr-2 h-4 w-4" />
+              Quick Scan Search
+            </Button>
+        </div>
+
+        {/* Barcode Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pb-12">
+          {filteredAssets.length > 0 ? (
+            filteredAssets.map(asset => (
+              <Card key={asset.id} className="group bg-white border-none shadow-sm rounded-2xl overflow-hidden hover:shadow-lg transition-all break-inside-avoid-page">
+                  <CardHeader className="pb-2 border-b border-slate-50">
+                      <div className="flex justify-between items-start">
+                        <div className="space-y-1">
+                          <CardTitle className="text-sm font-bold truncate max-w-[180px]">{asset.asset_name || asset.item_name}</CardTitle>
+                          <CardDescription className="text-[10px] font-mono uppercase tracking-tighter">{asset.serial_number || 'No Serial'}</CardDescription>
+                        </div>
+                        <Badge variant="outline" className="text-[9px] font-bold bg-slate-50 border-slate-100 rounded-md">ID: {asset.id.substring(0,6)}</Badge>
+                      </div>
+                  </CardHeader>
+                  <CardContent className="flex flex-col items-center p-6 space-y-6">
+                    <div className="bg-white p-2 rounded-lg border border-slate-100 shadow-inner group-hover:border-primary/20 transition-colors">
+                      {asset.item_code ? (
+                        <div id={`barcode-container-${asset.id}`}>
+                          <Barcode 
+                            value={asset.item_code} 
+                            width={1.2} 
+                            height={60} 
+                            fontSize={10}
+                            margin={0}
+                            background="#ffffff"
+                            renderer="canvas"
+                          />
+                        </div>
+                      ) : (
+                        <div className="h-[60px] w-[140px] flex items-center justify-center bg-slate-50 rounded italic text-[10px] text-muted-foreground">
+                          Missing item code
+                        </div>
+                      )}
                     </div>
-                  )}
-                </CardContent>
-            </Card>
-          ))}
+                    <Button variant="ghost" size="sm" asChild className="no-print w-full rounded-xl group-hover:bg-primary group-hover:text-white transition-all font-bold text-[10px] uppercase tracking-widest h-9">
+                      <Link href={`/asset/${asset.id}`}>
+                        <ExternalLink className="mr-2 h-3.5 w-3.5" />
+                        View Asset record
+                      </Link>
+                    </Button>
+                  </CardContent>
+              </Card>
+            ))
+          ) : (
+            <div className="col-span-full py-20 text-center space-y-4 bg-white/40 rounded-[2rem] border border-dashed border-slate-300">
+              <div className="size-16 bg-white rounded-2xl shadow-sm flex items-center justify-center mx-auto">
+                <Search className="h-8 w-8 text-slate-300" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-bold text-slate-900">No assets found</h3>
+                <p className="text-sm text-slate-500">Try adjusting your search filters.</p>
+              </div>
+              <Button variant="ghost" onClick={() => setSearchQuery('')} className="text-primary font-bold text-xs uppercase">Clear search</Button>
+            </div>
+          )}
         </div>
       </div>
       
+      {/* Scanner Dialog */}
       <Dialog open={isScannerOpen} onOpenChange={stopScan}>
-        <DialogContent>
+        <DialogContent className="rounded-[2rem] border-none shadow-2xl">
             <DialogHeader>
-                <DialogTitle>Scan QR/Barcode</DialogTitle>
-                <DialogDescription>Point your camera at a barcode to scan it.</DialogDescription>
+                <DialogTitle className="text-2xl font-serif font-bold text-center">Quick Search Scanner</DialogTitle>
+                <DialogDescription className="text-center">Point your camera at an existing label to find its record instantly.</DialogDescription>
             </DialogHeader>
-            <div className="relative aspect-video w-full rounded-md overflow-hidden bg-muted mt-4">
+            <div className="relative aspect-video w-full rounded-3xl overflow-hidden bg-slate-900 mt-4 shadow-inner">
                 <video ref={videoRef} className="w-full h-full object-cover" />
-                <div className="absolute inset-0 border-4 border-red-500/50 rounded-md pointer-events-none" style={{
+                <div className="absolute inset-0 border-4 border-primary/40 rounded-3xl pointer-events-none" style={{
                     clipPath: 'polygon(0% 0%, 0% 15%, 15% 15%, 15% 0%, 85% 0%, 85% 15%, 100% 15%, 100% 85%, 85% 85%, 85% 100%, 15% 100%, 15% 85%, 0% 85%, 0% 0%)'
                 }}></div>
+                <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-primary/50 animate-pulse shadow-[0_0_15px_rgba(var(--primary),0.5)]"></div>
             </div>
              {hasCameraPermission === false && (
-                <Alert variant="destructive">
-                  <AlertTitle>Camera Access Required</AlertTitle>
+                <Alert variant="destructive" className="mt-4 rounded-2xl border-none shadow-sm">
+                  <AlertTitle className="font-bold">Camera Access Denied</AlertTitle>
                   <AlertDescription>
-                    Please allow camera access in your browser settings to use this feature.
+                    Please enable camera permissions in your browser settings to use the scanner.
                   </AlertDescription>
                 </Alert>
             )}
-            <DialogFooter>
-                <Button variant="outline" onClick={stopScan}>Cancel</Button>
+            <DialogFooter className="sm:justify-center pt-4">
+                <Button variant="outline" onClick={stopScan} className="rounded-xl px-8">Close Scanner</Button>
             </DialogFooter>
         </DialogContent>
       </Dialog>
