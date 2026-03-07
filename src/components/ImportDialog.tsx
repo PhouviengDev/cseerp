@@ -64,9 +64,9 @@ const HEADER_MAP: { [key: string]: string } = {
   'serial': 'serial_number',
   'code': 'item_code',
   'asset_tag': 'item_code',
-  'access_po_number': 'asset_po_number',
-  'access_po': 'asset_po_number',
-  'po_number': 'asset_po_number'
+  'asset_po': 'asset_po_number',
+  'po_number': 'asset_po_number',
+  'po': 'asset_po_number'
 };
 
 export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {
@@ -342,7 +342,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
 
             if (importError) throw importError;
 
-            toast({ title: 'Import Successful', description: `Imported ${partsToImport.length} records.` });
+            toast({ title: 'Import Successful', description: `Imported ${partsToImport.length} records into ${tableName === 'asset_parts' ? 'Assets' : 'Inventory'}.` });
             onImported();
             onOpenChange(false);
             setFile(null);
@@ -369,7 +369,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             Import {tableName === 'asset_parts' ? 'Assets' : 'Parts'}
           </DialogTitle>
           <DialogDescription>
-            Import your current inventory from a CSV file.
+            Import your data from a CSV file. The system automatically handles codes and names for related fields.
           </DialogDescription>
         </DialogHeader>
         
