@@ -826,7 +826,6 @@ export default function AssetPage() {
             <h1 className="text-4xl font-serif font-bold text-slate-900 flex items-center gap-4">
               Physical Assets
             </h1>
-            <p className="text-slate-500 text-sm font-medium">Organization-wide hardware tracking and deployment control.</p>
           </div>
           <div className="flex items-center gap-3 w-full lg:w-auto">
             <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none shadow-md rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest">
