@@ -38,8 +38,7 @@ export default function ColorsPage() {
     return () => {
       authListener?.subscription.unsubscribe();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
-  }, []);
+  }, [router]);
 
   if (loading || !session) {
     return <AppLayout session={session}><div className="p-8">Loading...</div></AppLayout>;

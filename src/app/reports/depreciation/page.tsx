@@ -247,7 +247,7 @@ export default function DepreciationReportPage() {
           supabase.from('asset_parts')
             .select('*, groups (useful_life, category_id, categories (id, name, code, description))')
             .not('purchase_value', 'is', null)
-            .neq('status', 'Disposed') // Exclude disposed assets from report
+            .neq('status', 'Disposed')
             .order('item_code'),
           supabase.from('categories').select('*').order('name', { ascending: true })
         ]);
@@ -303,19 +303,15 @@ export default function DepreciationReportPage() {
       const yearlyDepr = usefulLifeYears > 0 ? usdCost / usefulLifeYears : 0;
       const dailyDepr = yearlyDepr / 365;
 
-      // Total accumulated from Receive Date to Snapshot Date
       const totalDays = isAfter(receiveDate, referenceDate) ? 0 : differenceInDays(referenceDate, receiveDate) + 1;
       const accumulated = Math.min(usdCost, Math.max(0, totalDays * dailyDepr));
       
-      // Opening Accumulated: From Receive Date until the end of the previous year
       const endOfPrevYear = new Date(year - 1, 11, 31, 23, 59, 59);
       const daysUntilEndPrevYear = isAfter(receiveDate, endOfPrevYear) ? 0 : differenceInDays(endOfPrevYear, receiveDate) + 1;
       const prevAccum = Math.min(usdCost, Math.max(0, daysUntilEndPrevYear * dailyDepr));
 
-      // Current Year Accumulated: The portion of depreciation occurred in the current year up to the snapshot date
       const cyAccum = Math.max(0, accumulated - prevAccum);
 
-      // Current Month Accumulated: Within the selected month up to snapshot date
       const cmAccumStart = receiveDate > startOfSelectedMonth ? receiveDate : startOfSelectedMonth;
       const daysInCM = isAfter(receiveDate, referenceDate) ? 0 : Math.max(0, differenceInDays(referenceDate, cmAccumStart) + 1);
       const cmAccum = Math.min(accumulated, Math.max(0, daysInCM * dailyDepr));
@@ -338,7 +334,6 @@ export default function DepreciationReportPage() {
       };
     });
 
-    // Apply Sorting
     if (detailSortColumn) {
       processed.sort((a, b) => {
         let aValue = (a as any)[detailSortColumn];
@@ -426,7 +421,6 @@ export default function DepreciationReportPage() {
       percent: stats.usdCost > 0 ? (stats.accumulated / stats.usdCost) * 100 : 0 
     }));
 
-    // Apply Sorting
     if (groupSortColumn) {
       result.sort((a, b) => {
         let aValue = (a as any)[groupSortColumn];
@@ -523,7 +517,7 @@ export default function DepreciationReportPage() {
       case 'usdOrigTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-medium text-muted-foreground">{formatUSD(row.usdOrigTotal)}</TableCell>;
       case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(row.usdCost)}</TableCell>;
       case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.prevAccum)}</TableCell>;
-      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.prevAccum + row.cyAccum)}</TableCell>; // Total year to date
+      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.cyAccum)}</TableCell>;
       case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.dailyDepr)}</TableCell>;
       case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.cmAccum)}</TableCell>;
       case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell>;
@@ -757,7 +751,6 @@ export default function DepreciationReportPage() {
                 </CardContent>
               </Card>
 
-              {/* Pagination Controls */}
               <div className="flex items-center justify-between bg-card p-4 rounded-lg border border-border">
                 <div className="text-sm text-muted-foreground">
                   Showing {Math.min(assetSummaries.length, (page - 1) * rowsPerPage + 1)} to {Math.min(assetSummaries.length, page * rowsPerPage)} of {assetSummaries.length} assets

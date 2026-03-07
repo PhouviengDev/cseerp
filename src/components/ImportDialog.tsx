@@ -32,11 +32,11 @@ const ASSET_IMPORT_HEADERS = [
   'item_code', 'item_name', 'asset_name', 'serial_number', 'manufacturer', 'model_number', 
   'category_code', 'category_name', 'group_code', 'group_name', 'type_code', 'type_name', 
   'location_code', 'location_name', 'department_code', 'department_name', 'project_code', 
-  'project_name', 'floor_code', 'floor_name', 'purchase_value', 'original_currency', 
-  'exchange_rate', 'equivalent_in_usd', 'purchase_date', 'receive_date', 'warranty_period', 
-  'warranty_expiry', 'status', 'condition', 'notes', 'asset_po_number', 'order_number', 
-  'brand', 'vehicle_model', 'license_plate', 'engine_no', 'vin', 'year', 'mileage', 
-  'cpu', 'gpu', 'ram', 'storage_size', 'screen_size', 'operating_system'
+  'project_name', 'floor_code', 'floor_name', 'color_code', 'color_name', 'purchase_value', 
+  'original_currency', 'purchase_date', 'receive_date', 'warranty_period', 'status', 
+  'condition', 'notes', 'asset_po_number', 'order_number', 'brand', 'vehicle_model', 
+  'license_plate', 'engine_no', 'vin', 'year', 'mileage', 'cpu', 'gpu', 'ram', 
+  'storage_size', 'screen_size', 'operating_system', 'equivalent_in_usd', 'exchange_rate'
 ];
 
 const NUMERIC_COLUMNS = [
@@ -55,6 +55,16 @@ const PRIMITIVE_DB_COLUMNS = [
   'engine_no', 'vin', 'year', 'mileage', 'cpu', 'gpu', 'ram', 'storage_size', 
   'screen_size', 'operating_system'
 ];
+
+// Map CSV headers to internal DB keys (typo tolerance)
+const HEADER_MAP: { [key: string]: string } = {
+  'equivalent_in_use': 'equivalent_in_usd',
+  'cost_usd': 'equivalent_in_usd',
+  'warranty_period_months': 'warranty_period',
+  'serial': 'serial_number',
+  'code': 'item_code',
+  'asset_tag': 'item_code'
+};
 
 export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {
   const [file, setFile] = useState<File | null>(null);
@@ -115,7 +125,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
 
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
-        toast({ title: 'Not authenticated', description: 'You must be logged in to import parts.', variant: 'destructive' });
+        toast({ title: 'Not authenticated', variant: 'destructive' });
         setIsImporting(false);
         return;
     }
@@ -132,7 +142,9 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             const parsedData = rawData.map(row => {
                 const normalized: any = {};
                 Object.keys(row).forEach(key => {
-                    normalized[key.toLowerCase().trim().replace(/\s+/g, '_')] = row[key];
+                    const normalizedKey = key.toLowerCase().trim().replace(/\s+/g, '_');
+                    const dbKey = HEADER_MAP[normalizedKey] || normalizedKey;
+                    normalized[dbKey] = row[key];
                 });
                 return normalized;
             });
@@ -144,7 +156,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 { data: depts },
                 { data: projs },
                 { data: flrs },
-                { data: typs }
+                { data: typs },
+                { data: clrs }
             ] = await Promise.all([
                 supabase.from('categories').select('id, name'),
                 supabase.from('groups').select('id, name'),
@@ -152,7 +165,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 supabase.from('departments').select('id, name'),
                 supabase.from('projects').select('id, name'),
                 supabase.from('floors').select('id, name'),
-                supabase.from('types').select('id, name')
+                supabase.from('types').select('id, name'),
+                supabase.from('colors').select('id, name')
             ]);
 
             const lookup = {
@@ -162,7 +176,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 departments: new Map(depts?.map(d => [d.name.toLowerCase(), d.id])),
                 projects: new Map(projs?.map(p => [p.name.toLowerCase(), p.id])),
                 floors: new Map(flrs?.map(f => [f.name.toLowerCase(), f.id])),
-                types: new Map(typs?.map(t => [t.name.toLowerCase(), t.id]))
+                types: new Map(typs?.map(t => [t.name.toLowerCase(), t.id])),
+                colors: new Map(clrs?.map(c => [c.name.toLowerCase(), c.id]))
             };
 
             const entitiesToCreate = {
@@ -171,68 +186,71 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 departments: new Map(),
                 projects: new Map(),
                 floors: new Map(),
-                types: new Map()
+                types: new Map(),
+                colors: new Map()
             };
 
             parsedData.forEach(row => {
                 const catName = row['category_name'];
-                const catCode = row['category_code'];
                 if (catName && !lookup.categories.has(catName.toLowerCase())) {
                     entitiesToCreate.categories.set(catName.toLowerCase(), { 
                         name: catName, 
-                        code: catCode || catName.substring(0, 3).toUpperCase(), 
+                        code: row['category_code'] || catName.substring(0, 3).toUpperCase(), 
                         user_id: user.id 
                     });
                 }
                 
                 const locName = row['location_name'];
-                const locCode = row['location_code'];
                 if (locName && !lookup.locations.has(locName.toLowerCase())) {
                     entitiesToCreate.locations.set(locName.toLowerCase(), { 
                         name: locName, 
-                        code: locCode || locName.substring(0, 3).toUpperCase(), 
+                        code: row['location_code'] || locName.substring(0, 3).toUpperCase(), 
                         user_id: user.id 
                     });
                 }
 
                 const deptName = row['department_name'];
-                const deptCode = row['department_code'];
                 if (deptName && !lookup.departments.has(deptName.toLowerCase())) {
                     entitiesToCreate.departments.set(deptName.toLowerCase(), { 
                         name: deptName, 
-                        code: deptCode || deptName.substring(0, 3).toUpperCase(), 
+                        code: row['department_code'] || deptName.substring(0, 3).toUpperCase(), 
                         user_id: user.id 
                     });
                 }
 
                 const projName = row['project_name'];
-                const projCode = row['project_code'];
                 if (projName && !lookup.projects.has(projName.toLowerCase())) {
                     entitiesToCreate.projects.set(projName.toLowerCase(), { 
                         name: projName, 
-                        code: projCode || projName.substring(0, 3).toUpperCase(), 
+                        code: row['project_code'] || projName.substring(0, 3).toUpperCase(), 
                         user_id: user.id 
                     });
                 }
 
                 const floorName = row['floor_name'];
-                const floorCode = row['floor_code'];
                 if (floorName && !lookup.floors.has(floorName.toLowerCase())) {
                     entitiesToCreate.floors.set(floorName.toLowerCase(), { 
                         name: floorName, 
-                        code: floorCode || floorName.substring(0, 3).toUpperCase(), 
+                        code: row['floor_code'] || floorName.substring(0, 3).toUpperCase(), 
                         user_id: user.id 
                     });
                 }
 
                 const typeName = row['type_name'];
-                const typeCode = row['type_code'];
                 if (typeName && !lookup.types.has(typeName.toLowerCase())) {
                     entitiesToCreate.types.set(typeName.toLowerCase(), { 
                         name: typeName, 
-                        code: typeCode || typeName.substring(0, 3).toUpperCase(), 
+                        code: row['type_code'] || typeName.substring(0, 3).toUpperCase(), 
                         user_id: user.id, 
                         category: 'A-TYPE' 
+                    });
+                }
+
+                const colorName = row['color_name'];
+                if (colorName && !lookup.colors.has(colorName.toLowerCase())) {
+                    entitiesToCreate.colors.set(colorName.toLowerCase(), {
+                        name: colorName,
+                        code: row['color_code'] || colorName.substring(0, 2).toUpperCase()
                     });
                 }
             });
@@ -251,20 +269,18 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 insertEntity('projects', Array.from(entitiesToCreate.projects.values()), lookup.projects),
                 insertEntity('floors', Array.from(entitiesToCreate.floors.values()), lookup.floors),
                 insertEntity('types', Array.from(entitiesToCreate.types.values()), lookup.types),
+                insertEntity('colors', Array.from(entitiesToCreate.colors.values()), lookup.colors),
             ]);
 
             const newGroups: any[] = [];
             parsedData.forEach(row => {
                 const groupName = row['group_name'];
-                const groupCode = row['group_code'];
-                const categoryName = row['category_name'];
                 if (groupName && !lookup.groups.has(groupName.toLowerCase())) {
                     newGroups.push({ 
                         name: groupName, 
-                        code: groupCode || groupName.substring(0, 3).toUpperCase(),
-                        category_id: lookup.categories.get(categoryName?.toLowerCase()),
-                        user_id: user.id,
-                        useful_life: null
+                        code: row['group_code'] || groupName.substring(0, 3).toUpperCase(),
+                        category_id: lookup.categories.get(row['category_name']?.toLowerCase()),
+                        user_id: user.id
                     });
                 }
             });
@@ -308,11 +324,12 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 part.floor_id = lookup.floors.get(row['floor_name']?.toLowerCase());
                 part.type_id = lookup.types.get(row['type_name']?.toLowerCase());
                 part.category_id = lookup.categories.get(row['category_name']?.toLowerCase());
+                part.color_id = lookup.colors.get(row['color_name']?.toLowerCase());
 
                 return part;
             }).filter(p => p.item_code || p.serial_number);
 
-            if (partsToImport.length === 0) throw new Error("No valid records found to import. Check if your CSV headers match the template.");
+            if (partsToImport.length === 0) throw new Error("No valid records found to import.");
 
             const conflictCols = tableName === 'asset_parts' ? 'item_code' : 'item_code,location_id';
             
@@ -322,14 +339,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
 
             if (importError) throw importError;
 
-            const categoryLabel = tableName === 'asset_parts' ? 'Assets' : tableName === 'spare_parts' ? 'Spare Parts' : 'Inventory';
-            
-            toast({ 
-              title: 'Import Successful', 
-              description: `Successfully imported ${partsToImport.length} records into ${categoryLabel}.`,
-              variant: 'default'
-            });
-            
+            toast({ title: 'Import Successful', description: `Imported ${partsToImport.length} records.` });
             onImported();
             onOpenChange(false);
             setFile(null);
@@ -356,14 +366,13 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             Import {tableName === 'asset_parts' ? 'Assets' : 'Parts'}
           </DialogTitle>
           <DialogDescription>
-            Import your current inventory from a CSV file. Relations (Locations, Departments, etc.) will be created automatically.
+            Import your current inventory from a CSV file.
           </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-6 py-4">
           <div className="bg-muted/30 p-4 rounded-lg border border-dashed border-primary/20">
             <h4 className="text-sm font-semibold mb-1">Step 1: Download Template</h4>
-            <p className="text-xs text-muted-foreground mb-3">Use the specific column layout required for your data.</p>
             <Button variant="outline" size="sm" onClick={handleDownloadTemplate} className="w-full">
               <Download className="mr-2 h-4 w-4" />
               Download CSV Template
@@ -373,33 +382,16 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
           <div className="space-y-3">
             <h4 className="text-sm font-semibold">Step 2: Upload File</h4>
             <div className="grid w-full items-center gap-1.5">
-              <Label htmlFor="csv-file" className="text-xs text-muted-foreground">Select UTF-8 encoded CSV</Label>
-              <Input id="csv-file" type="file" accept=".csv" onChange={handleFileChange} className="cursor-pointer" />
+              <Label htmlFor="csv-file">Select CSV file</Label>
+              <Input id="csv-file" type="file" accept=".csv" onChange={handleFileChange} />
             </div>
           </div>
-
-          {file && (
-            <Alert className="bg-primary/5 border-primary/10">
-              <Info className="h-4 w-4 text-primary" />
-              <AlertTitle className="text-xs font-bold">Ready to Import</AlertTitle>
-              <AlertDescription className="text-[10px]">
-                File: {file.name} ({(file.size / 1024).toFixed(1)} KB)
-              </AlertDescription>
-            </Alert>
-          )}
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-0">
+        <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleImport} disabled={!file || isImporting} className="min-w-[160px]">
-            {isImporting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Processing...
-              </>
-            ) : (
-              'Start Import'
-            )}
+          <Button onClick={handleImport} disabled={!file || isImporting}>
+            {isImporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Start Import'}
           </Button>
         </DialogFooter>
       </DialogContent>
