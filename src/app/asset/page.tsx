@@ -1071,14 +1071,14 @@ export default function AssetPage() {
       </Dialog>
 
        <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0">
-            <div className="p-8 pb-4">
+          <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
+            <div className="bg-slate-50 p-8 border-b border-slate-100 shrink-0">
               <DialogHeader>
                 <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Register Asset</DialogTitle>
                 <DialogDescription className="text-slate-500 font-medium">Define a new hardware asset in the organization inventory.</DialogDescription>
               </DialogHeader>
             </div>
-            <div className="px-8 pb-8">
+            <div className="p-8 overflow-y-auto flex-1">
               <CreatePartForm onPartCreated={handlePartCreated} tableName="asset_parts" />
             </div>
           </DialogContent>
@@ -1102,14 +1102,14 @@ export default function AssetPage() {
               if (!open) setSelectedPart(null);
             }}
           >
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0">
-              <div className="p-8 pb-4">
+            <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
+              <div className="bg-slate-50 p-8 border-b border-slate-100 shrink-0">
                 <DialogHeader>
                   <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Asset</DialogTitle>
                   <DialogDescription className="text-slate-500 font-medium">Updating technical specifications for: <span className="text-primary font-bold">{selectedPart.item_name}</span></DialogDescription>
                 </DialogHeader>
               </div>
-              <div className="px-8 pb-8">
+              <div className="p-8 overflow-y-auto flex-1">
                 <EditPartForm
                   part={selectedPart}
                   onPartUpdated={handlePartUpdated}
@@ -1126,14 +1126,14 @@ export default function AssetPage() {
               if (!open) setSelectedPart(null);
             }}
           >
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
-              <div className="bg-slate-50 p-8 border-b border-slate-100">
+            <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
+              <div className="bg-slate-50 p-8 border-b border-slate-100 shrink-0">
                 <DialogHeader>
                   <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Deploy Asset</DialogTitle>
                   <DialogDescription className="text-slate-500 font-medium">Assign <span className="text-primary font-bold">{selectedPart.item_name}</span> to an employee or project.</DialogDescription>
                 </DialogHeader>
               </div>
-              <div className="p-8 overflow-y-auto">
+              <div className="p-8 overflow-y-auto flex-1">
                 <CheckoutForm part={selectedPart} onCheckout={handleCheckout} tableName="asset_parts" />
               </div>
             </DialogContent>
@@ -1146,14 +1146,14 @@ export default function AssetPage() {
               if (!open) setSelectedPart(null);
             }}
           >
-            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
-              <div className="bg-slate-50 p-8 border-b border-slate-100">
+            <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
+              <div className="bg-slate-50 p-8 border-b border-slate-100 shrink-0">
                 <DialogHeader>
                   <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Return Asset</DialogTitle>
                   <DialogDescription className="text-slate-500 font-medium">Check hardware back into inventory from <span className="text-primary font-bold">{selectedPart.owner}</span></DialogDescription>
                 </DialogHeader>
               </div>
-              <div className="p-8 overflow-y-auto">
+              <div className="p-8 overflow-y-auto flex-1">
                 <CheckinForm part={selectedPart} onCheckin={handleCheckin} tableName="asset_parts" />
               </div>
             </DialogContent>
