@@ -12,7 +12,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Download, User, Monitor, Search, Upload, Link as LinkIcon, DownloadCloud, Loader2 } from 'lucide-react';
+import { 
+  ArrowLeft, Edit, Trash2, Download, User, Monitor, Search, Upload, 
+  Link as LinkIcon, DownloadCloud, Loader2, ChevronRight, 
+  KeyRound, Users, ShieldCheck, Banknote, Building, Package, 
+  Info, History, PlusCircle, MessageSquare, Clock, Layout
+} from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -25,6 +30,7 @@ import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
 
 type LicenseDetails = License & {
   categories: Category | null;
@@ -36,23 +42,24 @@ type LicenseDetails = License & {
 
 function LicenseDetailSkeleton() {
   return (
-    <div className="p-4 sm:p-8 space-y-4">
-      <Skeleton className="h-8 w-48" />
-      <div className="flex justify-between">
-        <div className="flex items-center gap-4">
-          <Skeleton className="h-24 w-24" />
+    <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+      <Skeleton className="h-4 w-48 rounded-md" />
+      <div className="flex justify-between items-center">
+        <div className="flex items-center gap-6">
+          <Skeleton className="size-20 rounded-2xl" />
           <div className="space-y-2">
             <Skeleton className="h-8 w-64" />
+            <Skeleton className="h-4 w-40" />
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Skeleton className="h-10 w-24" />
-          <Skeleton className="h-10 w-24" />
+          <Skeleton className="h-10 w-24 rounded-xl" />
+          <Skeleton className="h-10 w-24 rounded-xl" />
         </div>
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:order-2"><Skeleton className="h-48 w-full" /></div>
-        <div className="lg:col-span-2 lg:order-1"><Skeleton className="h-96 w-full" /></div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:order-2"><Skeleton className="h-64 w-full rounded-[2rem]" /></div>
+        <div className="lg:col-span-2 lg:order-1"><Skeleton className="h-96 w-full rounded-[2rem]" /></div>
       </div>
     </div>
   );
@@ -237,6 +244,19 @@ export default function LicenseDetailPage() {
     }
   };
 
+  const DetailRow = ({ label, value, icon: Icon, isMono }: { label: string, value: string | number | null | undefined, icon?: any, isMono?: boolean }) => {
+    if (value === null || value === undefined || value === '') return null;
+    return (
+      <div className="flex justify-between py-3 border-b border-slate-100 last:border-0 items-center">
+        <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
+          {Icon && <Icon className="h-3.5 w-3.5 opacity-50" />}
+          {label}
+        </span>
+        <span className={cn("text-sm font-medium text-slate-900", isMono && "font-mono text-xs")}>{value}</span>
+      </div>
+    );
+  };
+
   if (loading || !session) {
     return <AppLayout session={session}><LicenseDetailSkeleton /></AppLayout>;
   }
@@ -244,15 +264,10 @@ export default function LicenseDetailPage() {
   if (!license) {
     return (
       <AppLayout session={session}>
-        <div className="p-8 text-center">
+        <div className="p-8 text-center bg-[#F5F2ED] min-h-full">
           <h2 className="text-2xl font-bold mb-4">License Not Found</h2>
-          <p>The license you are looking for does not exist or could not be loaded.</p>
-          <Button asChild className="mt-4">
-            <Link href="/asset/licenses">
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Licenses
-            </Link>
-          </Button>
+          <p className="text-slate-500 mb-6">The software license you are looking for does not exist or could not be loaded.</p>
+          <Button asChild className="rounded-xl"><Link href="/asset/licenses"><ArrowLeft className="mr-2 h-4 w-4" />Back to Licenses</Link></Button>
         </div>
       </AppLayout>
     );
@@ -260,190 +275,288 @@ export default function LicenseDetailPage() {
 
   const assignedSeats = license.assignments?.length || 0;
   const availableSeats = Math.max(0, license.total_seats - assignedSeats);
+  const utilizationPercent = license.total_seats > 0 ? (assignedSeats / license.total_seats) * 100 : 0;
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-6 space-y-4">
-        <div className="text-sm text-muted-foreground">
-          <Link href="/asset/licenses" className="hover:underline">Licenses</Link>
-          <span className="mx-2">/</span>
-          <span>Show License</span>
-        </div>
+      <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+        {/* Breadcrumb Section */}
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
+            <Link href="/asset/licenses" className="hover:text-primary transition-colors">Licenses</Link>
+            <ChevronRight className="h-3 w-3" />
+            <span className="text-primary">Show License</span>
+          </div>
 
-        <div className="flex flex-col md:flex-row justify-between items-start gap-4">
-          <div className="flex items-center gap-4">
-            <div className="h-20 w-20 rounded-md border bg-muted/20 flex items-center justify-center overflow-hidden">
-              {license.image_url ? (
-                <img src={license.image_url} alt={license.name} className="h-full w-full object-contain p-2" />
-              ) : (
-                <LinkIcon className="h-8 w-8 text-muted-foreground/30" />
-              )}
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+            <div className="flex items-center gap-6">
+              <div className="size-20 rounded-2xl border bg-white shadow-sm flex items-center justify-center overflow-hidden shrink-0">
+                {license.image_url ? (
+                  <img src={license.image_url} alt={license.name} className="h-full w-full object-contain p-3" />
+                ) : (
+                  <KeyRound className="size-10 text-slate-200" />
+                )}
+              </div>
+              <div className="space-y-1">
+                <h1 className="text-3xl font-serif font-bold text-slate-900">{license.name}</h1>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline" className="font-mono text-[10px] bg-white border-slate-200">ID: {license.id.substring(0, 8).toUpperCase()}</Badge>
+                  <span className="text-sm text-slate-500 font-medium">{license.product} — {license.manufacturer || 'N/A'}</span>
+                </div>
+              </div>
             </div>
-            <div>
-              <h1 className="text-3xl font-bold">{license.name}</h1>
-              <p className="text-sm text-muted-foreground">{license.product} | {license.manufacturer || 'Unknown Manufacturer'}</p>
+            <div className="flex items-center gap-2 w-full lg:w-auto">
+              <Button variant="outline" className="bg-white rounded-xl shadow-sm h-11 px-6 border-slate-200 font-bold text-xs uppercase tracking-widest text-slate-600">
+                <Edit className="mr-2 h-4 w-4" /> Edit
+              </Button>
+              <Button variant="destructive" className="rounded-xl shadow-sm h-11 px-6 font-bold text-xs uppercase tracking-widest">
+                <Trash2 className="mr-2 h-4 w-4" /> Delete
+              </Button>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline"><Edit className="mr-2 h-4 w-4" /> Edit</Button>
-            <Button variant="destructive"><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
-          </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:order-2">
-             <Card>
-                <CardHeader>
-                    <CardTitle className="text-lg">Seat Inventory</CardTitle>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+          {/* Stats Column */}
+          <div className="lg:order-2 space-y-6">
+             <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden">
+                <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
+                  <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Seat Inventory</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-end">
-                      <p className="text-3xl font-bold">{availableSeats}</p>
-                      <p className="text-sm text-muted-foreground mb-1">of {license.total_seats} seats available</p>
-                    </div>
-                    <Progress value={(availableSeats / license.total_seats) * 100} className="h-2" />
+                <CardContent className="pt-8 space-y-8">
+                  <div className="flex flex-col items-center justify-center text-center space-y-2">
+                    <p className="text-5xl font-bold text-slate-900 tracking-tighter">{availableSeats}</p>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Seats Remaining</p>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 pt-2">
-                     <Button onClick={() => setCheckoutOpen(true)} disabled={availableSeats <= 0} className="w-full">
+
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-end text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                      <span>Deployment Progress</span>
+                      <span className="text-primary">{utilizationPercent.toFixed(0)}%</span>
+                    </div>
+                    <Progress value={utilizationPercent} className="h-2 w-full bg-slate-100" />
+                    <div className="flex justify-between text-[9px] font-bold text-slate-400 uppercase">
+                      <span>{assignedSeats} Assigned</span>
+                      <span>{license.total_seats} Total</span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 pt-2">
+                     <Button onClick={() => setCheckoutOpen(true)} disabled={availableSeats <= 0} className="rounded-xl h-11 font-bold shadow-sm">
                         Checkout
                      </Button>
-                     <Button variant="outline" onClick={() => setCheckoutOpen(true)} disabled={assignedSeats <= 0} className="w-full">
+                     <Button variant="outline" onClick={() => setCheckoutOpen(true)} disabled={assignedSeats <= 0} className="bg-white rounded-xl h-11 border-slate-200 font-bold shadow-sm">
                         Checkin
                      </Button>
                   </div>
                 </CardContent>
              </Card>
+
+             <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden">
+                <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
+                  <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Quick Context</CardTitle>
+                </CardHeader>
+                <CardContent className="pt-6 space-y-4">
+                  <div className="flex items-start gap-3">
+                    <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center shrink-0">
+                      <ShieldCheck className="h-5 w-5 text-primary" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Status</p>
+                      <p className="text-sm font-bold text-slate-900">
+                        {license.expiration_date && new Date(license.expiration_date) < new Date() ? 'Expired' : 'Active & Compliant'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="size-10 rounded-xl bg-amber-50 flex items-center justify-center shrink-0">
+                      <Clock className="h-5 w-5 text-amber-600" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Expires</p>
+                      <p className="text-sm font-bold text-slate-900">
+                        {license.expiration_date ? format(new Date(license.expiration_date), 'MMM d, yyyy') : 'Never'}
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+             </Card>
           </div>
+
+          {/* Details Column */}
           <div className="lg:col-span-2 lg:order-1">
-            <Tabs defaultValue="about">
-              <TabsList className="w-full justify-start border-b rounded-none bg-transparent h-auto p-0">
-                <TabsTrigger value="about" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">About</TabsTrigger>
-                <TabsTrigger value="seats" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Seats ({assignedSeats})</TabsTrigger>
-                <TabsTrigger value="attachments" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent">Attachments ({license.attachments?.length || 0})</TabsTrigger>
+            <Tabs defaultValue="about" className="w-full">
+              <TabsList className="bg-slate-200/50 p-1 w-full justify-start overflow-x-auto">
+                <TabsTrigger value="about" className="gap-2 px-6"><Info className="h-4 w-4" /> About</TabsTrigger>
+                <TabsTrigger value="seats" className="gap-2 px-6"><Users className="h-4 w-4" /> Seats ({assignedSeats})</TabsTrigger>
+                <TabsTrigger value="history" className="gap-2 px-6"><History className="h-4 w-4" /> History</TabsTrigger>
+                <TabsTrigger value="attachments" className="gap-2 px-6"><PlusCircle className="h-4 w-4" /> Attachments</TabsTrigger>
               </TabsList>
-              <TabsContent value="about" className="mt-4">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">License Information</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
+              
+              <TabsContent value="about" className="mt-6">
+                <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden">
+                  <CardContent className="p-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-10">
                         <div>
-                            <h4 className="font-semibold mb-2 text-primary border-b pb-1">Entitlement Details</h4>
-                            <div className="flex justify-between py-2 border-b last:border-0"><span className="text-muted-foreground">License Key</span><span className="font-mono font-medium">{license.license_key || 'N/A'}</span></div>
-                            <div className="flex justify-between py-2 border-b last:border-0"><span className="text-muted-foreground">Expiration Date</span><span className="font-medium text-destructive">{license.expiration_date ? format(new Date(license.expiration_date), 'PPP') : 'Indefinite'}</span></div>
-                            <div className="flex justify-between py-2 border-b last:border-0"><span className="text-muted-foreground">Auto-Renewal</span><span className="font-medium">{license.auto_renewal_enabled ? 'Enabled' : 'Disabled'}</span></div>
-                            <div className="flex justify-between py-2 border-b last:border-0"><span className="text-muted-foreground">Reorder Threshold</span><span className="font-medium">{license.reorder_threshold || 'None'}</span></div>
+                            <h4 className="font-bold text-[10px] uppercase tracking-[0.2em] text-primary mb-6 flex items-center gap-2">
+                              <Badge className="bg-primary/10 text-primary hover:bg-primary/10 border-none px-2 py-0.5"><KeyRound className="h-3 w-3 mr-1" />ENTITLEMENT</Badge>
+                            </h4>
+                            <div className="space-y-1">
+                              <DetailRow label="License Key" value={license.license_key} isMono />
+                              <DetailRow label="Total Seats" value={license.total_seats} />
+                              <DetailRow label="Renewal" value={license.auto_renewal_enabled ? 'Automatic' : 'Manual'} />
+                              <DetailRow label="Expiration" value={license.expiration_date ? format(new Date(license.expiration_date), 'PPP') : 'Indefinite'} />
+                              <DetailRow label="Threshold" value={license.reorder_threshold ? `${license.reorder_threshold} Seats` : null} />
+                            </div>
                         </div>
 
                         <div>
-                            <h4 className="font-semibold mb-2 text-primary border-b pb-1">Purchase Details</h4>
-                            <div className="flex justify-between py-2 border-b last:border-0"><span className="text-muted-foreground">Purchase Date</span><span className="font-medium">{license.purchase_date ? format(new Date(license.purchase_date), 'PPP') : 'N/A'}</span></div>
-                            <div className="flex justify-between py-2 border-b last:border-0"><span className="text-muted-foreground">Purchase Cost</span><span className="font-medium">{license.purchase_cost ? `${license.purchase_currency} ${license.purchase_cost.toLocaleString()}` : 'N/A'}</span></div>
-                            <div className="flex justify-between py-2 border-b last:border-0"><span className="text-muted-foreground">Order Number</span><span className="font-medium">{license.order_number || 'N/A'}</span></div>
-                            <div className="flex justify-between py-2 border-b last:border-0"><span className="text-muted-foreground">Supplier</span><span className="font-medium text-primary hover:underline cursor-pointer">{license.supplier || 'N/A'}</span></div>
+                            <h4 className="font-bold text-[10px] uppercase tracking-[0.2em] text-primary mb-6 flex items-center gap-2">
+                              <Badge className="bg-primary/10 text-primary hover:bg-primary/10 border-none px-2 py-0.5"><Banknote className="h-3 w-3 mr-1" />PROCUREMENT</Badge>
+                            </h4>
+                            <div className="space-y-1">
+                              <DetailRow label="Purchase Date" value={license.purchase_date ? format(new Date(license.purchase_date), 'PPP') : null} />
+                              <DetailRow label="Purchase Cost" value={license.purchase_cost ? `${license.purchase_currency} ${license.purchase_cost.toLocaleString()}` : null} />
+                              <DetailRow label="Cost (USD)" value={license.equivalent_in_usd ? `$${license.equivalent_in_usd.toLocaleString()}` : null} />
+                              <DetailRow label="Order Number" value={license.order_number} isMono />
+                              <DetailRow label="Supplier" value={license.supplier} />
+                            </div>
                         </div>
                     </div>
+
                     {license.notes && (
-                      <div className="mt-6">
-                        <h4 className="font-semibold mb-2 text-primary border-b pb-1">Notes</h4>
-                        <p className="text-sm text-muted-foreground bg-muted/20 p-3 rounded-md whitespace-pre-wrap">{license.notes}</p>
+                      <div className="mt-12 pt-8 border-t border-slate-100">
+                        <h4 className="font-bold text-[10px] uppercase tracking-[0.2em] text-slate-400 mb-4 flex items-center gap-2">
+                          <MessageSquare className="h-3.5 w-3.5" /> Notes
+                        </h4>
+                        <div className="bg-slate-50/50 p-6 rounded-2xl border border-slate-100 text-sm text-slate-600 leading-relaxed italic whitespace-pre-wrap">
+                          "{license.notes}"
+                        </div>
                       </div>
                     )}
                   </CardContent>
                 </Card>
               </TabsContent>
-               <TabsContent value="seats" className="mt-4">
-                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0">
+
+              <TabsContent value="seats" className="mt-6">
+                 <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden">
+                    <CardHeader className="flex flex-row items-center justify-between bg-slate-50/50 border-b border-slate-100 py-4 px-8">
                         <div>
-                          <CardTitle className="text-lg">Assigned Seats</CardTitle>
-                          <CardDescription>
-                              Currently assigning {assignedSeats} of {license.total_seats} available seats.
-                          </CardDescription>
+                          <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Active Allocations</CardTitle>
                         </div>
-                        <div className="flex gap-2">
-                            <Button size="sm" onClick={() => setCheckoutOpen(true)} className="bg-success hover:bg-success/90">
-                                <User className="h-4 w-4 mr-2" /> Checkout
-                            </Button>
-                            <Button variant="outline" size="sm" disabled>
-                                <Download className="mr-2 h-4 w-4" /> Export
-                            </Button>
-                        </div>
+                        <Button size="sm" onClick={() => setCheckoutOpen(true)} className="bg-slate-900 hover:bg-slate-800 text-white rounded-xl h-9 px-5 font-bold text-[10px] uppercase tracking-widest shadow-sm">
+                            <PlusCircle className="h-3.5 w-3.5 mr-2" /> Assign Seat
+                        </Button>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="p-0">
                        <Table>
-                          <TableHeader>
-                              <TableRow>
-                                  <TableHead>ASSIGNED TO</TableHead>
-                                  <TableHead>TYPE</TableHead>
-                                  <TableHead>DATE</TableHead>
-                                  <TableHead className="text-right">ACTIONS</TableHead>
+                          <TableHeader className="bg-slate-50">
+                              <TableRow className="hover:bg-transparent border-b">
+                                  <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest">ASSIGNED TO</TableHead>
+                                  <TableHead className="text-[10px] font-bold uppercase tracking-widest">TYPE</TableHead>
+                                  <TableHead className="text-[10px] font-bold uppercase tracking-widest">DATE</TableHead>
+                                  <TableHead className="text-right pr-8 text-[10px] font-bold uppercase tracking-widest">ACTIONS</TableHead>
                               </TableRow>
                           </TableHeader>
                           <TableBody>
                               {license.assignments && license.assignments.length > 0 ? (
-                                  license.assignments.map(assignment => {
-                                     const issueTx = transactions
-                                        .filter(tx => tx.transaction_type === 'Issue' && (tx.requested_by === assignment.employee_name || tx.requested_by === assignment.asset_id))
-                                        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
-
-                                    return (
-                                      <TableRow key={assignment.id}>
-                                          <TableCell>
-                                            <div className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
-                                                {assignment.employee_name ? <User className="h-3.5 w-3.5" /> : <Monitor className="h-3.5 w-3.5" />}
+                                  license.assignments.map(assignment => (
+                                      <TableRow key={assignment.id} className="hover:bg-slate-50/50 group transition-colors">
+                                          <TableCell className="px-8">
+                                            <div className="inline-flex items-center gap-2 py-1 text-sm font-bold text-slate-900">
+                                                {assignment.employee_name ? <User className="h-4 w-4 text-primary/60" /> : <Monitor className="h-4 w-4 text-primary/60" />}
                                                 {assignment.employee_name || assignment.asset_id?.substring(0, 8) || 'N/A'}
                                             </div>
                                           </TableCell>
-                                          <TableCell className="text-xs text-muted-foreground">{assignment.employee_name ? 'Employee' : 'Computer'}</TableCell>
-                                          <TableCell className="text-xs">{issueTx ? format(new Date(issueTx.created_at), 'PPP') : format(new Date(assignment.created_at), 'PPP')}</TableCell>
-                                          <TableCell className="text-right">
-                                              <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => setAssignmentToUnassign(assignment)}><Trash2 className="h-4 w-4"/></Button>
+                                          <TableCell className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">{assignment.employee_name ? 'Employee' : 'Terminal'}</TableCell>
+                                          <TableCell className="text-[11px] font-medium text-slate-500">{format(new Date(assignment.created_at), 'MMM d, yyyy')}</TableCell>
+                                          <TableCell className="text-right pr-8">
+                                              <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100 transition-opacity hover:bg-destructive/5 rounded-lg" onClick={() => setAssignmentToUnassign(assignment)}><Trash2 className="h-4 w-4"/></Button>
                                           </TableCell>
                                       </TableRow>
-                                    )
-                                  })
+                                  ))
                               ) : (
-                                  <TableRow><TableCell colSpan={4} className="text-center h-24 text-muted-foreground">No seats assigned.</TableCell></TableRow>
+                                  <TableRow><TableCell colSpan={4} className="text-center h-32 text-slate-400 italic">No seats currently assigned.</TableCell></TableRow>
                               )}
                           </TableBody>
                       </Table>
                     </CardContent>
                  </Card>
               </TabsContent>
-               <TabsContent value="attachments" className="mt-4">
-                <Card>
-                  <CardHeader className="flex flex-row items-center justify-between gap-4">
-                    <CardTitle className="text-lg">Attachments ({license.attachments?.length || 0})</CardTitle>
-                    <Button variant="outline" size="sm" onClick={() => setUploadDialogOpen(true)}>
-                      <Upload className="mr-2 h-4 w-4" />
-                      Upload File
+
+              <TabsContent value="history" className="mt-6">
+                <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden">
+                  <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-4 px-8">
+                    <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Audit Trail</CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <Table>
+                      <TableHeader className="bg-slate-50">
+                        <TableRow className="hover:bg-transparent border-b">
+                          <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest">Date</TableHead>
+                          <TableHead className="text-[10px] font-bold uppercase tracking-widest">Event</TableHead>
+                          <TableHead className="text-[10px] font-bold uppercase tracking-widest">Context</TableHead>
+                          <TableHead className="text-right pr-8 text-[10px] font-bold uppercase tracking-widest">User</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {transactions.length > 0 ? (
+                          transactions.map(tx => (
+                            <TableRow key={tx.id} className="hover:bg-slate-50/50 transition-colors">
+                              <TableCell className="px-8 text-xs text-slate-500">{format(new Date(tx.created_at), 'PP p')}</TableCell>
+                              <TableCell>
+                                <Badge variant={tx.transaction_type === 'Issue' ? 'destructive' : 'success'} className="text-[9px] uppercase font-bold px-2 py-0.5 rounded-md">
+                                  {tx.transaction_type === 'Issue' ? 'Checkout' : 'Check-in'}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="text-xs font-medium text-slate-900">{tx.requested_by || '-'}</TableCell>
+                              <TableCell className="text-right pr-8 text-[11px] font-bold text-slate-400 uppercase tracking-wider">{tx.issued_by || tx.received_by || 'System'}</TableCell>
+                            </TableRow>
+                          ))
+                        ) : (
+                          <TableRow><TableCell colSpan={4} className="text-center h-32 text-slate-400 italic">No history records found.</TableCell></TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="attachments" className="mt-6">
+                <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden">
+                  <CardHeader className="flex flex-row items-center justify-between bg-slate-50/50 border-b border-slate-100 py-4 px-8">
+                    <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Supporting Documentation ({license.attachments?.length || 0})</CardTitle>
+                    <Button variant="outline" size="sm" onClick={() => setUploadDialogOpen(true)} className="bg-white rounded-xl h-9 px-5 border-slate-200 font-bold text-[10px] uppercase tracking-widest shadow-sm">
+                      <Upload className="mr-2 h-3.5 w-3.5" /> Upload File
                     </Button>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="p-0">
                     <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>FILE</TableHead>
-                          <TableHead>NOTES</TableHead>
-                          <TableHead>UPLOADED</TableHead>
-                          <TableHead className="text-right">ACTIONS</TableHead>
+                      <TableHeader className="bg-slate-50">
+                        <TableRow className="hover:bg-transparent border-b">
+                          <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest">FILE</TableHead>
+                          <TableHead className="text-[10px] font-bold uppercase tracking-widest">DATE</TableHead>
+                          <TableHead className="text-right pr-8 text-[10px] font-bold uppercase tracking-widest">ACTIONS</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {license.attachments && license.attachments.length > 0 ? (
                           license.attachments.map(att => (
-                            <TableRow key={att.id}>
-                              <TableCell><a href={att.file_url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline flex items-center gap-2"><DownloadCloud className="h-4 w-4" />{att.file_name}</a></TableCell>
-                              <TableCell>{att.notes || '-'}</TableCell>
-                              <TableCell>{format(new Date(att.created_at), 'PPP')}</TableCell>
-                              <TableCell className="text-right"><Button variant="ghost" size="icon" onClick={() => setAttachmentToDelete(att)}><Trash2 className="h-4 w-4 text-destructive"/></Button></TableCell>
+                            <TableRow key={att.id} className="hover:bg-slate-50/50 group transition-colors">
+                              <TableCell className="px-8">
+                                <a href={att.file_url} target="_blank" rel="noopener noreferrer" className="font-bold text-sm text-primary hover:underline flex items-center gap-2">
+                                  <DownloadCloud className="h-4 w-4" />{att.file_name}
+                                </a>
+                                {att.notes && <p className="text-[10px] text-slate-400 italic mt-0.5">{att.notes}</p>}
+                              </TableCell>
+                              <TableCell className="text-xs text-slate-500">{format(new Date(att.created_at), 'PP')}</TableCell>
+                              <TableCell className="text-right pr-8">
+                                <Button variant="ghost" size="icon" onClick={() => setAttachmentToDelete(att)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100 hover:bg-destructive/5 rounded-lg"><Trash2 className="h-4 w-4"/></Button>
+                              </TableCell>
                             </TableRow>
                           ))
                         ) : (
-                          <TableRow><TableCell colSpan={4} className="h-24 text-center text-muted-foreground">No attachments found.</TableCell></TableRow>
+                          <TableRow><TableCell colSpan={3} className="text-center h-32 text-slate-400 italic">No attachments uploaded.</TableCell></TableRow>
                         )}
                       </TableBody>
                     </Table>
@@ -456,56 +569,76 @@ export default function LicenseDetailPage() {
       </div>
 
       <Dialog open={isUploadDialogOpen} onOpenChange={setUploadDialogOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Upload Attachment</DialogTitle></DialogHeader>
-          <div className="grid gap-4 py-4">
-            <Label>File</Label>
-            <Input type="file" onChange={(e) => setFileToUpload(e.target.files ? e.target.files[0] : null)} />
-            <Label>Notes</Label>
-            <Textarea value={uploadNotes} onChange={(e) => setUploadNotes(e.target.value)} placeholder="Describe this attachment..." />
+        <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-serif font-bold">Add Attachment</DialogTitle>
+            <DialogDescription className="font-medium text-slate-500">Upload certificates, license agreements, or purchase records.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-6 py-6">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Select File</Label>
+              <Input type="file" onChange={(e) => setFileToUpload(e.target.files ? e.target.files[0] : null)} className="rounded-xl bg-slate-50 border-slate-100 h-12" />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Description</Label>
+              <Textarea value={uploadNotes} onChange={(e) => setUploadNotes(e.target.value)} placeholder="e.g. End User License Agreement" className="rounded-xl bg-slate-50 border-slate-100 min-h-[100px]" />
+            </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setUploadDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleUploadFile} disabled={isUploading || !fileToUpload}>{isUploading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Upload</Button>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="ghost" onClick={() => setUploadDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase">Cancel</Button>
+            <Button onClick={handleUploadFile} disabled={isUploading || !fileToUpload} className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold px-8 shadow-lg">
+              {isUploading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+              Start Upload
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
       
       <AlertDialog open={!!attachmentToDelete} onOpenChange={() => setAttachmentToDelete(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-3xl border-none shadow-2xl p-10">
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-            <AlertDialogDescription>This will permanently delete this attachment.</AlertDialogDescription>
+            <AlertDialogTitle className="text-2xl font-bold">Delete attachment?</AlertDialogTitle>
+            <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
+              This will permanently remove the file from storage. This action cannot be reversed.
+            </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteAttachment}>Delete</AlertDialogAction>
+          <AlertDialogFooter className="mt-8 gap-3">
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600">Keep File</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteAttachment} className="rounded-2xl h-12 px-8 bg-destructive text-white font-bold shadow-lg">Delete Permanently</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
       <Dialog open={isCheckoutOpen} onOpenChange={setCheckoutOpen}>
-        <DialogContent className="max-w-3xl">
-            <DialogHeader>
-            <DialogTitle>Manage Seats for: {license.name}</DialogTitle>
-            <DialogDescription>
-                {availableSeats} of {license.total_seats} seats available for assignment.
-            </DialogDescription>
-            </DialogHeader>
-            <AssignLicenseDialog license={license} onAssignmentChanged={handleAssignmentChanged} />
+        <DialogContent className="max-w-3xl rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
+            <div className="bg-slate-50 p-8 border-b border-slate-100">
+              <DialogHeader>
+                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Manage Seats: {license.name}</DialogTitle>
+                <DialogDescription className="mt-2">
+                  <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+                    <Users className="h-3.5 w-3.5" />
+                    {availableSeats} seats remaining
+                  </span>
+                </DialogDescription>
+              </DialogHeader>
+            </div>
+            <div className="p-8">
+              <AssignLicenseDialog license={license} onAssignmentChanged={handleAssignmentChanged} />
+            </div>
         </DialogContent>
     </Dialog>
+
      <AlertDialog open={!!assignmentToUnassign} onOpenChange={() => setAssignmentToUnassign(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-3xl border-none shadow-2xl p-10">
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will check in the license from {assignmentToUnassign?.employee_name || 'the selected computer'}. This action cannot be undone and will be logged in the history.
+            <AlertDialogTitle className="text-2xl font-bold">Revoke seat allocation?</AlertDialogTitle>
+            <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
+              This will check in the license from <strong>{assignmentToUnassign?.employee_name || 'the selected computer'}</strong>. The seat will immediately become available for another user.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleUnassignConfirm} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Check-in</AlertDialogAction>
+          <AlertDialogFooter className="mt-8 gap-3">
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleUnassignConfirm} className="rounded-2xl h-12 px-8 bg-slate-900 text-white hover:bg-slate-800 font-bold shadow-lg">Confirm Check-in</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
