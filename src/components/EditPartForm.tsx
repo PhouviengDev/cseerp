@@ -637,7 +637,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                           <FormControl>
                             <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")}>
                               {field.value ? colors.find(c => c.id === field.value)?.name : "Select color"}
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              <Checlv ronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>

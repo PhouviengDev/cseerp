@@ -335,8 +335,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
 
             if (partsToImport.length === 0) throw new Error("No valid records found to import.");
 
-            // Use 'id' for conflict resolution to avoid the "no unique constraint" error
-            const conflictCols = 'id';
+            // Standardize on conflict columns that match reported unique indices
+            const conflictCols = tableName === 'asset_parts' ? 'item_code,location_id' : 'id';
             
             const { error: importError } = await supabase
                 .from(tableName)
