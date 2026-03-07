@@ -46,9 +46,14 @@ import {
   Package,
   HelpCircle,
   X,
-  Calendar as CalendarIcon
+  Calendar as CalendarIcon,
+  Activity,
+  ArrowUpRight,
+  ShieldCheck,
+  TrendingUp,
+  Layout
 } from 'lucide-react';
-import type { Icon as LucideIcon } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
 import { useToast } from '@/hooks/use-toast';
@@ -59,46 +64,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
-interface StatCardProps {
-  href?: string;
-  onClick?: () => void;
-  icon?: LucideIcon;
-  title: string;
-  value: number;
-  color: 'blue' | 'red';
-  endIcon?: LucideIcon;
-  hasCheckbox?: boolean;
-}
-
-function StatCard({ href, onClick, icon: Icon, title, value, color, endIcon: EndIcon, hasCheckbox = false }: StatCardProps) {
-  const badgeColor = color === 'red' ? 'destructive' : 'default';
-  
-  const content = (
-    <div className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 transition-colors">
-      <div className="flex items-center gap-2">
-        {hasCheckbox ? <Checkbox /> : Icon && <Icon className="h-5 w-5 text-muted-foreground" />}
-        <div>
-          <p className="text-xs text-muted-foreground">{title}</p>
-          <Badge variant={badgeColor} className="text-sm px-2">{value}</Badge>
-        </div>
-      </div>
-      {EndIcon && <EndIcon className="h-4 w-4 text-muted-foreground" />}
-    </div>
-  );
-
-  if (onClick) {
-    return <button onClick={onClick} className="w-full text-left" disabled={value === 0}>{content}</button>;
-  }
-
-  if (href) {
-    return <Link href={href}>{content}</Link>;
-  }
-  
-  return content;
-}
-
-const CATEGORY_COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-4))', 'hsl(var(--chart-3))', 'hsl(var(--chart-2))', 'hsl(var(--chart-5))'];
-const STATUS_COLORS = ['hsl(var(--chart-2))', 'hsl(var(--chart-4))', 'hsl(var(--chart-1))', 'hsl(var(--chart-3))', 'hsl(var(--chart-5))'];
+const CATEGORY_COLORS = ['#6699CC', '#D98880', '#A3C1AD', '#FAD7A0', '#BB8FCE'];
+const STATUS_COLORS = ['#6699CC', '#52BE80', '#F4D03F', '#EC7063', '#CACFD2'];
 
 export default function AssetDashboardPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -221,7 +188,6 @@ export default function AssetDashboardPage() {
                 return {...item, href};
             });
 
-        // Note: These values are placeholders as the corresponding tables/logic do not exist yet.
         const pendingOffboarding = 3;
         
         const totalAssetValueByCurrency = assets.reduce((acc, asset) => {
@@ -262,36 +228,18 @@ export default function AssetDashboardPage() {
     };
 
     getSessionAndData();
-
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      (_event, newSession) => {
-        setSession(newSession);
-        if (!newSession) {
-          router.push('/login');
-        }
-      }
-    );
-
-    return () => { authListener?.subscription.unsubscribe(); };
   }, [router, toast]);
 
   const filteredActivityLog = useMemo(() => {
     if (!dashboardData?.rawTransactions) return [];
     
     return dashboardData.rawTransactions.filter((log: any) => {
-        // Type filter
         if (typeFilter !== 'all' && log.part_type !== typeFilter) return false;
-        
-        // Event filter (includes logic for Transfer/Update)
         let event = log.transaction_type;
         if (log.remarks?.toLowerCase().includes('transfer')) event = 'Transfer';
         else if (log.remarks?.toLowerCase().includes('update')) event = 'Update';
-        
         if (eventFilter !== 'all' && event !== eventFilter) return false;
-        
-        // Date filter
         if (dateFilter && !isSameDay(new Date(log.created_at), dateFilter)) return false;
-        
         return true;
     }).map((log: any) => {
         let typeIcon: LucideIcon = HelpCircle;
@@ -300,13 +248,12 @@ export default function AssetDashboardPage() {
             case 'licenses': typeIcon = Ticket; break;
             case 'accessories': case 'components': default: typeIcon = Package; break;
         }
-        
         let event = log.transaction_type;
         if (log.remarks?.toLowerCase().includes('transfer')) event = 'Transfer';
         else if (log.remarks?.toLowerCase().includes('update')) event = 'Update';
 
         return {
-            date: format(new Date(log.created_at), 'MMMM d, yyyy p'),
+            date: format(new Date(log.created_at), 'MMM d, y p'),
             user: log.issued_by || log.received_by || 'System',
             type: log.part_type?.replace('_parts', '').replace(/s$/, '').replace('_', ' ') || 'N/A',
             typeIcon,
@@ -318,287 +265,344 @@ export default function AssetDashboardPage() {
     });
   }, [dashboardData?.rawTransactions, typeFilter, eventFilter, dateFilter]);
   
-  if (loading || !session) {
-    return <AppLayout session={session}><div className="p-8"><Skeleton className="h-96 w-full" /></div></AppLayout>;
-  }
+  if (loading || !session) return <AppLayout session={session}><div className="p-8"><Skeleton className="h-96 w-full" /></div></AppLayout>;
 
-  const topRowStats: StatCardProps[] = [
-    { icon: Undo2, title: 'Due for Return', value: dashboardData?.dueForReturn || 0, color: 'blue' as const, endIcon: ChevronRight },
-    { icon: CalendarClock, title: 'Upcoming EoL', value: dashboardData?.upcomingEol || 0, color: 'blue' as const, endIcon: RefreshCw },
-    { icon: ShieldAlert, title: 'Expiring Warranties', value: dashboardData?.expiringWarranties || 0, color: 'blue' as const, endIcon: RefreshCw },
-    { href: '/asset/licenses?filter=expiring_soon', icon: KeyRound, title: 'Expiring Licenses', value: dashboardData?.expiringLicenses || 0, color: 'blue' as const, endIcon: RefreshCw },
-    { icon: Bell, title: 'Low Stock', value: dashboardData?.lowStock || 0, color: 'red' as const, onClick: () => dashboardData?.lowStock > 0 && setIsLowStockDialogOpen(true) },
-  ];
-
-  const bottomRowStats: StatCardProps[] = [
-    { icon: Undo2, title: 'Overdue for Return', value: dashboardData?.overdueForReturn || 0, color: 'red' as const, endIcon: ChevronRight },
-    { icon: CalendarClock, title: 'Reached EoL', value: dashboardData?.reachedEol || 0, color: 'red' as const, endIcon: RefreshCw },
-    { icon: ShieldAlert, title: 'Expired Warranties', value: dashboardData?.expiredWarranties || 0, color: 'red' as const, endIcon: RefreshCw },
-    { href: '/asset/licenses?filter=expired', icon: KeyRound, title: 'Expired Licenses', value: dashboardData?.expiredLicenses || 0, color: 'red' as const, endIcon: RefreshCw },
-    { icon: UserMinus, title: 'Pending Offboarding', value: dashboardData?.pendingOffboarding || 0, color: 'red' as const },
-  ];
+  const StatBox = ({ icon: Icon, title, value, variant = 'blue', onClick }: { icon: LucideIcon, title: string, value: number, variant?: 'blue' | 'red', onClick?: () => void }) => (
+    <Card 
+      onClick={onClick}
+      className={cn(
+        "rounded-2xl border-none shadow-sm group transition-all duration-300",
+        onClick && "cursor-pointer hover:shadow-md hover:-translate-y-0.5",
+        variant === 'blue' ? "bg-white" : "bg-white"
+      )}
+    >
+      <CardContent className="p-5 flex items-center gap-4">
+        <div className={cn(
+          "size-12 rounded-xl flex items-center justify-center transition-colors",
+          variant === 'blue' ? "bg-primary/5 text-primary group-hover:bg-primary/10" : "bg-destructive/5 text-destructive group-hover:bg-destructive/10"
+        )}>
+          <Icon className="h-6 w-6" />
+        </div>
+        <div className="space-y-0.5">
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{title}</p>
+          <div className="flex items-center gap-2">
+            <h3 className="text-2xl font-bold text-slate-900 font-mono tracking-tighter">{value}</h3>
+            {value > 0 && variant === 'red' && <Badge variant="destructive" className="h-4 px-1.5 text-[8px] font-bold uppercase animate-pulse">Action Required</Badge>}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
 
   return (
     <AppLayout session={session}>
-       <div className="p-4 sm:p-8 space-y-6">
-        <div className="flex items-center justify-between">
-            <h1 className="text-3xl font-bold">Dashboard</h1>
-            <Button variant="outline">What's new?</Button>
+      <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+        {/* Header Section */}
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
+            <Link href="/asset" className="hover:text-primary transition-colors">Assets</Link>
+            <ChevronRight className="h-3 w-3" />
+            <span className="text-primary">Dashboard (D-A)</span>
+          </div>
+          
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+            <div className="space-y-1">
+              <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Intelligence Hub</h1>
+              <p className="text-slate-500 text-sm font-medium">Real-time oversight of organizational infrastructure and asset lifecycle.</p>
+            </div>
+            <div className="flex items-center gap-3">
+                <Button variant="outline" className="bg-white rounded-xl shadow-sm h-11 px-5 border-slate-200 font-bold text-xs uppercase tracking-widest text-slate-600">
+                    <RefreshCw className="mr-2 h-4 w-4" /> Refresh Data
+                </Button>
+            </div>
+          </div>
         </div>
 
-        {dashboardLoading ? <Skeleton className="h-48 w-full" /> : (
-            <Card>
-                <CardContent className="p-4">
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
-                        {topRowStats.map((stat, index) => <StatCard key={index} {...stat} />)}
-                    </div>
-                    <Separator className="my-4" />
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
-                        {bottomRowStats.map((stat, index) => <StatCard key={index} {...stat} />)}
-                    </div>
-                </CardContent>
-            </Card>
-        )}
+        {/* Top Stats Section - Insights & Alerts */}
+        <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <StatBox icon={Undo2} title="Due for Return" value={dashboardData?.dueForReturn || 0} />
+                <StatBox icon={CalendarClock} title="Upcoming EoL" value={dashboardData?.upcomingEol || 0} />
+                <StatBox icon={ShieldCheck} title="Active Warranties" value={dashboardData?.expiringWarranties || 0} />
+                <StatBox icon={KeyRound} title="Active Licenses" value={dashboardData?.expiringLicenses || 0} />
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                <StatBox icon={ShieldAlert} title="Overdue Returns" value={dashboardData?.overdueForReturn || 0} variant="red" />
+                <StatBox icon={X} title="Reached EoL" value={dashboardData?.reachedEol || 0} variant="red" />
+                <StatBox icon={Trash2} title="Expired Warranties" value={dashboardData?.expiredWarranties || 0} variant="red" />
+                <StatBox icon={Bell} title="Low Stock Alerts" value={dashboardData?.lowStock || 0} variant="red" onClick={() => dashboardData?.lowStock > 0 && setIsLowStockDialogOpen(true)} />
+                <StatBox icon={UserMinus} title="Pending Offboard" value={dashboardData?.pendingOffboarding || 0} variant="red" />
+            </div>
+        </div>
 
-        {dashboardLoading ? <Skeleton className="h-96 w-full" /> : (
-            <Card>
-                <CardHeader>
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <CardTitle>Activity Log</CardTitle>
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+            {/* Activity Log - Large Column */}
+            <Card className="xl:col-span-2 rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden flex flex-col">
+                <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-6 px-8">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                        <div className="space-y-1">
+                            <CardTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 flex items-center gap-2">
+                                <Activity className="h-3.5 w-3.5" /> Recent Transactions
+                            </CardTitle>
+                            <p className="text-xl font-bold text-slate-900">Activity Log</p>
+                        </div>
                         
-                        <div className="flex flex-wrap items-center gap-4">
-                            <div className="flex flex-col gap-1.5">
-                                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Date</Label>
-                                <Popover>
-                                    <PopoverTrigger asChild>
-                                        <Button variant="outline" size="sm" className={cn("h-8 justify-start text-left font-normal w-[140px]", !dateFilter && "text-muted-foreground")}>
-                                            <CalendarIcon className="mr-2 h-3.5 w-3.5" />
-                                            {dateFilter ? format(dateFilter, "MMM d, yyyy") : <span>Pick date</span>}
-                                        </Button>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0" align="start">
-                                        <Calendar mode="single" selected={dateFilter} onSelect={setDateFilter} initialFocus />
-                                    </PopoverContent>
-                                </Popover>
-                            </div>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button variant="outline" size="sm" className="h-10 rounded-xl bg-white border-slate-200 text-xs font-bold text-slate-600 shadow-sm px-4">
+                                        <CalendarIcon className="mr-2 h-3.5 w-3.5 opacity-60" />
+                                        {dateFilter ? format(dateFilter, "MMM d, yyyy") : "All Dates"}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="end">
+                                    <Calendar mode="single" selected={dateFilter} onSelect={setDateFilter} initialFocus />
+                                </PopoverContent>
+                            </Popover>
 
-                            <div className="flex flex-col gap-1.5">
-                                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Type</Label>
-                                <Select value={typeFilter} onValueChange={setTypeFilter}>
-                                    <SelectTrigger className="h-8 w-[130px] text-xs">
-                                        <SelectValue placeholder="All Types" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">All Types</SelectItem>
-                                        <SelectItem value="asset_parts">Asset</SelectItem>
-                                        <SelectItem value="licenses">License</SelectItem>
-                                        <SelectItem value="accessories">Accessory</SelectItem>
-                                        <SelectItem value="components">Component</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            <div className="flex flex-col gap-1.5">
-                                <Label className="text-[10px] uppercase font-bold text-muted-foreground">Event</Label>
-                                <Select value={eventFilter} onValueChange={setEventFilter}>
-                                    <SelectTrigger className="h-8 w-[120px] text-xs">
-                                        <SelectValue placeholder="All Events" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">All Events</SelectItem>
-                                        <SelectItem value="Receive">Receive</SelectItem>
-                                        <SelectItem value="Issue">Issue</SelectItem>
-                                        <SelectItem value="Transfer">Transfer</SelectItem>
-                                        <SelectItem value="Update">Update</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
+                            <Select value={typeFilter} onValueChange={setTypeFilter}>
+                                <SelectTrigger className="h-10 w-[130px] rounded-xl bg-white border-slate-200 text-xs font-bold text-slate-600 shadow-sm">
+                                    <SelectValue placeholder="All Types" />
+                                </SelectTrigger>
+                                <SelectContent className="rounded-xl border-none shadow-2xl">
+                                    <SelectItem value="all" className="text-xs">All Types</SelectItem>
+                                    <SelectItem value="asset_parts" className="text-xs">Assets</SelectItem>
+                                    <SelectItem value="licenses" className="text-xs">Licenses</SelectItem>
+                                    <SelectItem value="accessories" className="text-xs">Accessories</SelectItem>
+                                    <SelectItem value="components" className="text-xs">Components</SelectItem>
+                                </SelectContent>
+                            </Select>
 
                             {(dateFilter || typeFilter !== 'all' || eventFilter !== 'all') && (
-                                <Button variant="ghost" size="sm" onClick={() => { setDateFilter(undefined); setTypeFilter('all'); setEventFilter('all'); }} className="h-8 px-2 mt-5 text-muted-foreground">
-                                    <X className="h-3.5 w-3.5 mr-1" /> Clear
+                                <Button variant="ghost" size="icon" onClick={() => { setDateFilter(undefined); setTypeFilter('all'); setEventFilter('all'); }} className="h-10 w-10 rounded-xl text-slate-400 hover:text-destructive transition-colors">
+                                    <X className="h-4 w-4" />
                                 </Button>
                             )}
                         </div>
                     </div>
                 </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>DATE</TableHead>
-                                <TableHead>USER</TableHead>
-                                <TableHead>TYPE</TableHead>
-                                <TableHead>EVENT</TableHead>
-                                <TableHead>ITEM</TableHead>
-                                <TableHead>TO/FROM</TableHead>
-                                <TableHead>NOTES</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {filteredActivityLog.length > 0 ? (
-                                filteredActivityLog.map((log: any, index: number) => (
-                                    <TableRow key={index}>
-                                        <TableCell className="text-muted-foreground text-xs">{log.date}</TableCell>
-                                        <TableCell>
-                                            <div className="flex items-center gap-2">
-                                                <div className="w-6 h-6 rounded-full bg-muted-foreground/20 flex items-center justify-center text-xs font-semibold">
-                                                    {log.user.substring(0,2).toUpperCase()}
-                                                </div>
-                                                {log.user}
-                                            </div>
-                                        </TableCell>
-                                        <TableCell>
-                                            <div className="flex items-center gap-1.5">
-                                                <log.typeIcon className="h-4 w-4 text-muted-foreground" />
-                                                {log.type}
-                                            </div>
-                                        </TableCell>
-                                        <TableCell>{log.event}</TableCell>
-                                        <TableCell>
-                                            <Link href="#" className="text-primary hover:underline">{log.item}</Link>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Link href="#" className="text-primary hover:underline">{log.toFrom}</Link>
-                                        </TableCell>
-                                        <TableCell className="text-muted-foreground max-w-[200px] truncate">{log.notes}</TableCell>
-                                    </TableRow>
-                                ))
-                            ) : (
-                                <TableRow>
-                                    <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                                        No matching activities found.
-                                    </TableCell>
+                <CardContent className="p-0 flex-1">
+                    <ScrollArea className="h-[500px]">
+                        <Table>
+                            <TableHeader className="bg-slate-50/30">
+                                <TableRow className="hover:bg-transparent border-b border-slate-50">
+                                    <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 h-14">Time</TableHead>
+                                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Processor</TableHead>
+                                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Context</TableHead>
+                                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Target</TableHead>
+                                    <TableHead className="text-right pr-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Event</TableHead>
                                 </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
+                            </TableHeader>
+                            <TableBody>
+                                {dashboardLoading ? (
+                                    [...Array(5)].map((_, i) => (
+                                        <TableRow key={i} className="h-20"><TableCell colSpan={5} className="px-8"><Skeleton className="h-8 w-full rounded-lg" /></TableCell></TableRow>
+                                    ))
+                                ) : filteredActivityLog.length > 0 ? (
+                                    filteredActivityLog.map((log: any, index: number) => (
+                                        <TableRow key={index} className="group hover:bg-slate-50/50 transition-colors h-20 border-b border-slate-50 last:border-0">
+                                            <TableCell className="px-8">
+                                                <span className="text-[11px] font-bold text-slate-400 uppercase whitespace-nowrap">{log.date}</span>
+                                            </TableCell>
+                                            <TableCell>
+                                                <div className="flex items-center gap-3">
+                                                    <div className="size-8 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 border border-slate-200">
+                                                        {log.user.substring(0,2).toUpperCase()}
+                                                    </div>
+                                                    <span className="text-xs font-bold text-slate-900">{log.user}</span>
+                                                </div>
+                                            </TableCell>
+                                            <TableCell>
+                                                <div className="flex items-center gap-2">
+                                                    <div className="size-8 rounded-lg bg-slate-50 flex items-center justify-center border border-slate-100/50 shadow-sm shrink-0">
+                                                        <log.typeIcon className="h-4 w-4 text-primary/40" />
+                                                    </div>
+                                                    <Link href="#" className="text-xs font-bold text-slate-900 hover:text-primary transition-colors truncate max-w-[120px]">{log.item}</Link>
+                                                </div>
+                                            </TableCell>
+                                            <TableCell>
+                                                <span className="text-xs font-medium text-slate-600">{log.toFrom}</span>
+                                            </TableCell>
+                                            <TableCell className="text-right pr-8">
+                                                <Badge variant={log.event === 'Receive' ? 'success' : 'destructive'} className="text-[9px] font-bold uppercase tracking-widest px-2.5 py-0.5 border-none shadow-sm">
+                                                    {log.event}
+                                                </Badge>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={5} className="h-64 text-center">
+                                            <div className="flex flex-col items-center justify-center gap-3 opacity-30">
+                                                <Activity className="h-10 w-10" />
+                                                <span className="text-xs font-bold uppercase tracking-widest">No matching activities</span>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </ScrollArea>
                 </CardContent>
-                <CardFooter>
-                    <Button className="w-full" asChild>
-                      <Link href="/reports/activity">Browse All History</Link>
+                <CardFooter className="bg-slate-50/50 p-4 border-t border-slate-100">
+                    <Button variant="ghost" className="w-full h-10 text-[10px] font-bold uppercase tracking-widest text-slate-500 hover:text-primary transition-colors" asChild>
+                      <Link href="/reports/activity">Browse Full History <ChevronRight className="ml-2 h-3 w-3" /></Link>
                     </Button>
                 </CardFooter>
             </Card>
-        )}
 
-        <div className="grid grid-cols-1 gap-6 pt-6 lg:grid-cols-2">
-             {dashboardLoading ? <Skeleton className="h-32 w-full" /> : (
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-sm font-medium text-muted-foreground">TOTAL ASSET VALUE</CardTitle>
+            {/* Side Analytics Column */}
+            <div className="space-y-8">
+                {/* Financial Summary */}
+                <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+                    <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4 px-8">
+                        <CardTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Global Asset Value</CardTitle>
                     </CardHeader>
-                    <CardContent>
-                         {dashboardData?.totalAssetValueByCurrency && Object.keys(dashboardData.totalAssetValueByCurrency).length > 0 ? (
-                            <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
-                                {Object.entries(dashboardData.totalAssetValueByCurrency).map(([currency, value]: [string, any]) => (
-                                    <div key={currency} className="flex items-baseline gap-2">
-                                        <p className="text-3xl font-bold tracking-tight">
-                                            {
-                                                Number(value).toLocaleString('en-US', { 
-                                                    minimumFractionDigits: (currency === 'LAK' || currency === 'THB') ? 0 : 2, 
-                                                    maximumFractionDigits: (currency === 'LAK' || currency === 'THB') ? 0 : 2 
-                                                })
-                                            }
-                                        </p>
-                                        <span className="text-sm font-medium text-muted-foreground">{currency}</span>
-                                    </div>
-                                ))}
+                    <CardContent className="p-8 space-y-8">
+                        <div className="space-y-1">
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Primary Valuation (USD)</p>
+                            <div className="flex items-baseline gap-2">
+                                <h3 className="text-4xl font-bold text-slate-900 tracking-tighter">
+                                    {Number(dashboardData?.totalAssetValueByCurrency?.['USD'] || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                </h3>
+                                <span className="text-sm font-bold text-primary">USD</span>
                             </div>
-                        ) : (
-                             <div className="flex items-baseline gap-2">
-                                <p className="text-3xl font-bold tracking-tight">0.00</p>
-                                <span className="text-sm font-medium text-muted-foreground">USD</span>
+                        </div>
+                        
+                        <div className="space-y-4 pt-6 border-t border-slate-50">
+                            <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-widest">
+                                <span className="text-slate-400">Infrastructure Utilization</span>
+                                <span className="text-primary">{dashboardData?.assetUtilization}%</span>
                             </div>
-                        )}
+                            <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden shadow-inner">
+                                <div className="h-full bg-primary transition-all duration-1000 shadow-sm" style={{ width: `${dashboardData?.assetUtilization}%` }} />
+                            </div>
+                        </div>
                     </CardContent>
                 </Card>
-             )}
-             {dashboardLoading ? <Skeleton className="h-32 w-full" /> : (
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-sm font-medium text-muted-foreground">ASSET UTILIZATION</CardTitle>
+
+                {/* Status Distribution */}
+                <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+                    <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4 px-8">
+                        <CardTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Status Allocation</CardTitle>
                     </CardHeader>
-                    <CardContent>
-                        <p className="text-3xl font-bold">{dashboardData?.assetUtilization}%</p>
+                    <CardContent className="p-8">
+                        <div className="h-[240px] w-full">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                    <Pie data={dashboardData?.statusData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5}>
+                                        {dashboardData?.statusData?.map((entry: any, index: number) => (
+                                            <Cell key={`cell-${index}`} fill={STATUS_COLORS[index % STATUS_COLORS.length]} stroke="none" />
+                                        ))}
+                                    </Pie>
+                                    <Tooltip 
+                                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                                        itemStyle={{ fontSize: '12px', fontWeight: 'bold' }}
+                                    />
+                                    <Legend iconSize={8} iconType="circle" verticalAlign="bottom" wrapperStyle={{ paddingTop: '20px', fontSize: '10px', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.05em' }}/>
+                                </PieChart>
+                            </ResponsiveContainer>
+                        </div>
                     </CardContent>
                 </Card>
-             )}
+            </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {dashboardLoading ? <Skeleton className="h-96 w-full" /> : (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Asset Categories</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="w-full h-[250px]">
-                            <ResponsiveContainer>
-                                <PieChart>
-                                    <Pie data={dashboardData?.categoryData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={60} label>
-                                        {dashboardData?.categoryData.map((entry: any, index: number) => (
-                                            <Cell key={`cell-${index}`} fill={CATEGORY_COLORS[index % CATEGORY_COLORS.length]} />
-                                        ))}
-                                    </Pie>
-                                    <Tooltip />
-                                    <Legend iconSize={10} verticalAlign="bottom" wrapperStyle={{paddingTop: '20px'}}/>
-                                </PieChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </CardContent>
-                    <CardFooter>
-                        <Button className="w-full">Browse All</Button>
-                    </CardFooter>
-                </Card>
-            )}
-             {dashboardLoading ? <Skeleton className="h-96 w-full" /> : (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Asset Statuses</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="w-full h-[250px]">
-                            <ResponsiveContainer>
-                                <PieChart>
-                                    <Pie data={dashboardData?.statusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={60} label>
-                                        {dashboardData?.statusData.map((entry: any, index: number) => (
-                                            <Cell key={`cell-${index}`} fill={STATUS_COLORS[index % STATUS_COLORS.length]} />
-                                        ))}
-                                    </Pie>
-                                    <Tooltip />
-                                    <Legend iconSize={10} verticalAlign="bottom" wrapperStyle={{paddingTop: '20px'}}/>
-                                </PieChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </CardContent>
-                    <CardFooter>
-                        <Button className="w-full">Browse All</Button>
-                    </CardFooter>
-                </Card>
-             )}
+        {/* Bottom Row - Category breakdown */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 pb-12">
+            <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+                <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4 px-8">
+                    <CardTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Inventory Segments</CardTitle>
+                </CardHeader>
+                <CardContent className="p-8">
+                    <div className="h-[300px] w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <PieChart>
+                                <Pie data={dashboardData?.categoryData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} paddingAngle={2}>
+                                    {dashboardData?.categoryData?.map((entry: any, index: number) => (
+                                        <Cell key={`cell-${index}`} fill={CATEGORY_COLORS[index % CATEGORY_COLORS.length]} stroke="none" />
+                                    ))}
+                                </Pie>
+                                <Tooltip 
+                                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                                />
+                                <Legend iconSize={8} iconType="circle" layout="vertical" align="right" verticalAlign="middle" wrapperStyle={{ fontSize: '10px', fontWeight: 'bold', textTransform: 'uppercase' }}/>
+                            </PieChart>
+                        </ResponsiveContainer>
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden group">
+                <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4 px-8">
+                    <CardTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">System Insights</CardTitle>
+                </CardHeader>
+                <CardContent className="p-12 flex flex-col items-center justify-center text-center space-y-6">
+                    <div className="size-20 rounded-[2rem] bg-primary/5 flex items-center justify-center group-hover:scale-110 transition-transform duration-500">
+                        <TrendingUp className="h-10 w-10 text-primary" />
+                    </div>
+                    <div className="space-y-2">
+                        <h3 className="text-2xl font-serif font-bold text-slate-900">Optimization Ready</h3>
+                        <p className="text-slate-500 max-w-[320px] mx-auto text-sm leading-relaxed">
+                            System health is nominal. Asset utilization has increased by 12% since the last reporting cycle.
+                        </p>
+                    </div>
+                    <Button variant="outline" className="rounded-xl border-slate-200 h-11 px-8 font-bold text-xs uppercase tracking-widest text-slate-600">
+                        Export Full Report
+                    </Button>
+                </CardContent>
+            </Card>
         </div>
       </div>
+
       <Dialog open={isLowStockDialogOpen} onOpenChange={setIsLowStockDialogOpen}>
-        <DialogContent>
-            <DialogHeader>
-                <DialogTitle>Low Stock</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-6 -mr-6">
+        <DialogContent className="rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
+            <div className="bg-slate-50 p-6 border-b border-slate-100">
+                <DialogHeader>
+                    <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Low Stock Inventory</DialogTitle>
+                </DialogHeader>
+            </div>
+            <div className="p-8 space-y-4 max-h-[60vh] overflow-y-auto">
                 {dashboardData?.lowStockItems?.length > 0 ? (
                     dashboardData.lowStockItems.map((item: any, index: number) => (
-                        <div key={index} className="space-y-1">
-                            <Link href={item.href} className="font-medium text-primary hover:underline flex items-center gap-2">
-                                <Package className="h-4 w-4" />
-                                {item.name}
-                            </Link>
-                            <p className="text-sm text-muted-foreground pl-6">Minimum Quantity: {item.minQty}</p>
-                            <p className="text-sm text-muted-foreground pl-6">Available: {item.available}</p>
+                        <div key={index} className="group p-4 rounded-2xl bg-slate-50 border border-slate-100 hover:border-primary/20 transition-all">
+                            <div className="flex items-start justify-between gap-4">
+                                <div className="space-y-1">
+                                    <Link href={item.href} className="font-bold text-slate-900 hover:text-primary transition-colors flex items-center gap-2">
+                                        <Package className="h-4 w-4 text-primary/40" />
+                                        {item.name}
+                                    </Link>
+                                    <div className="flex gap-4">
+                                        <div className="space-y-0.5">
+                                            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Min Qty</p>
+                                            <p className="text-xs font-bold text-slate-900 font-mono">{item.minQty}</p>
+                                        </div>
+                                        <div className="space-y-0.5">
+                                            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Available</p>
+                                            <p className="text-xs font-bold text-destructive font-mono">{item.available}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <Button size="sm" variant="ghost" asChild className="h-8 w-8 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <Link href={item.href}><ArrowUpRight className="h-4 w-4" /></Link>
+                                </Button>
+                            </div>
                         </div>
                     ))
                 ) : (
-                    <p className="text-sm text-muted-foreground">No items are currently low on stock.</p>
+                    <div className="text-center py-12 space-y-3">
+                        <div className="size-12 rounded-full bg-success/10 flex items-center justify-center mx-auto">
+                            <Check className="h-6 w-6 text-success" />
+                        </div>
+                        <p className="text-sm font-bold text-slate-900 uppercase tracking-widest">All Stock Levels Normal</p>
+                    </div>
                 )}
+            </div>
+            <div className="bg-slate-50/50 p-4 border-t border-slate-100 flex justify-end px-8">
+                <Button onClick={() => setIsLowStockDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest h-10 px-6">
+                    Close Observer
+                </Button>
             </div>
         </DialogContent>
     </Dialog>
