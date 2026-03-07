@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
@@ -81,14 +80,14 @@ const trendData = [
   { name: 'May 07', value: 70, value2: 55 },
 ];
 
-// Recalibrated coordinates for Google Maps satellite view proportions
+// Re-calibrated coordinates for the specific green territory map style
 const locationDistribution = [
-  { name: 'Vientiane Capital', count: 42, top: '58%', left: '40%' },
-  { name: 'Luang Prabang', count: 18, top: '35%', left: '36%' },
-  { name: 'Savannakhet', count: 25, top: '72%', left: '65%' },
-  { name: 'Champasak', count: 12, top: '90%', left: '75%' },
-  { name: 'Bokeo', count: 8, top: '25%', left: '20%' },
-  { name: 'Khammouane', count: 15, top: '65%', left: '60%' },
+  { name: 'Vientiane Capital', count: 42, top: '54%', left: '44%' },
+  { name: 'Luang Prabang', count: 35, top: '34%', left: '34%' },
+  { name: 'Savannakhet', count: 25, top: '70%', left: '68%' },
+  { name: 'Champasak', count: 12, top: '88%', left: '78%' },
+  { name: 'Bokeo', count: 8, top: '22%', left: '18%' },
+  { name: 'Khammouane', count: 15, top: '62%', left: '62%' },
 ];
 
 const CHART_COLORS = [
@@ -109,7 +108,7 @@ export default function AssetDashboardPage() {
   const [dashboardLoading, setDashboardLoading] = useState(true);
   const [distributionType, setDistributionType] = useState<'value' | 'count'>('value');
   const [distChartType, setDistChartType] = useState<'bar' | 'pie' | 'line'>('bar');
-  const [mapType, setMapType] = useState<'satellite' | 'standard'>('satellite');
+  const [mapType, setMapType] = useState<'territory' | 'satellite'>('territory');
   
   const router = useRouter();
   const { toast } = useToast();
@@ -454,13 +453,13 @@ export default function AssetDashboardPage() {
             
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
               <div className="relative aspect-square max-h-[500px] mx-auto w-full flex items-center justify-center bg-slate-50/50 rounded-[2.5rem] overflow-hidden border border-slate-100/50 shadow-inner group">
-                {/* Google Maps Style Satellite View of Laos */}
+                {/* Territory Map View of Laos matching the light green terrain style */}
                 <Image 
-                  src={placeholderImages.laos_google_map.url}
-                  alt="Laos Map View"
+                  src={placeholderImages.laos_territory_map.url}
+                  alt="Laos Territory Map"
                   fill
                   className="object-cover opacity-90 group-hover:scale-105 transition-transform duration-1000"
-                  data-ai-hint={placeholderImages.laos_google_map.hint}
+                  data-ai-hint={placeholderImages.laos_territory_map.hint}
                 />
                 
                 {/* Overlay for depth and readability */}
@@ -498,20 +497,20 @@ export default function AssetDashboardPage() {
                 <div className="absolute top-6 right-6 z-20 flex flex-col items-end gap-3">
                   <div className="bg-white/90 backdrop-blur-md p-1.5 rounded-2xl shadow-2xl border border-white/50 flex gap-1">
                     <Button 
+                      variant={mapType === 'territory' ? 'secondary' : 'ghost'} 
+                      size="sm" 
+                      onClick={() => setMapType('territory')}
+                      className="rounded-xl px-4 text-[9px] font-bold uppercase tracking-widest"
+                    >
+                      Territory
+                    </Button>
+                    <Button 
                       variant={mapType === 'satellite' ? 'secondary' : 'ghost'} 
                       size="sm" 
                       onClick={() => setMapType('satellite')}
                       className="rounded-xl px-4 text-[9px] font-bold uppercase tracking-widest"
                     >
                       Satellite
-                    </Button>
-                    <Button 
-                      variant={mapType === 'standard' ? 'secondary' : 'ghost'} 
-                      size="sm" 
-                      onClick={() => setMapType('standard')}
-                      className="rounded-xl px-4 text-[9px] font-bold uppercase tracking-widest"
-                    >
-                      Street
                     </Button>
                   </div>
                   
@@ -596,7 +595,7 @@ export default function AssetDashboardPage() {
                       </TableRow>
                     ))
                   ) : (
-                    <TableRow className="border-none"><TableCell colSpan={3} className="h-40 text-center text-slate-300 italic font-medium">System operational. No recent logs.</TableCell></TableRow>
+                    <TableRow className="border-none"><TableCell colSpan={3} className="h-40 text-center text-muted-foreground italic font-medium">System operational. No recent logs.</TableCell></TableRow>
                   )}
                 </TableBody>
               </Table>
