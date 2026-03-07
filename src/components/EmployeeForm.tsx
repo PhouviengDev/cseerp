@@ -31,8 +31,7 @@ import {
   Settings2,
   MapPin,
   Hash,
-  MessageSquare,
-  Archive
+  MessageSquare
 } from 'lucide-react';
 import { Popover, PopoverTrigger, PopoverContent } from './ui/popover';
 import { 
@@ -46,7 +45,6 @@ import {
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Textarea } from './ui/textarea';
-import { Switch } from './ui/switch';
 
 const formSchema = z.object({
   name: z.string().min(1, 'Employee Name is required.'),
@@ -58,7 +56,6 @@ const formSchema = z.object({
   manager_id: z.string().optional(),
   badge_number: z.string().optional(),
   notes: z.string().optional(),
-  archived: z.boolean().default(false),
 });
 
 type EmployeeFormValues = z.infer<typeof formSchema>;
@@ -94,7 +91,6 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
       manager_id: employee?.manager_id || '',
       badge_number: employee?.badge_number || '',
       notes: employee?.notes || '',
-      archived: employee?.archived || false,
     },
   });
 
@@ -110,7 +106,6 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
         manager_id: employee.manager_id || '',
         badge_number: employee.badge_number || '',
         notes: employee.notes || '',
-        archived: employee.archived || false,
       });
     }
   }, [employee, form]);
@@ -438,16 +433,6 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                   </FormLabel>
                   <FormControl><Input placeholder="ID-12345" {...field} value={field.value || ''} /></FormControl>
                   <FormMessage />
-                </FormItem>
-              )} />
-
-              <FormField control={form.control} name="archived" render={({ field }) => (
-                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                  <div className="space-y-0.5">
-                    <FormLabel className="flex items-center gap-2"><Archive className="h-3.5 w-3.5" /> Archived Status</FormLabel>
-                    <p className="text-xs text-muted-foreground">Inactive employees should be archived.</p>
-                  </div>
-                  <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
                 </FormItem>
               )} />
 
