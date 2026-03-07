@@ -100,7 +100,7 @@ import {
   sortableKeyboardCoordinates,
   horizontalListSortingStrategy,
   useSortable,
-} from '@adnd-kit/sortable';
+} from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Link from 'next/link';
@@ -318,7 +318,7 @@ export default function AssetPage() {
     setNewTemplateName('');
     setSaveTemplateDialogOpen(false);
     setSelectedTemplateId(newTemplate.id);
-    toast({ title: 'Template Saved', description: `"${newTemplate.name}" has been created.` });
+    toast({ title: 'Template Saved', description: `"${newTemplateName}" has been created.` });
   };
 
   const handleApplyTemplate = (templateId: string) => {
@@ -908,20 +908,6 @@ export default function AssetPage() {
                   <SelectContent className="rounded-2xl border-none shadow-xl">
                       <SelectItem value="all">All Categories</SelectItem>
                       {allCategories.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
-                  </SelectContent>
-              </Select>
-
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="h-12 bg-white border-none shadow-sm rounded-2xl min-w-[140px] text-xs font-bold uppercase tracking-widest text-slate-600">
-                      <SelectValue placeholder="All Statuses" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-2xl border-none shadow-xl">
-                      <SelectItem value="all">All Statuses</SelectItem>
-                      <SelectItem value="Deployed">Deployed</SelectItem>
-                      <SelectItem value="Ready to Deploy">Ready to Deploy</SelectItem>
-                      <SelectItem value="Lost or Stolen">Lost or Stolen</SelectItem>
-                      <SelectItem value="Being Repaired">Being Repaired</SelectItem>
-                      <SelectItem value="Broken">Broken</SelectItem>
                   </SelectContent>
               </Select>
 
