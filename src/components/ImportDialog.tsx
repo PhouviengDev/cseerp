@@ -376,9 +376,9 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
-        <div className="bg-slate-50 p-6 border-b border-slate-100 shrink-0">
+        <div className="bg-slate-50 p-4 border-b border-slate-100 shrink-0">
           <DialogHeader>
-            <div className="flex items-center gap-3 mb-1">
+            <div className="flex items-center gap-2 mb-1">
               <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
                 <Upload className="h-5 w-5 text-primary" />
               </div>
@@ -392,7 +392,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
           </DialogHeader>
         </div>
         
-        <div className="p-8 space-y-8">
+        <div className="p-6 space-y-6">
           <div className="space-y-4">
             <div className="flex items-center gap-2 mb-2">
               <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10 text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md">Step 01</Badge>
@@ -456,7 +456,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
           )}
         </div>
 
-        <DialogFooter className="gap-2 p-8 pt-4 bg-slate-50/50 border-t border-slate-100">
+        <DialogFooter className="gap-2 p-6 pt-3 bg-slate-50/50 border-t border-slate-100">
           <Button variant="ghost" onClick={() => onOpenChange(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest h-12 px-8">
             Cancel
           </Button>
