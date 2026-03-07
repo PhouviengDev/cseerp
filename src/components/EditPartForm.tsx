@@ -433,48 +433,48 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     }
   };
 
-  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md";
+  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl";
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-muted/50 pb-4">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <ImageIcon className="h-5 w-5 text-primary"/>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <ImageIcon className="h-3.5 w-3.5 text-primary"/>
               Identity & Media
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
               <FormField control={form.control} name="image_url" render={({ field }) => (
                 <FormItem className="mb-8">
-                  <FormLabel className="text-muted-foreground flex items-center gap-2">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
                     <ImageIcon className="h-3.5 w-3.5" />
-                    Asset Image
+                    Asset Identity Image
                   </FormLabel>
                   <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
                   <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 mt-2">
-                    <div className="h-40 w-40 rounded-xl border-2 border-dashed bg-muted/20 flex items-center justify-center overflow-hidden shrink-0 transition-all hover:bg-muted/30">
+                    <div className="h-32 w-32 rounded-2xl border-2 border-dashed bg-slate-50 flex items-center justify-center overflow-hidden shrink-0 transition-all hover:bg-slate-100">
                       {field.value ? (
                         <img src={field.value} alt="Preview" className="h-full w-full object-cover" />
                       ) : (
-                        <ImageIcon className="h-12 w-12 text-muted-foreground/30" />
+                        <ImageIcon className="h-10 w-10 text-slate-200" />
                       )}
                     </div>
                     <div className="flex flex-col gap-3 justify-center">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Button type="button" variant="outline" onClick={handleUploadClick} disabled={isUploading} className="shadow-sm">
-                          {isUploading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Upload className="mr-2 h-4 w-4" />}
-                          {field.value ? 'Replace Image' : 'Upload Image'}
+                        <Button type="button" variant="outline" onClick={handleUploadClick} disabled={isUploading} size="sm" className="rounded-xl h-10 border-slate-200 font-bold text-[10px] uppercase tracking-widest px-5">
+                          {isUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" /> : <Upload className="mr-2 h-3.5 w-3.5" />}
+                          {field.value ? 'Replace' : 'Upload Image'}
                         </Button>
                         {field.value && (
-                          <Button type="button" variant="ghost" className="text-destructive hover:bg-destructive/10" onClick={() => field.onChange('')}>
-                            <Trash2 className="mr-2 h-4 w-4" />Remove
+                          <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-destructive/5 rounded-xl h-10 font-bold text-[10px] uppercase tracking-widest px-5" onClick={() => field.onChange('')}>
+                            <Trash2 className="mr-2 h-3.5 w-3.5" />Remove
                           </Button>
                         )}
                       </div>
-                      <p className="text-xs text-muted-foreground max-w-[240px]">
-                        High-quality photos assist in audits. Recommended size: 800x800px.
+                      <p className="text-[10px] text-slate-400 font-medium max-w-[240px] leading-relaxed">
+                        High-resolution images assist in audits and visual identification.
                       </p>
                     </div>
                   </div>
@@ -484,25 +484,25 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   <FormField control={form.control} name="category_id" render={({ field }) => (
                     <FormItem className="flex flex-col">
-                      <FormLabel className="flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Category</FormLabel>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Category</FormLabel>
                       <Popover open={categoryPopoverOpen} onOpenChange={setCategoryPopoverOpen}>
                         <PopoverTrigger asChild>
                           <FormControl>
-                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")}>
-                              {field.value ? allCategories.find(c => c.id === field.value)?.name : "Select category"}
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                              <span className="truncate">{field.value ? allCategories.find(c => c.id === field.value)?.name : "Select category"}</span>
+                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
                           <Command>
-                            <CommandInput placeholder="Search category..." />
+                            <CommandInput placeholder="Search category..." className="h-10" />
                             <CommandList>
-                              <CommandEmpty>No category found.</CommandEmpty>
+                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No category found.</CommandEmpty>
                               <CommandGroup>
                                 {allCategories.map(c => (
-                                  <CommandItem key={c.id} onSelect={() => { handleCategoryChange(c.id); field.onChange(c.id); setCategoryPopoverOpen(false); }}>
-                                    <Check className={cn("mr-2 h-4 w-4", c.id === field.value ? "opacity-100" : "opacity-0")} />
+                                  <CommandItem key={c.id} onSelect={() => { handleCategoryChange(c.id); field.onChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {c.code} — {c.name}
                                   </CommandItem>
                                 ))}
@@ -515,25 +515,25 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                   )} />
                   <FormField control={form.control} name="group_id" render={({ field }) => (
                     <FormItem className="flex flex-col">
-                      <FormLabel className="flex items-center gap-2"><Package className="h-3.5 w-3.5" />Group</FormLabel>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Package className="h-3.5 w-3.5" />Group</FormLabel>
                       <Popover open={groupPopoverOpen} onOpenChange={setGroupPopoverOpen}>
                         <PopoverTrigger asChild>
                           <FormControl>
-                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")} disabled={!watchedCategoryId}>
-                              {field.value ? allGroups.find(g => g.id === field.value)?.name : (watchedCategoryId ? "Select group" : "Select category first")}
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")} disabled={!watchedCategoryId}>
+                              <span className="truncate">{field.value ? allGroups.find(g => g.id === field.value)?.name : (watchedCategoryId ? "Select group" : "Pick category first")}</span>
+                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
                           <Command>
-                            <CommandInput placeholder="Search group..." />
+                            <CommandInput placeholder="Search group..." className="h-10" />
                             <CommandList>
-                              <CommandEmpty>No group found.</CommandEmpty>
+                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No group found.</CommandEmpty>
                               <CommandGroup>
                                 {filteredGroups.map(g => (
-                                  <CommandItem key={g.id} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }}>
-                                    <Check className={cn("mr-2 h-4 w-4", g.id === field.value ? "opacity-100" : "opacity-0")} />
+                                  <CommandItem key={g.id} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", g.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {g.code} — {g.name}
                                   </CommandItem>
                                 ))}
@@ -547,25 +547,25 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                   
                   <FormField control={form.control} name="project_id" render={({ field }) => (
                     <FormItem className="flex flex-col">
-                      <FormLabel className="flex items-center gap-2"><Settings2 className="h-3.5 w-3.5" />Project</FormLabel>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Settings2 className="h-3.5 w-3.5" />Project</FormLabel>
                       <Popover open={projectPopoverOpen} onOpenChange={setProjectPopoverOpen}>
                         <PopoverTrigger asChild>
                           <FormControl>
-                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")}>
-                              {field.value ? projects.find(p => p.id === field.value)?.name : "Select project"}
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                              <span className="truncate">{field.value ? projects.find(p => p.id === field.value)?.name : "Select project"}</span>
+                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
                           <Command>
-                            <CommandInput placeholder="Search project..." />
+                            <CommandInput placeholder="Search project..." className="h-10" />
                             <CommandList>
-                              <CommandEmpty>No project found.</CommandEmpty>
+                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No project found.</CommandEmpty>
                               <CommandGroup>
                                 {projects.map(p => (
-                                  <CommandItem key={p.id} onSelect={() => { field.onChange(p.id); setProjectPopoverOpen(false); }}>
-                                    <Check className={cn("mr-2 h-4 w-4", p.id === field.value ? "opacity-100" : "opacity-0")} />
+                                  <CommandItem key={p.id} onSelect={() => { field.onChange(p.id); setProjectPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", p.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {p.name}
                                   </CommandItem>
                                 ))}
@@ -578,25 +578,25 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                   )} />
                   <FormField control={form.control} name="type_id" render={({ field }) => (
                     <FormItem className="flex flex-col">
-                      <FormLabel className="flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Asset Type</FormLabel>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Asset Type</FormLabel>
                       <Popover open={typePopoverOpen} onOpenChange={setTypePopoverOpen}>
                         <PopoverTrigger asChild>
                           <FormControl>
-                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")}>
-                              {field.value ? types.find(t => t.id === field.value)?.name : "Select type"}
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                              <span className="truncate">{field.value ? types.find(t => t.id === field.value)?.name : "Select type"}</span>
+                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
                           <Command>
-                            <CommandInput placeholder="Search type..." />
+                            <CommandInput placeholder="Search type..." className="h-10" />
                             <CommandList>
-                              <CommandEmpty>No type found.</CommandEmpty>
+                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No type found.</CommandEmpty>
                               <CommandGroup>
                                 {types.map(t => (
-                                  <CommandItem key={t.id} onSelect={() => { field.onChange(t.id); setTypePopoverOpen(false); }}>
-                                    <Check className={cn("mr-2 h-4 w-4", t.id === field.value ? "opacity-100" : "opacity-0")} />
+                                  <CommandItem key={t.id} onSelect={() => { field.onChange(t.id); setTypePopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", t.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {t.name}
                                   </CommandItem>
                                 ))}
@@ -610,46 +610,64 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
 
                   <FormField control={form.control} name="item_name" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="flex items-center gap-2"><Info className="h-3.5 w-3.5" />Item Name *</FormLabel>
-                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Dell Latitude 5420" className="bg-muted/10"/></FormControl>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />Item Name *</FormLabel>
+                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Dell Latitude 5420" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                     </FormItem>
                   )} />
                   
                   <FormField control={form.control} name="item_code" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Item Code</FormLabel>
-                      <FormControl><Input {...field} value={field.value ?? ''} className="font-mono bg-muted/10" /></FormControl>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                        <Hash className="h-3.5 w-3.5" />
+                        Item Code
+                        {isGeneratingCode && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+                      </FormLabel>
+                      <FormControl>
+                        <div className="relative group">
+                          <Input {...field} value={field.value ?? ''} className="h-10 font-mono pr-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs" placeholder="AUTO-GENERATED" />
+                          <Button 
+                            type="button" 
+                            variant="ghost" 
+                            size="icon" 
+                            className="absolute right-0 top-0 h-10 w-10 opacity-50 hover:opacity-100 transition-opacity"
+                            onClick={handleAutoGenerateItemCode}
+                            disabled={isGeneratingCode || !watchedProjectId || !watchedTypeId || !watchedGroupId}
+                          >
+                            <RefreshCw className={cn("h-3.5 w-3.5", isGeneratingCode && "animate-spin")} />
+                          </Button>
+                        </div>
+                      </FormControl>
                     </FormItem>
                   )} />
 
                   <FormField control={form.control} name="serial_number" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Serial Number</FormLabel>
-                      <FormControl><Input {...field} value={field.value ?? ''} className="bg-muted/10"/></FormControl>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Serial Number</FormLabel>
+                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="S/N or Service Tag" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                     </FormItem>
                   )} />
                   
                   <FormField control={form.control} name="color_id" render={({ field }) => (
                     <FormItem className="flex flex-col">
-                      <FormLabel className="flex items-center gap-2"><Palette className="h-3.5 w-3.5" />Color</FormLabel>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Palette className="h-3.5 w-3.5" />Visual Theme (Color)</FormLabel>
                       <Popover open={colorPopoverOpen} onOpenChange={setColorPopoverOpen}>
                         <PopoverTrigger asChild>
                           <FormControl>
-                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")}>
-                              {field.value ? colors.find(c => c.id === field.value)?.name : "Select color"}
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                              <span className="truncate">{field.value ? colors.find(c => c.id === field.value)?.name : "Select color"}</span>
+                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
                           <Command>
-                            <CommandInput placeholder="Search color..." />
+                            <CommandInput placeholder="Search color..." className="h-10" />
                             <CommandList>
-                              <CommandEmpty>No color found.</CommandEmpty>
+                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No color found.</CommandEmpty>
                               <CommandGroup>
                                 {colors.map(c => (
-                                  <CommandItem key={c.id} onSelect={() => { field.onChange(c.id); setColorPopoverOpen(false); }}>
-                                    <Check className={cn("mr-2 h-4 w-4", c.id === field.value ? "opacity-100" : "opacity-0")} />
+                                  <CommandItem key={c.id} onSelect={() => { field.onChange(c.id); setColorPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {c.name}
                                   </CommandItem>
                                 ))}
@@ -663,25 +681,25 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
 
                   <FormField control={form.control} name="condition" render={({ field }) => (
                     <FormItem className="flex flex-col">
-                      <FormLabel className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5" />Condition</FormLabel>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5" />Initial State</FormLabel>
                       <Popover open={conditionPopoverOpen} onOpenChange={setConditionPopoverOpen}>
                         <PopoverTrigger asChild>
                           <FormControl>
-                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")}>
-                              {field.value ? conditions.find(c => c.name === field.value)?.name : "Select condition"}
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                              <span className="truncate">{field.value ? conditions.find(c => c.name === field.value)?.name : "Select condition"}</span>
+                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
                           <Command>
-                            <CommandInput placeholder="Search condition..." />
+                            <CommandInput placeholder="Search condition..." className="h-10" />
                             <CommandList>
-                              <CommandEmpty>No condition found.</CommandEmpty>
+                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No condition found.</CommandEmpty>
                               <CommandGroup>
                                 {conditions.map(c => (
-                                  <CommandItem key={c.name} onSelect={() => { field.onChange(c.name); setConditionPopoverOpen(false); }}>
-                                    <Check className={cn("mr-2 h-4 w-4", c.name === field.value ? "opacity-100" : "opacity-0")} />
+                                  <CommandItem key={c.name} onSelect={() => { field.onChange(c.name); setConditionPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.name === field.value ? "opacity-100" : "opacity-0")} />
                                     {c.name}
                                   </CommandItem>
                                 ))}
@@ -698,67 +716,82 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
 
         {categoryType === 'computer' && (
           <Card className={cn("border shadow-sm", cardStyle)}>
-            <CardHeader className="bg-primary/5 pb-4">
-              <CardTitle className="text-lg flex items-center gap-2 text-primary">
-                <Monitor className="h-5 w-5"/>
+            <CardHeader className="bg-primary/5 pb-4 border-b border-primary/10">
+              <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-primary flex items-center gap-2">
+                <Monitor className="h-3.5 w-3.5"/>
                 Technical Specifications
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              <FormField control={form.control} name="cpu" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Cpu className="h-3.5 w-3.5" />CPU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Intel i7-1185G7" /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="ram" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Layers className="h-3.5 w-3.5" />RAM</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 16GB DDR4" /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="storage_size" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><HardDrive className="h-3.5 w-3.5" />Storage</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 512GB NVMe SSD" /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="gpu" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Cpu className="h-3.5 w-3.5" />GPU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Intel Iris Xe" /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="screen_size" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Monitor className="h-3.5 w-3.5" />Screen Size</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 14-inch" /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="operating_system" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Settings className="h-3.5 w-3.5" />OS</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Windows 11 Pro" /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="cpu" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Cpu className="h-3.5 w-3.5" />CPU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Intel i7-1185G7" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="ram" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Layers className="h-3.5 w-3.5" />RAM</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 16GB DDR4" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="storage_size" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><HardDrive className="h-3.5 w-3.5" />Storage</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 512GB NVMe SSD" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="gpu" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Cpu className="h-3.5 w-3.5" />GPU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Intel Iris Xe" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="screen_size" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Maximize className="h-3.5 w-3.5" />Display</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 14-inch" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="operating_system" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Settings className="h-3.5 w-3.5" />OS Environment</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Windows 11 Pro" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
             </CardContent>
           </Card>
         )}
 
         {categoryType === 'vehicle' && (
           <Card className={cn("border shadow-sm", cardStyle)}>
-            <CardHeader className="bg-amber-500/5 pb-4">
-              <CardTitle className="text-lg flex items-center gap-2 text-amber-700">
-                <Car className="h-5 w-5"/>
-                Vehicle Details
+            <CardHeader className="bg-amber-500/5 pb-4 border-b border-amber-500/10">
+              <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-amber-700 flex items-center gap-2">
+                <Car className="h-3.5 w-3.5"/>
+                Fleet Details
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              <FormField control={form.control} name="brand" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Car className="h-3.5 w-3.5" />Brand</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Toyota" /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="vehicle_model" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Car className="h-3.5 w-3.5" />Model</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Hilux Revo" /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="license_plate" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />License Plate</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. ກກ 1234" /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="engine_no" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Engine No</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="vin" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />VIN</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="year" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Year</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl></FormItem>)} />
-              <FormField control={form.control} name="mileage" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Gauge className="h-3.5 w-3.5" />Mileage (km)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="brand" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Car className="h-3.5 w-3.5" />Brand</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Toyota" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="vehicle_model" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Car className="h-3.5 w-3.5" />Model</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Hilux Revo" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="license_plate" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />License Plate</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. ກກ 1234" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="engine_no" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Engine No</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="vin" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />VIN / Chassis</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="year" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Mfg. Year</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="mileage" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Gauge className="h-3.5 w-3.5" />Odometer (km)</FormLabel>
+                  <FormControl><Input type="number" {...field} value={field.value ?? 0} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                </FormItem>
+              )} />
             </CardContent>
           </Card>
         )}
 
         {categoryType === 'general' && (
           <Card className={cn("border shadow-sm", cardStyle)}>
-            <CardHeader className="bg-slate-400/5 pb-4">
-              <CardTitle className="text-lg flex items-center gap-2 text-slate-700">
-                <Settings2 className="h-5 w-5"/>
-                Attributes
+            <CardHeader className="bg-slate-400/5 pb-4 border-b border-slate-400/10">
+              <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-700 flex items-center gap-2">
+                <Settings2 className="h-3.5 w-3.5"/>
+                Extended Attributes
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <FormField control={form.control} name="size" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><Maximize className="h-3.5 w-3.5" />Size</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Small, 14 inch, XL" /></FormControl></FormItem>)} />
+              <FormField control={form.control} name="size" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Maximize className="h-3.5 w-3.5" />Physical Size</FormLabel>
+                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Small, 14 inch, XL" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                </FormItem>
+              )} />
             </CardContent>
           </Card>
         )}
 
         <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-muted/50 pb-4"><CardTitle className="text-lg flex items-center gap-2"><Banknote className="h-5 w-5 text-primary"/>Finance & Lifecycle</CardTitle></CardHeader>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <Banknote className="h-3.5 w-3.5 text-primary"/>
+              Finance & Lifecycle
+            </CardTitle>
+          </CardHeader>
           <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               <div className="flex gap-0 items-end">
                 <FormField control={form.control} name="original_currency" render={({ field }) => (
-                  <FormItem className="w-[100px] shrink-0">
-                    <FormLabel className="flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Currency</FormLabel>
+                  <FormItem className="w-[80px] shrink-0">
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Curr.</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl><SelectTrigger className="rounded-r-none border-r-0"><SelectValue /></SelectTrigger></FormControl>
-                      <SelectContent>
+                      <FormControl><SelectTrigger className="rounded-r-none border-r-0 h-10 bg-slate-50/50 border-slate-200 rounded-l-xl font-bold px-3 text-xs"><SelectValue /></SelectTrigger></FormControl>
+                      <SelectContent className="rounded-xl border-none shadow-2xl">
                         <SelectItem value="USD">USD</SelectItem>
                         <SelectItem value="LAK">LAK</SelectItem>
                         <SelectItem value="THB">THB</SelectItem>
@@ -768,12 +801,12 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                 )} />
                 <FormField control={form.control} name="purchase_value" render={({ field }) => (
                   <FormItem className="flex-1">
-                    <FormLabel className="flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Cost</FormLabel>
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Acquisition Cost</FormLabel>
                     <FormControl>
                       <Input 
                         type="text" 
                         placeholder="0" 
-                        className="rounded-l-none" 
+                        className="rounded-l-none h-10 bg-slate-50/50 border-slate-200 rounded-r-xl font-bold px-4 text-xs" 
                         value={formatWithCommas(field.value)}
                         onChange={(e) => {
                           const val = e.target.value.replace(/,/g, '');
@@ -791,7 +824,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                 <>
                   <FormField control={form.control} name="exchange_rate" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="flex items-center gap-2">
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
                         <RefreshCw className="h-3.5 w-3.5" />
                         Exchange Rate
                       </FormLabel>
@@ -799,6 +832,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                         <Input 
                           type="text" 
                           placeholder="Rate to 1 USD" 
+                          className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"
                           value={formatWithCommas(field.value)}
                           onChange={(e) => {
                             const val = e.target.value.replace(/,/g, '');
@@ -814,29 +848,29 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                   <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (
                     <FormItem>
                       <div className="flex items-center justify-between">
-                        <FormLabel className="flex items-center gap-2">
+                        <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
                           <Banknote className="h-3.5 w-3.5" />
                           Cost (USD)
                         </FormLabel>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-6 px-2 text-[10px] uppercase font-bold text-primary hover:bg-primary/10">
+                            <Button variant="ghost" size="sm" className="h-6 px-2 text-[9px] uppercase font-bold text-primary hover:bg-primary/5 rounded-md">
                               <RefreshCw className="h-3 w-3 mr-1" />
                               Auto-Fill
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
+                          <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl">
                             <DropdownMenuItem onClick={() => {
                               const val = (form.getValues('purchase_value') || 0);
                               form.setValue('equivalent_in_usd', val, { shouldDirty: true });
-                            }}>
-                              Cost
+                            }} className="text-xs py-2.5">
+                              Cost directly
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => {
                               const val = (form.getValues('purchase_value') || 0) * (form.getValues('exchange_rate') || 1);
                               form.setValue('equivalent_in_usd', val, { shouldDirty: true });
-                            }}>
-                              Multiply: Cost * Rate
+                            }} className="text-xs py-2.5">
+                              Multiply (Cost * Rate)
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -845,7 +879,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                         <Input 
                           type="text" 
                           placeholder="0"
-                          className="bg-muted/10" 
+                          className="h-10 bg-primary/5 border-primary/10 rounded-xl font-bold px-4 text-xs text-primary shadow-inner" 
                           value={formatWithCommas(field.value)}
                           onChange={(e) => {
                             const val = e.target.value.replace(/,/g, '');
@@ -863,24 +897,24 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
 
               <FormField control={form.control} name="asset_po_number" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Asset PO Number</FormLabel>
-                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="PO Number" className="bg-muted/10"/></FormControl>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Asset PO Number</FormLabel>
+                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="PO Reference" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                 </FormItem>
               )} />
 
               <FormField control={form.control} name="receive_date" render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Receive Date</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Receive Date</FormLabel>
                   <Popover open={receiveDateOpen} onOpenChange={setReceiveDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button type="button" variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>
-                          {field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        <Button type="button" variant={'outline'} className={cn('w-full pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
+                          {field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}
+                          <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                       <CalendarComponent mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setReceiveDateOpen(false); }} defaultMonth={field.value || new Date()} initialFocus />
                     </PopoverContent>
                   </Popover>
@@ -889,32 +923,32 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
               
               <FormField control={form.control} name="useful_life" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-center gap-2"><Clock className="h-3.5 w-3.5" />Useful Life (Years)</FormLabel>
-                  <FormControl><Input type="number" placeholder="e.g. 5" {...field} value={field.value ?? ''} /></FormControl>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Clock className="h-3.5 w-3.5" />Service Life (Yrs)</FormLabel>
+                  <FormControl><Input type="number" placeholder="e.g. 5" {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
 
               <FormField control={form.control} name="warranty_period" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />Warranty (Months)</FormLabel>
-                  <FormControl><Input type="number" placeholder="e.g. 12" {...field} value={field.value ?? ''} /></FormControl>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />Warranty (Months)</FormLabel>
+                  <FormControl><Input type="number" placeholder="e.g. 12" {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                 </FormItem>
               )} />
 
               <FormField control={form.control} name="warranty_expiry" render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />Warranty Expiry</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />Warranty Expiry</FormLabel>
                   <Popover open={warrantyDateOpen} onOpenChange={setWarrantyDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button type="button" variant={'outline'} className={cn('w-full pl-3 text-left font-normal', !field.value && 'text-muted-foreground')}>
-                          {field.value ? format(field.value, 'PPP') : <span>mm/dd/yyyy</span>}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        <Button type="button" variant={'outline'} className={cn('w-full pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
+                          {field.value ? format(field.value, 'MMM do, yyyy') : <span>mm/dd/yyyy</span>}
+                          <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                       <CalendarComponent mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setWarrantyDateOpen(false); }} initialFocus />
                     </PopoverContent>
                   </Popover>
@@ -924,29 +958,34 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         </Card>
 
         <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-muted/50 pb-4"><CardTitle className="text-lg flex items-center gap-2"><MapPin className="h-5 w-5 text-primary"/>Logistics & Storage</CardTitle></CardHeader>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <MapPin className="h-3.5 w-3.5 text-primary"/>
+              Logistics & Storage
+            </CardTitle>
+          </CardHeader>
           <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               <FormField control={form.control} name="location_id" render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Location</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Storage Location</FormLabel>
                   <Popover open={locationPopoverOpen} onOpenChange={setLocationPopoverOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")}>
-                          {field.value ? locations.find(l => l.id === field.value)?.name : "Select location"}
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                          <span className="truncate">{field.value ? locations.find(l => l.id === field.value)?.name : "Select location"}</span>
+                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
                       <Command>
-                        <CommandInput placeholder="Search location..." />
+                        <CommandInput placeholder="Search location..." className="h-10" />
                         <CommandList>
-                          <CommandEmpty>No location found.</CommandEmpty>
+                          <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No location found.</CommandEmpty>
                           <CommandGroup>
                             {locations.map(l => (
-                              <CommandItem key={l.id} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }}>
-                                <Check className={cn("mr-2 h-4 w-4", l.id === field.value ? "opacity-100" : "opacity-0")} />
+                              <CommandItem key={l.id} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", l.id === field.value ? "opacity-100" : "opacity-0")} />
                                 {l.name}
                               </CommandItem>
                             ))}
@@ -959,25 +998,25 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
               )} />
               <FormField control={form.control} name="floor_id" render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="flex items-center gap-2"><Layers className="h-3.5 w-3.5" />Floor</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Layers className="h-3.5 w-3.5" />Floor Level</FormLabel>
                   <Popover open={floorPopoverOpen} onOpenChange={setFloorPopoverOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")}>
-                          {field.value ? floors.find(f => f.id === field.value)?.name : "Select floor"}
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                          <span className="truncate">{field.value ? floors.find(f => f.id === field.value)?.name : "Select floor"}</span>
+                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
                       <Command>
-                        <CommandInput placeholder="Search floor..." />
+                        <CommandInput placeholder="Search floor..." className="h-10" />
                         <CommandList>
-                          <CommandEmpty>No floor found.</CommandEmpty>
+                          <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No floor found.</CommandEmpty>
                           <CommandGroup>
                             {floors.map(f => (
-                              <CommandItem key={f.id} onSelect={() => { field.onChange(f.id); setFloorPopoverOpen(false); }}>
-                                <Check className={cn("mr-2 h-4 w-4", f.id === field.value ? "opacity-100" : "opacity-0")} />
+                              <CommandItem key={f.id} onSelect={() => { field.onChange(f.id); setFloorPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", f.id === field.value ? "opacity-100" : "opacity-0")} />
                                 {f.name}
                               </CommandItem>
                             ))}
@@ -990,25 +1029,25 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
               )} />
               <FormField control={form.control} name="department_id" render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="flex items-center gap-2"><Briefcase className="h-3.5 w-3.5" />Department</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Briefcase className="h-3.5 w-3.5" />Department</FormLabel>
                   <Popover open={departmentPopoverOpen} onOpenChange={setDepartmentPopoverOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-muted/10", !field.value && "text-muted-foreground")}>
-                          {field.value ? departments.find(d => d.id === field.value)?.name : "Select department"}
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                          <span className="truncate">{field.value ? departments.find(d => d.id === field.value)?.name : "Select department"}</span>
+                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0" portal={false}>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
                       <Command>
-                        <CommandInput placeholder="Search department..." />
+                        <CommandInput placeholder="Search department..." className="h-10" />
                         <CommandList>
-                          <CommandEmpty>No department found.</CommandEmpty>
+                          <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No department found.</CommandEmpty>
                           <CommandGroup>
                             {departments.map(d => (
-                              <CommandItem key={d.id} onSelect={() => { field.onChange(d.id); setDepartmentPopoverOpen(false); }}>
-                                <Check className={cn("mr-2 h-4 w-4", d.id === field.value ? "opacity-100" : "opacity-0")} />
+                              <CommandItem key={d.id} onSelect={() => { field.onChange(d.id); setDepartmentPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", d.id === field.value ? "opacity-100" : "opacity-0")} />
                                 {d.name}
                               </CommandItem>
                             ))}
@@ -1022,9 +1061,9 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
               
               <FormField control={form.control} name="location_details" render={({ field }) => (
                 <FormItem className="md:col-span-3">
-                  <FormLabel className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Location Details</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Location Details</FormLabel>
                   <FormControl>
-                    <Textarea placeholder="Specific shelf, bin, or room notes..." {...field} value={field.value ?? ''} className="min-h-[80px] bg-muted/10 focus:bg-background transition-colors" />
+                    <Textarea placeholder="Specific shelf, bin, or room notes..." {...field} value={field.value ?? ''} className="min-h-[80px] bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-colors py-3 text-xs" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -1033,27 +1072,23 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         </Card>
 
         <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-muted/50 pb-4">
-            <CardTitle className="text-lg flex items-center gap-2"><MessageSquare className="h-5 w-5 text-primary"/>Remarks & Notes</CardTitle>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2"><MessageSquare className="h-3.5 w-3.5 text-primary"/>Remarks & Notes</CardTitle>
           </CardHeader>
           <CardContent className="p-6">
               <FormField control={form.control} name="notes" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-muted-foreground flex items-center gap-2">
-                    <MessageSquare className="h-3.5 w-3.5" />
-                    Additional Notes
-                  </FormLabel>
                   <FormControl>
-                    <Textarea placeholder="Any other relevant information..." className="min-h-[120px] resize-none bg-muted/10 focus:bg-background transition-colors" {...field} value={field.value ?? ''}/>
+                    <Textarea placeholder="Any additional information about this asset..." className="min-h-[120px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-colors py-3 text-xs" {...field} value={field.value ?? ''}/>
                   </FormControl>
                 </FormItem>
               )} />
           </CardContent>
         </Card>
 
-        <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6">
-            <Button type="submit" size="lg" disabled={form.formState.isSubmitting} className="min-w-[160px] shadow-lg">
-              {form.formState.isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}
+        <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 pb-8">
+            <Button type="submit" size="lg" disabled={form.formState.isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
+              {form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
               Save Changes
             </Button>
         </div>
