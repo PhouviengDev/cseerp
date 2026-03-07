@@ -198,25 +198,25 @@ export default function AssetDashboardPage() {
         }).format(value);
 
     return (
-      <Card className="rounded-[1.5rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-        <CardContent className="p-4 flex flex-col items-center text-center space-y-2">
-          <div className="relative size-12 flex items-center justify-center">
+      <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+        <CardContent className="p-3 flex flex-col items-center text-center space-y-1">
+          <div className="relative size-10 flex items-center justify-center">
             <svg className="absolute inset-0 size-full -rotate-90" viewBox="0 0 80 80">
               <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="2" className="text-slate-100" />
               <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="226" strokeDashoffset="60" className={cn("transition-all duration-1000", color)} strokeLinecap="round" />
             </svg>
-            <div className={cn("size-8 rounded-full flex items-center justify-center bg-white shadow-md z-10", color.replace('stroke-', 'text-'))}>
-              <Icon className="h-4 w-4" />
+            <div className={cn("size-6 rounded-full flex items-center justify-center bg-white shadow-md z-10", color.replace('stroke-', 'text-'))}>
+              <Icon className="h-3 w-3" />
             </div>
           </div>
           <div className="space-y-0 w-full min-w-0">
             <h3 
-              className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight truncate px-1" 
+              className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight truncate px-1" 
               title={isCurrency ? `$${value.toLocaleString()}` : value.toLocaleString()}
             >
               {formattedValue}
             </h3>
-            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">{sublabel}</p>
+            <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest truncate">{sublabel}</p>
           </div>
         </CardContent>
       </Card>
