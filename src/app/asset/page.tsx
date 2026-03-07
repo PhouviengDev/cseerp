@@ -45,7 +45,8 @@ import {
   MoreVertical,
   ArrowUpRight,
   Monitor,
-  Package
+  Package,
+  ArrowDownLeft
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -899,6 +900,17 @@ export default function AssetPage() {
                       {allProjects.map(proj => <SelectItem key={proj.id} value={proj.id}>{proj.name}</SelectItem>)}
                   </SelectContent>
               </Select>
+              
+              <Select value={categoryFilter} onValueChange={setProjectCategoryFilter}>
+                  <SelectTrigger className="h-12 bg-white border-none shadow-sm rounded-2xl min-w-[140px] text-xs font-bold uppercase tracking-widest text-slate-600">
+                      <SelectValue placeholder="All Categories" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-2xl border-none shadow-xl">
+                      <SelectItem value="all">All Categories</SelectItem>
+                      {allCategories.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
+                  </SelectContent>
+              </Select>
+
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                   <SelectTrigger className="h-12 bg-white border-none shadow-sm rounded-2xl min-w-[140px] text-xs font-bold uppercase tracking-widest text-slate-600">
                       <SelectValue placeholder="All Statuses" />
@@ -1181,7 +1193,7 @@ export default function AssetPage() {
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory</span>
-              <span className="font-bold text-slate-900">{filteredAndSortedParts.length} Records</span>
+              <span className="font-bold text-slate-900">{filteredAndSortedLicenses.length} Records</span>
             </div>
             <div className="h-4 w-px bg-slate-300 hidden sm:block" />
             <div className="flex items-center gap-3">
