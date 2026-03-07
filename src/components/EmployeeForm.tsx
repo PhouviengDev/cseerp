@@ -31,7 +31,10 @@ import {
   Settings2,
   MapPin,
   Hash,
-  MessageSquare
+  MessageSquare,
+  Info,
+  ShieldCheck,
+  UserCheck
 } from 'lucide-react';
 import { Popover, PopoverTrigger, PopoverContent } from './ui/popover';
 import { 
@@ -173,59 +176,71 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
     }
   }
 
-  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md";
+  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl overflow-hidden";
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pb-8">
-        <Alert className="bg-primary/5 border-primary/20">
+        <Alert className="bg-primary/5 border-primary/20 rounded-2xl">
           <Lightbulb className="h-4 w-4 text-primary" />
-          <AlertDescription className="text-primary/80 text-xs">
+          <AlertDescription className="text-primary/80 text-xs font-medium">
             Link this person to an account under <strong>Settings</strong> to grant them portal access.
           </AlertDescription>
         </Alert>
 
         <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-muted/50 pb-4">
-            <CardTitle className="text-base flex items-center gap-2">
-              <User className="h-5 w-5 text-primary"/>
-              Employee Profile
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <UserCheck className="h-3.5 w-3.5 text-primary"/>
+              Core Identity
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <FormField control={form.control} name="name" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-center gap-2">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
                     <User className="h-3.5 w-3.5" /> Full Name *
                   </FormLabel>
-                  <FormControl><Input placeholder="John Doe" {...field} value={field.value ?? ''} /></FormControl>
+                  <FormControl><Input placeholder="John Doe" {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs" /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
               <FormField control={form.control} name="email" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-center gap-2">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
                     <Mail className="h-3.5 w-3.5" /> Email Address *
                   </FormLabel>
-                  <FormControl><Input type="email" placeholder="john.doe@company.com" {...field} value={field.value ?? ''} /></FormControl>
+                  <FormControl><Input type="email" placeholder="john.doe@company.com" {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs" /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
               <FormField control={form.control} name="title" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-2">
+                <FormItem className="md:col-span-2">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
                     <Briefcase className="h-3.5 w-3.5" /> Job Title
                   </FormLabel>
-                  <FormControl><Input placeholder="e.g. Senior Software Engineer" {...field} value={field.value || ''} /></FormControl>
+                  <FormControl><Input placeholder="e.g. Senior Software Engineer" {...field} value={field.value || ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs" /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
-              
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className={cn("border shadow-sm", cardStyle)}>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <Building className="h-3.5 w-3.5 text-primary"/>
+              Org Hierarchy
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6 space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Department Selector */}
               <FormField control={form.control} name="department_id" render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="flex items-center gap-2"><Building className="h-3.5 w-3.5" />Department</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Building className="h-3.5 w-3.5" />Department</FormLabel>
                   <Popover open={departmentOpen} onOpenChange={setDepartmentOpen}>
                       <PopoverTrigger asChild>
                           <FormControl>
@@ -233,7 +248,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                 type="button"
                                 variant="outline" 
                                 role="combobox" 
-                                className={cn('w-full justify-between font-normal text-left', !field.value && 'text-muted-foreground')}
+                                className={cn('w-full justify-between h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs', !field.value && 'text-muted-foreground')}
                               >
                                   <span className="truncate">
                                     {field.value 
@@ -244,11 +259,11 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                               </Button>
                           </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                           <Command>
-                              <CommandInput placeholder="Search departments..." />
+                              <CommandInput placeholder="Search departments..." className="h-10" />
                               <CommandList>
-                                  <CommandEmpty>{loadingData ? 'Loading...' : 'No department found.'}</CommandEmpty>
+                                  <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">{loadingData ? 'Loading...' : 'No department found.'}</CommandEmpty>
                                   <CommandGroup>
                                       {departments.map(dept => (
                                           <CommandItem 
@@ -259,8 +274,9 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                                   form.setValue("department_id", dept.id, { shouldValidate: true, shouldDirty: true });
                                                   setDepartmentOpen(false);
                                               }}
+                                              className="py-2.5 px-4 text-xs font-medium"
                                           >
-                                              <Check className={cn('mr-2 h-4 w-4', dept.id === field.value ? 'opacity-100' : 'opacity-0')}/>
+                                              <Check className={cn('mr-2 h-3.5 w-3.5 text-primary', dept.id === field.value ? 'opacity-100' : 'opacity-0')}/>
                                               {dept.name}
                                           </CommandItem>
                                       ))}
@@ -276,7 +292,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
               {/* Project Selector */}
               <FormField control={form.control} name="project_id" render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="flex items-center gap-2"><Settings2 className="h-3.5 w-3.5" />Project</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Settings2 className="h-3.5 w-3.5" />Allocated Project</FormLabel>
                   <Popover open={projectOpen} onOpenChange={setProjectOpen}>
                       <PopoverTrigger asChild>
                           <FormControl>
@@ -284,7 +300,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                 type="button"
                                 variant="outline" 
                                 role="combobox" 
-                                className={cn('w-full justify-between font-normal text-left', !field.value && 'text-muted-foreground')}
+                                className={cn('w-full justify-between h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs', !field.value && 'text-muted-foreground')}
                               >
                                   <span className="truncate">
                                     {field.value 
@@ -295,11 +311,11 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                               </Button>
                           </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                           <Command>
-                              <CommandInput placeholder="Search projects..." />
+                              <CommandInput placeholder="Search projects..." className="h-10" />
                               <CommandList>
-                                  <CommandEmpty>{loadingData ? 'Loading...' : 'No project found.'}</CommandEmpty>
+                                  <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">{loadingData ? 'Loading...' : 'No project found.'}</CommandEmpty>
                                   <CommandGroup>
                                       {projects.map(project => (
                                           <CommandItem 
@@ -310,60 +326,10 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                                   form.setValue("project_id", project.id, { shouldValidate: true, shouldDirty: true });
                                                   setProjectOpen(false);
                                               }}
+                                              className="py-2.5 px-4 text-xs font-medium"
                                           >
-                                              <Check className={cn('mr-2 h-4 w-4', project.id === field.value ? 'opacity-100' : 'opacity-0')}/>
+                                              <Check className={cn('mr-2 h-3.5 w-3.5 text-primary', project.id === field.value ? 'opacity-100' : 'opacity-0')}/>
                                               {project.name}
-                                          </CommandItem>
-                                      ))}
-                                  </CommandGroup>
-                              </CommandList>
-                          </Command>
-                      </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              )} />
-
-              {/* Location Selector */}
-              <FormField control={form.control} name="location_id" render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Primary Location</FormLabel>
-                  <Popover open={locationOpen} onOpenChange={setLocationOpen}>
-                      <PopoverTrigger asChild>
-                          <FormControl>
-                              <Button 
-                                type="button"
-                                variant="outline" 
-                                role="combobox" 
-                                className={cn('w-full justify-between font-normal text-left', !field.value && 'text-muted-foreground')}
-                              >
-                                  <span className="truncate">
-                                    {field.value 
-                                      ? (locations.find(l => l.id === field.value)?.name || 'Select Location') 
-                                      : 'Select Location'}
-                                  </span>
-                                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                              </Button>
-                          </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
-                          <Command>
-                              <CommandInput placeholder="Search locations..." />
-                              <CommandList>
-                                  <CommandEmpty>{loadingData ? 'Loading...' : 'No location found.'}</CommandEmpty>
-                                  <CommandGroup>
-                                      {locations.map(loc => (
-                                          <CommandItem 
-                                              key={loc.id}
-                                              value={loc.name} 
-                                              onPointerDown={(e) => e.preventDefault()}
-                                              onSelect={() => {
-                                                  form.setValue("location_id", loc.id, { shouldValidate: true, shouldDirty: true });
-                                                  setLocationOpen(false);
-                                              }}
-                                          >
-                                              <Check className={cn('mr-2 h-4 w-4', loc.id === field.value ? 'opacity-100' : 'opacity-0')}/>
-                                              {loc.name}
                                           </CommandItem>
                                       ))}
                                   </CommandGroup>
@@ -378,7 +344,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
               {/* Reporting Manager Selector */}
               <FormField control={form.control} name="manager_id" render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="flex items-center gap-2"><User className="h-3.5 w-3.5" />Reporting Manager</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Reporting Manager</FormLabel>
                   <Popover open={managerOpen} onOpenChange={setManagerOpen}>
                       <PopoverTrigger asChild>
                           <FormControl>
@@ -386,7 +352,7 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                 type="button"
                                 variant="outline" 
                                 role="combobox" 
-                                className={cn('w-full justify-between font-normal text-left', !field.value && 'text-muted-foreground')}
+                                className={cn('w-full justify-between h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs', !field.value && 'text-muted-foreground')}
                               >
                                   <span className="truncate">
                                     {field.value 
@@ -397,11 +363,11 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                               </Button>
                           </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                           <Command>
-                              <CommandInput placeholder="Search employees..." />
+                              <CommandInput placeholder="Search employees..." className="h-10" />
                               <CommandList>
-                                  <CommandEmpty>{loadingData ? 'Loading...' : 'No manager found.'}</CommandEmpty>
+                                  <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">{loadingData ? 'Loading...' : 'No manager found.'}</CommandEmpty>
                                   <CommandGroup>
                                       {allEmployees.map(emp => (
                                           <CommandItem 
@@ -412,8 +378,9 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
                                                   form.setValue("manager_id", emp.id, { shouldValidate: true, shouldDirty: true });
                                                   setManagerOpen(false);
                                               }}
+                                              className="py-2.5 px-4 text-xs font-medium"
                                           >
-                                              <Check className={cn('mr-2 h-4 w-4', emp.id === field.value ? 'opacity-100' : 'opacity-0')}/>
+                                              <Check className={cn('mr-2 h-3.5 w-3.5 text-primary', emp.id === field.value ? 'opacity-100' : 'opacity-0')}/>
                                               {emp.name}
                                           </CommandItem>
                                       ))}
@@ -428,20 +395,10 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
 
               <FormField control={form.control} name="badge_number" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-center gap-2">
-                    <Hash className="h-3.5 w-3.5" /> Badge Number
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                    <Hash className="h-3.5 w-3.5" /> Staff Badge ID
                   </FormLabel>
-                  <FormControl><Input placeholder="ID-12345" {...field} value={field.value || ''} /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
-
-              <FormField control={form.control} name="notes" render={({ field }) => (
-                <FormItem className="md:col-span-2">
-                  <FormLabel className="flex items-center gap-2">
-                    <MessageSquare className="h-3.5 w-3.5" /> Internal Notes
-                  </FormLabel>
-                  <FormControl><Textarea placeholder="Any other relevant details..." className="min-h-[80px]" {...field} value={field.value || ''} /></FormControl>
+                  <FormControl><Input placeholder="e.g. EMP-12345" {...field} value={field.value || ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs" /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
@@ -449,10 +406,89 @@ export function EmployeeForm({ employee, onFormSubmitted }: EmployeeFormProps) {
           </CardContent>
         </Card>
 
+        <Card className={cn("border shadow-sm", cardStyle)}>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <MapPin className="h-3.5 w-3.5 text-primary"/>
+              Logistics
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+              {/* Location Selector */}
+              <FormField control={form.control} name="location_id" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Primary Office Location</FormLabel>
+                  <Popover open={locationOpen} onOpenChange={setLocationOpen}>
+                      <PopoverTrigger asChild>
+                          <FormControl>
+                              <Button 
+                                type="button"
+                                variant="outline" 
+                                role="combobox" 
+                                className={cn('w-full justify-between h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs', !field.value && 'text-muted-foreground')}
+                              >
+                                  <span className="truncate">
+                                    {field.value 
+                                      ? (locations.find(l => l.id === field.value)?.name || 'Select Location') 
+                                      : 'Select Location'}
+                                  </span>
+                                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                          </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                          <Command>
+                              <CommandInput placeholder="Search locations..." className="h-10" />
+                              <CommandList>
+                                  <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">{loadingData ? 'Loading...' : 'No location found.'}</CommandEmpty>
+                                  <CommandGroup>
+                                      {locations.map(loc => (
+                                          <CommandItem 
+                                              key={loc.id}
+                                              value={loc.name} 
+                                              onPointerDown={(e) => e.preventDefault()}
+                                              onSelect={() => {
+                                                  form.setValue("location_id", loc.id, { shouldValidate: true, shouldDirty: true });
+                                                  setLocationOpen(false);
+                                              }}
+                                              className="py-2.5 px-4 text-xs font-medium"
+                                          >
+                                              <Check className={cn('mr-2 h-3.5 w-3.5 text-primary', loc.id === field.value ? 'opacity-100' : 'opacity-0')}/>
+                                              {loc.name}
+                                          </CommandItem>
+                                      ))}
+                                  </CommandGroup>
+                              </CommandList>
+                          </Command>
+                      </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )} />
+          </CardContent>
+        </Card>
+
+        <Card className={cn("border shadow-sm", cardStyle)}>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <MessageSquare className="h-3.5 w-3.5 text-primary"/>
+              Remarks
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+              <FormField control={form.control} name="notes" render={({ field }) => (
+                <FormItem>
+                  <FormControl><Textarea placeholder="Any additional context or administrative notes regarding this staff member..." className="min-h-[100px] bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs" {...field} value={field.value || ''} /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+          </CardContent>
+        </Card>
+
         <div className="flex justify-end pt-4 pb-6">
-          <Button type="submit" size="lg" disabled={form.formState.isSubmitting || loadingData} className="min-w-[160px] shadow-lg">
-            {form.formState.isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}
-            {form.formState.isSubmitting ? 'Saving...' : 'Save Employee'}
+          <Button type="submit" size="lg" disabled={form.formState.isSubmitting || loadingData} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
+            {form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+            {form.formState.isSubmitting ? 'Saving...' : (employee ? 'Save Profile' : 'Complete Registration')}
           </Button>
         </div>
       </form>
