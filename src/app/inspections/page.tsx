@@ -17,11 +17,8 @@ import {
   ArrowRight, 
   History, 
   PlusCircle, 
-  Info, 
-  Package, 
   Settings2,
-  ShieldCheck,
-  Search
+  ShieldCheck
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -35,12 +32,14 @@ const inspectionBatches = [
 export default function InspectionsPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
+  const [mounted, setMounted] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedBatch, setSelectedBatch] = useState('');
   const [selectedProject, setSelectedProject] = useState('');
   const router = useRouter();
 
   useEffect(() => {
+    setMounted(true);
     const getSessionAndData = async () => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       setSession(currentSession);
@@ -63,7 +62,7 @@ export default function InspectionsPage() {
   
   const canStartScanning = selectedBatch && selectedProject;
 
-  if (loading || !session) {
+  if (!mounted || loading || !session) {
     return (
       <AppLayout session={session}>
         <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
