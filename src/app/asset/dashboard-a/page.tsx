@@ -374,8 +374,8 @@ export default function AssetDashboardPage() {
             <CardContent className="p-8 pt-4 space-y-8 flex-1">
               <div className="bg-slate-50/50 rounded-[2rem] p-4 border border-slate-100/50 shadow-inner">
                 <div className="grid grid-cols-7 gap-1 text-center mb-2">
-                  {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => (
-                    <span key={d} className="text-[8px] font-bold text-slate-400 tracking-tighter">{d}</span>
+                  {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
+                    <span key={`${d}-${i}`} className="text-[8px] font-bold text-slate-400 tracking-tighter">{d}</span>
                   ))}
                 </div>
                 <div className="grid grid-cols-7 gap-1">
