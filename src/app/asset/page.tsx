@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, useCallback } from 'react';
@@ -715,12 +716,11 @@ export default function AssetPage() {
     return filtered;
   }, [parts, searchQuery, projectFilter, categoryFilter, statusFilter, sortColumn, sortDirection]);
   
-  const availableCount = useMemo(() => {
-    return filteredAndSortedParts.filter(part => !part.owner).length;
-  }, [filteredAndSortedParts]);
-
-  const deployedCount = useMemo(() => {
-    return filteredAndSortedParts.filter(part => !!part.owner).length;
+  const analyticalStats = useMemo(() => {
+    const total = filteredAndSortedParts.length;
+    const available = filteredAndSortedParts.filter(part => !part.owner).length;
+    const deployed = total - available;
+    return { total, available, deployed };
   }, [filteredAndSortedParts]);
 
   const paginatedParts = useMemo(() => {
@@ -851,7 +851,7 @@ export default function AssetPage() {
               </div>
               <div className="space-y-1">
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Total Assets</p>
-                <h3 className="text-3xl font-bold text-slate-900">{filteredAndSortedParts.length}</h3>
+                <h3 className="text-3xl font-bold text-slate-900">{analyticalStats.total}</h3>
               </div>
             </CardContent>
           </Card>
@@ -862,7 +862,7 @@ export default function AssetPage() {
               </div>
               <div className="space-y-1">
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Available</p>
-                <h3 className="text-3xl font-bold text-success">{availableCount}</h3>
+                <h3 className="text-3xl font-bold text-success">{analyticalStats.available}</h3>
               </div>
             </CardContent>
           </Card>
@@ -873,7 +873,7 @@ export default function AssetPage() {
               </div>
               <div className="space-y-1">
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Active Deployments</p>
-                <h3 className="text-3xl font-bold text-primary">{deployedCount}</h3>
+                <h3 className="text-3xl font-bold text-primary">{analyticalStats.deployed}</h3>
               </div>
             </CardContent>
           </Card>
