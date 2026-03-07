@@ -181,7 +181,7 @@ export default function AssetDashboardPage() {
             icon={DollarSign} 
             value={`$${(dashboardData?.totalValue || 0).toLocaleString()}`} 
             color="stroke-orange-500" 
-            sublabel="Acquisition Value" 
+            sublabel="Value of Assets" 
           />
           <KPICard 
             icon={TrendingUp} 
