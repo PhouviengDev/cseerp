@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
@@ -200,7 +201,7 @@ export default function AssetDashboardPage() {
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
           <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden p-8 space-y-8">
             <div className="flex justify-between items-center">
-              <h3 className="text-lg font-bold text-slate-900">Asset Valuation</h3>
+              <h3 className="text-lg font-bold text-slate-900">Asset Value</h3>
               <div className="flex items-center gap-2">
                 <Select defaultValue="month">
                   <SelectTrigger className="h-8 border-none bg-slate-50 font-bold text-[10px] uppercase tracking-widest w-[100px] rounded-lg">
