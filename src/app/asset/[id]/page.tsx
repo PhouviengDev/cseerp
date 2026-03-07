@@ -17,7 +17,8 @@ import {
   Archive, Info, Cpu, Car, Banknote, MessageSquare, Hash, Palette, 
   CheckCircle2, Package, Tag, Building, Briefcase, HardDrive, 
   Settings, Monitor, Gauge, Maximize, Settings2, Layers, Clock,
-  ArrowUpRight, ArrowDownLeft, History, Image as ImageIcon
+  ArrowUpRight, ArrowDownLeft, History, Image as ImageIcon,
+  ShieldCheck, Calendar as CalendarIcon, ChevronRight
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -97,8 +98,6 @@ export default function AssetDetailPage() {
   const params = useParams();
   const { toast } = useToast();
   const [isCheckinOpen, setCheckinOpen] = useState(false);
-  const [changelogPage, setChangelogPage] = useState(1);
-  const [changelogRowsPerPage, setChangelogRowsPerPage] = useState(10);
   const [isReturnDateDialogOpen, setReturnDateDialogOpen] = useState(false);
   const [newReturnDate, setNewReturnDate] = useState<Date | undefined>(undefined);
   const [isCloneDialogOpen, setCloneDialogOpen] = useState(false);
@@ -376,7 +375,8 @@ export default function AssetDetailPage() {
     const daysPassed = Math.max(0, differenceInDays(now, receiveDate) + 1);
     const totalAccumulated = Math.min(usdCost, daysPassed * dailyDepr);
     const currentValue = usdCost - totalAccumulated;
-    return { usdCost, usefulLifeYears, yearlyDepr, dailyDepr, daysPassed, totalAccumulated, currentValue };
+    const deprPercent = usdCost > 0 ? (totalAccumulated / usdCost) * 100 : 0;
+    return { usdCost, usefulLifeYears, yearlyDepr, dailyDepr, daysPassed, totalAccumulated, currentValue, deprPercent };
   }, [asset, now]);
 
   const categoryType = useMemo(() => {
@@ -399,15 +399,15 @@ export default function AssetDetailPage() {
   const isWarrantyExpired = warrantyExpiryDate ? isPast(warrantyExpiryDate) : false;
   const disposalAttachments = attachments.filter(att => att.file_name?.startsWith('Disposal - '));
 
-  const DetailRow = ({ label, value, icon: Icon, color }: { label: string, value: string | number | null | undefined, icon?: any, color?: string }) => {
+  const DetailRow = ({ label, value, icon: Icon, color, isMono }: { label: string, value: string | number | null | undefined, icon?: any, color?: string, isMono?: boolean }) => {
     if (value === null || value === undefined || value === '') return null;
     return (
-      <div className="flex justify-between py-2 border-b last:border-0 items-center">
-        <span className="text-muted-foreground flex items-center gap-2">
-          {Icon && <Icon className="h-3.5 w-3.5" />}
+      <div className="flex justify-between py-2 border-b border-slate-100 last:border-0 items-center">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          {Icon && <Icon className="h-3.5 w-3.5 opacity-50" />}
           {label}
         </span>
-        <span className={cn("font-medium", color)}>{value}</span>
+        <span className={cn("text-sm font-medium", isMono && "font-mono text-xs", color)}>{value}</span>
       </div>
     );
   };
@@ -416,89 +416,276 @@ export default function AssetDetailPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-6 space-y-4">
-        <div className="text-sm text-muted-foreground"><Link href="/asset" className="hover:underline">Assets</Link><span className="mx-2">/</span><span>Show Asset</span></div>
-        <div className="flex flex-col md:flex-row justify-between items-start gap-4">
-          <div className="flex items-center gap-4">
-            <img src={asset.image_url || 'https://placehold.co/100'} alt={asset.item_name || 'Asset'} className="w-20 h-20 object-cover rounded-md border" />
-            <div><h1 className="text-3xl font-bold">{asset.item_name}</h1><p className="text-muted-foreground">Asset ID: {asset.id.substring(0, 8)} | Asset Name: {asset.asset_name || 'N/A'}</p></div>
+      <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+        {/* Breadcrumb & Title Section */}
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500">
+            <Link href="/asset" className="hover:text-primary transition-colors">Assets</Link>
+            <ChevronRight className="h-3 w-3" />
+            <span>Show Asset</span>
           </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => setDisposeDialogOpen(true)} disabled={isDisposed}><Archive className="mr-2 h-4 w-4" /> Dispose</Button>
-            <Button variant="outline" onClick={() => setCloneDialogOpen(true)} disabled={isDisposed}><Copy className="mr-2 h-4 w-4" /> Clone</Button>
-            <Button variant="outline" onClick={() => setEditDialogOpen(true)} disabled={isDisposed}><Edit className="mr-2 h-4 w-4" /> Edit</Button>
-            <Button variant="destructive" onClick={() => setDeleteDialogOpen(true)} disabled={isDisposed}><Trash2 className="mr-2 h-4 w-4" /> Delete</Button>
+          
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+            <div className="flex items-center gap-6">
+              <div className="size-20 rounded-2xl border bg-white shadow-sm flex items-center justify-center overflow-hidden shrink-0">
+                <img src={asset.image_url || 'https://placehold.co/100'} alt={asset.item_name || 'Asset'} className="h-full w-full object-cover" />
+              </div>
+              <div className="space-y-1">
+                <h1 className="text-3xl font-serif font-bold text-slate-900">{asset.item_name}</h1>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline" className="font-mono text-[10px] bg-white border-slate-200">ID: {asset.id.substring(0, 8)}</Badge>
+                  <Badge variant="outline" className="font-mono text-[10px] bg-white border-slate-200">TAG: {asset.item_code || 'N/A'}</Badge>
+                  {asset.asset_name && <span className="text-sm text-slate-500 font-medium">| {asset.asset_name}</span>}
+                </div>
+              </div>
+            </div>
+            
+            <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+              <Button variant="outline" onClick={() => setDisposeDialogOpen(true)} disabled={isDisposed} className="bg-white rounded-xl shadow-sm h-10 border-slate-200">
+                <Archive className="mr-2 h-4 w-4" /> Dispose
+              </Button>
+              <Button variant="outline" onClick={() => setCloneDialogOpen(true)} disabled={isDisposed} className="bg-white rounded-xl shadow-sm h-10 border-slate-200">
+                <Copy className="mr-2 h-4 w-4" /> Clone
+              </Button>
+              <Button variant="outline" onClick={() => setEditDialogOpen(true)} disabled={isDisposed} className="bg-white rounded-xl shadow-sm h-10 border-slate-200">
+                <Edit className="mr-2 h-4 w-4" /> Edit
+              </Button>
+              <Button variant="destructive" onClick={() => setDeleteDialogOpen(true)} disabled={isDisposed} className="rounded-xl shadow-sm h-10">
+                <Trash2 className="mr-2 h-4 w-4" /> Delete
+              </Button>
+            </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:order-2">
-             <Card>
-                <CardHeader><CardTitle className="text-lg">Current Status</CardTitle></CardHeader>
-                <CardContent className="space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+          {/* Status Column */}
+          <div className="lg:order-2 space-y-6">
+             <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden">
+                <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
+                  <CardTitle className="text-xs font-bold uppercase tracking-widest text-slate-500">Current Status</CardTitle>
+                </CardHeader>
+                <CardContent className="pt-6 space-y-6">
                     {isDeployed ? (
-                        <>
-                         <div className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-1 text-sm font-medium text-primary"><span className="h-2 w-2 shrink-0 rounded-full bg-primary" /><span>Deployed</span></div>
-                         <div className="text-sm space-y-1"><p className="text-muted-foreground">To:</p><p className="font-semibold flex items-center gap-2">{isLocationOwner ? <MapPin className="h-4 w-4" /> : <User className="h-4 w-4" />}{asset.owner}</p></div>
-                          <div className="text-sm space-y-1"><p className="text-muted-foreground">Due Back:</p><p className="font-semibold flex items-center gap-1">{asset.expected_return_date ? format(new Date(asset.expected_return_date), 'PPP') : 'Indefinite'}<button onClick={() => { setNewReturnDate(asset.expected_return_date ? new Date(asset.expected_return_date) : undefined); setReturnDateDialogOpen(true); }}><Edit className="h-3 w-3 text-muted-foreground"/></button></p></div>
-                         <Button className="w-full" onClick={() => setCheckinOpen(true)} disabled={isDisposed}>&lt; Checkin</Button>
-                        </>
+                        <div className="space-y-6">
+                          <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-xs font-bold text-primary border border-primary/5">
+                            <span className="h-2 w-2 shrink-0 rounded-full bg-primary animate-pulse" />
+                            <span>DEPLOYED</span>
+                          </div>
+                          
+                          <div className="space-y-4">
+                            <div className="flex items-start gap-3">
+                              <div className="size-10 rounded-xl bg-slate-50 flex items-center justify-center border border-slate-100 shrink-0">
+                                {isLocationOwner ? <MapPin className="h-5 w-5 text-slate-400" /> : <User className="h-5 w-5 text-slate-400" />}
+                              </div>
+                              <div className="space-y-0.5">
+                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Possession of</p>
+                                <p className="font-bold text-slate-900">{asset.owner}</p>
+                              </div>
+                            </div>
+                            
+                            <div className="flex items-start gap-3">
+                              <div className="size-10 rounded-xl bg-slate-50 flex items-center justify-center border border-slate-100 shrink-0">
+                                <Clock className="h-5 w-5 text-slate-400" />
+                              </div>
+                              <div className="space-y-0.5">
+                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Due Back</p>
+                                <div className="flex items-center gap-2">
+                                  <p className="font-bold text-slate-900">{asset.expected_return_date ? format(new Date(asset.expected_return_date), 'PPP') : 'Indefinite'}</p>
+                                  <Button variant="ghost" size="icon" className="h-6 w-6 rounded-md hover:bg-slate-100" onClick={() => { setNewReturnDate(asset.expected_return_date ? new Date(asset.expected_return_date) : undefined); setReturnDateDialogOpen(true); }}>
+                                    <Edit className="h-3 w-3 text-slate-400"/>
+                                  </Button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          
+                          <Button className="w-full rounded-xl h-11 font-bold shadow-sm" onClick={() => setCheckinOpen(true)} disabled={isDisposed}>
+                            <ArrowDownLeft className="mr-2 h-4 w-4" /> Check in to Inventory
+                          </Button>
+                        </div>
                     ) : asset.status === 'Disposed' ? (
-                        <>
-                            <div className="inline-flex items-center gap-1.5 rounded-md bg-destructive/10 px-2 py-1 text-sm font-medium text-destructive"><span className="h-2 w-2 shrink-0 rounded-full bg-destructive" /><span>Disposed</span></div>
-                            {asset.dispose_date && <div className="text-sm space-y-1"><p className="text-muted-foreground">On:</p><p className="font-semibold">{format(new Date(asset.dispose_date), 'PPP')}</p></div>}
-                            {asset.disposed_by && <div className="text-sm space-y-1"><p className="text-muted-foreground">By:</p><p className="font-semibold">{asset.disposed_by}</p></div>}
+                        <div className="space-y-6">
+                            <div className="inline-flex items-center gap-2 rounded-full bg-destructive/10 px-4 py-1.5 text-xs font-bold text-destructive border border-destructive/5">
+                              <span className="h-2 w-2 shrink-0 rounded-full bg-destructive" />
+                              <span>DISPOSED</span>
+                            </div>
+                            <div className="space-y-4">
+                              {asset.dispose_date && (
+                                <div className="space-y-0.5">
+                                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Disposal Date</p>
+                                  <p className="font-bold text-slate-900">{format(new Date(asset.dispose_date), 'PPP')}</p>
+                                </div>
+                              )}
+                              {asset.disposed_by && (
+                                <div className="space-y-0.5">
+                                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Authorized By</p>
+                                  <p className="font-bold text-slate-900">{asset.disposed_by}</p>
+                                </div>
+                              )}
+                            </div>
+                            
                             {disposalAttachments.length > 0 && (
-                                <div className="text-sm space-y-2 pt-4 mt-4 border-t"><p className="font-semibold">Disposal Details:</p>{disposalAttachments.map(att => (
-                                        <div key={att.id}>{att.file_url && <a href={att.file_url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline flex items-center gap-2 text-sm"><DownloadCloud className="h-4 w-4" /><span>{att.file_name.replace('Disposal - ', '')}</span></a>}{att.notes && <p className="text-muted-foreground mt-1 pl-6">{att.notes}</p>}</div>
-                                    ))}</div>
+                                <div className="space-y-3 pt-4 border-t border-slate-100">
+                                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Supporting Evidence</p>
+                                  {disposalAttachments.map(att => (
+                                      <div key={att.id} className="space-y-1">
+                                        <a href={att.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-xs font-bold text-primary hover:underline">
+                                          <DownloadCloud className="h-3.5 w-3.5" />
+                                          <span>{att.file_name.replace('Disposal - ', '')}</span>
+                                        </a>
+                                        {att.notes && <p className="text-[11px] text-slate-500 italic pl-5">"{att.notes}"</p>}
+                                      </div>
+                                  ))}
+                                </div>
                             )}
-                        </>
+                        </div>
                     ) : (
-                        <div className="inline-flex items-center gap-1.5 rounded-md bg-chart-2/10 px-2 py-1 text-sm font-medium text-chart-2"><span className="h-2 w-2 shrink-0 rounded-full bg-chart-2" /><span>{asset.status || 'Ready to Deploy'}</span></div>
+                        <div className="space-y-6">
+                          <div className="inline-flex items-center gap-2 rounded-full bg-success/10 px-4 py-1.5 text-xs font-bold text-success border border-success/5">
+                            <span className="h-2 w-2 shrink-0 rounded-full bg-success" />
+                            <span>{asset.status?.toUpperCase() || 'READY TO DEPLOY'}</span>
+                          </div>
+                          <p className="text-sm text-slate-500 leading-relaxed">
+                            This asset is currently in inventory at <span className="font-bold text-slate-900">{asset.locations?.name || 'Main Warehouse'}</span> and is available for deployment.
+                          </p>
+                          <Button className="w-full rounded-xl h-11 font-bold shadow-sm" asChild>
+                            <Link href={`/asset/products/${asset.item_code}`}>
+                              <ArrowUpRight className="mr-2 h-4 w-4" /> Deploy Asset
+                            </Link>
+                          </Button>
+                        </div>
                     )}
                 </CardContent>
              </Card>
+             
+             {financialCalculations && (
+                <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden">
+                  <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
+                    <CardTitle className="text-xs font-bold uppercase tracking-widest text-slate-500">Financial Summary</CardTitle>
+                  </CardHeader>
+                  <CardContent className="pt-6 space-y-6">
+                    <div className="space-y-1">
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Net Book Value (USD)</p>
+                      <p className="text-3xl font-bold text-primary tracking-tight">{formatCurrency(financialCalculations.currentValue, 'USD')}</p>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-[10px] font-bold text-slate-400 uppercase">
+                        <span>Depreciation Progress</span>
+                        <span>{financialCalculations.deprPercent.toFixed(1)}%</span>
+                      </div>
+                      <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                        <div className="h-full bg-primary transition-all duration-500" style={{ width: `${financialCalculations.deprPercent}%` }} />
+                      </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4 pt-2">
+                      <div className="space-y-0.5">
+                        <p className="text-[9px] font-bold text-slate-400 uppercase">Total Cost</p>
+                        <p className="text-sm font-bold">{formatCurrency(financialCalculations.usdCost, 'USD')}</p>
+                      </div>
+                      <div className="space-y-0.5">
+                        <p className="text-[9px] font-bold text-slate-400 uppercase">Useful Life</p>
+                        <p className="text-sm font-bold">{financialCalculations.usefulLifeYears} Years</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+             )}
           </div>
+
+          {/* Details Column */}
           <div className="lg:col-span-2 lg:order-1">
-            <Tabs defaultValue="about">
-              <TabsList><TabsTrigger value="about">About</TabsTrigger><TabsTrigger value="checkout">Checkout Log</TabsTrigger><TabsTrigger value="changelog">Change Log</TabsTrigger><TabsTrigger value="attachments">Attachments</TabsTrigger><TabsTrigger value="maintenances">Maintenances</TabsTrigger></TabsList>
-              <TabsContent value="about" className="mt-4">
-                <Card>
-                  <CardHeader><CardTitle className="text-lg">General Information</CardTitle></CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
+            <Tabs defaultValue="about" className="w-full">
+              <TabsList className="bg-slate-200/50 p-1 w-full justify-start overflow-x-auto">
+                <TabsTrigger value="about" className="gap-2 px-6"><Info className="h-4 w-4" /> About</TabsTrigger>
+                <TabsTrigger value="checkout" className="gap-2 px-6"><History className="h-4 w-4" /> Checkout Log</TabsTrigger>
+                <TabsTrigger value="changelog" className="gap-2 px-6"><Layers className="h-4 w-4" /> Change Log</TabsTrigger>
+                <TabsTrigger value="attachments" className="gap-2 px-6"><PlusCircle className="h-4 w-4" /> Attachments</TabsTrigger>
+                <TabsTrigger value="maintenances" className="gap-2 px-6"><Settings2 className="h-4 w-4" /> Maintenances</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="about" className="mt-6">
+                <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden">
+                  <CardContent className="p-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-10">
                         <div>
-                            <h4 className="font-semibold mb-2 text-primary flex items-center gap-2"><Info className="h-4 w-4"/>Identity Details</h4>
-                            <DetailRow label="Serial Number" value={asset.serial_number} icon={Archive} />
-                            <DetailRow label="Asset Name" value={asset.asset_name} icon={Info} />
-                            <DetailRow label="Purchase Date" value={asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : null} icon={Save} />
-                            <DetailRow label="Purchase Cost" value={formatCurrency(asset.purchase_value, asset.original_currency)} icon={Banknote} />
-                            <DetailRow label="Cost (USD)" value={formatCurrency(asset.equivalent_in_usd, 'USD')} icon={Banknote} />
-                            <DetailRow label="Exchange Rate" value={asset.exchange_rate ? asset.exchange_rate.toLocaleString('en-US') : null} icon={RefreshCw} />
-                            <DetailRow label="Color" value={asset.colors?.name} icon={Palette} />
-                            <DetailRow label="Condition" value={asset.condition} icon={CheckCircle2} />
-                            <div className="flex justify-between py-2 border-b last:border-0 items-start">
-                                <span className="text-muted-foreground flex items-center gap-2"><RefreshCw className="h-3.5 w-3.5" />End of Life</span>
-                                {eolDate ? (<div className="text-right">{isEolPast ? <span className="font-medium text-destructive">Expired on {format(eolDate, 'PPP')}</span> : <><span className="font-medium">{formatDistanceToNowStrict(eolDate, { addSuffix: true })}</span><p className="text-xs text-muted-foreground">({format(eolDate, 'PPP')})</p></>}</div>) : <span className="font-medium">N/A</span>}
+                            <h4 className="font-bold text-xs uppercase tracking-widest text-primary flex items-center gap-2 mb-4">
+                              <Badge className="bg-primary/10 text-primary hover:bg-primary/10 border-none px-2 py-0.5"><Hash className="h-3 w-3 mr-1" />IDENTITY</Badge>
+                            </h4>
+                            <div className="space-y-1">
+                              <DetailRow label="Serial Number" value={asset.serial_number} isMono />
+                              <DetailRow label="Asset Name" value={asset.asset_name} />
+                              <DetailRow label="Asset PO Number" value={asset.asset_po_number} isMono />
+                              <DetailRow label="Purchase Date" value={asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : null} />
+                              <DetailRow label="Purchase Cost" value={formatCurrency(asset.purchase_value, asset.original_currency)} />
+                              <DetailRow label="Cost (USD)" value={formatCurrency(asset.equivalent_in_usd, 'USD')} color="text-slate-900" />
+                              <DetailRow label="Exchange Rate" value={asset.exchange_rate ? asset.exchange_rate.toLocaleString('en-US') : null} isMono />
+                              <DetailRow label="Color" value={asset.colors?.name} />
+                              <DetailRow label="Condition" value={asset.condition} color={cn(asset.condition === 'New' ? "text-success" : "text-slate-900")} />
+                              
+                              <div className="flex justify-between py-2 border-b border-slate-100 last:border-0 items-start">
+                                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                                    <Clock className="h-3.5 w-3.5 opacity-50" />
+                                    End of Life
+                                  </span>
+                                  {eolDate ? (
+                                    <div className="text-right">
+                                      {isEolPast ? (
+                                        <span className="text-xs font-bold text-destructive">EXPIRED ({format(eolDate, 'MMM d, yyyy')})</span>
+                                      ) : (
+                                        <div className="space-y-0.5">
+                                          <span className="text-sm font-bold text-slate-900">{formatDistanceToNowStrict(eolDate, { addSuffix: true })}</span>
+                                          <p className="text-[10px] text-muted-foreground uppercase tracking-tight">{format(eolDate, 'MMM d, yyyy')}</p>
+                                        </div>
+                                      )}
+                                    </div>
+                                  ) : <span className="text-sm font-medium">N/A</span>}
+                              </div>
                             </div>
                         </div>
+                        
                         <div>
-                            <h4 className="font-semibold mb-2 text-primary flex items-center gap-2"><MapPin className="h-4 w-4"/>Classification</h4>
-                            <DetailRow label="Category" value={asset.groups?.categories?.name} icon={Layers} />
-                            <DetailRow label="Group" value={asset.groups?.name} icon={Package} />
-                            <DetailRow label="Type" value={asset.types?.name} icon={Tag} />
-                            <DetailRow label="Manufacturer" value={asset.manufacturer} icon={Building} />
-                            <DetailRow label="Current Location" value={asset.locations?.name} icon={MapPin} />
-                            <DetailRow label="Department" value={asset.departments?.name} icon={Briefcase} />
-                            <DetailRow label="Useful Life" value={displayUsefulLife ? `${displayUsefulLife} Years` : null} icon={Clock} />
+                            <h4 className="font-bold text-xs uppercase tracking-widest text-primary flex items-center gap-2 mb-4">
+                              <Badge className="bg-primary/10 text-primary hover:bg-primary/10 border-none px-2 py-0.5"><Layers className="h-3 w-3 mr-1" />CLASSIFICATION</Badge>
+                            </h4>
+                            <div className="space-y-1">
+                              <DetailRow label="Category" value={asset.groups?.categories?.name} />
+                              <DetailRow label="Group" value={asset.groups?.name} />
+                              <DetailRow label="Type" value={asset.types?.name} />
+                              <DetailRow label="Manufacturer" value={asset.manufacturer} />
+                              <DetailRow label="Current Location" value={asset.locations?.name} />
+                              <DetailRow label="Department" value={asset.departments?.name} />
+                              <DetailRow label="Useful Life" value={displayUsefulLife ? `${displayUsefulLife} Years` : null} />
+                              
+                              <div className="flex justify-between py-2 border-b border-slate-100 last:border-0 items-start">
+                                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                                    <ShieldCheck className="h-3.5 w-3.5 opacity-50" />
+                                    Warranty
+                                  </span>
+                                  {warrantyExpiryDate ? (
+                                    <div className="text-right">
+                                      {isWarrantyExpired ? (
+                                        <span className="text-xs font-bold text-destructive">EXPIRED ({format(warrantyExpiryDate, 'MMM d, yyyy')})</span>
+                                      ) : (
+                                        <div className="space-y-0.5">
+                                          <span className="text-sm font-bold text-slate-900">{formatDistanceToNowStrict(warrantyExpiryDate, { addSuffix: true })}</span>
+                                          <p className="text-[10px] text-muted-foreground uppercase tracking-tight">{format(warrantyExpiryDate, 'MMM d, yyyy')}</p>
+                                        </div>
+                                      )}
+                                    </div>
+                                  ) : <span className="text-sm font-medium">N/A</span>}
+                              </div>
+                            </div>
                         </div>
                     </div>
 
                     {categoryType === 'computer' && (
-                        <div className="mt-8 pt-6 border-t">
-                            <h4 className="font-semibold mb-4 text-primary flex items-center gap-2"><Cpu className="h-4 w-4"/>Technical Specifications</h4>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
+                        <div className="mt-12 pt-8 border-t border-slate-100">
+                            <h4 className="font-bold text-xs uppercase tracking-widest text-primary flex items-center gap-2 mb-6">
+                              <Badge className="bg-primary/10 text-primary hover:bg-primary/10 border-none px-2 py-0.5"><Cpu className="h-3 w-3 mr-1" />TECHNICAL SPECIFICATIONS</Badge>
+                            </h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-1 text-sm">
                                 <DetailRow label="CPU" value={asset.cpu} icon={Cpu} />
                                 <DetailRow label="GPU" value={asset.gpu} icon={Cpu} />
                                 <DetailRow label="RAM" value={asset.ram} icon={Layers} />
@@ -510,57 +697,48 @@ export default function AssetDetailPage() {
                     )}
 
                     {categoryType === 'vehicle' && (
-                        <div className="mt-8 pt-6 border-t">
-                            <h4 className="font-semibold mb-4 text-primary flex items-center gap-2"><Car className="h-4 w-4"/>Vehicle Details</h4>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
+                        <div className="mt-12 pt-8 border-t border-slate-100">
+                            <h4 className="font-bold text-xs uppercase tracking-widest text-primary flex items-center gap-2 mb-6">
+                              <Badge className="bg-primary/10 text-primary hover:bg-primary/10 border-none px-2 py-0.5"><Car className="h-3 w-3 mr-1" />VEHICLE DETAILS</Badge>
+                            </h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-1 text-sm">
                                 <DetailRow label="Brand" value={asset.brand} icon={Car} />
                                 <DetailRow label="Model" value={asset.vehicle_model} icon={Car} />
-                                <DetailRow label="License Plate" value={asset.license_plate} icon={Hash} />
-                                <DetailRow label="Engine No" value={asset.engine_no} icon={Hash} />
-                                <DetailRow label="VIN" value={asset.vin} icon={Hash} />
-                                <DetailRow label="Year" value={asset.year} icon={Save} />
+                                <DetailRow label="License Plate" value={asset.license_plate} icon={Hash} isMono />
+                                <DetailRow label="Engine No" value={asset.engine_no} icon={Hash} isMono />
+                                <DetailRow label="VIN" value={asset.vin} icon={Hash} isMono />
+                                <DetailRow label="Year" value={asset.year} icon={CalendarIcon} />
                                 <DetailRow label="Mileage" value={asset.mileage ? `${asset.mileage.toLocaleString()} km` : null} icon={Gauge} />
                             </div>
                         </div>
                     )}
 
                     {categoryType === 'general' && asset.size && (
-                        <div className="mt-8 pt-6 border-t">
-                            <h4 className="font-semibold mb-4 text-primary flex items-center gap-2"><Settings2 className="h-4 w-4"/>Attributes</h4>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
+                        <div className="mt-12 pt-8 border-t border-slate-100">
+                            <h4 className="font-bold text-xs uppercase tracking-widest text-primary flex items-center gap-2 mb-6">
+                              <Badge className="bg-primary/10 text-primary hover:bg-primary/10 border-none px-2 py-0.5"><Maximize className="h-3 w-3 mr-1" />ATTRIBUTES</Badge>
+                            </h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-1 text-sm">
                                 <DetailRow label="Size" value={asset.size} icon={Maximize} />
                             </div>
                         </div>
                     )}
 
                     {asset.notes && (
-                        <div className="mt-8 pt-6 border-t text-sm">
-                            <h4 className="font-semibold mb-2 text-primary flex items-center gap-2"><MessageSquare className="h-4 w-4"/>Notes</h4>
-                            <p className="bg-muted/30 p-4 rounded-md text-muted-foreground whitespace-pre-wrap">{asset.notes}</p>
-                        </div>
-                    )}
-
-                    {financialCalculations && (
-                        <div className="mt-8 pt-6 border-t">
-                            <h4 className="font-semibold mb-4 text-lg">Daily Pro-rata Depreciation</h4>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-1 text-sm">
-                                <div>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Cost (USD)</span><span className="font-medium">{formatCurrency(financialCalculations.usdCost, 'USD')}</span></div>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Useful Life</span><span className="font-medium">{financialCalculations.usefulLifeYears} Years</span></div>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Daily Depreciation</span><span className="font-medium">{formatCurrency(financialCalculations.dailyDepr, 'USD')}</span></div>
-                                </div>
-                                <div>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Total Accumulated</span><span className="font-medium text-amber-600">{formatCurrency(financialCalculations.totalAccumulated, 'USD')}</span></div>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Net Book Value</span><span className="font-medium text-primary">{formatCurrency(financialCalculations.currentValue, 'USD')}</span></div>
-                                    <div className="flex justify-between py-1.5 border-b"><span className="text-muted-foreground">Days Elapsed</span><span className="font-medium">{financialCalculations.daysPassed} days</span></div>
-                                </div>
-                            </div>
+                        <div className="mt-12 pt-8 border-t border-slate-100">
+                            <h4 className="font-bold text-xs uppercase tracking-widest text-primary flex items-center gap-2 mb-4">
+                              <Badge className="bg-primary/10 text-primary hover:bg-primary/10 border-none px-2 py-0.5"><MessageSquare className="h-3 w-3 mr-1" />NOTES</Badge>
+                            </h4>
+                            <p className="bg-slate-50 p-6 rounded-2xl text-slate-600 text-sm leading-relaxed whitespace-pre-wrap italic">
+                              "{asset.notes}"
+                            </p>
                         </div>
                     )}
                   </CardContent>
                 </Card>
               </TabsContent>
-              <TabsContent value="checkout" className="mt-4">
+              
+              <TabsContent value="checkout" className="mt-6">
                 <Card className="border-none shadow-none bg-transparent">
                   <CardContent className="p-0">
                     {history.length > 0 ? (
@@ -569,54 +747,53 @@ export default function AssetDetailPage() {
                           const isIssue = entry.transaction_type === TransactionType.Issue;
                           return (
                             <div key={entry.id} className="relative pl-12 group">
-                              {/* Timeline Dot/Icon */}
                               <div className={cn(
-                                "absolute left-0 top-0 size-10 rounded-full border-4 border-background flex items-center justify-center shadow-sm z-10 transition-all group-hover:scale-110 group-hover:shadow-md",
+                                "absolute left-0 top-0 size-10 rounded-full border-4 border-[#F5F2ED] flex items-center justify-center shadow-sm z-10 transition-all group-hover:scale-110 group-hover:shadow-md",
                                 isIssue ? "bg-amber-50 text-amber-600 border-amber-100" : "bg-blue-50 text-blue-600 border-blue-100"
                               )}>
                                 {isIssue ? <ArrowUpRight className="h-5 w-5" /> : <ArrowDownLeft className="h-5 w-5" />}
                               </div>
 
-                              <div className="bg-card border rounded-xl p-5 shadow-sm space-y-4 transition-all hover:shadow-md hover:border-primary/20">
+                              <div className="bg-white border-none shadow-sm rounded-2xl p-6 space-y-4 transition-all hover:shadow-md">
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                   <div className="flex flex-wrap items-center gap-2">
                                     <Badge variant={isIssue ? "destructive" : "success"} className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5">
                                       {isIssue ? 'Checkout' : 'Check-in'}
                                     </Badge>
-                                    <span className="text-sm font-semibold">
+                                    <span className="text-sm font-bold text-slate-900">
                                       {isIssue ? 'Issued to' : 'Received from'}: <span className="text-primary">{entry.requested_by || 'N/A'}</span>
                                     </span>
                                   </div>
-                                  <time className="text-xs text-muted-foreground flex items-center gap-1.5 font-medium whitespace-nowrap">
+                                  <time className="text-[10px] font-bold text-slate-400 uppercase flex items-center gap-1.5 whitespace-nowrap">
                                     <Clock className="h-3.5 w-3.5" />
                                     {format(new Date(entry.created_at), 'PPP p')}
                                   </time>
                                 </div>
 
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11px] bg-muted/30 p-3 rounded-lg border border-dashed border-muted-foreground/20">
-                                  <div className="flex items-center gap-2 text-muted-foreground min-w-0">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-[11px] bg-slate-50 p-4 rounded-xl border border-dashed border-slate-200">
+                                  <div className="flex items-center gap-2 text-slate-600 min-w-0">
                                     <MapPin className="h-3.5 w-3.5 shrink-0 text-primary/60" />
                                     <div className="flex flex-col truncate">
                                       <span className="text-[9px] uppercase font-bold opacity-50">Location</span>
-                                      <span className="truncate font-medium" title={entry.location_name || 'N/A'}>
+                                      <span className="truncate font-bold" title={entry.location_name || 'N/A'}>
                                         {entry.location_name || 'N/A'}
                                       </span>
                                     </div>
                                   </div>
-                                  <div className="flex items-center gap-2 text-muted-foreground border-t sm:border-t-0 sm:border-l sm:pl-4 min-w-0 pt-2 sm:pt-0">
+                                  <div className="flex items-center gap-2 text-slate-600 border-t sm:border-t-0 sm:border-l sm:pl-4 min-w-0 pt-2 sm:pt-0">
                                     <Briefcase className="h-3.5 w-3.5 shrink-0 text-primary/60" />
                                     <div className="flex flex-col truncate">
                                       <span className="text-[9px] uppercase font-bold opacity-50">Department</span>
-                                      <span className="truncate font-medium" title={entry.department_name || 'N/A'}>
+                                      <span className="truncate font-bold" title={entry.department_name || 'N/A'}>
                                         {entry.department_name || 'N/A'}
                                       </span>
                                     </div>
                                   </div>
-                                  <div className="flex items-center gap-2 text-muted-foreground border-t sm:border-t-0 sm:border-l sm:pl-4 min-w-0 pt-2 sm:pt-0">
+                                  <div className="flex items-center gap-2 text-slate-600 border-t sm:border-t-0 sm:border-l sm:pl-4 min-w-0 pt-2 sm:pt-0">
                                     <Layers className="h-3.5 w-3.5 shrink-0 text-primary/60" />
                                     <div className="flex flex-col truncate">
                                       <span className="text-[9px] uppercase font-bold opacity-50">Floor</span>
-                                      <span className="truncate font-medium" title={entry.floor_name || 'N/A'}>
+                                      <span className="truncate font-bold" title={entry.floor_name || 'N/A'}>
                                         {entry.floor_name || 'N/A'}
                                       </span>
                                     </div>
@@ -625,19 +802,19 @@ export default function AssetDetailPage() {
 
                                 <div className="space-y-3">
                                   {entry.remarks && (
-                                    <div className="flex items-start gap-2 text-sm">
-                                      <MessageSquare className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-                                      <p className="leading-relaxed text-muted-foreground italic">
+                                    <div className="flex items-start gap-2 text-sm text-slate-600 italic">
+                                      <MessageSquare className="h-4 w-4 text-slate-300 mt-0.5 shrink-0" />
+                                      <p className="leading-relaxed">
                                         "{entry.remarks}"
                                       </p>
                                     </div>
                                   )}
                                   
-                                  <div className="flex items-center gap-2 text-xs text-muted-foreground pt-1 border-t border-muted-foreground/5">
-                                    <div className="size-5 rounded-full bg-muted flex items-center justify-center text-[10px] font-bold">
+                                  <div className="flex items-center gap-2 text-[10px] font-bold text-slate-400 pt-2 border-t border-slate-50 uppercase tracking-widest">
+                                    <div className="size-5 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
                                       {(entry.issued_by || entry.received_by || 'S').substring(0, 1).toUpperCase()}
                                     </div>
-                                    <span>Logged by: <span className="font-medium text-foreground">{entry.issued_by || entry.received_by || 'System'}</span></span>
+                                    <span>Logged by: <span className="text-slate-600">{entry.issued_by || entry.received_by || 'System'}</span></span>
                                   </div>
                                 </div>
 
@@ -647,10 +824,10 @@ export default function AssetDetailPage() {
                                       href={entry.photo_url} 
                                       target="_blank" 
                                       rel="noopener noreferrer" 
-                                      className="inline-flex items-center gap-2 text-[11px] font-bold text-primary hover:bg-primary/10 px-3 py-1.5 rounded-lg border border-primary/10 transition-all active:scale-95"
+                                      className="inline-flex items-center gap-2 text-[11px] font-bold text-primary hover:bg-primary/10 px-4 py-2 rounded-xl border border-primary/10 transition-all active:scale-95"
                                     >
                                       <ImageIcon className="h-3.5 w-3.5" />
-                                      View Evidence Attachment
+                                      VIEW EVIDENCE ATTACHMENT
                                     </a>
                                   </div>
                                 )}
@@ -660,89 +837,145 @@ export default function AssetDetailPage() {
                         })}
                       </div>
                     ) : (
-                      <div className="text-center py-20 bg-card border border-dashed rounded-2xl">
-                        <div className="size-16 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-4">
-                          <History className="h-8 w-8 text-muted-foreground/30" />
+                      <div className="text-center py-24 bg-white/50 border-2 border-dashed border-slate-200 rounded-[2rem]">
+                        <div className="size-16 rounded-2xl bg-white shadow-sm flex items-center justify-center mx-auto mb-4 border border-slate-100">
+                          <History className="h-8 w-8 text-slate-300" />
                         </div>
-                        <h3 className="text-lg font-semibold text-foreground">No Checkout History</h3>
-                        <p className="text-sm text-muted-foreground max-w-[280px] mx-auto mt-2 leading-relaxed">
-                          When this asset is deployed to a person or project, the activity trail will be automatically tracked here.
+                        <h3 className="text-lg font-bold text-slate-900">No Checkout History</h3>
+                        <p className="text-sm text-slate-500 max-w-[280px] mx-auto mt-2 leading-relaxed font-medium">
+                          Activity trail will be automatically tracked once this asset is deployed.
                         </p>
                       </div>
                     )}
                   </CardContent>
                 </Card>
               </TabsContent>
-              <TabsContent value="changelog" className="mt-4">
-                <Card>
-                  <CardHeader><CardTitle>Change Log</CardTitle></CardHeader>
-                  <CardContent><Table><TableHeader><TableRow><TableHead>Date</TableHead><TableHead>User</TableHead><TableHead>Action</TableHead><TableHead>Details</TableHead></TableRow></TableHeader><TableBody>{history.length > 0 ? (history.slice((changelogPage - 1) * changelogRowsPerPage, changelogPage * changelogRowsPerPage).map((entry) => (<TableRow key={entry.id}><TableCell>{format(new Date(entry.created_at), 'PPP p')}</TableCell><TableCell>{entry.transaction_type === TransactionType.Issue ? entry.issued_by : entry.received_by}</TableCell><TableCell><Badge variant={entry.transaction_type === TransactionType.Issue ? 'destructive' : 'success'}>{entry.transaction_type === TransactionType.Issue ? 'Checkout' : 'Check-in'}</Badge></TableCell><TableCell>{entry.transaction_type === TransactionType.Issue ? `Checked out to ${entry.requested_by}` : `Checked in from ${entry.requested_by}`}.{entry.remarks && ` Notes: ${entry.remarks}`}</TableCell></TableRow>))) : (<TableRow><TableCell colSpan={4} className="h-24 text-center">No history.</TableCell></TableRow>)}</TableBody></Table></CardContent>
-                </Card>
-              </TabsContent>
-              <TabsContent value="attachments" className="mt-4">
-                <Card>
-                  <CardHeader className="flex flex-row items-center justify-between gap-4">
-                    <CardTitle>Attachments ({attachments.length})</CardTitle>
-                    <Button onClick={() => setUploadDialogOpen(true)} disabled={isDisposed}><Upload className="mr-2 h-4 w-4" /> Upload File</Button>
+              
+              <TabsContent value="changelog" className="mt-6">
+                <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden">
+                  <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
+                    <CardTitle className="text-xs font-bold uppercase tracking-widest text-slate-500">Full System Log</CardTitle>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="p-0">
                     <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>FILE</TableHead>
-                          <TableHead>NOTES</TableHead>
-                          <TableHead>UPLOADED</TableHead>
-                          <TableHead className="text-right">ACTIONS</TableHead>
+                      <TableHeader className="bg-slate-50">
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead className="text-[10px] font-bold uppercase tracking-widest">Date</TableHead>
+                          <TableHead className="text-[10px] font-bold uppercase tracking-widest">User</TableHead>
+                          <TableHead className="text-[10px] font-bold uppercase tracking-widest">Action</TableHead>
+                          <TableHead className="text-[10px] font-bold uppercase tracking-widest">Details</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {attachments.length > 0 ? (
-                          attachments.map(att => (
-                            <TableRow key={att.id}>
-                              <TableCell><a href={att.file_url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline flex items-center gap-2"><DownloadCloud className="h-4 w-4" />{att.file_name}</a></TableCell>
-                              <TableCell>{att.notes || '-'}</TableCell>
-                              <TableCell>{format(new Date(att.created_at), 'PPP')}</TableCell>
-                              <TableCell className="text-right"><Button variant="ghost" size="icon" onClick={() => setAttachmentToDelete(att)}><Trash2 className="h-4 w-4 text-destructive"/></Button></TableCell>
+                        {history.length > 0 ? (
+                          history.map((entry) => (
+                            <TableRow key={entry.id} className="hover:bg-slate-50/50 transition-colors">
+                              <TableCell className="text-xs font-medium text-slate-500">{format(new Date(entry.created_at), 'PPP p')}</TableCell>
+                              <TableCell className="text-xs font-bold text-slate-900">{entry.transaction_type === TransactionType.Issue ? entry.issued_by : entry.received_by}</TableCell>
+                              <TableCell>
+                                <Badge variant={entry.transaction_type === TransactionType.Issue ? 'destructive' : 'success'} className="text-[9px] font-bold uppercase tracking-wider">
+                                  {entry.transaction_type === TransactionType.Issue ? 'Checkout' : 'Check-in'}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="text-xs text-slate-600">
+                                {entry.transaction_type === TransactionType.Issue ? `Deployed to ${entry.requested_by}` : `Returned from ${entry.requested_by}`}
+                                {entry.remarks && <span className="block mt-0.5 text-[10px] text-slate-400 italic">"{entry.remarks}"</span>}
+                              </TableCell>
                             </TableRow>
                           ))
                         ) : (
-                          <TableRow><TableCell colSpan={4} className="h-24 text-center text-muted-foreground">No attachments yet.</TableCell></TableRow>
+                          <TableRow><TableCell colSpan={4} className="h-32 text-center text-muted-foreground font-medium italic">No log entries found.</TableCell></TableRow>
                         )}
                       </TableBody>
                     </Table>
                   </CardContent>
                 </Card>
               </TabsContent>
-              <TabsContent value="maintenances" className="mt-4">
-                <Card>
-                  <CardHeader className="flex flex-row items-center justify-between">
-                    <CardTitle>Maintenances</CardTitle>
-                    {isDisposed ? <Button disabled><PlusCircle className="mr-2 h-4 w-4" /> New</Button> : <Button asChild><Link href={`/asset/maintenances/new?assetId=${asset.id}`}><PlusCircle className="mr-2 h-4 w-4" /> New</Link></Button>}
+              
+              <TabsContent value="attachments" className="mt-6">
+                <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden">
+                  <CardHeader className="flex flex-row items-center justify-between bg-slate-50/50 border-b border-slate-100 py-4">
+                    <CardTitle className="text-xs font-bold uppercase tracking-widest text-slate-500">Attachments ({attachments.length})</CardTitle>
+                    <Button onClick={() => setUploadDialogOpen(true)} disabled={isDisposed} size="sm" className="rounded-xl h-9 bg-slate-900 hover:bg-slate-800 text-white shadow-sm font-bold text-[10px] uppercase tracking-widest">
+                      <Upload className="mr-2 h-3.5 w-3.5" /> Add File
+                    </Button>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="p-0">
                     <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>TYPE</TableHead>
-                          <TableHead>NAME</TableHead>
-                          <TableHead>START</TableHead>
-                          <TableHead>COST</TableHead>
-                          <TableHead>ACTIONS</TableHead>
+                      <TableHeader className="bg-slate-50">
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead className="text-[10px] font-bold uppercase tracking-widest">FILE</TableHead>
+                          <TableHead className="text-[10px] font-bold uppercase tracking-widest">NOTES</TableHead>
+                          <TableHead className="text-[10px] font-bold uppercase tracking-widest">UPLOADED</TableHead>
+                          <TableHead className="text-right pr-8 text-[10px] font-bold uppercase tracking-widest">ACTIONS</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {attachments.length > 0 ? (
+                          attachments.map(att => (
+                            <TableRow key={att.id} className="group hover:bg-slate-50/50 transition-colors">
+                              <TableCell>
+                                <a href={att.file_url} target="_blank" rel="noopener noreferrer" className="font-bold text-sm text-primary hover:underline flex items-center gap-2">
+                                  <DownloadCloud className="h-4 w-4" />{att.file_name}
+                                </a>
+                              </TableCell>
+                              <TableCell className="text-xs text-slate-500 italic max-w-[200px] truncate">{att.notes || '-'}</TableCell>
+                              <TableCell className="text-[11px] font-medium text-slate-400">{format(new Date(att.created_at), 'PPP')}</TableCell>
+                              <TableCell className="text-right pr-8">
+                                <Button variant="ghost" size="icon" onClick={() => setAttachmentToDelete(att)} className="h-8 w-8 rounded-lg opacity-0 group-hover:opacity-100 text-destructive hover:bg-destructive/10 transition-all">
+                                  <Trash2 className="h-4 w-4"/>
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        ) : (
+                          <TableRow><TableCell colSpan={4} className="h-32 text-center text-muted-foreground font-medium italic">No attachments uploaded.</TableCell></TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              
+              <TabsContent value="maintenances" className="mt-6">
+                <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden">
+                  <CardHeader className="flex flex-row items-center justify-between bg-slate-50/50 border-b border-slate-100 py-4">
+                    <CardTitle className="text-xs font-bold uppercase tracking-widest text-slate-500">Maintenance History</CardTitle>
+                    <Button asChild disabled={isDisposed} size="sm" className="rounded-xl h-9 bg-slate-900 hover:bg-slate-800 text-white shadow-sm font-bold text-[10px] uppercase tracking-widest">
+                      <Link href={`/asset/maintenances/new?assetId=${asset.id}`}>
+                        <PlusCircle className="mr-2 h-3.5 w-3.5" /> New Record
+                      </Link>
+                    </Button>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <Table>
+                      <TableHeader className="bg-slate-50">
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead className="text-[10px] font-bold uppercase tracking-widest">TYPE</TableHead>
+                          <TableHead className="text-[10px] font-bold uppercase tracking-widest">TITLE</TableHead>
+                          <TableHead className="text-[10px] font-bold uppercase tracking-widest">DATE</TableHead>
+                          <TableHead className="text-[10px] font-bold uppercase tracking-widest">COST</TableHead>
+                          <TableHead className="text-right pr-8 text-[10px] font-bold uppercase tracking-widest">ACTIONS</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {maintenances.length > 0 ? (
                           maintenances.map((maint) => (
-                            <TableRow key={maint.id}>
-                              <TableCell>{maint.maintenance_type}</TableCell>
-                              <TableCell>{maint.title}</TableCell>
-                              <TableCell>{maint.start_date ? format(new Date(maint.start_date), 'PPP') : '-'}</TableCell>
-                              <TableCell>{maint.cost ? formatCurrency(maint.cost, maint.currency) : '-'}</TableCell>
-                              <TableCell className="flex gap-2"><Button variant="ghost" size="icon" onClick={() => setMaintenanceToEdit(maint)}><Edit className="h-4 w-4" /></Button><Button variant="ghost" size="icon" className="text-destructive" onClick={() => setMaintenanceToDelete(maint)}><Trash2 className="h-4 w-4" /></Button></TableCell>
+                            <TableRow key={maint.id} className="group hover:bg-slate-50/50 transition-colors">
+                              <TableCell><Badge variant="outline" className="text-[9px] font-bold uppercase tracking-tight bg-slate-50">{maint.maintenance_type}</Badge></TableCell>
+                              <TableCell className="text-xs font-bold text-slate-900">{maint.title}</TableCell>
+                              <TableCell className="text-[11px] font-medium text-slate-500">{maint.start_date ? format(new Date(maint.start_date), 'PPP') : '-'}</TableCell>
+                              <TableCell className="text-xs font-mono font-bold text-slate-900">{maint.cost ? formatCurrency(maint.cost, maint.currency) : '-'}</TableCell>
+                              <TableCell className="text-right pr-8">
+                                <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                                  <Button variant="ghost" size="icon" onClick={() => setMaintenanceToEdit(maint)} className="h-8 w-8 rounded-lg hover:bg-slate-100"><Edit className="h-4 w-4" /></Button>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-destructive hover:bg-destructive/10" onClick={() => setMaintenanceToDelete(maint)}><Trash2 className="h-4 w-4" /></Button>
+                                </div>
+                              </TableCell>
                             </TableRow>
                           ))
                         ) : (
-                          <TableRow><TableCell colSpan={5} className="h-24 text-center">No records.</TableCell></TableRow>
+                          <TableRow><TableCell colSpan={5} className="h-32 text-center text-muted-foreground font-medium italic">No maintenance records found.</TableCell></TableRow>
                         )}
                       </TableBody>
                     </Table>
@@ -754,74 +987,163 @@ export default function AssetDetailPage() {
         </div>
       </div>
 
+      {/* Dialogs & Overlays */}
       <Dialog open={isCheckinOpen} onOpenChange={setCheckinOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Check-in Asset: {asset.item_name}</DialogTitle></DialogHeader>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto rounded-[2rem] border-none shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-serif font-bold">Return to Inventory</DialogTitle>
+            <DialogDescription>Process the check-in for <strong>{asset.item_name}</strong>.</DialogDescription>
+          </DialogHeader>
           <CheckinForm part={asset} onCheckin={handleCheckin} tableName="asset_parts" />
         </DialogContent>
       </Dialog>
       
       <Dialog open={isCloneDialogOpen} onOpenChange={setCloneDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Clone Asset: {asset.item_name}</DialogTitle></DialogHeader>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2rem] border-none shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-serif font-bold">Clone Asset Instance</DialogTitle>
+            <DialogDescription>Create a duplicate record based on <strong>{asset.item_name}</strong>.</DialogDescription>
+          </DialogHeader>
           <CreatePartForm onPartCreated={handleCloneSuccess} tableName="asset_parts" partToClone={asset} />
         </DialogContent>
       </Dialog>
       
       <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Edit Asset: {asset.item_name}</DialogTitle></DialogHeader>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2rem] border-none shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-serif font-bold">Update Asset Record</DialogTitle>
+            <DialogDescription>Modify technical specifications or tracking data for this asset.</DialogDescription>
+          </DialogHeader>
           <EditPartForm part={asset} onPartUpdated={handleAssetUpdated} tableName="asset_parts" />
         </DialogContent>
       </Dialog>
       
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle><AlertDialogDescription>This action cannot be undone.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+        <AlertDialogContent className="rounded-3xl border-none shadow-2xl p-8">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-xl font-bold">Permanently delete asset?</AlertDialogTitle>
+            <AlertDialogDescription className="text-base">
+              This action is destructive and cannot be reversed. All tracking history for <strong>"{asset.item_name}"</strong> will be purged.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="mt-6 gap-3">
+            <AlertDialogCancel className="rounded-xl h-11 px-6 border-none bg-slate-100">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="rounded-xl h-11 px-6 bg-destructive text-white hover:bg-destructive/90">Delete Record</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
       </AlertDialog>
       
       <Dialog open={isDisposeDialogOpen} onOpenChange={setDisposeDialogOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Dispose Asset</DialogTitle></DialogHeader>
-          <div className="grid gap-4 py-4">
-            <Label>Notes</Label>
-            <Textarea value={disposalNotes} onChange={(e) => setDisposalNotes(e.target.value)} />
-            <Label>Attachment</Label>
-            <Input type="file" onChange={(e) => setDisposalFile(e.target.files ? e.target.files[0] : null)} />
+        <DialogContent className="rounded-[2rem] border-none shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-serif font-bold">Retire & Dispose</DialogTitle>
+            <DialogDescription>Mark this asset as decommissioned and remove it from active inventory.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-6 py-6">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Disposal Notes</Label>
+              <Textarea placeholder="Reason for disposal (e.g. Broken beyond repair, End of Life replacement)" value={disposalNotes} onChange={(e) => setDisposalNotes(e.target.value)} className="rounded-xl min-h-[100px] bg-slate-50 border-slate-100" />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Supporting Documentation</Label>
+              <div className="flex items-center gap-3">
+                <Input type="file" onChange={(e) => setDisposalFile(e.target.files ? e.target.files[0] : null)} className="rounded-xl bg-slate-50 border-slate-100 cursor-pointer" />
+              </div>
+            </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDisposeDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleDispose} disabled={isDisposing}>{isDisposing && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Confirm</Button>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="ghost" onClick={() => setDisposeDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase">Cancel</Button>
+            <Button onClick={handleDispose} disabled={isDisposing} className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold px-8 shadow-lg">
+              {isDisposing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Archive className="mr-2 h-4 w-4" />}
+              Confirm Disposal
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
       
       <Dialog open={isUploadDialogOpen} onOpenChange={setUploadDialogOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Upload Attachment</DialogTitle></DialogHeader>
-          <div className="grid gap-4 py-4">
-            <Label>File</Label>
-            <Input type="file" onChange={(e) => setFileToUpload(e.target.files ? e.target.files[0] : null)} />
-            <Label>Notes</Label>
-            <Textarea value={uploadNotes} onChange={(e) => setUploadNotes(e.target.value)} />
+        <DialogContent className="rounded-[2rem] border-none shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-serif font-bold">Add Attachment</DialogTitle>
+            <DialogDescription>Upload certificates, invoices, or photos related to this asset.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-6 py-6">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Select File</Label>
+              <Input type="file" onChange={(e) => setFileToUpload(e.target.files ? e.target.files[0] : null)} className="rounded-xl bg-slate-50 border-slate-100 cursor-pointer" />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Description</Label>
+              <Textarea placeholder="e.g. Warranty certificate, Purchase receipt" value={uploadNotes} onChange={(e) => setUploadNotes(e.target.value)} className="rounded-xl bg-slate-50 border-slate-100" />
+            </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setUploadDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleUploadFile} disabled={isUploading || !fileToUpload}>{isUploading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Upload</Button>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="ghost" onClick={() => setUploadDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase">Cancel</Button>
+            <Button onClick={handleUploadFile} disabled={isUploading || !fileToUpload} className="rounded-xl bg-primary hover:bg-primary/90 text-white font-bold px-8 shadow-lg">
+              {isUploading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+              Start Upload
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
       
       <AlertDialog open={!!attachmentToDelete} onOpenChange={() => setAttachmentToDelete(null)}>
-        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleDeleteAttachment}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+        <AlertDialogContent className="rounded-3xl border-none shadow-2xl p-8">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-xl font-bold">Delete attachment?</AlertDialogTitle>
+            <AlertDialogDescription className="text-base">This file will be permanently removed from storage.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="mt-6 gap-3">
+            <AlertDialogCancel className="rounded-xl h-11 px-6 border-none bg-slate-100">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteAttachment} className="rounded-xl h-11 px-6 bg-destructive text-white">Delete Permanently</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
       </AlertDialog>
       
       <Dialog open={!!maintenanceToEdit} onOpenChange={() => setMaintenanceToEdit(null)}>
-        <DialogContent className="max-w-3xl"><DialogHeader><DialogTitle>Edit Maintenance</DialogTitle></DialogHeader>{maintenanceToEdit && <MaintenanceForm maintenance={maintenanceToEdit} onFormSubmitted={handleMaintenanceUpdated} />}</DialogContent>
+        <DialogContent className="max-w-3xl rounded-[2rem] border-none shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-serif font-bold">Update Maintenance Record</DialogTitle>
+          </DialogHeader>
+          {maintenanceToEdit && <MaintenanceForm maintenance={maintenanceToEdit} onFormSubmitted={handleMaintenanceUpdated} />}
+        </DialogContent>
       </Dialog>
       
       <AlertDialog open={!!maintenanceToDelete} onOpenChange={() => setMaintenanceToDelete(null)}>
-        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleDeleteMaintenance}>Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+        <AlertDialogContent className="rounded-3xl border-none shadow-2xl p-8">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-xl font-bold">Remove maintenance entry?</AlertDialogTitle>
+            <AlertDialogDescription className="text-base">This historical record will be purged from the system.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="mt-6 gap-3">
+            <AlertDialogCancel className="rounded-xl h-11 px-6 border-none bg-slate-100">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteMaintenance} className="rounded-xl h-11 px-6 bg-destructive text-white">Delete Entry</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
       </AlertDialog>
+      
+      <Dialog open={isReturnDateDialogOpen} onOpenChange={setReturnDateDialogOpen}>
+        <DialogContent className="rounded-[2rem] border-none shadow-2xl sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-serif font-bold text-center">Update Expected Return</DialogTitle>
+            <DialogDescription className="text-center font-medium">Extend or modify the deployment duration.</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col items-center gap-6 py-8">
+            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+              <CalendarComponent
+                mode="single"
+                selected={newReturnDate}
+                onSelect={setNewReturnDate}
+                initialFocus
+              />
+            </div>
+          </div>
+          <DialogFooter className="sm:justify-center pt-2">
+            <Button variant="ghost" onClick={() => setReturnDateDialogOpen(false)} className="rounded-xl">Cancel</Button>
+            <Button onClick={handleUpdateReturnDate} className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold px-8 shadow-lg">Save New Date</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AppLayout>
   );
 }
