@@ -118,7 +118,7 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
                 <GripVertical className="h-4 w-4 text-muted-foreground" />
             </span>
             {sortable ? (
-                <Button variant="ghost" onClick={() => onSort(id)} className="px-2 py-1 -ml-1">
+                <Button variant="ghost" onClick={() => onSort(id)} className="px-2 py-1 -ml-1 text-xs uppercase font-bold tracking-wider">
                 {label}
                 <ArrowUpDown className="ml-2 h-4 w-4" />
                 </Button>
@@ -173,7 +173,10 @@ export default function CatalogPage() {
     { id: 'item_barcode', label: 'Barcode', visible: false, sortable: true },
     { id: 'recorded_by', label: 'Recorded By', visible: false, sortable: true },
     { id: 'record_date', label: 'Record Date', visible: false, sortable: true },
+    { id: 'notes', label: 'Notes', visible: false, sortable: true },
   ]);
+
+  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
   const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
     setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
@@ -223,8 +226,10 @@ export default function CatalogPage() {
           image_url,
           groups (
             name,
+            code,
             categories (
-              name
+              name,
+              code
             )
           ),
           locations (name),
@@ -317,7 +322,7 @@ export default function CatalogPage() {
       "opening_balance_quantity", "opening_balance_value", "received_quantity", "total_quantity",
       "unit_of_measure", "original_currency", "monthly_received_value", "cumulative_received_value",
       "exchange_rate", "equivalent_in_usd", "unit_price_usd", "issued_quantity", "issued_value_usd",
-      "remaining_quantity", "remaining_value_usd", "status", "item_barcode", "recorded_by", "record_date"
+      "remaining_quantity", "remaining_value_usd", "status", "item_barcode", "recorded_by", "record_date", "notes"
     ];
     const csvData = parts.map(part => {
         const row: any = {};
@@ -332,8 +337,7 @@ export default function CatalogPage() {
     const bom = '\uFEFF';
     const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
+    link.setAttribute('href', URL.createObjectURL(blob));
     link.setAttribute('download', 'spare_parts_export.csv');
     document.body.appendChild(link);
     link.click();
@@ -448,10 +452,6 @@ export default function CatalogPage() {
     return filtered;
   }, [parts, searchQuery, locationFilter, statusFilter, sortColumn, sortDirection]);
 
-  // Pagination state
-  const [page, setPage] = useState(1);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
-
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
 
   const getStatusVariant = (status?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
@@ -466,8 +466,6 @@ export default function CatalogPage() {
         return 'outline';
     }
   };
-
-  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
@@ -496,6 +494,7 @@ export default function CatalogPage() {
       case 'item_barcode': return part.item_barcode || 'N/A';
       case 'recorded_by': return part.recorded_by || 'N/A';
       case 'record_date': return part.record_date ? new Date(part.record_date).toLocaleDateString() : 'N/A';
+      case 'notes': return part.notes || '-';
       case 'status':
         const status = getPartStatus(part.remaining_quantity);
         const variant = getStatusVariant(status);
@@ -520,7 +519,7 @@ export default function CatalogPage() {
           <h1 className="text-2xl font-bold">Spare Parts Catalog</h1>
           <div className="flex items-center gap-2">
             <Button onClick={() => setCreateDialogOpen(true)}>
-              <PlusCircle className="mr-2" />
+              <PlusCircle className="mr-2 h-4 w-4" />
               Create
             </Button>
             <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
@@ -535,7 +534,7 @@ export default function CatalogPage() {
               </DialogContent>
             </Dialog>
             <Button variant="outline" onClick={() => setImportDialogOpen(true)}>
-              <Upload className="mr-2" />
+              <Upload className="mr-2 h-4 w-4" />
               Import
             </Button>
             <ImportDialog 
@@ -547,13 +546,13 @@ export default function CatalogPage() {
                 columns={visibleColumns}
             />
             <Button variant="outline" onClick={handleExport}>
-              <Download className="mr-2" />
+              <Download className="mr-2 h-4 w-4" />
               Export
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline">
-                  <Columns className="mr-2" />
+                  <Columns className="mr-2 h-4 w-4" />
                   Columns
                 </Button>
               </DropdownMenuTrigger>
@@ -590,7 +589,6 @@ export default function CatalogPage() {
                       <SelectValue placeholder="Filter by Location" />
                   </SelectTrigger>
                   <SelectContent>
-                      <SelectItem value="all">All Locations</SelectItem>
                       {allLocations.map(loc => (
                           <SelectItem key={loc.id} value={loc.id}>
                               {loc.name}
@@ -630,7 +628,7 @@ export default function CatalogPage() {
                 {loading ? (
                   <TableRow>
                     <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center">
-                      Loading parts...
+                      No spare parts found.
                     </TableCell>
                   </TableRow>
                 ) : paginatedParts.length > 0 ? (
@@ -700,7 +698,7 @@ export default function CatalogPage() {
                 <Button
                   variant="outline"
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  disabled={page === totalPages}
+                  disabled={page >= totalPages}
                 >
                   Next
                 </Button>
@@ -739,7 +737,7 @@ export default function CatalogPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm}>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
               Continue
             </AlertDialogAction>
           </AlertDialogFooter>

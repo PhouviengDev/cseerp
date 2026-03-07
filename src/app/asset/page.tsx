@@ -198,7 +198,7 @@ const initialColumns = [
     { id: 'mileage', label: 'Mileage', visible: true, sortable: true },
     { id: 'location_name', label: 'Location', visible: true, sortable: true },
     { id: 'location_details', label: 'Location Details', visible: true, sortable: true },
-    { id: 'notes', label: 'Notes', visible: true, sortable: true },
+    { id: 'notes', label: 'NOTES', visible: true, sortable: true },
     { id: 'model_number', label: 'Model Number', visible: true, sortable: true },
     { id: 'cpu', label: 'CPU', visible: true, sortable: true },
     { id: 'gpu', label: 'GPU', visible: true, sortable: true },

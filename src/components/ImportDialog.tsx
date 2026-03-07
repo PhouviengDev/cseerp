@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -72,7 +71,11 @@ const HEADER_MAP: { [key: string]: string } = {
   'location_detail': 'location_details',
   'room': 'location_details',
   'shelf': 'location_details',
-  'location_details': 'location_details'
+  'location_details': 'location_details',
+  'remark': 'notes',
+  'remarks': 'notes',
+  'comment': 'notes',
+  'comments': 'notes'
 };
 
 export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {

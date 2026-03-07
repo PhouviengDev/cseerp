@@ -173,6 +173,7 @@ export default function CatalogPage() {
     { id: 'item_barcode', label: 'Barcode', visible: false, sortable: true },
     { id: 'recorded_by', label: 'Recorded By', visible: false, sortable: true },
     { id: 'record_date', label: 'Record Date', visible: false, sortable: true },
+    { id: 'notes', label: 'Notes', visible: false, sortable: true },
   ]);
 
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
@@ -324,7 +325,7 @@ export default function CatalogPage() {
       "opening_balance_quantity", "opening_balance_value", "received_quantity", "total_quantity",
       "unit_of_measure", "original_currency", "monthly_received_value", "cumulative_received_value",
       "exchange_rate", "equivalent_in_usd", "unit_price_usd", "issued_quantity", "issued_value_usd",
-      "remaining_quantity", "remaining_value_usd", "status", "item_barcode", "recorded_by", "record_date"
+      "remaining_quantity", "remaining_value_usd", "status", "item_barcode", "recorded_by", "record_date", "notes"
     ];
     const csvData = parts.map(part => {
         const row: any = {};
@@ -502,6 +503,7 @@ export default function CatalogPage() {
       case 'item_barcode': return part.item_barcode || 'N/A';
       case 'recorded_by': return part.recorded_by || 'N/A';
       case 'record_date': return part.record_date ? new Date(part.record_date).toLocaleDateString() : 'N/A';
+      case 'notes': return part.notes || '-';
       case 'status':
         const status = getPartStatus(part.remaining_quantity);
         const variant = getStatusVariant(status);
@@ -526,7 +528,7 @@ export default function CatalogPage() {
           <h1 className="text-2xl font-bold">Spare Parts Catalog</h1>
           <div className="flex items-center gap-2">
             <Button onClick={() => setCreateDialogOpen(true)}>
-              <PlusCircle className="mr-2" />
+              <PlusCircle className="mr-2 h-4 w-4" />
               Create
             </Button>
             <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
@@ -541,7 +543,7 @@ export default function CatalogPage() {
               </DialogContent>
             </Dialog>
             <Button variant="outline" onClick={() => setImportDialogOpen(true)}>
-              <Upload className="mr-2" />
+              <Upload className="mr-2 h-4 w-4" />
               Import
             </Button>
             <ImportDialog 
@@ -553,13 +555,13 @@ export default function CatalogPage() {
                 columns={visibleColumns}
             />
             <Button variant="outline" onClick={handleExport}>
-              <Download className="mr-2" />
+              <Download className="mr-2 h-4 w-4" />
               Export
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline">
-                  <Columns className="mr-2" />
+                  <Columns className="mr-2 h-4 w-4" />
                   Columns
                 </Button>
               </DropdownMenuTrigger>
@@ -587,7 +589,7 @@ export default function CatalogPage() {
                     placeholder="Search by Item Code or Item Name..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10 w-full max-sm"
+                    className="pl-10 w-full max-w-sm"
                 />
             </div>
             <div className="w-full max-w-xs">
