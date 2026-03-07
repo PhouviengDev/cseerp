@@ -320,7 +320,7 @@ export default function CatalogPage() {
     }
     const orderedHeaders = [
       "category_code", "category_name", "group_code", "group_name", "item_code", "item_name",
-      "image_url", "location_code", "location_name", "stock_name", "stock_code", "color_name",
+      "image_url", "location_code", "location_name", "stock_name", "stock_code",
       "opening_balance_quantity", "opening_balance_value", "received_quantity", "total_quantity",
       "unit_of_measure", "original_currency", "monthly_received_value", "cumulative_received_value",
       "exchange_rate", "equivalent_in_usd", "unit_price_usd", "issued_quantity", "issued_value_usd",
@@ -329,11 +329,7 @@ export default function CatalogPage() {
     const csvData = parts.map(part => {
         const row: any = {};
         orderedHeaders.forEach(header => {
-            if (header === 'color_name') {
-                row[header] = (part as any).colors?.name || '';
-            } else {
-                row[header] = (part as any)[header];
-            }
+            row[header] = (part as any)[header];
         });
         return row;
     });
@@ -427,7 +423,6 @@ export default function CatalogPage() {
             case 'location_name': return part.locations?.name;
             case 'stock_name': return part.stocks?.name;
             case 'uom_name': return part.uom?.name;
-            case 'color_name': return (part as any).colors?.name;
             case 'status': return getPartStatus(part.remaining_quantity);
             default: return (part as any)[column];
           }
@@ -481,6 +476,7 @@ export default function CatalogPage() {
     }
   };
 
+
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
       case 'image': return <img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" />;
@@ -490,7 +486,6 @@ export default function CatalogPage() {
       case 'item_name': return <span className="font-medium">{part.item_name || 'N/A'}</span>;
       case 'location_name': return part.locations?.name || 'N/A';
       case 'stock_name': return part.stocks ? `${part.stocks.name} (${part.stocks.code})` : 'N/A';
-      case 'color_name': return (part as any).colors?.name || 'N/A';
       case 'opening_balance_quantity': return part.opening_balance_quantity || 0;
       case 'opening_balance_value': return part.opening_balance_value || 0;
       case 'received_quantity': return part.received_quantity || 0;
@@ -499,7 +494,7 @@ export default function CatalogPage() {
       case 'original_currency': return part.original_currency || 'N/A';
       case 'monthly_received_value': return part.monthly_received_value || 0;
       case 'cumulative_received_value': return part.cumulative_received_value || 0;
-      case 'exchange_rate': return part.exchange_rate ? part.exchange_rate.toLocaleString('en-US') : 0;
+      case 'exchange_rate': return part.exchange_rate || 0;
       case 'equivalent_in_usd': return part.equivalent_in_usd || 0;
       case 'unit_price_usd': return `$${(part.unit_price_usd || 0).toFixed(2)}`;
       case 'issued_quantity': return part.issued_quantity || 0;
@@ -594,7 +589,7 @@ export default function CatalogPage() {
                     placeholder="Search by Item Code or Item Name..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10 w-full max-w-sm"
+                    className="pl-10 w-full max-sm"
                 />
             </div>
             <div className="w-full max-w-xs">

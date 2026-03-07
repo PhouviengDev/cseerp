@@ -63,7 +63,10 @@ const HEADER_MAP: { [key: string]: string } = {
   'warranty_period_months': 'warranty_period',
   'serial': 'serial_number',
   'code': 'item_code',
-  'asset_tag': 'item_code'
+  'asset_tag': 'item_code',
+  'access_po_number': 'asset_po_number',
+  'access_po': 'asset_po_number',
+  'po_number': 'asset_po_number'
 };
 
 export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {

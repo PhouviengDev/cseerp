@@ -123,7 +123,7 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
                 <ArrowUpDown className="ml-2 h-4 w-4" />
                 </Button>
             ) : (
-                <span className="font-bold text-xs uppercase tracking-wider px-2">{label}</span>
+                <span className="font-medium px-2">{label}</span>
             )}
         </div>
     </TableHead>
