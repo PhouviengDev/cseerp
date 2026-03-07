@@ -40,7 +40,7 @@ const ASSET_IMPORT_HEADERS = [
 ];
 
 const NUMERIC_COLUMNS = [
-  'purchase_value', 'exchange_rate', 'equivalent_in_usd', 'warranty_period', 'year', 'mileage'
+  'purchase_value', 'exchange_rate', 'equivalent_in_usd', 'warranty_period', 'year', 'mileage', 'useful_life'
 ];
 
 const DATE_COLUMNS = [
@@ -53,7 +53,7 @@ const PRIMITIVE_DB_COLUMNS = [
   'receive_date', 'warranty_period', 'warranty_expiry', 'status', 'condition', 'size', 'notes', 
   'asset_po_number', 'order_number', 'brand', 'vehicle_model', 'license_plate', 
   'engine_no', 'vin', 'year', 'mileage', 'cpu', 'gpu', 'ram', 'storage_size', 
-  'screen_size', 'operating_system', 'location_details'
+  'screen_size', 'operating_system', 'location_details', 'useful_life'
 ];
 
 const HEADER_MAP: { [key: string]: string } = {
@@ -71,11 +71,12 @@ const HEADER_MAP: { [key: string]: string } = {
   'location_detail': 'location_details',
   'room': 'location_details',
   'shelf': 'location_details',
-  'location_details': 'location_details',
   'remark': 'notes',
   'remarks': 'notes',
   'comment': 'notes',
-  'comments': 'notes'
+  'comments': 'notes',
+  'useful_life_years': 'useful_life',
+  'life': 'useful_life'
 };
 
 export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {
@@ -322,8 +323,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
 
                 // Auto-calculate warranty expiry if period and receive date exist
                 if (!part.warranty_expiry && part.receive_date && part.warranty_period > 0) {
-                  const receiveDate = new Date(part.receive_date);
-                  if (isValid(receiveDate)) {
+                  const receiveDate = parseFlexibleDate(part.receive_date);
+                  if (receiveDate && isValid(receiveDate)) {
                     const expiry = addMonths(receiveDate, part.warranty_period);
                     part.warranty_expiry = format(expiry, 'yyyy-MM-dd');
                   }
@@ -343,7 +344,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
 
             if (partsToImport.length === 0) throw new Error("No valid records found to import.");
 
-            // Standardize on conflict columns that match reported unique indices
+            // Use composite unique constraint if available, otherwise fallback to id
             const conflictCols = tableName === 'asset_parts' ? 'item_code,location_id' : 'id';
             
             const { error: importError } = await supabase

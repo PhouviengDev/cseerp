@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
@@ -17,7 +16,8 @@ import {
   Upload, PlusCircle, Link as LinkIcon, DownloadCloud, Loader2, 
   Archive, Info, Cpu, Car, Banknote, MessageSquare, Hash, Palette, 
   CheckCircle2, Package, Tag, Building, Briefcase, HardDrive, 
-  Settings, Monitor, Gauge, Maximize, Settings2, Layers, Clock
+  Settings, Monitor, Gauge, Maximize, Settings2, Layers, Clock,
+  ArrowUpRight, ArrowDownLeft, History, Image as ImageIcon
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -561,9 +561,116 @@ export default function AssetDetailPage() {
                 </Card>
               </TabsContent>
               <TabsContent value="checkout" className="mt-4">
-                <Card>
-                  <CardHeader><CardTitle>Checkout Log</CardTitle></CardHeader>
-                  <CardContent>{history.length > 0 ? (<div className="relative pl-6 after:absolute after:inset-y-0 after:left-3 after:w-px after:bg-muted-foreground/20">{history.map((entry) => (<div key={entry.id} className="relative mb-8 grid grid-cols-[auto_1fr] items-start gap-x-4"><div className="relative size-3 flex items-center justify-center"><div className="size-2 rounded-full bg-muted-foreground" /></div><div className="space-y-1.5"><p className="font-semibold">{entry.transaction_type === TransactionType.Issue ? 'Checked out to' : 'Checked in from'}{' '}<span className="text-primary">{entry.requested_by || 'N/A'}</span></p><time className="text-sm text-muted-foreground">{format(new Date(entry.created_at), 'PPP p')} by {entry.issued_by || entry.received_by || 'N/A'}</time><div className="text-sm text-muted-foreground">{entry.remarks ? <p>Notes: {entry.remarks}</p> : <p>Notes: -</p>}{entry.photo_url && (<a href={entry.photo_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-primary hover:underline"><LinkIcon className="h-4 w-4" />View Attachment</a>)}</div></div></div>))}</div>) : (<div className="text-center text-muted-foreground py-8">No checkout history for this asset.</div>)}</CardContent>
+                <Card className="border-none shadow-none bg-transparent">
+                  <CardContent className="p-0">
+                    {history.length > 0 ? (
+                      <div className="space-y-6 relative before:absolute before:inset-y-0 before:left-[19px] before:w-px before:bg-muted-foreground/20">
+                        {history.map((entry) => {
+                          const isIssue = entry.transaction_type === TransactionType.Issue;
+                          return (
+                            <div key={entry.id} className="relative pl-12 group">
+                              {/* Timeline Dot/Icon */}
+                              <div className={cn(
+                                "absolute left-0 top-0 size-10 rounded-full border-4 border-background flex items-center justify-center shadow-sm z-10 transition-all group-hover:scale-110 group-hover:shadow-md",
+                                isIssue ? "bg-amber-50 text-amber-600 border-amber-100" : "bg-blue-50 text-blue-600 border-blue-100"
+                              )}>
+                                {isIssue ? <ArrowUpRight className="h-5 w-5" /> : <ArrowDownLeft className="h-5 w-5" />}
+                              </div>
+
+                              <div className="bg-card border rounded-xl p-5 shadow-sm space-y-4 transition-all hover:shadow-md hover:border-primary/20">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <Badge variant={isIssue ? "destructive" : "success"} className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-0.5">
+                                      {isIssue ? 'Checkout' : 'Check-in'}
+                                    </Badge>
+                                    <span className="text-sm font-semibold">
+                                      {isIssue ? 'Issued to' : 'Received from'}: <span className="text-primary">{entry.requested_by || 'N/A'}</span>
+                                    </span>
+                                  </div>
+                                  <time className="text-xs text-muted-foreground flex items-center gap-1.5 font-medium whitespace-nowrap">
+                                    <Clock className="h-3.5 w-3.5" />
+                                    {format(new Date(entry.created_at), 'PPP p')}
+                                  </time>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11px] bg-muted/30 p-3 rounded-lg border border-dashed border-muted-foreground/20">
+                                  <div className="flex items-center gap-2 text-muted-foreground min-w-0">
+                                    <MapPin className="h-3.5 w-3.5 shrink-0 text-primary/60" />
+                                    <div className="flex flex-col truncate">
+                                      <span className="text-[9px] uppercase font-bold opacity-50">Location</span>
+                                      <span className="truncate font-medium" title={entry.location_name || 'N/A'}>
+                                        {entry.location_name || 'N/A'}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2 text-muted-foreground border-t sm:border-t-0 sm:border-l sm:pl-4 min-w-0 pt-2 sm:pt-0">
+                                    <Briefcase className="h-3.5 w-3.5 shrink-0 text-primary/60" />
+                                    <div className="flex flex-col truncate">
+                                      <span className="text-[9px] uppercase font-bold opacity-50">Department</span>
+                                      <span className="truncate font-medium" title={entry.department_name || 'N/A'}>
+                                        {entry.department_name || 'N/A'}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2 text-muted-foreground border-t sm:border-t-0 sm:border-l sm:pl-4 min-w-0 pt-2 sm:pt-0">
+                                    <Layers className="h-3.5 w-3.5 shrink-0 text-primary/60" />
+                                    <div className="flex flex-col truncate">
+                                      <span className="text-[9px] uppercase font-bold opacity-50">Floor</span>
+                                      <span className="truncate font-medium" title={entry.floor_name || 'N/A'}>
+                                        {entry.floor_name || 'N/A'}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="space-y-3">
+                                  {entry.remarks && (
+                                    <div className="flex items-start gap-2 text-sm">
+                                      <MessageSquare className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+                                      <p className="leading-relaxed text-muted-foreground italic">
+                                        "{entry.remarks}"
+                                      </p>
+                                    </div>
+                                  )}
+                                  
+                                  <div className="flex items-center gap-2 text-xs text-muted-foreground pt-1 border-t border-muted-foreground/5">
+                                    <div className="size-5 rounded-full bg-muted flex items-center justify-center text-[10px] font-bold">
+                                      {(entry.issued_by || entry.received_by || 'S').substring(0, 1).toUpperCase()}
+                                    </div>
+                                    <span>Logged by: <span className="font-medium text-foreground">{entry.issued_by || entry.received_by || 'System'}</span></span>
+                                  </div>
+                                </div>
+
+                                {entry.photo_url && (
+                                  <div className="pt-1">
+                                    <a 
+                                      href={entry.photo_url} 
+                                      target="_blank" 
+                                      rel="noopener noreferrer" 
+                                      className="inline-flex items-center gap-2 text-[11px] font-bold text-primary hover:bg-primary/10 px-3 py-1.5 rounded-lg border border-primary/10 transition-all active:scale-95"
+                                    >
+                                      <ImageIcon className="h-3.5 w-3.5" />
+                                      View Evidence Attachment
+                                    </a>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    ) : (
+                      <div className="text-center py-20 bg-card border border-dashed rounded-2xl">
+                        <div className="size-16 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-4">
+                          <History className="h-8 w-8 text-muted-foreground/30" />
+                        </div>
+                        <h3 className="text-lg font-semibold text-foreground">No Checkout History</h3>
+                        <p className="text-sm text-muted-foreground max-w-[280px] mx-auto mt-2 leading-relaxed">
+                          When this asset is deployed to a person or project, the activity trail will be automatically tracked here.
+                        </p>
+                      </div>
+                    )}
+                  </CardContent>
                 </Card>
               </TabsContent>
               <TabsContent value="changelog" className="mt-4">
