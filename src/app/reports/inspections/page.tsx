@@ -10,7 +10,23 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, Download, ClipboardCheck, MapPin, CheckCircle2, XCircle, AlertTriangle, ExternalLink, ImageIcon, Loader2 } from 'lucide-react';
+import { 
+  Search, 
+  Download, 
+  ClipboardCheck, 
+  MapPin, 
+  CheckCircle2, 
+  XCircle, 
+  AlertTriangle, 
+  ExternalLink, 
+  ImageIcon, 
+  Loader2,
+  ChevronRight,
+  ShieldCheck,
+  History,
+  User,
+  Package
+} from 'lucide-react';
 import { format } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -78,6 +94,14 @@ export default function InspectionReportPage() {
     });
   }, [inspections, searchQuery]);
 
+  const summaryStats = useMemo(() => {
+    const total = inspections.length;
+    const found = inspections.filter(i => i.status === 'Found').length;
+    const missing = inspections.filter(i => i.status === 'Missing').length;
+    const critical = inspections.filter(i => i.condition_rating === 'Critical').length;
+    return { total, found, missing, critical };
+  }, [inspections]);
+
   const handleExport = () => {
     if (filteredInspections.length === 0) {
       toast({ title: 'No data to export' });
@@ -124,157 +148,215 @@ export default function InspectionReportPage() {
   if (!mounted || (loading && !session)) {
     return (
       <AppLayout session={session}>
-        <div className="p-4 sm:p-8 space-y-6">
-          <div className="space-y-2">
-            <Skeleton className="h-10 w-64" />
-            <Skeleton className="h-4 w-96" />
+        <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+          <Skeleton className="h-4 w-48 rounded-md" />
+          <div className="flex justify-between items-center">
+            <Skeleton className="h-10 w-64 rounded-xl" />
+            <Skeleton className="h-10 w-32 rounded-xl" />
           </div>
-          <Card>
-            <CardHeader className="pb-3">
-              <Skeleton className="h-6 w-32" />
-            </CardHeader>
-            <CardContent>
-              <Skeleton className="h-[400px] w-full rounded-md" />
-            </CardContent>
-          </Card>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-2xl" />)}
+          </div>
+          <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
         </div>
       </AppLayout>
     );
   }
 
+  const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
+    <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+      <CardContent className="p-5 flex items-center gap-4">
+        <div className={cn("size-12 rounded-2xl flex items-center justify-center transition-colors shadow-inner", color)}>
+          <Icon className="h-6 w-6" />
+        </div>
+        <div className="space-y-0.5">
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
+          <div className="flex items-baseline gap-2">
+            <h3 className="text-2xl font-bold text-slate-900">{value}</h3>
+            {sublabel && <span className="text-[10px] font-bold text-slate-300 uppercase tracking-tighter">{sublabel}</span>}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-6">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2">
-              <ClipboardCheck className="h-6 w-6 text-primary" />
-              Inspection Reports
-            </h1>
-            <p className="text-sm text-muted-foreground">Comprehensive history of asset audit inspections.</p>
+      <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
+        {/* Header Section */}
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
+            <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
+            <ChevronRight className="h-3 w-3" />
+            <span className="text-primary">Reports</span>
+            <ChevronRight className="h-3 w-3" />
+            <span className="text-primary opacity-60">Inspection Log</span>
           </div>
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <div className="relative flex-1 sm:w-64">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search assets or notes..."
-                className="pl-8"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-            <Button variant="outline" onClick={handleExport}>
-              <Download className="mr-2 h-4 w-4" /> Export CSV
+          
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-3">
+              <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                <ClipboardCheck className="h-6 w-6 text-primary" />
+              </div>
+              Audit Trail Report
+            </h1>
+            <Button onClick={handleExport} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
+              <Download className="mr-2 h-4 w-4" /> Export Archive
             </Button>
           </div>
         </div>
 
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle>Inspection Log</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="rounded-md border overflow-hidden">
+        {/* Analytical Stats Bar */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <StatCard 
+            icon={Package} 
+            label="Total Audits" 
+            value={summaryStats.total} 
+            sublabel="Records" 
+            color="bg-primary/5 text-primary" 
+          />
+          <StatCard 
+            icon={CheckCircle2} 
+            label="Assets Located" 
+            value={summaryStats.found} 
+            sublabel="Confirmed" 
+            color="bg-success/5 text-success" 
+          />
+          <StatCard 
+            icon={XCircle} 
+            label="Flagged Exceptions" 
+            value={summaryStats.missing} 
+            sublabel="Missing" 
+            color="bg-destructive/5 text-destructive" 
+          />
+        </div>
+
+        {/* Unified Utility Bar */}
+        <div className="flex flex-col md:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+          <div className="relative flex-1 w-full">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Input 
+              placeholder="Search by asset name, tag ID, or inspector..." 
+              value={searchQuery} 
+              onChange={(e) => setSearchQuery(e.target.value)} 
+              className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
+            />
+          </div>
+        </div>
+
+        {/* Main Table Card */}
+        <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
               <Table>
-                <TableHeader className="bg-muted/50">
-                  <TableRow>
-                    <TableHead className="w-[150px]">DATE</TableHead>
-                    <TableHead>ASSET</TableHead>
-                    <TableHead>STATUS</TableHead>
-                    <TableHead>CONDITION</TableHead>
-                    <TableHead>LOCATION</TableHead>
-                    <TableHead>MILEAGE</TableHead>
-                    <TableHead>INSPECTOR</TableHead>
-                    <TableHead className="max-w-[200px]">NOTES</TableHead>
-                    <TableHead className="text-right">MEDIA</TableHead>
+                <TableHeader className="bg-slate-50/50">
+                  <TableRow className="hover:bg-transparent border-b border-slate-100 h-14">
+                    <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Date & Time</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Asset Identity</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Audit Status</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Condition Rating</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Site Verification</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inspector</TableHead>
+                    <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Evidence</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredInspections.length > 0 ? (
                     filteredInspections.map((item) => (
-                      <TableRow key={item.id} className="hover:bg-muted/30 transition-colors">
-                        <TableCell className="text-xs font-medium">
-                          {format(new Date(item.created_at), 'MMM dd, yyyy p')}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col">
-                            <Link 
-                                href={`/asset/${item.asset_id}`} 
-                                className="font-semibold text-sm text-primary hover:underline flex items-center gap-1"
-                            >
-                                {item.asset_parts?.item_name}
-                                <ExternalLink className="h-3 w-3" />
-                            </Link>
-                            <span className="text-[10px] font-mono text-muted-foreground">{item.asset_parts?.item_code}</span>
+                      <TableRow key={item.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">
+                        <TableCell className="px-8">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-xs font-bold text-slate-900">{format(new Date(item.created_at), 'MMM dd, yyyy')}</span>
+                            <span className="text-[10px] text-slate-400 font-medium">{format(new Date(item.created_at), 'p')}</span>
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant={item.status === 'Found' ? 'success' : 'destructive'} className="text-[10px] uppercase font-bold tracking-wider">
-                            {item.status === 'Found' ? <CheckCircle2 className="h-3 w-3 mr-1" /> : <XCircle className="h-3 w-3 mr-1" />}
+                          <div className="flex flex-col gap-1">
+                            <Link 
+                                href={`/asset/${item.asset_id}`} 
+                                className="font-bold text-sm text-slate-900 hover:text-primary transition-colors flex items-center gap-1 group/link"
+                            >
+                                {item.asset_parts?.item_name || 'Generic Asset'}
+                                <ExternalLink className="h-3 w-3 opacity-0 group-hover/link:opacity-100 transition-opacity" />
+                            </Link>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-tighter">TAG: {item.asset_parts?.item_code}</span>
+                              <span className="text-[10px] text-slate-300">|</span>
+                              <span className="text-[10px] text-slate-400 font-medium italic">{item.projects?.name || 'Internal'}</span>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={item.status === 'Found' ? 'success' : 'destructive'} className="text-[9px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-md border-none shadow-sm">
+                            {item.status === 'Found' ? <CheckCircle2 className="h-3 w-3 mr-1.5" /> : <XCircle className="h-3 w-3 mr-1.5" />}
                             {item.status}
                           </Badge>
                         </TableCell>
                         <TableCell>
                           {item.status === 'Found' ? (
-                            <div className="flex flex-col gap-1">
-                                <span className="text-xs font-medium">{item.condition}</span>
-                                <Badge variant="outline" className={cn("text-[9px] h-5", getRatingColor(item.condition_rating))}>
-                                    {item.condition_rating}
+                            <div className="flex flex-col gap-1.5">
+                                <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">{item.condition}</span>
+                                <Badge variant="outline" className={cn("text-[8px] h-5 font-bold tracking-tighter border-none shadow-inner", getRatingColor(item.condition_rating))}>
+                                    {item.condition_rating?.toUpperCase()}
                                 </Badge>
                             </div>
-                          ) : '-'}
+                          ) : <span className="text-slate-200">—</span>}
                         </TableCell>
                         <TableCell>
-                          <div className="flex flex-col gap-0.5">
-                            <div className="flex items-center gap-1 text-xs">
+                          <div className="flex flex-col gap-1">
+                            <div className="flex items-center gap-1.5">
                                 {item.location_correct ? (
-                                    <CheckCircle2 className="h-3 w-3 text-green-500" />
+                                    <div className="size-1.5 rounded-full bg-success shadow-[0_0_8px_rgba(var(--success),0.5)]" />
                                 ) : (
-                                    <AlertTriangle className="h-3 w-3 text-amber-500" />
+                                    <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
                                 )}
-                                <span className={cn(item.location_correct ? "text-muted-foreground" : "text-amber-700 font-medium")}>
-                                    {item.location_correct ? 'Correct' : 'Incorrect'}
+                                <span className={cn("text-[10px] font-bold uppercase tracking-wider", item.location_correct ? "text-slate-400" : "text-amber-600")}>
+                                    {item.location_correct ? 'Verified' : 'Relocated'}
                                 </span>
                             </div>
-                            <span className="text-[10px] flex items-center gap-1">
-                                <MapPin className="h-3 w-3 opacity-50" />
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                                <MapPin className="h-3 w-3 text-primary/40" />
                                 {item.actual_location || 'N/A'}
-                            </span>
+                            </div>
                           </div>
-                        </TableCell>
-                        <TableCell className="text-xs font-mono">
-                          {item.mileage ? `${item.mileage.toLocaleString()} km` : '-'}
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
-                            <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-bold text-primary">
-                                {item.inspector_email?.substring(0, 2).toUpperCase()}
+                            <div className="size-7 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 border border-slate-200">
+                                {item.inspector_email?.substring(0, 1).toUpperCase()}
                             </div>
-                            <span className="text-xs truncate max-w-[120px]" title={item.inspector_email}>
+                            <span className="text-xs font-medium text-slate-600 truncate max-w-[100px]" title={item.inspector_email}>
                                 {item.inspector_email?.split('@')[0]}
                             </span>
                           </div>
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground max-w-[200px]">
-                          <p className="line-clamp-2" title={item.notes}>{item.notes || '-'}</p>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {item.photo_url ? (
-                            <Button variant="outline" size="icon" className="h-8 w-8" asChild>
-                                <a href={item.photo_url} target="_blank" rel="noopener noreferrer">
-                                    <ImageIcon className="h-4 w-4" />
-                                </a>
-                            </Button>
-                          ) : (
-                            <span className="text-xs text-muted-foreground italic">None</span>
-                          )}
+                        <TableCell className="text-right pr-10">
+                          <div className="flex items-center justify-end gap-2">
+                            {item.photo_url ? (
+                              <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-primary/5 hover:text-primary transition-all shadow-sm group/btn" asChild title="View Evidence">
+                                  <a href={item.photo_url} target="_blank" rel="noopener noreferrer">
+                                      <ImageIcon className="h-4 w-4 transition-transform group-hover/btn:scale-110" />
+                                  </a>
+                              </Button>
+                            ) : (
+                              <span className="text-[10px] font-bold text-slate-200 uppercase tracking-widest italic">No Data</span>
+                            )}
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={9} className="h-32 text-center text-muted-foreground">
-                        No inspection records found.
+                      <TableCell colSpan={7} className="h-64 text-center">
+                        <div className="flex flex-col items-center justify-center gap-3">
+                          <div className="size-16 bg-slate-50 rounded-3xl flex items-center justify-center">
+                            <ClipboardCheck className="h-8 w-8 text-slate-200" />
+                          </div>
+                          <div className="space-y-1">
+                            <p className="font-bold text-slate-900">No inspection records found</p>
+                            <p className="text-xs text-slate-400 max-w-[240px] mx-auto">Complete an asset audit to populate this report log.</p>
+                          </div>
+                        </div>
                       </TableCell>
                     </TableRow>
                   )}
@@ -283,6 +365,28 @@ export default function InspectionReportPage() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Dynamic Footer Info */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
+          <div className="flex items-center gap-8">
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Report Scope</span>
+              <span className="font-bold text-slate-900">{filteredInspections.length} Total Logs</span>
+            </div>
+            <div className="h-4 w-px bg-slate-300 hidden sm:block" />
+            <div className="flex items-center gap-3">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Critical Issues:</span>
+                <span className={cn("font-bold", summaryStats.critical > 0 ? "text-destructive" : "text-slate-900")}>
+                  {summaryStats.critical}
+                </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className="rounded-xl font-bold text-[10px] bg-white border-slate-200 text-slate-400 h-9 px-4">
+              Audit System v2.0.4
+            </Badge>
+          </div>
+        </div>
       </div>
     </AppLayout>
   );
