@@ -74,7 +74,7 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { format, isPast, isBefore, addDays } from 'date-fns';
 import { LicenseForm } from '@/components/LicenseForm';
 import { AssignLicenseDialog } from '@/components/AssignLicenseDialog';
@@ -161,13 +161,13 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
 
 function LicensesSkeleton() {
   return (
-    <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
       <div className="flex justify-between items-center">
         <Skeleton className="h-10 w-48 rounded-xl" />
         <Skeleton className="h-10 w-32 rounded-xl" />
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-32 w-full rounded-[2rem]" />)}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-2xl" />)}
       </div>
       <Skeleton className="h-[500px] w-full rounded-[2rem]" />
     </div>
@@ -581,9 +581,9 @@ function LicensesPageContent() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+      <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
         {/* Header Section */}
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
               <span>Assets</span>
@@ -605,40 +605,40 @@ function LicensesPageContent() {
         </div>
 
         {/* Analytical Stats Bar */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="p-8 flex items-center gap-6">
-              <div className="size-14 bg-primary/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-primary/10">
-                <Ticket className="h-7 w-7 text-primary" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+            <CardContent className="p-4 flex items-center gap-4">
+              <div className="size-10 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10">
+                <Ticket className="h-5 w-5 text-primary" />
               </div>
-              <div className="space-y-1">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Total Licenses</p>
-                <h3 className="text-3xl font-bold text-slate-900">{totalAssetsCount}</h3>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="p-8 flex items-center gap-6">
-              <div className="size-14 bg-success/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-success/10">
-                <Users className="h-7 w-7 text-success" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Active Seats</p>
-                <h3 className="text-3xl font-bold text-success">{assignedSeatsTotal} <span className="text-sm font-bold text-slate-300">/ {totalSeatsCount}</span></h3>
+              <div className="space-y-0.5">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Licenses</p>
+                <h3 className="text-xl font-bold text-slate-900">{totalAssetsCount}</h3>
               </div>
             </CardContent>
           </Card>
-          <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="p-8 flex items-center gap-6">
+          <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+            <CardContent className="p-4 flex items-center gap-4">
+              <div className="size-10 bg-success/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-success/10">
+                <Users className="h-5 w-5 text-success" />
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Active Seats</p>
+                <h3 className="text-xl font-bold text-success">{assignedSeatsTotal} <span className="text-sm font-bold text-slate-300">/ {totalSeatsCount}</span></h3>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+            <CardContent className="p-4 flex items-center gap-4">
               <div className={cn(
-                "size-14 rounded-2xl flex items-center justify-center transition-colors",
+                "size-10 rounded-xl flex items-center justify-center transition-colors",
                 alertCount > 0 ? "bg-destructive/5 group-hover:bg-destructive/10" : "bg-slate-50"
               )}>
-                <ShieldAlert className={cn("h-7 w-7", alertCount > 0 ? "text-destructive" : "text-slate-200")} />
+                <ShieldAlert className={cn("h-5 w-5", alertCount > 0 ? "text-destructive" : "text-slate-200")} />
               </div>
-              <div className="space-y-1">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Expiry Alerts</p>
-                <h3 className={cn("text-3xl font-bold", alertCount > 0 ? "text-destructive" : "text-slate-900")}>{alertCount}</h3>
+              <div className="space-y-0.5">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Expiry Alerts</p>
+                <h3 className={cn("text-xl font-bold", alertCount > 0 ? "text-destructive" : "text-slate-900")}>{alertCount}</h3>
               </div>
             </CardContent>
           </Card>
@@ -804,7 +804,7 @@ function LicensesPageContent() {
             </DndContext>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {paginatedLicenses.length > 0 ? (
               paginatedLicenses.map((license) => {
                 const assignments = license.assignments || [];
@@ -816,22 +816,22 @@ function LicensesPageContent() {
 
                 return (
                   <Card key={license.id} className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-xl transition-all duration-500 hover:-translate-y-1 flex flex-col">
-                    <div className="p-6 pb-4 flex justify-between items-start border-b border-slate-50">
-                      <div className="size-14 rounded-2xl border bg-white shadow-sm flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-110 transition-transform duration-500">
+                    <div className="p-4 pb-3 flex justify-between items-start border-b border-slate-50">
+                      <div className="size-12 rounded-2xl border bg-white shadow-sm flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-110 transition-transform duration-500">
                         {license.image_url ? (
                           <img src={license.image_url} alt={license.name} className="h-full w-full object-contain p-2" />
                         ) : (
                           <KeyRound className="h-6 w-6 text-slate-200" />
                         )}
                       </div>
-                      <div className="flex flex-col items-end gap-2">
+                      <div className="flex flex-col items-end gap-1.5">
                         <Badge variant={expired ? 'destructive' : 'success'} className="text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 border-none shadow-sm">
                           {expired ? 'Expired' : 'Active'}
                         </Badge>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg opacity-40 hover:opacity-100">
-                              <MoreVertical className="h-4 w-4" />
+                            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg opacity-40 hover:opacity-100">
+                              <MoreVertical className="h-3.5 w-3.5" />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl w-40 p-1.5">
@@ -844,42 +844,42 @@ function LicensesPageContent() {
                       </div>
                     </div>
                     
-                    <CardContent className="p-6 space-y-6 flex-1 flex flex-col">
+                    <CardContent className="p-4 space-y-4 flex-1 flex flex-col">
                       <div className="space-y-1">
-                        <h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1">{license.name}</h3>
-                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{license.manufacturer || 'Unknown Vendor'}</p>
+                        <h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1 text-sm">{license.name}</h3>
+                        <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">{license.manufacturer || 'Unknown Vendor'}</p>
                       </div>
 
-                      <div className="space-y-3 bg-slate-50/50 p-4 rounded-2xl border border-slate-100/50">
-                        <div className="flex justify-between items-end text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                      <div className="space-y-2 bg-slate-50/50 p-3 rounded-xl border border-slate-100/50">
+                        <div className="flex justify-between items-end text-[9px] font-bold uppercase tracking-widest text-slate-400">
                           <span>Utilization</span>
                           <span className="text-primary">{util.toFixed(0)}%</span>
                         </div>
-                        <Progress value={util} className="h-1.5 bg-slate-200/50" />
-                        <div className="flex justify-between text-[9px] font-bold text-slate-500 uppercase tracking-tighter">
-                          <span className="flex items-center gap-1"><Users className="h-3 w-3" /> {assigned} Assigned</span>
+                        <Progress value={util} className="h-1 bg-slate-200/50" />
+                        <div className="flex justify-between text-[8px] font-bold text-slate-500 uppercase tracking-tighter">
+                          <span className="flex items-center gap-1"><Users className="h-2.5 w-2.5" /> {assigned} Assigned</span>
                           <span>{available} Free</span>
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-4 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                        <div className="space-y-1">
-                          <p className="flex items-center gap-1.5"><CalendarIcon className="h-3 w-3 opacity-60" /> Expiry</p>
-                          <p className="text-slate-900">{expDate ? format(expDate, 'MMM d, yyyy') : 'Indefinite'}</p>
+                      <div className="grid grid-cols-2 gap-3 text-[9px] font-bold text-slate-400 uppercase tracking-widest">
+                        <div className="space-y-0.5">
+                          <p className="flex items-center gap-1"><CalendarIcon className="h-2.5 w-2.5 opacity-60" /> Expiry</p>
+                          <p className="text-slate-900 truncate">{expDate ? format(expDate, 'MMM d, yyyy') : 'Indefinite'}</p>
                         </div>
-                        <div className="space-y-1">
-                          <p className="flex items-center gap-1.5"><ShieldCheck className="h-3 w-3 opacity-60" /> Cost</p>
-                          <p className="text-slate-900">{license.purchase_cost ? `$${license.purchase_cost.toLocaleString()}` : '-'}</p>
+                        <div className="space-y-0.5">
+                          <p className="flex items-center gap-1"><ShieldCheck className="h-2.5 w-2.5 opacity-60" /> Cost</p>
+                          <p className="text-slate-900 truncate">{license.purchase_cost ? `$${license.purchase_cost.toLocaleString()}` : '-'}</p>
                         </div>
                       </div>
 
-                      <div className="pt-2 mt-auto">
+                      <div className="pt-1 mt-auto">
                         <Button 
-                          className="w-full h-10 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] uppercase tracking-widest shadow-lg active:scale-95 transition-all"
+                          className="w-full h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[9px] uppercase tracking-widest shadow-lg active:scale-95 transition-all"
                           onClick={() => openAssignDialog(license)}
                           disabled={available <= 0}
                         >
-                          <Users className="h-3.5 w-3.5 mr-2" /> Assign Seat
+                          <Users className="h-3 w-3 mr-1.5" /> Assign Seat
                         </Button>
                       </div>
                     </CardContent>
@@ -896,7 +896,7 @@ function LicensesPageContent() {
         )}
 
         {/* Clean Pagination Footer */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-6 text-sm text-slate-500 bg-white/40 p-6 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory</span>
