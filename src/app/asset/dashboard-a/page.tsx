@@ -37,6 +37,7 @@ import {
   TrendingUp,
   DollarSign,
   ChevronRight,
+  Trash2,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { 
@@ -174,7 +175,7 @@ export default function AssetDashboardPage() {
             icon={Activity} 
             value={dashboardData?.totalAssets || 0} 
             color="stroke-primary" 
-            sublabel="Total Infrastructure" 
+            sublabel="Number of Assets" 
           />
           <KPICard 
             icon={DollarSign} 
