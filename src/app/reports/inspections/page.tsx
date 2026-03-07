@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -11,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, Download, ClipboardCheck, MapPin, CheckCircle2, XCircle, AlertTriangle, ExternalLink, ImageIcon } from 'lucide-react';
+import { Search, Download, ClipboardCheck, MapPin, CheckCircle2, XCircle, AlertTriangle, ExternalLink, ImageIcon, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -22,12 +21,14 @@ import { cn } from '@/lib/utils';
 export default function InspectionReportPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
+  const [mounted, setMounted] = useState(false);
   const [inspections, setInspections] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const router = useRouter();
   const { toast } = useToast();
 
   useEffect(() => {
+    setMounted(true);
     const getSessionAndData = async () => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       setSession(currentSession);
@@ -120,7 +121,26 @@ export default function InspectionReportPage() {
     }
   };
 
-  if (!session && !loading) return null;
+  if (!mounted || (loading && !session)) {
+    return (
+      <AppLayout session={session}>
+        <div className="p-4 sm:p-8 space-y-6">
+          <div className="space-y-2">
+            <Skeleton className="h-10 w-64" />
+            <Skeleton className="h-4 w-96" />
+          </div>
+          <Card>
+            <CardHeader className="pb-3">
+              <Skeleton className="h-6 w-32" />
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-[400px] w-full rounded-md" />
+            </CardContent>
+          </Card>
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout session={session}>
@@ -170,21 +190,7 @@ export default function InspectionReportPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {loading ? (
-                    [...Array(5)].map((_, i) => (
-                      <TableRow key={i}>
-                        <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-                        <TableCell><Skeleton className="h-4 w-48" /></TableCell>
-                        <TableCell><Skeleton className="h-6 w-16 rounded-full" /></TableCell>
-                        <TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell>
-                        <TableCell><Skeleton className="h-4 w-32" /></TableCell>
-                        <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                        <TableCell><Skeleton className="h-4 w-32" /></TableCell>
-                        <TableCell><Skeleton className="h-4 w-full" /></TableCell>
-                        <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto rounded-md" /></TableCell>
-                      </TableRow>
-                    ))
-                  ) : filteredInspections.length > 0 ? (
+                  {filteredInspections.length > 0 ? (
                     filteredInspections.map((item) => (
                       <TableRow key={item.id} className="hover:bg-muted/30 transition-colors">
                         <TableCell className="text-xs font-medium">

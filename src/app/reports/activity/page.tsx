@@ -83,6 +83,7 @@ function ActivityReportSkeleton() {
 export default function ActivityReportPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
+  const [mounted, setMounted] = useState(false);
   const [activityLog, setActivityLog] = useState<ActivityLogItem[]>([]);
   const [allLocations, setAllLocations] = useState<Location[]>([]);
   const router = useRouter();
@@ -106,6 +107,7 @@ export default function ActivityReportPage() {
   const [rowsPerPage, setRowsPerPage] = useState(25);
 
   useEffect(() => {
+    setMounted(true);
     const getSessionAndData = async () => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       setSession(currentSession);
@@ -264,7 +266,7 @@ export default function ActivityReportPage() {
     toast({ title: 'Export Successful', description: 'Activity log has been exported as a CSV file.'});
   };
 
-  if (loading || !session) {
+  if (!mounted || (loading && !session)) {
     return <AppLayout session={session}><ActivityReportSkeleton /></AppLayout>;
   }
 
