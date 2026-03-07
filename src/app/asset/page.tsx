@@ -112,13 +112,13 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 function AssetSkeleton() {
   return (
-    <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
       <div className="flex justify-between items-center">
         <Skeleton className="h-10 w-48 rounded-xl" />
         <Skeleton className="h-10 w-32 rounded-xl" />
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-32 w-full rounded-[2rem]" />)}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-[2rem]" />)}
       </div>
       <Skeleton className="h-[500px] w-full rounded-[2rem]" />
     </div>
@@ -234,7 +234,7 @@ export default function AssetPage() {
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isCheckoutDialogOpen, setCheckoutDialogOpen] = useState(false);
-  const [isCheckinDialogOpen, setCheckinDialogOpen] = useState(false);
+  const [isCheckinDialogOpen, setCheckinOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [projectFilter, setProjectFilter] = useState('all');
@@ -814,9 +814,9 @@ export default function AssetPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+      <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
         {/* Header Section */}
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
               <span>Assets</span>
@@ -1046,7 +1046,7 @@ export default function AssetPage() {
             </DndContext>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {paginatedParts.length > 0 ? (
               paginatedParts.map((part) => {
                 const partStatus = getPartStatus(part);
@@ -1177,7 +1177,7 @@ export default function AssetPage() {
         )}
 
         {/* Clean Pagination Footer */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-6 text-sm text-slate-500 bg-white/40 p-6 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory</span>
