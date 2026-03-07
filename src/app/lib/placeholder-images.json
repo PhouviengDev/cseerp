@@ -5,5 +5,11 @@
     "width": 800,
     "height": 800,
     "hint": "Laos map"
+  },
+  "laos_google_map": {
+    "url": "https://picsum.photos/seed/laos-google-map/800/800",
+    "width": 800,
+    "height": 800,
+    "hint": "satellite map Laos"
   }
 }

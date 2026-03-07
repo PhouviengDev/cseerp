@@ -43,7 +43,9 @@ import {
   PieChart as PieChartIcon,
   BarChart3,
   LineChart as LineChartIcon,
-  MapPin as MapPinIcon
+  MapPin as MapPinIcon,
+  Layers as LayersIcon,
+  Navigation
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { 
@@ -66,6 +68,7 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import placeholderImages from '@/app/lib/placeholder-images.json';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 // Mock trend data for the line chart
 const trendData = [
@@ -78,14 +81,14 @@ const trendData = [
   { name: 'May 07', value: 70, value2: 55 },
 ];
 
-// Recalibrated coordinates for standard Laos map proportions
+// Recalibrated coordinates for Google Maps satellite view proportions
 const locationDistribution = [
-  { name: 'Vientiane Capital', count: 42, top: '55%', left: '42%' },
-  { name: 'Luang Prabang', count: 18, top: '32%', left: '38%' },
-  { name: 'Savannakhet', count: 25, top: '68%', left: '68%' },
-  { name: 'Champasak', count: 12, top: '88%', left: '78%' },
-  { name: 'Bokeo', count: 8, top: '22%', left: '22%' },
-  { name: 'Khammouane', count: 15, top: '62%', left: '62%' },
+  { name: 'Vientiane Capital', count: 42, top: '58%', left: '40%' },
+  { name: 'Luang Prabang', count: 18, top: '35%', left: '36%' },
+  { name: 'Savannakhet', count: 25, top: '72%', left: '65%' },
+  { name: 'Champasak', count: 12, top: '90%', left: '75%' },
+  { name: 'Bokeo', count: 8, top: '25%', left: '20%' },
+  { name: 'Khammouane', count: 15, top: '65%', left: '60%' },
 ];
 
 const CHART_COLORS = [
@@ -106,6 +109,7 @@ export default function AssetDashboardPage() {
   const [dashboardLoading, setDashboardLoading] = useState(true);
   const [distributionType, setDistributionType] = useState<'value' | 'count'>('value');
   const [distChartType, setDistChartType] = useState<'bar' | 'pie' | 'line'>('bar');
+  const [mapType, setMapType] = useState<'satellite' | 'standard'>('satellite');
   
   const router = useRouter();
   const { toast } = useToast();
@@ -450,64 +454,100 @@ export default function AssetDashboardPage() {
             
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
               <div className="relative aspect-square max-h-[500px] mx-auto w-full flex items-center justify-center bg-slate-50/50 rounded-[2.5rem] overflow-hidden border border-slate-100/50 shadow-inner group">
-                {/* Topographic Map of Laos */}
+                {/* Google Maps Style Satellite View of Laos */}
                 <Image 
-                  src={placeholderImages.laos_topographic_map.url}
-                  alt="Laos Topographic Map"
+                  src={placeholderImages.laos_google_map.url}
+                  alt="Laos Map View"
                   fill
-                  className="object-cover opacity-80 group-hover:scale-105 transition-transform duration-1000"
-                  data-ai-hint={placeholderImages.laos_topographic_map.hint}
+                  className="object-cover opacity-90 group-hover:scale-105 transition-transform duration-1000"
+                  data-ai-hint={placeholderImages.laos_google_map.hint}
                 />
                 
-                {/* Visual Overlay for Map Feel */}
-                <div className="absolute inset-0 bg-primary/5 pointer-events-none mix-blend-overlay" />
+                {/* Overlay for depth and readability */}
+                <div className="absolute inset-0 bg-slate-900/5 pointer-events-none" />
                 
                 {/* Interactive Location Markers */}
                 {locationDistribution.map((loc) => (
                   <div 
                     key={loc.name} 
-                    className="absolute z-10 transition-transform hover:scale-125 duration-300" 
+                    className="absolute z-10 transition-all hover:scale-125 duration-300" 
                     style={{ top: loc.top, left: loc.left }}
                   >
-                    <div className="relative flex items-center justify-center">
-                      <span className="absolute size-8 bg-primary/20 rounded-full animate-ping" />
-                      <div className="size-3 bg-primary rounded-full border-2 border-white shadow-lg" />
+                    <div className="relative flex items-center justify-center group/pin">
+                      <span className="absolute size-10 bg-primary/20 rounded-full animate-ping" />
+                      <div className="size-4 bg-primary rounded-full border-2 border-white shadow-xl flex items-center justify-center">
+                        <div className="size-1.5 bg-white rounded-full" />
+                      </div>
                       
                       {/* Tooltip on Hover */}
-                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900 text-white text-[10px] font-bold px-2 py-1 rounded whitespace-nowrap pointer-events-none shadow-xl">
-                        {loc.name}: {loc.count} Assets
+                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 opacity-0 group-hover/pin:opacity-100 transition-all bg-slate-900 text-white p-3 rounded-2xl whitespace-nowrap pointer-events-none shadow-2xl border border-slate-800">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-primary mb-1">{loc.name}</p>
+                        <p className="text-xl font-bold">{loc.count} <span className="text-[10px] text-slate-400 uppercase font-medium">Assets</span></p>
                       </div>
                     </div>
                   </div>
                 ))}
                 
-                <div className="absolute bottom-8 left-8 flex flex-col gap-1 bg-white/90 backdrop-blur-md rounded-xl shadow-xl border border-slate-100 p-1 z-20">
-                  <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-white transition-colors"><Plus className="h-4 w-4 text-slate-600" /></Button>
-                  <div className="h-px w-5 bg-slate-200 mx-auto" />
-                  <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-white transition-colors"><Minus className="h-4 w-4 text-slate-600" /></Button>
+                {/* Map Type & Control UI */}
+                <div className="absolute bottom-8 left-8 flex flex-col gap-2 bg-white/90 backdrop-blur-md rounded-2xl shadow-2xl border border-white/50 p-1.5 z-20">
+                  <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-white transition-all shadow-sm"><Plus className="h-5 w-5 text-slate-600" /></Button>
+                  <div className="h-px w-6 bg-slate-200 mx-auto" />
+                  <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-white transition-all shadow-sm"><Minus className="h-5 w-5 text-slate-600" /></Button>
                 </div>
 
-                <div className="absolute top-6 right-6 z-20">
-                  <Badge className="bg-slate-900/80 backdrop-blur-md text-white border-none px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-widest flex items-center gap-2">
-                    <MapPinIcon className="h-3 w-3 text-primary" />
-                    Live Regional Distribution
+                <div className="absolute top-6 right-6 z-20 flex flex-col items-end gap-3">
+                  <div className="bg-white/90 backdrop-blur-md p-1.5 rounded-2xl shadow-2xl border border-white/50 flex gap-1">
+                    <Button 
+                      variant={mapType === 'satellite' ? 'secondary' : 'ghost'} 
+                      size="sm" 
+                      onClick={() => setMapType('satellite')}
+                      className="rounded-xl px-4 text-[9px] font-bold uppercase tracking-widest"
+                    >
+                      Satellite
+                    </Button>
+                    <Button 
+                      variant={mapType === 'standard' ? 'secondary' : 'ghost'} 
+                      size="sm" 
+                      onClick={() => setMapType('standard')}
+                      className="rounded-xl px-4 text-[9px] font-bold uppercase tracking-widest"
+                    >
+                      Street
+                    </Button>
+                  </div>
+                  
+                  <Badge className="bg-slate-900 text-white border-none px-4 py-2 rounded-full text-[9px] font-bold uppercase tracking-[0.2em] flex items-center gap-2 shadow-2xl">
+                    <Navigation className="h-3 w-3 text-primary animate-pulse" />
+                    Live Asset Geo-Tracking
                   </Badge>
                 </div>
               </div>
 
-              <div className="space-y-1">
-                {locationDistribution.map((loc) => (
-                  <div key={loc.name} className={cn(
-                    "flex justify-between items-center py-5 border-b border-slate-50 last:border-0 group cursor-pointer",
-                    "hover:bg-slate-50/80 px-6 -mx-6 rounded-2xl transition-all duration-300"
-                  )}>
-                    <div className="flex items-center gap-4">
-                      <div className="size-2 rounded-full bg-slate-200 group-hover:bg-primary transition-colors" />
-                      <span className="text-sm font-bold text-slate-600 group-hover:text-slate-900 transition-colors">{loc.name}</span>
-                    </div>
-                    <span className="text-sm font-bold text-slate-900 bg-slate-50 group-hover:bg-primary/10 px-3 py-1 rounded-lg transition-all">{loc.count}</span>
+              <div className="space-y-2">
+                <div className="px-6 py-2">
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Regional Breakdown</p>
+                </div>
+                <ScrollArea className="h-[400px] pr-4">
+                  <div className="space-y-1">
+                    {locationDistribution.map((loc) => (
+                      <div key={loc.name} className={cn(
+                        "flex justify-between items-center py-5 border-b border-slate-50 last:border-0 group cursor-pointer",
+                        "hover:bg-slate-50 px-6 rounded-2xl transition-all duration-300"
+                      )}>
+                        <div className="flex items-center gap-4">
+                          <div className="size-2.5 rounded-full bg-slate-200 group-hover:bg-primary transition-all group-hover:scale-125" />
+                          <div className="space-y-0.5">
+                            <span className="text-sm font-bold text-slate-600 group-hover:text-slate-900 transition-colors">{loc.name}</span>
+                            <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity">View Details</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="text-sm font-bold text-slate-900 bg-slate-50 group-hover:bg-primary group-hover:text-white px-4 py-1.5 rounded-xl transition-all shadow-sm">{loc.count}</span>
+                          <ChevronRight className="h-4 w-4 text-slate-300 group-hover:text-primary transition-all transform group-hover:translate-x-1" />
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                </ScrollArea>
               </div>
             </div>
           </Card>
