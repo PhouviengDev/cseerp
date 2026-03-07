@@ -44,6 +44,7 @@ import { EditPartForm } from '@/components/EditPartForm';
 import { Textarea } from '@/components/ui/textarea';
 import { MaintenanceForm } from '@/components/MaintenanceForm';
 import { cn } from '@/lib/utils';
+import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 
 const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
     if (amount == null) amount = 0;
@@ -859,7 +860,7 @@ export default function AssetDetailPage() {
                   <CardContent className="p-0">
                     <Table>
                       <TableHeader className="bg-slate-50">
-                        <TableRow className="hover:bg-transparent">
+                        <TableRow className="hover:bg-transparent border-b">
                           <TableHead className="text-[10px] font-bold uppercase tracking-widest">Date</TableHead>
                           <TableHead className="text-[10px] font-bold uppercase tracking-widest">User</TableHead>
                           <TableHead className="text-[10px] font-bold uppercase tracking-widest">Action</TableHead>
@@ -903,7 +904,7 @@ export default function AssetDetailPage() {
                   <CardContent className="p-0">
                     <Table>
                       <TableHeader className="bg-slate-50">
-                        <TableRow className="hover:bg-transparent">
+                        <TableRow className="hover:bg-transparent border-b">
                           <TableHead className="text-[10px] font-bold uppercase tracking-widest">FILE</TableHead>
                           <TableHead className="text-[10px] font-bold uppercase tracking-widest">NOTES</TableHead>
                           <TableHead className="text-[10px] font-bold uppercase tracking-widest">UPLOADED</TableHead>
@@ -950,7 +951,7 @@ export default function AssetDetailPage() {
                   <CardContent className="p-0">
                     <Table>
                       <TableHeader className="bg-slate-50">
-                        <TableRow className="hover:bg-transparent">
+                        <TableRow className="hover:bg-transparent border-b">
                           <TableHead className="text-[10px] font-bold uppercase tracking-widest">TYPE</TableHead>
                           <TableHead className="text-[10px] font-bold uppercase tracking-widest">TITLE</TableHead>
                           <TableHead className="text-[10px] font-bold uppercase tracking-widest">DATE</TableHead>
