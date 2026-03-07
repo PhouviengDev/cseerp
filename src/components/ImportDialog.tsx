@@ -17,6 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 import { Loader2, Download, Upload, Info } from 'lucide-react';
+import { addMonths, isValid, format, parse } from 'date-fns';
 
 interface ImportDialogProps {
   isOpen: boolean;
@@ -31,19 +32,28 @@ const ASSET_IMPORT_HEADERS = [
   'item_code', 'item_name', 'asset_name', 'serial_number', 'manufacturer', 'model_number', 
   'category_code', 'category_name', 'group_code', 'group_name', 'type_code', 'type_name', 
   'location_code', 'location_name', 'department_code', 'department_name', 'project_code', 
-  'project_name', 'floor_code', 'floor_name', 'color_code', 'color_name', 'purchase_value', 
-  'original_currency', 'exchange_rate', 'equivalent_in_usd', 'purchase_date', 'receive_date', 
-  'warranty_period', 'status', 'condition', 'notes', 'asset_po_number', 'order_number', 
+  'project_name', 'floor_code', 'floor_name', 'purchase_value', 'original_currency', 
+  'exchange_rate', 'equivalent_in_usd', 'purchase_date', 'receive_date', 'warranty_period', 
+  'warranty_expiry', 'status', 'condition', 'notes', 'asset_po_number', 'order_number', 
   'brand', 'vehicle_model', 'license_plate', 'engine_no', 'vin', 'year', 'mileage', 
   'cpu', 'gpu', 'ram', 'storage_size', 'screen_size', 'operating_system'
+];
+
+const NUMERIC_COLUMNS = [
+  'purchase_value', 'exchange_rate', 'equivalent_in_usd', 'warranty_period', 'year', 'mileage'
+];
+
+const DATE_COLUMNS = [
+  'purchase_date', 'receive_date', 'warranty_expiry', 'end_of_life_date'
 ];
 
 const PRIMITIVE_DB_COLUMNS = [
   'item_code', 'item_name', 'asset_name', 'serial_number', 'manufacturer', 'model_number',
   'purchase_value', 'original_currency', 'exchange_rate', 'equivalent_in_usd', 'purchase_date', 
-  'receive_date', 'warranty_period', 'status', 'condition', 'notes', 'asset_po_number', 
-  'order_number', 'brand', 'vehicle_model', 'license_plate', 'engine_no', 'vin', 'year', 
-  'mileage', 'cpu', 'gpu', 'ram', 'storage_size', 'screen_size', 'operating_system'
+  'receive_date', 'warranty_period', 'warranty_expiry', 'status', 'condition', 'notes', 
+  'asset_po_number', 'order_number', 'brand', 'vehicle_model', 'license_plate', 
+  'engine_no', 'vin', 'year', 'mileage', 'cpu', 'gpu', 'ram', 'storage_size', 
+  'screen_size', 'operating_system'
 ];
 
 export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {
@@ -69,6 +79,26 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  };
+
+  const parseFlexibleDate = (dateStr: string): Date | null => {
+    if (!dateStr) return null;
+    const formats = ['yyyy-MM-dd', 'MM/dd/yyyy', 'dd/MM/yyyy', 'PPP'];
+    for (const f of formats) {
+      try {
+        const d = parse(dateStr, f, new Date());
+        if (isValid(d)) return d;
+      } catch (e) {}
+    }
+    const d = new Date(dateStr);
+    return isValid(d) ? d : null;
+  };
+
+  const cleanNumericValue = (val: any): number => {
+    if (val === undefined || val === null || val === '') return 0;
+    const cleaned = String(val).replace(/[$,]/g, '').trim();
+    const num = parseFloat(cleaned);
+    return isNaN(num) ? 0 : num;
   };
 
   const handleImport = async () => {
@@ -99,7 +129,6 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             const rawData = results.data as any[];
             if (rawData.length === 0) throw new Error("The CSV file is empty.");
 
-            // Normalize row keys to lowercase and trim them to ensure mapping works regardless of CSV header casing/spacing
             const parsedData = rawData.map(row => {
                 const normalized: any = {};
                 Object.keys(row).forEach(key => {
@@ -115,8 +144,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 { data: depts },
                 { data: projs },
                 { data: flrs },
-                { data: typs },
-                { data: cols }
+                { data: typs }
             ] = await Promise.all([
                 supabase.from('categories').select('id, name'),
                 supabase.from('groups').select('id, name'),
@@ -124,8 +152,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 supabase.from('departments').select('id, name'),
                 supabase.from('projects').select('id, name'),
                 supabase.from('floors').select('id, name'),
-                supabase.from('types').select('id, name'),
-                supabase.from('colors').select('id, name')
+                supabase.from('types').select('id, name')
             ]);
 
             const lookup = {
@@ -135,8 +162,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 departments: new Map(depts?.map(d => [d.name.toLowerCase(), d.id])),
                 projects: new Map(projs?.map(p => [p.name.toLowerCase(), p.id])),
                 floors: new Map(flrs?.map(f => [f.name.toLowerCase(), f.id])),
-                types: new Map(typs?.map(t => [t.name.toLowerCase(), t.id])),
-                colors: new Map(cols?.map(c => [c.name.toLowerCase(), c.id]))
+                types: new Map(typs?.map(t => [t.name.toLowerCase(), t.id]))
             };
 
             const entitiesToCreate = {
@@ -145,8 +171,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 departments: new Map(),
                 projects: new Map(),
                 floors: new Map(),
-                types: new Map(),
-                colors: new Map()
+                types: new Map()
             };
 
             parsedData.forEach(row => {
@@ -210,15 +235,6 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                         category: 'A-TYPE' 
                     });
                 }
-
-                const colorName = row['color_name'];
-                const colorCode = row['color_code'];
-                if (colorName && !lookup.colors.has(colorName.toLowerCase())) {
-                    entitiesToCreate.colors.set(colorName.toLowerCase(), {
-                        name: colorName,
-                        code: colorCode || colorName.substring(0, 2).toUpperCase()
-                    });
-                }
             });
 
             const insertEntity = async (table: string, items: any[], map: Map<string, string>) => {
@@ -235,7 +251,6 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 insertEntity('projects', Array.from(entitiesToCreate.projects.values()), lookup.projects),
                 insertEntity('floors', Array.from(entitiesToCreate.floors.values()), lookup.floors),
                 insertEntity('types', Array.from(entitiesToCreate.types.values()), lookup.types),
-                insertEntity('colors', Array.from(entitiesToCreate.colors.values()), lookup.colors),
             ]);
 
             const newGroups: any[] = [];
@@ -266,13 +281,25 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                     const csvKey = dbKey.toLowerCase();
                     if (row[csvKey] !== undefined && row[csvKey] !== '') {
                         const val = row[csvKey];
-                        if (['purchase_value', 'exchange_rate', 'equivalent_in_usd', 'warranty_period', 'year', 'mileage'].includes(dbKey)) {
-                            part[dbKey] = Number(val);
+                        if (NUMERIC_COLUMNS.includes(dbKey)) {
+                            part[dbKey] = cleanNumericValue(val);
+                        } else if (DATE_COLUMNS.includes(dbKey)) {
+                            const d = parseFlexibleDate(val);
+                            part[dbKey] = d ? format(d, 'yyyy-MM-dd') : null;
                         } else {
                             part[dbKey] = val;
                         }
                     }
                 });
+
+                // Auto-calculate warranty expiry if period and receive date exist
+                if (!part.warranty_expiry && part.receive_date && part.warranty_period > 0) {
+                  const receiveDate = new Date(part.receive_date);
+                  if (isValid(receiveDate)) {
+                    const expiry = addMonths(receiveDate, part.warranty_period);
+                    part.warranty_expiry = format(expiry, 'yyyy-MM-dd');
+                  }
+                }
 
                 part.group_id = lookup.groups.get(row['group_name']?.toLowerCase());
                 part.location_id = lookup.locations.get(row['location_name']?.toLowerCase());
@@ -281,7 +308,6 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 part.floor_id = lookup.floors.get(row['floor_name']?.toLowerCase());
                 part.type_id = lookup.types.get(row['type_name']?.toLowerCase());
                 part.category_id = lookup.categories.get(row['category_name']?.toLowerCase());
-                part.color_id = lookup.colors.get(row['color_name']?.toLowerCase());
 
                 return part;
             }).filter(p => p.item_code || p.serial_number);

@@ -1033,7 +1033,9 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         </Card>
 
         <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-muted/50 pb-4"><CardTitle className="text-lg flex items-center gap-2"><MessageSquare className="h-5 w-5 text-primary"/>Remarks & Notes</CardTitle></CardHeader>
+          <CardHeader className="bg-muted/50 pb-4">
+            <CardTitle className="text-lg flex items-center gap-2"><MessageSquare className="h-5 w-5 text-primary"/>Remarks & Notes</CardTitle>
+          </CardHeader>
           <CardContent className="p-6">
               <FormField control={form.control} name="notes" render={({ field }) => (
                 <FormItem>
