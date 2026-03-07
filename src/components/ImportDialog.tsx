@@ -16,8 +16,9 @@ import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
-import { Loader2, Download, Upload } from 'lucide-react';
+import { Loader2, Download, Upload, FileDown, CheckCircle2, Info, ChevronRight } from 'lucide-react';
 import { addMonths, isValid, format, parse } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 interface ImportDialogProps {
   isOpen: boolean;
@@ -373,42 +374,109 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Upload className="h-5 w-5 text-primary" />
-            Import {tableName === 'asset_parts' ? 'Assets' : 'Parts'}
-          </DialogTitle>
-          <DialogDescription>
-            Import your data from a CSV file. The system automatically handles codes and names for related fields.
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent className="max-w-xl rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
+        <div className="bg-slate-50 p-6 border-b border-slate-100 shrink-0">
+          <DialogHeader>
+            <div className="flex items-center gap-3 mb-1">
+              <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                <Upload className="h-5 w-5 text-primary" />
+              </div>
+              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">
+                Bulk Import {tableName === 'asset_parts' ? 'Assets' : 'Parts'}
+              </DialogTitle>
+            </div>
+            <DialogDescription className="text-slate-500 font-medium pl-1">
+              Onboard multiple records efficiently via structured data ingestion.
+            </DialogDescription>
+          </DialogHeader>
+        </div>
         
-        <div className="space-y-6 py-4">
-          <div className="bg-muted/30 p-4 rounded-lg border border-dashed border-primary/20">
-            <h4 className="text-sm font-semibold mb-1">Step 1: Download Template</h4>
-            <Button variant="outline" size="sm" onClick={handleDownloadTemplate} className="w-full">
-              <Download className="mr-2 h-4 w-4" />
-              Download CSV Template
-            </Button>
+        <div className="p-8 space-y-8">
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 mb-2">
+              <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10 text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md">Step 01</Badge>
+              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Preparation</span>
+            </div>
+            <Card className="bg-white border-slate-100 shadow-sm overflow-hidden group hover:border-primary/20 transition-colors">
+              <CardContent className="p-0">
+                <div className="flex items-center justify-between p-5 bg-slate-50/50">
+                  <div className="flex items-center gap-4">
+                    <div className="size-12 bg-white rounded-xl shadow-sm border border-slate-100 flex items-center justify-center">
+                      <FileDown className="h-6 w-6 text-primary/60" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-bold text-slate-900">Schema Template</p>
+                      <p className="text-[11px] text-slate-500 font-medium">Download the required structure for import.</p>
+                    </div>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={handleDownloadTemplate} className="rounded-xl h-10 border-slate-200 bg-white font-bold text-[10px] uppercase tracking-widest px-5 hover:bg-primary hover:text-white hover:border-primary transition-all shadow-sm">
+                    Download CSV
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           </div>
 
-          <div className="space-y-3">
-            <h4 className="text-sm font-semibold">Step 2: Upload File</h4>
-            <div className="grid w-full items-center gap-1.5">
-              <Label htmlFor="csv-file">Select CSV file</Label>
-              <Input id="csv-file" type="file" accept=".csv" onChange={handleFileChange} />
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 mb-2">
+              <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10 text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md">Step 02</Badge>
+              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Ingestion</span>
+            </div>
+            <div className="space-y-3">
+              <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Source CSV File</Label>
+              <div className="relative group">
+                <Input 
+                  id="csv-file" 
+                  type="file" 
+                  accept=".csv" 
+                  onChange={handleFileChange} 
+                  className="rounded-2xl h-14 bg-slate-50 border-slate-100 shadow-inner cursor-pointer file:bg-slate-900 file:text-white file:font-bold file:text-xs file:uppercase file:tracking-widest file:rounded-xl file:mr-4 file:px-6 file:h-10 file:border-none file:mt-1 file:transition-all file:active:scale-95 group-hover:bg-white transition-colors" 
+                />
+                {!file && (
+                  <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2 text-[10px] font-bold text-slate-300 uppercase pointer-events-none">
+                    <Info className="h-3.5 w-3.5" />
+                    Select File
+                  </div>
+                )}
+              </div>
             </div>
           </div>
+
+          {file && (
+            <div className="p-4 rounded-2xl bg-success/5 border border-success/10 flex items-center justify-between animate-in fade-in slide-in-from-top-2">
+              <div className="flex items-center gap-3">
+                <CheckCircle2 className="h-5 w-5 text-success" />
+                <span className="text-sm font-bold text-slate-900 truncate max-w-[240px]">{file.name}</span>
+              </div>
+              <Button variant="ghost" size="icon" onClick={() => setFile(null)} className="h-8 w-8 text-slate-400 hover:text-destructive">
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
         </div>
 
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleImport} disabled={!file || isImporting}>
-            {isImporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Start Import'}
+        <DialogFooter className="gap-2 p-8 pt-4 bg-slate-50/50 border-t border-slate-100">
+          <Button variant="ghost" onClick={() => onOpenChange(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest h-12 px-8">
+            Cancel
+          </Button>
+          <Button onClick={handleImport} disabled={!file || isImporting} className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold px-10 shadow-lg active:scale-95 transition-all text-xs uppercase tracking-widest h-12 min-w-[180px]">
+            {isImporting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+            {isImporting ? 'Processing Data...' : 'Begin Data Ingestion'}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
+
+const Card = ({ children, className }: { children: React.ReactNode, className?: string }) => (
+  <div className={cn("rounded-2xl border bg-card text-card-foreground shadow-sm", className)}>{children}</div>
+);
+
+const CardContent = ({ children, className }: { children: React.ReactNode, className?: string }) => (
+  <div className={cn("p-6 pt-0", className)}>{children}</div>
+);
+
+const X = ({ className }: { className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+);
