@@ -58,6 +58,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogFooter,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -588,7 +589,7 @@ export default function AssetPage() {
 
   const openCheckinDialog = (part: SparePart) => {
     setSelectedPart(part);
-    setCheckinDialogOpen(true);
+    setCheckinOpen(true);
   };
 
   const handleDeleteConfirm = async () => {
