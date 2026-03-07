@@ -99,6 +99,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
 
 
 function AssetSkeleton() {
@@ -562,8 +563,7 @@ export default function AssetPage() {
     const bom = '\uFEFF';
     const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
+    link.setAttribute('href', URL.createObjectURL(blob));
     link.setAttribute('download', 'asset_parts_export.csv');
     document.body.appendChild(link);
     link.click();
