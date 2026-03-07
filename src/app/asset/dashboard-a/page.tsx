@@ -37,7 +37,6 @@ import {
   TrendingUp,
   DollarSign,
   ChevronRight,
-  Trash2,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { 
@@ -193,7 +192,7 @@ export default function AssetDashboardPage() {
             icon={ShieldCheck} 
             value={`$${(dashboardData?.recentPurchases || 0).toLocaleString()}`} 
             color="stroke-green-500" 
-            sublabel="FY Expenditure" 
+            sublabel="Purchases in Fiscal Year" 
           />
         </div>
 
