@@ -44,7 +44,8 @@ import {
   LineChart as LineChartIcon,
   MapPin as MapPinIcon,
   Layers as LayersIcon,
-  Navigation
+  Navigation,
+  Briefcase
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { 
@@ -68,17 +69,6 @@ import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import placeholderImages from '@/app/lib/placeholder-images.json';
 import { ScrollArea } from '@/components/ui/scroll-area';
-
-// Mock trend data for the line chart
-const trendData = [
-  { name: 'May 01', value: 45, value2: 30 },
-  { name: 'May 02', value: 52, value2: 40 },
-  { name: 'May 03', value: 48, value2: 35 },
-  { name: 'May 04', value: 61, value2: 45 },
-  { name: 'May 05', value: 55, value2: 42 },
-  { name: 'May 06', value: 67, value2: 50 },
-  { name: 'May 07', value: 70, value2: 55 },
-];
 
 // Re-calibrated coordinates for the specific green territory map style
 const locationDistribution = [
@@ -108,6 +98,7 @@ export default function AssetDashboardPage() {
   const [dashboardLoading, setDashboardLoading] = useState(true);
   const [distributionType, setDistributionType] = useState<'value' | 'count'>('value');
   const [distChartType, setDistChartType] = useState<'bar' | 'pie' | 'line'>('bar');
+  const [projectChartType, setProjectChartType] = useState<'bar' | 'pie'>('bar');
   const [mapType, setMapType] = useState<'territory' | 'satellite'>('territory');
   
   const router = useRouter();
@@ -117,7 +108,7 @@ export default function AssetDashboardPage() {
     setDashboardLoading(true);
     try {
       const [assetsRes, transactionsRes] = await Promise.all([
-        supabase.from('asset_parts').select('*, groups(*, categories(*))'),
+        supabase.from('asset_parts').select('*, groups(*, categories(*)), projects(name)'),
         supabase.from('transactions').select('*').order('created_at', { ascending: false }).limit(5),
       ]);
 
@@ -128,17 +119,33 @@ export default function AssetDashboardPage() {
       const totalValue = assets.reduce((acc, a) => acc + (a.purchase_value || 0), 0);
       const netValue = assets.reduce((acc, a) => acc + (a.equivalent_in_usd || 0), 0);
 
-      // Group by category for the distribution chart
+      // Group by category
       const categoryMap = new Map<string, { value: number, count: number }>();
+      // Group by project
+      const projectMap = new Map<string, { value: number, count: number }>();
+
       assets.forEach(a => {
-        const name = a.groups?.categories?.name || 'Other';
-        const stats = categoryMap.get(name) || { value: 0, count: 0 };
-        categoryMap.set(name, {
-          value: stats.value + (a.equivalent_in_usd || 0),
-          count: stats.count + 1
+        // Category grouping
+        const catName = a.groups?.categories?.name || 'Other';
+        const catStats = categoryMap.get(catName) || { value: 0, count: 0 };
+        categoryMap.set(catName, {
+          value: catStats.value + (a.equivalent_in_usd || 0),
+          count: catStats.count + 1
+        });
+
+        // Project grouping
+        const projName = a.projects?.name || 'General / Internal';
+        const projStats = projectMap.get(projName) || { value: 0, count: 0 };
+        projectMap.set(projName, {
+          value: projStats.value + (a.equivalent_in_usd || 0),
+          count: projStats.count + 1
         });
       });
+
       const categoryData = Array.from(categoryMap.entries())
+        .map(([name, stats]) => ({ name, ...stats }));
+      
+      const projectData = Array.from(projectMap.entries())
         .map(([name, stats]) => ({ name, ...stats }));
 
       setDashboardData({
@@ -148,6 +155,7 @@ export default function AssetDashboardPage() {
         recentPurchases: 8658,
         recentActivity: transactionsRes.data || [],
         categoryData,
+        projectData,
       });
 
     } catch (error) {
@@ -174,6 +182,12 @@ export default function AssetDashboardPage() {
   const sortedCategoryData = useMemo(() => {
     if (!dashboardData?.categoryData) return [];
     return [...dashboardData.categoryData]
+      .sort((a, b) => b[distributionType] - a[distributionType]);
+  }, [dashboardData, distributionType]);
+
+  const sortedProjectData = useMemo(() => {
+    if (!dashboardData?.projectData) return [];
+    return [...dashboardData.projectData]
       .sort((a, b) => b[distributionType] - a[distributionType]);
   }, [dashboardData, distributionType]);
 
@@ -248,75 +262,107 @@ export default function AssetDashboardPage() {
 
         {/* Charts Row */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-          {/* Asset Value Trend */}
+          {/* Project Assets Distribution */}
           <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden p-8 space-y-8">
             <div className="flex justify-between items-center">
-              <h3 className="text-lg font-bold text-slate-900">Asset Value</h3>
+              <div className="flex items-center gap-3">
+                <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center">
+                  <Briefcase className="h-5 w-5 text-primary" />
+                </div>
+                <h3 className="text-lg font-bold text-slate-900">Project Assets</h3>
+              </div>
               <div className="flex items-center gap-2">
-                <Select defaultValue="month">
-                  <SelectTrigger className="h-8 border-none bg-slate-50 font-bold text-[10px] uppercase tracking-widest w-[100px] rounded-lg">
+                <Select value={distributionType} onValueChange={(v) => setDistributionType(v as 'value' | 'count')}>
+                  <SelectTrigger className="h-8 border-none bg-slate-50 font-bold text-[10px] uppercase tracking-widest w-[140px] rounded-lg">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border-none shadow-2xl">
-                    <SelectItem value="month" className="text-xs">Monthly</SelectItem>
-                    <SelectItem value="year" className="text-xs">Yearly</SelectItem>
+                    <SelectItem value="value" className="text-xs">By Value</SelectItem>
+                    <SelectItem value="count" className="text-xs">By Count</SelectItem>
                   </SelectContent>
                 </Select>
-                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"><ArrowUpRight className="h-4 w-4 text-slate-400" /></Button>
+                
+                <div className="flex items-center gap-1 bg-slate-50 p-1 rounded-xl">
+                  <Button 
+                    variant={projectChartType === 'bar' ? 'secondary' : 'ghost'} 
+                    size="icon" 
+                    className="h-7 w-7 rounded-lg"
+                    onClick={() => setProjectChartType('bar')}
+                  >
+                    <BarChart3 className={cn("h-3.5 w-3.5", projectChartType === 'bar' ? "text-primary" : "text-slate-400")} />
+                  </Button>
+                  <Button 
+                    variant={projectChartType === 'pie' ? 'secondary' : 'ghost'} 
+                    size="icon" 
+                    className="h-7 w-7 rounded-lg"
+                    onClick={() => setProjectChartType('pie')}
+                  >
+                    <PieChartIcon className={cn("h-3.5 w-3.5", projectChartType === 'pie' ? "text-primary" : "text-slate-400")} />
+                  </Button>
+                </div>
               </div>
             </div>
-            
+
             <div className="h-[280px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={trendData}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-                  <XAxis 
-                    dataKey="name" 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{ fontSize: 10, fontWeight: 600, fill: '#94A3B8' }} 
-                    dy={15}
-                  />
-                  <YAxis hide />
-                  <Tooltip 
-                    contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                  />
-                  <Line 
-                    type="monotone" 
-                    dataKey="value" 
-                    stroke="#3B82F6" 
-                    strokeWidth={3} 
-                    dot={{ r: 4, fill: '#3B82F6', strokeWidth: 2, stroke: '#fff' }} 
-                    activeDot={{ r: 6, strokeWidth: 0 }}
-                  />
-                  <Line 
-                    type="monotone" 
-                    dataKey="value2" 
-                    stroke="#10B981" 
-                    strokeWidth={3} 
-                    dot={{ r: 4, fill: '#10B981', strokeWidth: 2, stroke: '#fff' }} 
-                    activeDot={{ r: 6, strokeWidth: 0 }}
-                  />
-                </LineChart>
+                {projectChartType === 'bar' ? (
+                  <BarChart data={sortedProjectData} layout="vertical" margin={{ left: 40, right: 40 }}>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#F1F5F9" />
+                    <XAxis type="number" hide />
+                    <YAxis 
+                      type="category" 
+                      dataKey="name" 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{ fontSize: 10, fontWeight: 600, fill: '#64748B' }}
+                      width={100}
+                    />
+                    <Tooltip 
+                      cursor={{ fill: '#F8FAFC' }}
+                      contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                      formatter={(value: number) => distributionType === 'value' ? `$${value.toLocaleString()}` : `${value} Assets`}
+                    />
+                    <Bar dataKey={distributionType} fill="#3B82F6" radius={[0, 10, 10, 0]} barSize={20}>
+                      {sortedProjectData.map((entry: any, index: number) => (
+                        <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                ) : (
+                  <PieChart>
+                    <Tooltip 
+                      contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                      formatter={(value: number) => distributionType === 'value' ? `$${value.toLocaleString()}` : `${value} Assets`}
+                    />
+                    <Pie
+                      data={sortedProjectData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={100}
+                      paddingAngle={5}
+                      dataKey={distributionType}
+                      stroke="none"
+                    >
+                      {sortedProjectData.map((entry: any, index: number) => (
+                        <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                      ))}
+                    </Pie>
+                  </PieChart>
+                )}
               </ResponsiveContainer>
-            </div>
-
-            <div className="flex justify-center gap-2">
-              {['1d', '1w', '1m', '3m', '1y', 'all'].map(period => (
-                <Button key={period} variant={period === '1m' ? 'default' : 'ghost'} className={cn(
-                  "h-8 px-4 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all",
-                  period === '1m' ? "bg-primary text-white shadow-lg shadow-primary/20" : "text-slate-400 hover:bg-slate-50"
-                )}>
-                  {period}
-                </Button>
-              ))}
             </div>
           </Card>
 
           {/* Category Distribution with View Toggle */}
           <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden p-8 space-y-8">
             <div className="flex justify-between items-center">
-              <h3 className="text-lg font-bold text-slate-900">Category Distribution</h3>
+              <div className="flex items-center gap-3">
+                <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center">
+                  <LayersIcon className="h-5 w-5 text-primary" />
+                </div>
+                <h3 className="text-lg font-bold text-slate-900">Category Distribution</h3>
+              </div>
               <div className="flex items-center gap-2">
                 <Select value={distributionType} onValueChange={(v) => setDistributionType(v as 'value' | 'count')}>
                   <SelectTrigger className="h-8 border-none bg-slate-50 font-bold text-[10px] uppercase tracking-widest w-[140px] rounded-lg">
