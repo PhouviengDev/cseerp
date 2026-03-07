@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { format, startOfYear, startOfMonth, isAfter, differenceInMonths, differenceInDays, getDaysInMonth, endOfYear } from 'date-fns';
@@ -13,7 +13,7 @@ import type { SparePart, Category } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Download, Calculator, Tag, List, Layers, Info, ChevronDown, GripVertical, ArrowUpDown } from 'lucide-react';
+import { Download, Calculator, Tag, List, Layers, Info, ChevronDown, GripVertical, ArrowUpDown, ChevronRight, Banknote, ShieldCheck, Clock, RefreshCw } from 'lucide-react';
 import Papa from 'papaparse';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Link from 'next/link';
@@ -89,22 +89,22 @@ const SortableReportHeader = ({
   };
 
   return (
-    <TableHead ref={setNodeRef} style={style} {...attributes} className={cn("px-4 py-4 h-12 bg-muted/50", className)}>
+    <TableHead ref={setNodeRef} style={style} {...attributes} className={cn("px-4 py-4 h-12 bg-slate-50/50", className)}>
       <div className="flex items-center gap-1">
-        <span {...listeners} className="cursor-grab p-1">
-          <GripVertical className="h-4 w-4 text-muted-foreground/40" />
+        <span {...listeners} className="cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <GripVertical className="h-3.5 w-3.5 text-slate-400" />
         </span>
         {sortable ? (
           <Button 
             variant="ghost" 
             onClick={() => onSort?.(id)}
-            className="h-auto p-0 hover:bg-transparent hover:text-foreground flex items-center gap-1.5"
+            className="h-auto p-0 hover:bg-transparent hover:text-slate-900 flex items-center gap-1.5"
           >
-            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</span>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{label}</span>
             <ArrowUpDown className="h-3 w-3 opacity-50" />
           </Button>
         ) : (
-          <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</span>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{label}</span>
         )}
       </div>
     </TableHead>
@@ -515,11 +515,11 @@ export default function DepreciationReportPage() {
       case 'lakTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-medium text-muted-foreground">{formatLAK(row.lakTotal)}</TableCell>;
       case 'thbTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-medium text-muted-foreground">{formatTHB(row.thbTotal)}</TableCell>;
       case 'usdOrigTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-medium text-muted-foreground">{formatUSD(row.usdOrigTotal)}</TableCell>;
-      case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(row.usdCost)}</TableCell>;
-      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.prevAccum)}</TableCell>;
-      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.cyAccum)}</TableCell>;
-      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.dailyDepr)}</TableCell>;
-      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.cmAccum)}</TableCell>;
+      case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(row.usdCost)}</TableCell>;
+      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.prevAccum)}</TableCell>;
+      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.cyAccum)}</TableCell>;
+      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.dailyDepr)}</TableCell>;
+      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.cmAccum)}</TableCell>;
       case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell>;
       case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell>;
       case 'percent': return <TableCell key={columnId} className="px-4 text-center text-[10px] font-bold">{row.percent.toFixed(1)}%</TableCell>;
@@ -539,10 +539,10 @@ export default function DepreciationReportPage() {
       case 'receive_date': return <TableCell key={columnId} className="px-4 text-[11px] font-medium text-muted-foreground">{row.receive_date ? format(new Date(row.receive_date), 'dd/MM/yyyy') : '-'}</TableCell>;
       case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(row.usdCost)}</TableCell>;
       case 'usefulLifeDisplay': return <TableCell key={columnId} className="px-4 text-right text-xs">{row.usefulLifeDisplay}</TableCell>;
-      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.prevAccum)}</TableCell>;
-      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.cyAccum)}</TableCell>;
-      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.dailyDepr)}</TableCell>;
-      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(row.cmAccum)}</TableCell>;
+      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.prevAccum)}</TableCell>;
+      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.cyAccum)}</TableCell>;
+      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.dailyDepr)}</TableCell>;
+      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.cmAccum)}</TableCell>;
       case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell>;
       case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell>;
       case 'percentDepr': return <TableCell key={columnId} className="px-4 text-center text-[10px] font-bold">{row.percentDepr.toFixed(1)}%</TableCell>;
@@ -552,111 +552,192 @@ export default function DepreciationReportPage() {
 
   const renderGroupFooterCell = (columnId: string) => {
     switch (columnId) {
-      case 'name': return <TableCell key={columnId} className="px-4 h-12">GRAND TOTAL</TableCell>;
-      case 'lakTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px]">{formatLAK(totals.lakTotal)}</TableCell>;
-      case 'thbTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px]">{formatTHB(totals.thbTotal)}</TableCell>;
-      case 'usdOrigTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px]">{formatUSD(totals.usdOrigTotal)}</TableCell>;
-      case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(totals.usdCost)}</TableCell>;
-      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.prevAccum)}</TableCell>;
-      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.cyAccum)}</TableCell>;
-      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.dailyDepr)}</TableCell>;
-      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.cmAccum)}</TableCell>;
-      case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(totals.accumulated)}</TableCell>;
-      case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs text-primary">{formatUSD(totals.nbv)}</TableCell>;
-      case 'percent': return <TableCell key={columnId} className="px-4 text-center text-xs">{totals.usdCost > 0 ? (totals.accumulated / totals.usdCost * 100).toFixed(1) : 0}%</TableCell>;
+      case 'name': return <TableCell key={columnId} className="px-4 h-12 text-[10px] font-bold uppercase tracking-widest text-slate-400">GRAND TOTAL</TableCell>;
+      case 'lakTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-bold">{formatLAK(totals.lakTotal)}</TableCell>;
+      case 'thbTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-bold">{formatTHB(totals.thbTotal)}</TableCell>;
+      case 'usdOrigTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-bold">{formatUSD(totals.usdOrigTotal)}</TableCell>;
+      case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(totals.usdCost)}</TableCell>;
+      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.prevAccum)}</TableCell>;
+      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.cyAccum)}</TableCell>;
+      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.dailyDepr)}</TableCell>;
+      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.cmAccum)}</TableCell>;
+      case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(totals.accumulated)}</TableCell>;
+      case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary">{formatUSD(totals.nbv)}</TableCell>;
+      case 'percent': return <TableCell key={columnId} className="px-4 text-center text-xs font-bold">{totals.usdCost > 0 ? (totals.accumulated / totals.usdCost * 100).toFixed(1) : 0}%</TableCell>;
       default: return <TableCell key={columnId} />;
     }
   };
 
   const renderDetailFooterCell = (columnId: string) => {
     switch (columnId) {
-      case 'item_code': return <TableCell key={columnId} className="px-4 h-12 text-xs font-bold whitespace-nowrap">GRAND TOTAL (ALL PAGES)</TableCell>;
-      case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(totals.usdCost)}</TableCell>;
-      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.prevAccum)}</TableCell>;
-      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.cyAccum)}</TableCell>;
-      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.dailyDepr)}</TableCell>;
-      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600">{formatUSD(totals.cmAccum)}</TableCell>;
-      case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(totals.accumulated)}</TableCell>;
-      case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs text-primary">{formatUSD(totals.nbv)}</TableCell>;
+      case 'item_code': return <TableCell key={columnId} className="px-4 h-12 text-[10px] font-bold uppercase tracking-widest text-slate-400 whitespace-nowrap">GRAND TOTAL (ALL PAGES)</TableCell>;
+      case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(totals.usdCost)}</TableCell>;
+      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.prevAccum)}</TableCell>;
+      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.cyAccum)}</TableCell>;
+      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.dailyDepr)}</TableCell>;
+      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.cmAccum)}</TableCell>;
+      case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(totals.accumulated)}</TableCell>;
+      case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary">{formatUSD(totals.nbv)}</TableCell>;
       default: return <TableCell key={columnId} />;
     }
   };
+
+  const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
+    <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+      <CardContent className="p-5 flex items-center gap-4">
+        <div className={cn("size-12 rounded-2xl flex items-center justify-center transition-colors shadow-inner", color)}>
+          <Icon className="h-6 w-6" />
+        </div>
+        <div className="space-y-0.5">
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
+          <div className="flex items-baseline gap-2">
+            <h3 className="text-xl font-bold text-slate-900">{value}</h3>
+            {sublabel && <span className="text-[10px] font-bold text-slate-300 uppercase tracking-tighter">{sublabel}</span>}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
 
   if (!mounted || loading) return <AppLayout session={session}><div className="p-8 space-y-6"><Skeleton className="h-10 w-48" /><Skeleton className="h-[400px] w-full" /></div></AppLayout>;
 
   return (
     <AppLayout session={session}>
-      <div className="p-6 md:p-10 pb-12 space-y-6 bg-[#F5F2ED] min-h-full">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div><h1 className="text-3xl font-serif font-bold text-slate-900">Depreciation Report</h1><p className="text-slate-500 text-sm mt-1">Snapshot at {selectedDay} {MONTHS.find(m => m.value === selectedMonth)?.label} {selectedYear}</p></div>
-          <div className="flex flex-wrap items-center gap-2">
-             <div className="flex items-center bg-white border border-slate-200 rounded-md px-3 h-10 gap-2"><Tag className="h-4 w-4 text-slate-400" /><Select value={selectedCategoryId} onValueChange={setSelectedCategoryId}><SelectTrigger className="border-none shadow-none focus:ring-0 p-0 h-auto w-[150px]"><SelectValue placeholder="All Categories" /></SelectTrigger><SelectContent><SelectItem value="all">All Categories</SelectItem>{categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></div>
-             <Select value={selectedDay} onValueChange={setSelectedDay}><SelectTrigger className="w-[80px] bg-white border-slate-200 h-10"><SelectValue /></SelectTrigger><SelectContent>{daysArray.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent></Select>
-             <Select value={selectedMonth} onValueChange={setSelectedMonth}><SelectTrigger className="w-[120px] bg-white border-slate-200 h-10"><SelectValue /></SelectTrigger><SelectContent>{MONTHS.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent></Select>
-             <Select value={selectedYear} onValueChange={setSelectedYear}><SelectTrigger className="w-[100px] bg-white border-slate-200 h-10"><SelectValue /></SelectTrigger><SelectContent>{years.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}</SelectContent></Select>
-             
-             <DropdownMenu>
-               <DropdownMenuTrigger asChild>
-                 <Button variant="outline" className="bg-white border-slate-200 h-10 shadow-sm">
-                   <Download className="mr-2 h-4 w-4" /> Export CSV
-                 </Button>
-               </DropdownMenuTrigger>
-               <DropdownMenuContent align="end">
-                 <DropdownMenuItem onClick={handleExportGroups}>
-                   Category Groups Summary
-                 </DropdownMenuItem>
-                 <DropdownMenuItem onClick={handleExportDetails}>
-                   Full Asset Details
-                 </DropdownMenuItem>
-               </DropdownMenuContent>
-             </DropdownMenu>
+      <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
+        {/* Header Section */}
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
+            <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
+            <ChevronRight className="h-3 w-3" />
+            <span className="text-primary">Reports</span>
+            <ChevronRight className="h-3 w-3" />
+            <span className="text-primary opacity-60">Depreciation</span>
+          </div>
+          
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div className="space-y-1">
+              <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-3">
+                <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                  <Banknote className="h-6 w-6 text-primary" />
+                </div>
+                Valuation Report
+              </h1>
+              <p className="text-slate-500 text-sm font-medium pl-1">Snapshot context: <span className="text-primary font-bold">{selectedDay} {MONTHS.find(m => m.value === selectedMonth)?.label} {selectedYear}</span></p>
+            </div>
+          </div>
+        </div>
+
+        {/* Analytical Hub */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <StatCard 
+            icon={Calculator} 
+            label="Total Acquisition" 
+            value={formatUSD(totals.usdCost)} 
+            sublabel="Cost Basis" 
+            color="bg-primary/5 text-primary" 
+          />
+          <StatCard 
+            icon={ShieldCheck} 
+            label="Accumulated Depr." 
+            value={formatUSD(totals.accumulated)} 
+            sublabel="Recognition to date" 
+            color="bg-amber-50 text-amber-600" 
+          />
+          <StatCard 
+            icon={CheckCircle2} 
+            label="Net Book Value" 
+            value={formatUSD(totals.nbv)} 
+            sublabel="Current Valuation" 
+            color="bg-success/5 text-success" 
+          />
+        </div>
+
+        {/* Glass-morphism Filter Bar */}
+        <div className="flex flex-col xl:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+          <div className="flex flex-wrap items-center gap-2 flex-1 w-full px-2">
+            <div className="flex items-center bg-white rounded-xl px-3 h-10 border-none shadow-sm gap-2">
+              <Tag className="h-3.5 w-3.5 text-slate-400" />
+              <Select value={selectedCategoryId} onValueChange={setSelectedCategoryId}>
+                <SelectTrigger className="border-none shadow-none focus:ring-0 p-0 h-auto w-[140px] text-[10px] font-bold uppercase tracking-widest text-slate-600">
+                  <SelectValue placeholder="All Categories" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-none shadow-2xl">
+                  <SelectItem value="all" className="text-xs">All Categories</SelectItem>
+                  {categories.map(c => <SelectItem key={c.id} value={c.id} className="text-xs">{c.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex items-center bg-white rounded-xl px-1 h-10 border-none shadow-sm">
+              <Select value={selectedDay} onValueChange={setSelectedDay}>
+                <SelectTrigger className="w-[60px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold text-center"><SelectValue /></SelectTrigger>
+                <SelectContent className="rounded-xl border-none shadow-2xl">{daysArray.map(d => <SelectItem key={d} value={d} className="text-xs">{d}</SelectItem>)}</SelectContent>
+              </Select>
+              <Separator orientation="vertical" className="h-4 mx-1" />
+              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                <SelectTrigger className="w-[100px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold uppercase tracking-widest"><SelectValue /></SelectTrigger>
+                <SelectContent className="rounded-xl border-none shadow-2xl">{MONTHS.map(m => <SelectItem key={m.value} value={m.value} className="text-xs">{m.label}</SelectItem>)}</SelectContent>
+              </Select>
+              <Separator orientation="vertical" className="h-4 mx-1" />
+              <Select value={selectedYear} onValueChange={setSelectedYear}>
+                <SelectTrigger className="w-[80px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold"><SelectValue /></SelectTrigger>
+                <SelectContent className="rounded-xl border-none shadow-2xl">{years.map(y => <SelectItem key={y} value={y} className="text-xs">{y}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 px-2 w-full xl:w-auto">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="h-10 px-6 rounded-xl bg-slate-900 text-white hover:bg-slate-800 border-none shadow-lg font-bold text-[10px] uppercase tracking-widest transition-all active:scale-95">
+                  <Download className="mr-2 h-3.5 w-3.5" /> Export Report
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl p-1.5 min-w-[200px]">
+                <DropdownMenuItem onClick={handleExportGroups} className="rounded-lg text-xs py-2.5 font-medium cursor-pointer">
+                  Category Groups Summary
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExportDetails} className="rounded-lg text-xs py-2.5 font-medium cursor-pointer">
+                  Full Asset Audit Details
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
 
         <Collapsible defaultOpen={false} className="w-full">
-          <Card className="bg-slate-50 border-slate-200 border-dashed overflow-hidden">
+          <Card className="bg-white/40 border-white/60 border-dashed overflow-hidden rounded-2xl backdrop-blur-sm">
             <CollapsibleTrigger asChild>
-              <div className="flex items-center justify-between p-4 cursor-pointer hover:bg-slate-100 transition-colors group">
-                <div className="flex items-center gap-2">
-                  <Calculator className="h-4 w-4 text-slate-400" />
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Methodology & Definitions</span>
+              <div className="flex items-center justify-between p-4 cursor-pointer hover:bg-white/60 transition-colors group">
+                <div className="flex items-center gap-3">
+                  <div className="size-8 rounded-lg bg-slate-100 flex items-center justify-center">
+                    <Info className="h-4 w-4 text-slate-400" />
+                  </div>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Methodology & Logic Definitions</span>
                 </div>
-                <ChevronDown className="h-4 w-4 text-slate-400 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                <ChevronDown className="h-4 w-4 text-slate-400 transition-transform duration-300 group-data-[state=open]:rotate-180" />
               </div>
             </CollapsibleTrigger>
-            <CollapsibleContent>
-              <CardContent className="py-6 flex items-start gap-4 pt-0">
-                <Calculator className="h-6 w-6 text-slate-400 mt-1 shrink-0" />
-                <div className="space-y-4">
+            <CollapsibleContent className="animate-in fade-in slide-in-from-top-2 duration-300">
+              <CardContent className="py-6 flex items-start gap-6 pt-0 border-t border-white/40">
+                <div className="space-y-5 w-full">
                   <div className="space-y-1">
-                    <p className="font-bold uppercase tracking-wider text-slate-500 text-xs">Method: Straight-Line (Standard)</p>
-                    <p className="text-xs text-slate-600">Calculations are performed on a daily pro-rata basis from the receive date.</p>
+                    <p className="font-bold uppercase tracking-wider text-slate-900 text-[10px]">Method: Straight-Line Valuation</p>
+                    <p className="text-xs text-slate-500 leading-relaxed max-w-3xl">Calculations are performed on a daily pro-rata basis starting from the verified acquisition date. This ensures GAAP-compliant precision for mid-month asset onboarding.</p>
                   </div>
                   
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-3">
-                    <div className="space-y-1">
-                      <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3.5 w-3.5" /> Opening Accum.</p>
-                      <p className="text-xs text-slate-600 leading-relaxed">Depreciation accumulated from the asset's receive date until the end of the previous fiscal year.</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-4">
+                    <div className="space-y-1.5">
+                      <p className="text-[9px] font-bold text-slate-400 uppercase flex items-center gap-2 tracking-widest"><Clock className="h-3 w-3" /> Opening Accum.</p>
+                      <p className="text-[11px] text-slate-600 leading-relaxed">Depreciation recognition from the asset's receive date until the termination of the previous fiscal year cycle.</p>
                     </div>
-                    <div className="space-y-1">
-                      <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3.5 w-3.5" /> CY Accum.</p>
-                      <p className="text-xs text-slate-600 leading-relaxed">Current Year Accumulated: Depreciation expense recognized from Jan 1st of the selected year up to the snapshot date.</p>
+                    <div className="space-y-1.5">
+                      <p className="text-[9px] font-bold text-slate-400 uppercase flex items-center gap-2 tracking-widest"><RefreshCw className="h-3 w-3" /> CY Accum.</p>
+                      <p className="text-[11px] text-slate-600 leading-relaxed">Current Year Accumulated: Expense recognized from Jan 1st of the selected year up to the designated snapshot date.</p>
                     </div>
-                    <div className="space-y-1">
-                      <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3.5 w-3.5" /> Month Depr.</p>
-                      <p className="text-xs text-slate-600 leading-relaxed">Depreciation recognized specifically within the selected month, up to the snapshot date.</p>
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3.5 w-3.5" /> Total Accum.</p>
-                      <p className="text-xs text-slate-600 leading-relaxed">The sum of Opening Accum. and CY Accum. Represents all depreciation to date.</p>
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3.5 w-3.5" /> Total NBV</p>
-                      <p className="text-xs text-slate-600 leading-relaxed">Net Book Value: The remaining value of the asset (Total Cost minus Total Accumulated Depreciation).</p>
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-[10px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Info className="h-3.5 w-3.5" /> % Depr.</p>
-                      <p className="text-xs text-slate-600 leading-relaxed">The percentage of the total cost that has been depreciated as of the snapshot date.</p>
+                    <div className="space-y-1.5">
+                      <p className="text-[9px] font-bold text-slate-400 uppercase flex items-center gap-2 tracking-widest"><CheckCircle2 className="h-3 w-3" /> Total NBV</p>
+                      <p className="text-[11px] text-slate-600 leading-relaxed">Net Book Value: Residual asset valuation (Total Acquisition Cost minus Total Accumulated Depreciation).</p>
                     </div>
                   </div>
                 </div>
@@ -666,21 +747,22 @@ export default function DepreciationReportPage() {
         </Collapsible>
 
         <Tabs defaultValue="groups" className="w-full">
-          <TabsList className="bg-slate-200/50 p-1">
-            <TabsTrigger value="groups" className="gap-2">
-              <Layers className="h-4 w-4" /> Category Groups
+          <TabsList className="bg-slate-200/50 p-1 w-fit rounded-xl mb-6">
+            <TabsTrigger value="groups" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
+              <Layers className="h-3.5 w-3.5" /> Logical Groups
             </TabsTrigger>
-            <TabsTrigger value="details" className="gap-2">
-              <List className="h-4 w-4" /> Asset Details ({assets.length})
+            <TabsTrigger value="details" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
+              <List className="h-3.5 w-3.5" /> Audit Detail ({assets.length})
             </TabsTrigger>
           </TabsList>
-          <TabsContent value="groups" className="pt-4">
-            <Card className="border-border shadow-sm overflow-hidden bg-card">
+
+          <TabsContent value="groups" className="animate-in fade-in-50 duration-500">
+            <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
               <CardContent className="p-0">
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleGroupDragEnd}>
                   <Table>
-                    <TableHeader className="bg-muted/50">
-                      <TableRow className="hover:bg-transparent border-b">
+                    <TableHeader className="bg-slate-50/50">
+                      <TableRow className="hover:bg-transparent border-b border-slate-100">
                         <SortableContext items={groupColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
                           {groupColumns.map((column) => (
                             <SortableReportHeader 
@@ -696,13 +778,13 @@ export default function DepreciationReportPage() {
                     </TableHeader>
                     <TableBody>
                       {categoryAggregates.map(row => (
-                        <TableRow key={row.name} className="hover:bg-muted/20 transition-colors border-b last:border-0 h-14">
+                        <TableRow key={row.name} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-16">
                           {groupColumns.map(column => renderGroupCell(row, column.id))}
                         </TableRow>
                       ))}
                     </TableBody>
-                    <TableFooter className="bg-muted/30 font-bold border-t">
-                      <TableRow>
+                    <TableFooter className="bg-slate-50 font-bold border-t border-slate-100">
+                      <TableRow className="h-16">
                         {groupColumns.map(column => renderGroupFooterCell(column.id))}
                       </TableRow>
                     </TableFooter>
@@ -711,73 +793,67 @@ export default function DepreciationReportPage() {
               </CardContent>
             </Card>
           </TabsContent>
-          <TabsContent value="details" className="pt-4">
-            <div className="space-y-4">
-              <Card className="border-border shadow-sm overflow-hidden bg-card">
-                <CardContent className="p-0">
-                  <div className="overflow-x-auto">
-                    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDetailDragEnd}>
-                      <Table>
-                        <TableHeader className="bg-muted/50">
-                          <TableRow className="hover:bg-transparent border-b">
-                            <SortableContext items={detailColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
-                              {detailColumns.map((column) => (
-                                <SortableReportHeader 
-                                  key={column.id} 
-                                  id={column.id} 
-                                  label={column.label} 
-                                  className={column.className}
-                                  onSort={handleDetailSort}
-                                />
-                              ))}
-                            </SortableContext>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {paginatedAssetSummaries.map(row => (
-                            <TableRow key={row.id} className="hover:bg-muted/20 transition-colors border-b last:border-0 h-14">
-                              {detailColumns.map(column => renderDetailCell(row, column.id))}
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                        <TableFooter className="bg-muted/30 font-bold border-t">
-                          <TableRow>
-                            {detailColumns.map(column => renderDetailFooterCell(column.id))}
-                          </TableRow>
-                        </TableFooter>
-                      </Table>
-                    </DndContext>
-                  </div>
-                </CardContent>
-              </Card>
 
-              <div className="flex items-center justify-between bg-card p-4 rounded-lg border border-border">
-                <div className="text-sm text-muted-foreground">
-                  Showing {Math.min(assetSummaries.length, (page - 1) * rowsPerPage + 1)} to {Math.min(assetSummaries.length, page * rowsPerPage)} of {assetSummaries.length} assets
+          <TabsContent value="details" className="animate-in fade-in-50 duration-500 space-y-6">
+            <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+              <CardContent className="p-0">
+                <div className="overflow-x-auto">
+                  <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDetailDragEnd}>
+                    <Table>
+                      <TableHeader className="bg-slate-50/50">
+                        <TableRow className="hover:bg-transparent border-b border-slate-100">
+                          <SortableContext items={detailColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
+                            {detailColumns.map((column) => (
+                              <SortableReportHeader 
+                                key={column.id} 
+                                id={column.id} 
+                                label={column.label} 
+                                className={column.className}
+                                onSort={handleDetailSort}
+                              />
+                            ))}
+                          </SortableContext>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {paginatedAssetSummaries.map(row => (
+                          <TableRow key={row.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-16">
+                            {detailColumns.map(column => renderDetailCell(row, column.id))}
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                      <TableFooter className="bg-slate-50 font-bold border-t border-slate-100">
+                        <TableRow className="h-16">
+                          {detailColumns.map(column => renderDetailFooterCell(column.id))}
+                        </TableRow>
+                      </TableFooter>
+                    </Table>
+                  </DndContext>
                 </div>
-                <div className="flex flex-wrap items-center gap-6">
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm text-muted-foreground font-medium">Rows per page:</p>
-                    <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
-                      <SelectTrigger className="w-20 h-9 bg-background">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="10">10</SelectItem>
-                        <SelectItem value="25">25</SelectItem>
-                        <SelectItem value="50">50</SelectItem>
-                        <SelectItem value="100">100</SelectItem>
-                      </SelectContent>
-                    </Select>
+              </CardContent>
+            </Card>
+
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
+              <div className="flex items-center gap-2 px-2">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory Range</span>
+                <span className="font-bold text-slate-900">{assetSummaries.length} Records</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-6">
+                <div className="flex items-center gap-3">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Page Size:</span>
+                  <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
+                    <SelectTrigger className="w-[70px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs"><SelectValue /></SelectTrigger>
+                    <SelectContent className="rounded-xl border-none shadow-2xl">
+                      {[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" size="sm" className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>Previous</Button>
+                  <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">
+                    Page {page} / {totalPages || 1}
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" className="h-9 px-4 bg-background" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-                      Previous
-                    </Button>
-                    <Button variant="outline" size="sm" className="h-9 px-4 bg-background" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>
-                      Next
-                    </Button>
-                  </div>
+                  <Button variant="outline" size="sm" className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>Next</Button>
                 </div>
               </div>
             </div>
