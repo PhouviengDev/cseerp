@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import Barcode from 'react-barcode';
 import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
