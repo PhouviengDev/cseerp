@@ -56,7 +56,6 @@ const PRIMITIVE_DB_COLUMNS = [
   'screen_size', 'operating_system'
 ];
 
-// Map CSV headers to internal DB keys (typo tolerance)
 const HEADER_MAP: { [key: string]: string } = {
   'equivalent_in_use': 'equivalent_in_usd',
   'cost_usd': 'equivalent_in_usd',
@@ -66,7 +65,8 @@ const HEADER_MAP: { [key: string]: string } = {
   'asset_tag': 'item_code',
   'asset_po': 'asset_po_number',
   'po_number': 'asset_po_number',
-  'po': 'asset_po_number'
+  'po': 'asset_po_number',
+  'order_num': 'order_number'
 };
 
 export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {

@@ -343,8 +343,7 @@ export default function InventoryPage() {
     const bom = '\uFEFF';
     const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
+    link.setAttribute('href', URL.createObjectURL(blob));
     link.setAttribute('download', 'inventory_parts_export.csv');
     document.body.appendChild(link);
     link.click();
@@ -625,7 +624,7 @@ export default function InventoryPage() {
               </Select>
             </div>
         </div>
-        <div className="rounded-md border">
+        <div className="rounded-md border bg-card shadow-sm">
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
             <Table>
               <TableHeader>
@@ -635,7 +634,7 @@ export default function InventoryPage() {
                       <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
                     ))}
                   </SortableContext>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="text-right pr-6 uppercase text-[10px] font-bold tracking-widest text-muted-foreground">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -647,18 +646,18 @@ export default function InventoryPage() {
                   </TableRow>
                 ) : paginatedParts.length > 0 ? (
                   paginatedParts.map((part) => (
-                    <TableRow key={part.id}>
+                    <TableRow key={part.id} className="group hover:bg-muted/30 transition-colors">
                       {visibleColumns.map(column => (
-                        <TableCell key={column.id}>
+                        <TableCell key={column.id} className="py-3">
                           {renderCellContent(part, column.id)}
                         </TableCell>
                       ))}
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)}>
+                      <TableCell className="text-right pr-6 py-3">
+                        <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-8 w-8">
                             <Edit className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="text-destructive hover:text-destructive">
+                          <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-8 w-8 text-destructive hover:bg-destructive/10">
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -667,7 +666,7 @@ export default function InventoryPage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center">
+                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center text-muted-foreground">
                       No inventory parts found.
                     </TableCell>
                   </TableRow>
@@ -676,13 +675,11 @@ export default function InventoryPage() {
             </Table>
           </DndContext>
         </div>
-        <div className="flex items-center justify-between mt-4">
-          <div className="text-sm text-muted-foreground">
-            Page {page} of {totalPages}
-          </div>
+        <div className="flex items-center justify-between mt-4 text-sm text-muted-foreground bg-muted/20 p-4 rounded-xl border">
           <div className="flex items-center gap-4">
+            <span>Page {page} of {totalPages || 1}</span>
             <div className="flex items-center gap-2">
-                <p className="text-sm text-muted-foreground">Rows per page:</p>
+                <span>Rows:</span>
                 <Select
                     value={String(rowsPerPage)}
                     onValueChange={(value) => {
@@ -690,7 +687,7 @@ export default function InventoryPage() {
                         setPage(1);
                     }}
                 >
-                    <SelectTrigger className="w-20">
+                    <SelectTrigger className="w-20 h-8">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -701,9 +698,11 @@ export default function InventoryPage() {
                     </SelectContent>
                 </Select>
             </div>
-            <div className="flex items-center gap-2">
+          </div>
+          <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
+                  size="sm"
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                   disabled={page === 1}
                 >
@@ -711,12 +710,12 @@ export default function InventoryPage() {
                 </Button>
                 <Button
                   variant="outline"
+                  size="sm"
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                   disabled={page >= totalPages}
                 >
                   Next
                 </Button>
-            </div>
           </div>
         </div>
       </div>
@@ -751,7 +750,7 @@ export default function InventoryPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm}>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

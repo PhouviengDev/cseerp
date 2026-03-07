@@ -154,7 +154,6 @@ export default function CatalogPage() {
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'location_name', label: 'Location Name', visible: true, sortable: true },
     { id: 'stock_name', label: 'Stock', visible: true, sortable: true },
-    { id: 'color_name', label: 'Color', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
     { id: 'opening_balance_quantity', label: 'Opening Balance', visible: false, sortable: true },
@@ -227,13 +226,14 @@ export default function CatalogPage() {
           image_url,
           groups (
             name,
+            code,
             categories (
-              name
+              name,
+              code
             )
           ),
           locations (name),
           stocks (name, code),
-          colors(name),
           uom (name)
         `)
         .order('created_at', { ascending: false });
@@ -474,7 +474,6 @@ export default function CatalogPage() {
         return 'outline';
     }
   };
-
 
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
@@ -766,7 +765,7 @@ export default function CatalogPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm}>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
               Continue
             </AlertDialogAction>
           </AlertDialogFooter>
