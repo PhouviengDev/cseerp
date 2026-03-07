@@ -163,14 +163,14 @@ export default function AssetDashboardPage() {
   const sortedCategoryData = useMemo(() => {
     if (!dashboardData?.categoryData) return [];
     return [...dashboardData.categoryData]
-      .sort((a, b) => b[distributionType] - a[distributionType])
-      .slice(0, 8);
+      .sort((a, b) => b[distributionType] - a[distributionType]);
   }, [dashboardData, distributionType]);
 
   const totalCurrentMetric = useMemo(() => {
-    if (!sortedCategoryData) return 0;
-    return sortedCategoryData.reduce((acc: number, curr: any) => acc + curr[distributionType], 0);
-  }, [sortedCategoryData, distributionType]);
+    if (!dashboardData?.categoryData) return 0;
+    // Calculate total from the full category data to ensure the central label is always accurate
+    return dashboardData.categoryData.reduce((acc: number, curr: any) => acc + curr[distributionType], 0);
+  }, [dashboardData, distributionType]);
 
   const KPICard = ({ icon: Icon, value, color, sublabel }: { icon: LucideIcon, value: string | number, color: string, sublabel: string }) => (
     <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
