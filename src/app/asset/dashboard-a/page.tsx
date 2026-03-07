@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
@@ -38,6 +37,8 @@ import {
   TrendingUp,
   DollarSign,
   ChevronRight,
+  Plus,
+  Minus,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { 
@@ -73,6 +74,15 @@ const acquisitionData = [
   { name: 'Mar 15 - 21', value: 2800 },
   { name: 'Mar 22 - 28', value: 3500 },
   { name: 'Mar 30', value: 4200 },
+];
+
+const locationDistribution = [
+  { name: 'Vientiane Capital', count: 42, top: 125, left: 35 },
+  { name: 'Luang Prabang', count: 18, top: 75, left: 30 },
+  { name: 'Savannakhet', count: 25, top: 215, left: 65 },
+  { name: 'Champasak', count: 12, top: 310, left: 85 },
+  { name: 'Bokeo', count: 8, top: 55, left: 15 },
+  { name: 'Khammouane', count: 15, top: 185, left: 60 },
 ];
 
 export default function AssetDashboardPage() {
@@ -302,6 +312,53 @@ export default function AssetDashboardPage() {
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
+            </div>
+          </Card>
+        </div>
+
+        {/* Asset Locations Row */}
+        <div className="grid grid-cols-1 gap-8">
+          <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden p-8 space-y-8">
+            <div className="flex justify-between items-center">
+              <h3 className="text-lg font-bold text-slate-900">Asset locations</h3>
+              <Button variant="ghost" className="text-xs font-bold text-slate-400 uppercase tracking-widest hover:text-primary transition-colors">See all</Button>
+            </div>
+            
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+              <div className="relative aspect-[1/2] max-h-[450px] mx-auto w-full flex items-center justify-center bg-slate-50/50 rounded-[2.5rem] p-10 border border-slate-100/50">
+                <svg viewBox="0 0 120 350" className="h-full w-auto fill-slate-200 stroke-white stroke-[0.5] drop-shadow-sm">
+                  <path d="M25,10 C35,12 40,15 45,15 C55,15 60,12 65,10 C75,15 80,20 75,35 C70,55 80,75 85,85 C90,100 85,115 80,120 C90,140 95,150 100,165 C105,180 115,200 110,220 C105,250 110,280 105,300 C100,320 90,335 80,340 C70,345 60,335 55,325 C50,310 45,290 50,270 C55,250 50,230 45,215 C40,200 30,180 30,165 C30,150 35,140 35,130 C30,120 25,110 25,100 C25,90 20,80 15,75 C10,65 15,50 20,40 C25,30 10,20 25,10 Z" />
+                  
+                  {locationDistribution.map((loc) => (
+                    <g key={loc.name}>
+                      <circle cx={loc.left} cy={loc.top} r="4" className="fill-primary/20" />
+                      <circle cx={loc.left} cy={loc.top} r="1.5" className="fill-primary" />
+                      <circle cx={loc.left} cy={loc.top} r="6" className="fill-none stroke-primary/20 stroke-[0.5] animate-ping" />
+                    </g>
+                  ))}
+                </svg>
+                
+                <div className="absolute bottom-8 left-8 flex flex-col gap-1 bg-white rounded-xl shadow-xl border border-slate-100 p-1">
+                  <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-slate-50 transition-colors"><Plus className="h-4 w-4 text-slate-600" /></Button>
+                  <div className="h-px w-5 bg-slate-100 mx-auto" />
+                  <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-slate-50 transition-colors"><Minus className="h-4 w-4 text-slate-600" /></Button>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                {locationDistribution.map((loc) => (
+                  <div key={loc.name} className={cn(
+                    "flex justify-between items-center py-5 border-b border-slate-50 last:border-0 group cursor-pointer",
+                    "hover:bg-slate-50/80 px-6 -mx-6 rounded-2xl transition-all duration-300"
+                  )}>
+                    <div className="flex items-center gap-4">
+                      <div className="size-2 rounded-full bg-slate-200 group-hover:bg-primary transition-colors" />
+                      <span className="text-sm font-bold text-slate-600 group-hover:text-slate-900 transition-colors">{loc.name}</span>
+                    </div>
+                    <span className="text-sm font-bold text-slate-900 bg-slate-50 group-hover:bg-primary/10 px-3 py-1 rounded-lg transition-all">{loc.count}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </Card>
         </div>
