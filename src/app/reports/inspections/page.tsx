@@ -179,7 +179,7 @@ export default function InspectionReportPage() {
             <Skeleton className="h-10 w-32 rounded-xl" />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-2xl" />)}
+            {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}
           </div>
           <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
         </div>
@@ -222,7 +222,7 @@ export default function InspectionReportPage() {
               <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
                 <ClipboardCheck className="h-6 w-6 text-primary" />
               </div>
-              Audit Trail Report
+              Inspection Report
             </h1>
             <div className="flex items-center gap-3 w-full lg:w-auto">
               <div className="flex items-center gap-2 bg-white/80 p-1 rounded-xl shadow-sm border border-slate-100">
@@ -321,7 +321,7 @@ export default function InspectionReportPage() {
                             </Link>
                             <div className="flex items-center gap-2">
                               <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-tighter">TAG: {item.asset_parts?.item_code}</span>
-                              <span className="text-[10px] text-slate-300">|</span>
+                              <span className="text-[10px] text-slate-200">|</span>
                               <span className="text-[10px] text-slate-400 font-medium italic">{item.projects?.name || 'Internal'}</span>
                             </div>
                           </div>
@@ -348,7 +348,7 @@ export default function InspectionReportPage() {
                                 {item.location_correct ? (
                                     <div className="size-1.5 rounded-full bg-success shadow-[0_0_8px_rgba(var(--success),0.5)]" />
                                 ) : (
-                                    <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
+                                    <AlertTriangle className="h-3.5 w-3.5 text-amber-50" />
                                 )}
                                 <span className={cn("text-[10px] font-bold uppercase tracking-wider", item.location_correct ? "text-slate-400" : "text-amber-600")}>
                                     {item.location_correct ? 'Verified' : 'Relocated'}
