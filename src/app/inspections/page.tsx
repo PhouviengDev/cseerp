@@ -480,18 +480,18 @@ function InspectionsContent() {
         {!(batchId && projectId) ? (
           <div className="max-w-2xl mx-auto w-full space-y-8 pb-12">
             <Card className={cn("border-none shadow-2xl bg-white", cardStyle)}>
-              <CardHeader className="bg-slate-50/50 p-8 border-b border-slate-100">
-                <div className="flex items-center gap-4 mb-2">
-                  <div className="size-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
-                    <ClipboardCheck className="h-6 w-6" />
+              <CardHeader className="bg-slate-50/50 p-5 border-b border-slate-100">
+                <div className="flex items-center gap-4">
+                  <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
+                    <ClipboardCheck className="h-5 w-5" />
                   </div>
                   <div>
-                    <CardTitle className="text-2xl font-serif font-bold text-slate-900">Initiate Inspection</CardTitle>
+                    <CardTitle className="text-xl font-serif font-bold text-slate-900">Initiate Inspection</CardTitle>
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="p-8 space-y-8">
-                  <div className="space-y-6">
+              <CardContent className="p-6 space-y-6">
+                  <div className="space-y-4">
                       <div className="space-y-2">
                           <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2">
                               <PlusCircle className="h-3.5 w-3.5" /> Step 1: Campaign Selection
@@ -547,8 +547,7 @@ function InspectionsContent() {
               <Card className="rounded-[2rem] border-none shadow-sm bg-white p-5 flex items-center gap-4">
                 <div className="size-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shadow-inner"><Clock className="h-6 w-6" /></div>
                 <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Queue</p><h3 className="text-2xl font-bold text-amber-600">{projectAssets.length - inspectedIds.size} Pending</h3></div>
-              </Card>
-            </div>
+              </div>
 
             <Tabs defaultValue="list" value={activeTab} onValueChange={setActiveTab} className="w-full">
               <TabsList className="bg-slate-200/50 p-1 w-fit rounded-xl mb-6">
