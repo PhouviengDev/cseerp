@@ -230,7 +230,7 @@ export default function AssetPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
-  const [parts, setParts] = useState<SparePart[]>([]);
+  const [parts, setAllParts] = useState<SparePart[]>([]);
   const [allLocations, setAllLocations] = useState<Location[]>([]);
   const [allProjects, setAllProjects] = useState<Project[]>([]);
   const [allCategories, setAllCategories] = useState<Category[]>([]);
@@ -257,7 +257,7 @@ export default function AssetPage() {
   const [columns, setColumns] = useState(initialColumns);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
 
-  const [savedTemplates, setSavedTemplates] = useState<ColumnTemplate[]>([]);
+  const [savedReports, setSavedReports] = useState<ColumnTemplate[]>([]);
   const [isSaveTemplateDialogOpen, setSaveTemplateDialogOpen] = useState(false);
   const [newTemplateName, setNewTemplateName] = useState('');
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('default');
@@ -292,7 +292,7 @@ export default function AssetPage() {
 
       const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
       if (savedTmpl) {
-        setSavedTemplates(JSON.parse(savedTmpl));
+        setSavedReports(JSON.parse(savedTmpl));
       }
 
       const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
@@ -323,8 +323,8 @@ export default function AssetPage() {
       name: newTemplateName.trim(),
       columns: columns.map(c => ({ id: c.id, visible: c.visible }))
     };
-    const updated = [...savedTemplates, newTemplate];
-    setSavedTemplates(updated);
+    const updated = [...savedReports, newTemplate];
+    setSavedReports(updated);
     localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
     setNewTemplateName('');
     setSaveTemplateDialogOpen(false);
@@ -339,7 +339,7 @@ export default function AssetPage() {
       toast({ title: 'Default View Applied' });
       return;
     }
-    const template = savedTemplates.find(t => t.id === templateId);
+    const template = savedReports.find(t => t.id === templateId);
     if (template) {
       const templateVisibilityMap = new Map(template.columns.map(c => [c.id, c.visible]));
       setColumns(prev => prev.map(c => ({
@@ -352,8 +352,8 @@ export default function AssetPage() {
 
   const handleDeleteTemplate = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    const updated = savedTemplates.filter(t => t.id !== id);
-    setSavedTemplates(updated);
+    const updated = savedReports.filter(t => t.id !== id);
+    setSavedReports(updated);
     localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
     if (selectedTemplateId === id) setSelectedTemplateId('default');
     toast({ title: 'Template Deleted' });
@@ -422,7 +422,7 @@ export default function AssetPage() {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      if (data) setParts(data);
+      if (data) setAllParts(data);
     } catch (error) {
       toast({
         title: 'Error fetching parts',
@@ -852,7 +852,7 @@ export default function AssetPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-2 bg-[#F5F2ED] min-h-full">
+      <div className="p-4 sm:p-8 space-y-1.5 bg-[#F5F2ED] min-h-full">
         {/* Header Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
@@ -918,8 +918,8 @@ export default function AssetPage() {
         </div>
 
         {/* Unified Search & Utility Bar */}
-        <div className="flex flex-wrap items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
-            <div className="relative flex-1 min-w-[200px] w-full lg:w-auto px-1">
+        <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+            <div className="relative flex-1 w-full lg:w-auto px-1">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input 
                   placeholder="Search by tag, name, serial or locations..." 
@@ -930,7 +930,7 @@ export default function AssetPage() {
                 />
             </div>
             
-            <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto px-1">
+            <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto px-1">
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className={cn(
@@ -1136,7 +1136,7 @@ export default function AssetPage() {
                       <span className="truncate">
                         {selectedTemplateId === 'default' ? 'D-View' : 
                          selectedTemplateId === 'custom' ? 'Custom' : 
-                         savedTemplates.find(t => t.id === selectedTemplateId)?.name || 'View'}
+                         savedReports.find(t => t.id === selectedTemplateId)?.name || 'View'}
                       </span>
                     </div>
                     <ChevronDown className="h-3.5 w-3.5 opacity-50" />
@@ -1151,8 +1151,8 @@ export default function AssetPage() {
                       Unsaved Custom View
                     </DropdownMenuItem>
                   )}
-                  {savedTemplates.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
-                  {savedTemplates.map(tmpl => (
+                  {savedReports.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
+                  {savedReports.map(tmpl => (
                     <div key={tmpl.id} className="flex items-center justify-between group px-1 py-0.5">
                       <DropdownMenuItem 
                         onClick={() => handleApplyTemplate(tmpl.id)} 
@@ -1490,7 +1490,7 @@ export default function AssetPage() {
                 </DialogHeader>
               </div>
               <div className="p-8 overflow-y-auto flex-1">
-                <CheckinForm part={selectedPart} onCheckin={handleCheckin} tableName={tableName} />
+                <CheckinForm part={selectedPart} onCheckin={handleCheckin} tableName="asset_parts" />
               </div>
             </DialogContent>
           </Dialog>
