@@ -30,7 +30,8 @@ import {
     Loader2,
     Building,
     Layers,
-    ChevronsUpDown
+    ChevronsUpDown,
+    Download
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -49,6 +50,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import Link from 'next/link';
 import type { Project, SparePart, AssetInspection } from '@/types';
 import { useToast } from '@/hooks/use-toast';
+import Papa from 'papaparse';
 
 const inspectionBatches = [
     { id: '00000000-0000-0000-0000-000000000001', name: 'Annual Physical Inspection 2026' },
@@ -357,6 +359,37 @@ function InspectionsContent() {
     }
   };
 
+  const handleExport = () => {
+    if (filteredAssets.length === 0) {
+      toast({ title: 'No data to export' });
+      return;
+    }
+
+    const exportData = filteredAssets.map(asset => {
+      const isDone = inspectedIds.has(asset.id);
+      return {
+        'Inspection Status': isDone ? 'Inspected' : 'Pending',
+        'Item Name': asset.asset_name || asset.item_name || 'N/A',
+        'Tag ID': asset.item_code || 'N/A',
+        'Group': asset.groups?.name || 'N/A',
+        'Site': asset.locations?.name || 'Unassigned',
+        'Department': asset.departments?.name || 'N/A',
+        'Floor': asset.floors?.name || 'N/A',
+      };
+    });
+
+    const csv = Papa.unparse(exportData);
+    const bom = '\uFEFF';
+    const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.setAttribute('href', URL.createObjectURL(blob));
+    link.setAttribute('download', `inspection_audit_register_${format(new Date(), 'yyyyMMdd')}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Export Successful', description: 'Audit register has been exported.' });
+  };
+
   const filterOptions = useMemo(() => ({
     projects: Array.from(new Set(projectAssets.map(a => a.projects?.name).filter(Boolean))) as string[],
     groups: Array.from(new Set(projectAssets.map(a => a.groups?.name).filter(Boolean))) as string[],
@@ -557,6 +590,15 @@ function InspectionsContent() {
                 <MultiSelectFilter title="Group" options={filterOptions.groups} selectedValues={selectedGroups} onChange={setSelectedGroups} />
                 <MultiSelectFilter title="Dept" options={filterOptions.departments} selectedValues={selectedDepartments} onChange={setSelectedDepartments} />
                 <MultiSelectFilter title="Site" options={filterOptions.locations} selectedValues={selectedLocations} onChange={setSelectedLocations} />
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={handleExport}
+                  className="h-9 border-none bg-white shadow-sm rounded-xl font-bold text-[10px] uppercase tracking-widest text-slate-600 hover:bg-slate-50 hover:text-primary transition-all ml-auto"
+                >
+                  <Download className="mr-2 h-3 w-3 opacity-60" />
+                  Export Register
+                </Button>
               </div>
             </div>
 
