@@ -236,14 +236,25 @@ function InspectionsContent() {
         setProjects(projectsData || []);
 
         if (projectId && batchId) {
+            // Fetch all active assets and filter locally to ensure parity with the "All Assets" view
+            // and avoid potential UUID vs Text mismatch issues in direct .eq() filters
             const assetsRes = await supabase
                 .from('asset_parts')
-                .select('*, locations(name), projects(name), departments(name), floors(name), groups(name)')
-                .eq('project_id', projectId)
+                .select(`
+                    *,
+                    locations (name),
+                    projects (id, name),
+                    departments (name),
+                    floors (name),
+                    groups (name)
+                `)
                 .neq('status', 'Disposed');
             
             if (assetsRes.error) throw assetsRes.error;
-            setProjectAssets(assetsRes.data || []);
+            
+            // Filter by project_id locally
+            const filteredByProject = (assetsRes.data || []).filter(asset => asset.project_id === projectId);
+            setProjectAssets(filteredByProject as any[]);
 
             const { data: batchInspections } = await supabase
                 .from('asset_inspections')
@@ -385,6 +396,11 @@ function InspectionsContent() {
 
   const totalPages = Math.ceil(filteredAssets.length / rowsPerPage);
 
+  const activeProjectName = useMemo(() => {
+    if (!projectId || projects.length === 0) return 'Loading...';
+    return projects.find(p => p.id === projectId)?.name || 'N/A';
+  }, [projectId, projects]);
+
   if (!mounted || (loading && !session)) {
     return (
       <AppLayout session={session}>
@@ -431,7 +447,7 @@ function InspectionsContent() {
               </h1>
               <p className="text-slate-500 text-sm font-medium">
                 {projectId && batchId 
-                  ? `Project Scope: ${projects.find(p => p.id === projectId)?.name || 'Loading...'}`
+                  ? `Project Scope: ${activeProjectName}`
                   : "Verify hardware presence and assess equipment condition across sites."
                 }
               </p>
