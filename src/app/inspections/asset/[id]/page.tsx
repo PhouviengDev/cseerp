@@ -24,7 +24,8 @@ import {
   CheckCircle2,
   Info,
   Gauge,
-  UserCheck
+  UserCheck,
+  ImageIcon
 } from 'lucide-react';
 import Link from 'next/link';
 import type { SparePart } from '@/types';
@@ -281,7 +282,7 @@ function InspectionFormComponent() {
 
                         {/* Verification Logic */}
                         <Card className={cn("border shadow-sm", cardStyle)}>
-                            <CardHeader className="bg-slate-50/50 px-5 py-2.5 border-b border-slate-100/50 flex flex-row items-center justify-between">
+                            <CardHeader className="bg-slate-50/50 px-5 py-2 border-b border-slate-100/50 flex flex-row items-center justify-between">
                                 <div className="flex items-center gap-3">
                                     <div className={cn(
                                         "flex h-7 w-7 items-center justify-center rounded-lg border transition-all duration-500 shadow-sm",
@@ -294,7 +295,7 @@ function InspectionFormComponent() {
                                 <Switch checked={assetFound} onCheckedChange={setAssetFound} />
                             </CardHeader>
                             {!assetFound && (
-                                <CardContent className="p-4 animate-in fade-in slide-in-from-top-2 duration-500">
+                                <CardContent className="p-3 animate-in fade-in slide-in-from-top-2 duration-500">
                                     <Alert variant="destructive" className="rounded-xl border-none shadow-lg shadow-destructive/10 bg-destructive/5 text-destructive">
                                         <AlertTriangle className="h-3 w-3" />
                                         <AlertTitle className="font-bold uppercase text-[10px] tracking-wider">Critical Exception: Asset Not Found</AlertTitle>
@@ -310,17 +311,17 @@ function InspectionFormComponent() {
                           <div className="space-y-5 animate-in fade-in duration-700">
                             {/* Physical Audit */}
                             <Card className={cn("border shadow-sm", cardStyle)}>
-                                <CardHeader className="bg-slate-50/50 px-5 py-2.5 border-b border-slate-100/50">
+                                <CardHeader className="bg-slate-50/50 px-5 py-2 border-b border-slate-100/50">
                                     <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
                                         <ShieldCheck className="h-3.5 w-3.5 text-primary" />
                                         Physical Condition Audit
                                     </CardTitle>
                                 </CardHeader>
-                                <CardContent className="p-4 space-y-5">
-                                    <div className="space-y-1.5">
+                                <CardContent className="p-3 space-y-4">
+                                    <div className="space-y-1">
                                         <Label className="text-[8px] font-bold uppercase tracking-widest text-slate-400 ml-1">Condition Descriptor</Label>
                                         <Select value={condition} onValueChange={setCondition}>
-                                            <SelectTrigger className="bg-slate-50/50 border-slate-200 h-9 rounded-xl font-bold px-4 text-xs focus:ring-primary/20">
+                                            <SelectTrigger className="bg-slate-50/50 border-slate-200 h-9 rounded-xl font-bold px-4 text-xs focus:ring-primary/20 transition-colors">
                                                 <SelectValue placeholder="Categorize equipment health" />
                                             </SelectTrigger>
                                             <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -340,7 +341,7 @@ function InspectionFormComponent() {
                                                 <div key={rating}>
                                                     <RadioGroupItem value={rating} id={`rating-${rating}`} className="sr-only" />
                                                     <Label htmlFor={`rating-${rating}`} className={cn(
-                                                        "cursor-pointer rounded-xl px-4 py-2 text-[10px] font-bold uppercase tracking-widest border transition-all block text-center shadow-sm",
+                                                        "cursor-pointer rounded-xl px-4 py-1.5 text-[10px] font-bold uppercase tracking-widest border transition-all block text-center shadow-sm",
                                                         conditionRating === rating
                                                             ? "text-white ring-2 ring-offset-2 ring-primary scale-105"
                                                             : "bg-white text-slate-500 border-slate-100 hover:border-slate-300",
@@ -361,16 +362,16 @@ function InspectionFormComponent() {
 
                             {/* Geographic Audit */}
                             <Card className={cn("border shadow-sm", cardStyle)}>
-                                <CardHeader className="bg-slate-50/50 px-5 py-2.5 border-b border-slate-100/50 flex flex-row items-center justify-between">
+                                <CardHeader className="bg-slate-50/50 px-5 py-2 border-b border-slate-100/50 flex flex-row items-center justify-between">
                                     <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
                                         <MapPin className={cn("h-3.5 w-3.5", locationCorrect ? "text-primary" : "text-amber-500")} />
                                         Location Verification
                                     </CardTitle>
                                     <Switch checked={locationCorrect} onCheckedChange={setLocationCorrect} />
                                 </CardHeader>
-                                <CardContent className="p-4">
+                                <CardContent className="p-3">
                                     {!locationCorrect ? (
-                                        <div className="space-y-4 animate-in slide-in-from-top-2 duration-500">
+                                        <div className="space-y-3 animate-in slide-in-from-top-2 duration-500">
                                             <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 text-amber-800 text-[10px] font-medium flex items-start gap-3">
                                                 <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                                                 <div className="space-y-0.5">
@@ -378,7 +379,7 @@ function InspectionFormComponent() {
                                                     <p className="opacity-80">Current system location is <strong>{asset.locations?.name || 'Unassigned'}</strong>. Please specify the new physical site.</p>
                                                 </div>
                                             </div>
-                                            <div className="space-y-1.5">
+                                            <div className="space-y-1">
                                                 <Label className="text-[8px] font-bold uppercase tracking-widest text-slate-400 ml-1">Actual Physical Location</Label>
                                                 <Input 
                                                     className="bg-slate-50/50 border-slate-200 h-9 rounded-xl font-bold px-4 text-xs focus:bg-white transition-all shadow-inner"
@@ -389,7 +390,7 @@ function InspectionFormComponent() {
                                             </div>
                                         </div>
                                     ) : (
-                                        <div className="flex items-center gap-3 text-success font-bold text-[10px] bg-success/5 border border-success/10 p-3 rounded-xl">
+                                        <div className="flex items-center gap-3 text-success font-bold text-[10px] bg-success/5 border border-success/10 p-2.5 rounded-xl">
                                             <CheckCircle2 className="h-3.5 w-3.5" />
                                             Site alignment confirmed at {asset.locations?.name || 'Main Site'}.
                                         </div>
@@ -400,21 +401,21 @@ function InspectionFormComponent() {
                             {/* Fleet Specifics */}
                             {isVehicle && (
                                 <Card className={cn("border shadow-sm", cardStyle)}>
-                                    <CardHeader className="bg-slate-50/50 px-5 py-2.5 border-b border-slate-100/50">
+                                    <CardHeader className="bg-slate-50/50 px-5 py-2 border-b border-slate-100/50">
                                         <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
                                             <Car className="h-3.5 w-3.5 text-primary" />
                                             Operational Metrics
                                         </CardTitle>
                                     </CardHeader>
-                                    <CardContent className="p-4 space-y-4">
-                                        <div className="space-y-1.5">
+                                    <CardContent className="p-3 space-y-3">
+                                        <div className="space-y-1">
                                             <Label className="text-[8px] font-bold uppercase tracking-widest text-slate-400 ml-1">Current Odometer (km)</Label>
                                             <div className="relative">
                                                 <Input type="number" className="bg-slate-50/50 border-slate-200 h-9 rounded-xl font-mono font-bold pl-10 text-xs shadow-inner" value={currentMileage} onChange={(e) => setCurrentMileage(e.target.value)} />
                                                 <Gauge className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-300" />
                                             </div>
                                         </div>
-                                        <div className="flex items-center justify-between p-3 bg-slate-50/50 rounded-xl border border-slate-100 shadow-sm">
+                                        <div className="flex items-center justify-between p-2.5 bg-slate-50/50 rounded-xl border border-slate-100 shadow-sm">
                                             <div className="space-y-0">
                                                 <Label className="text-[10px] font-bold text-slate-700">Plate Verification</Label>
                                                 <p className="text-[8px] text-slate-400 font-medium font-mono uppercase">Reference: {asset.license_plate || 'MISSING'}</p>
@@ -427,7 +428,7 @@ function InspectionFormComponent() {
                             
                             {/* Visual Evidence */}
                             <Card className={cn("border shadow-sm", cardStyle)}>
-                                <CardHeader className="bg-slate-50/50 px-4 py-2 border-b border-slate-100/50">
+                                <CardHeader className="bg-slate-50/50 px-5 py-2 border-b border-slate-100/50">
                                     <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
                                         <Camera className="h-3.5 w-3.5 text-primary" />
                                         Visual Audit Evidence
@@ -445,12 +446,17 @@ function InspectionFormComponent() {
                                             </div>
                                         </div>
                                     ) : (
-                                        <button onClick={handlePhotoClick} className="w-full border-2 border-dashed border-slate-200 bg-slate-50/50 rounded-xl flex flex-col items-center justify-center p-4 text-slate-400 hover:bg-white hover:border-primary/30 hover:text-primary transition-all group shadow-inner">
-                                            <div className="bg-white p-2 rounded-lg mb-2 group-hover:scale-110 transition-transform shadow-sm border border-slate-100">
-                                                <Camera className="h-5 w-5" />
+                                        <button 
+                                          onClick={handlePhotoClick} 
+                                          className="w-full h-32 border-2 border-dashed border-slate-200 bg-slate-50/30 rounded-2xl flex flex-col items-center justify-center gap-3 text-slate-400 hover:bg-white hover:border-primary/40 hover:text-primary transition-all duration-300 group shadow-inner"
+                                        >
+                                            <div className="size-10 rounded-xl bg-white flex items-center justify-center shadow-sm border border-slate-100 group-hover:scale-110 transition-transform duration-500">
+                                                <Camera className="h-5 w-5 text-primary/60" />
                                             </div>
-                                            <span className="text-[10px] font-bold uppercase tracking-[0.1em]">Initiate Optical Capture</span>
-                                            <span className="text-[8px] font-medium opacity-60 mt-0.5 text-center">Camera access required for verification</span>
+                                            <div className="text-center space-y-0.5">
+                                                <p className="text-[10px] font-bold uppercase tracking-[0.15em]">Initiate Optical Capture</p>
+                                                <p className="text-[8px] font-medium text-slate-400">Permissions required for visual verification</p>
+                                            </div>
                                         </button>
                                     )}
                                     <input type="file" accept="image/*" capture="environment" ref={photoInputRef} onChange={handleFileChange} className="hidden" />
@@ -459,13 +465,13 @@ function InspectionFormComponent() {
 
                             {/* Remarks */}
                             <Card className={cn("border shadow-sm", cardStyle)}>
-                                <CardHeader className="bg-slate-50/50 px-5 py-2.5 border-b border-slate-100/50">
+                                <CardHeader className="bg-slate-50/50 px-5 py-2 border-b border-slate-100/50">
                                     <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
                                         <MessageSquare className="h-3.5 w-3.5 text-primary" />
                                         Field Observations
                                     </CardTitle>
                                 </CardHeader>
-                                <CardContent className="p-4">
+                                <CardContent className="p-3">
                                     <Textarea 
                                         className="bg-slate-50/50 border-slate-200 min-h-[100px] rounded-xl font-medium focus:bg-white transition-all py-3 text-xs resize-none shadow-inner"
                                         placeholder="Document any technical notes, anomalies, or situational context here..." 
