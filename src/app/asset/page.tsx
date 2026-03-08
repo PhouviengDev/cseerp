@@ -48,7 +48,8 @@ import {
   Package,
   ArrowDownLeft,
   Check,
-  ChevronsUpDown
+  ChevronsUpDown,
+  Circle
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -111,123 +112,8 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-
-interface MultiSelectFilterProps {
-  title: string;
-  options: { label: string; value: string }[];
-  selectedValues: string[];
-  onChange: (values: string[]) => void;
-}
-
-function MultiSelectFilter({ title, options, selectedValues, onChange }: MultiSelectFilterProps) {
-  const [open, setOpen] = useState(false);
-
-  const toggleValue = (value: string) => {
-    if (selectedValues.includes(value)) {
-      onChange(selectedValues.filter((v) => v !== value));
-    } else {
-      onChange([...selectedValues, value]);
-    }
-  };
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          className={cn(
-            "h-12 border-none bg-white shadow-sm rounded-2xl font-bold text-[10px] uppercase tracking-widest text-slate-600 transition-all",
-            selectedValues.length > 0 && "text-primary bg-primary/5"
-          )}
-        >
-          <Filter className="mr-2 h-3.5 w-3.5 opacity-60" />
-          {title}
-          {selectedValues.length > 0 && (
-            <>
-              <Separator orientation="vertical" className="mx-2 h-4" />
-              <Badge
-                variant="secondary"
-                className="rounded-full px-1.5 h-4 text-[9px] font-bold bg-primary text-white border-none lg:hidden"
-              >
-                {selectedValues.length}
-              </Badge>
-              <div className="hidden space-x-1 lg:flex">
-                {selectedValues.length > 1 ? (
-                  <Badge
-                    variant="secondary"
-                    className="rounded-full px-1.5 h-4 text-[9px] font-bold bg-primary text-white border-none"
-                  >
-                    {selectedValues.length} Selected
-                  </Badge>
-                ) : (
-                   options
-                    .filter((option) => selectedValues.includes(option.value))
-                    .map((option) => (
-                      <Badge
-                        variant="secondary"
-                        key={option.value}
-                        className="rounded-full px-1.5 h-4 text-[9px] font-bold bg-primary text-white border-none"
-                      >
-                        {option.label}
-                      </Badge>
-                    ))
-                )}
-              </div>
-            </>
-          )}
-          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-40" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-[200px] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start">
-        <Command>
-          <CommandInput placeholder={title} className="h-10" />
-          <CommandList>
-            <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No results found.</CommandEmpty>
-            <CommandGroup>
-              {options.map((option) => {
-                const isSelected = selectedValues.includes(option.value);
-                return (
-                  <CommandItem
-                    key={option.value}
-                    onSelect={() => toggleValue(option.value)}
-                    className="py-2.5 px-4 text-xs font-medium"
-                  >
-                    <div
-                      className={cn(
-                        "mr-2 flex h-4 w-4 items-center justify-center rounded-md border border-primary",
-                        isSelected
-                          ? "bg-primary text-primary-foreground"
-                          : "opacity-50 [&_svg]:invisible"
-                      )}
-                    >
-                      <Check className={cn("h-3 w-3")} />
-                     </div>
-                    <span>{option.label}</span>
-                  </CommandItem>
-                );
-              })}
-            </CommandGroup>
-            {selectedValues.length > 0 && (
-              <>
-                <CommandSeparator />
-                <CommandGroup>
-                  <CommandItem
-                    onSelect={() => onChange([])}
-                    className="justify-center text-center py-3 text-[10px] font-bold uppercase tracking-widest text-primary hover:bg-primary/5 cursor-pointer"
-                  >
-                    Clear filters
-                  </CommandItem>
-                </CommandGroup>
-              </>
-            )}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  );
-}
+import { Checkbox } from '@/components/ui/checkbox';
 
 function AssetSkeleton() {
   return (
@@ -239,7 +125,7 @@ function AssetSkeleton() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-[2rem]" />)}
       </div>
-      <Skeleton className="h-[500px] w-full rounded-[2rem]" />
+      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
     </div>
   );
 }
@@ -514,6 +400,7 @@ export default function AssetPage() {
           *,
           image_url,
           groups (
+            id,
             name,
             useful_life,
             category_id,
@@ -861,7 +748,7 @@ export default function AssetPage() {
   const filterOptions = useMemo(() => ({
     projects: allProjects.map(p => ({ label: p.name, value: p.id })),
     categories: allCategories.map(c => ({ label: c.name, value: c.id })),
-    groups: allGroups.map(g => ({ label: g.name, value: g.id })),
+    groups: allGroups.map(g => ({ label: g.name, value: g.id, category_id: g.category_id })),
     statuses: ['Ready to Deploy', 'Deployed', 'Being Repaired', 'Broken', 'Lost or Stolen', 'Disposed'].map(s => ({ label: s, value: s }))
   }), [allProjects, allCategories, allGroups]);
 
@@ -952,8 +839,7 @@ export default function AssetPage() {
     }
   };
 
-
-  if (loading || !session) return <AppLayout session={session}><AssetSkeleton /></AppLayout>;
+  const activeFilterCount = selectedProjects.length + selectedCategories.length + selectedGroups.length + selectedStatuses.length;
 
   return (
     <AppLayout session={session}>
@@ -1021,7 +907,7 @@ export default function AssetPage() {
         </div>
 
         {/* Unified Search & Utility Bar */}
-        <div className="flex flex-col xl:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="flex flex-col lg:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
             <div className="relative flex-1 w-full">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <Input 
@@ -1031,12 +917,142 @@ export default function AssetPage() {
                   className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
                 />
             </div>
-            <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto px-2">
-              {/* Refined Multi-select Filters */}
-              <MultiSelectFilter title="Projects" options={filterOptions.projects} selectedValues={selectedProjects} onChange={setSelectedProjects} />
-              <MultiSelectFilter title="Categories" options={filterOptions.categories} selectedValues={selectedCategories} onChange={setSelectedCategories} />
-              <MultiSelectFilter title="Groups" options={filterOptions.groups} selectedValues={selectedGroups} onChange={setSelectedGroups} />
-              <MultiSelectFilter title="Status" options={filterOptions.statuses} selectedValues={selectedStatuses} onChange={setSelectedStatuses} />
+            
+            <div className="flex items-center gap-2 w-full lg:w-auto px-2">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className={cn(
+                    "h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600 transition-all",
+                    activeFilterCount > 0 && "text-primary bg-primary/5"
+                  )}>
+                    <Filter className="mr-2 h-4 w-4 text-primary" />
+                    Filter Assets
+                    {activeFilterCount > 0 && (
+                      <Badge variant="secondary" className="ml-2 rounded-full px-1.5 h-5 min-w-5 text-[10px] bg-primary text-white border-none flex items-center justify-center">
+                        {activeFilterCount}
+                      </Badge>
+                    )}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" align="end">
+                  <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 className="font-bold text-sm text-slate-900">Filter Assets</h3>
+                    {activeFilterCount > 0 && (
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={() => {
+                          setSelectedProjects([]);
+                          setSelectedCategories([]);
+                          setSelectedGroups([]);
+                          setSelectedStatuses([]);
+                        }}
+                        className="h-7 px-2 text-[10px] font-bold text-primary hover:bg-primary/5 rounded-lg"
+                      >
+                        Reset All
+                      </Button>
+                    )}
+                  </div>
+                  <ScrollArea className="h-[450px]">
+                    <div className="p-6 space-y-8">
+                      {/* Status Section */}
+                      <div className="space-y-4">
+                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Status</h4>
+                        <div className="grid gap-2.5">
+                          {filterOptions.statuses.map((opt) => (
+                            <div key={opt.value} className="flex items-center space-x-3 group">
+                              <Checkbox 
+                                id={`status-${opt.value}`} 
+                                checked={selectedStatuses.includes(opt.value)}
+                                onCheckedChange={(checked) => {
+                                  setSelectedStatuses(prev => checked ? [...prev, opt.value] : prev.filter(v => v !== opt.value));
+                                }}
+                                className="size-4.5 rounded-md border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                              />
+                              <label htmlFor={`status-${opt.value}`} className="text-xs font-semibold text-slate-600 group-hover:text-slate-900 cursor-pointer transition-colors select-none">
+                                {opt.label}
+                              </label>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Category & Group Section */}
+                      <div className="space-y-4">
+                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Category & Group</h4>
+                        <div className="space-y-6">
+                          {filterOptions.categories.map((cat) => (
+                            <div key={cat.value} className="space-y-3">
+                              <div className="flex items-center space-x-3 group">
+                                <Checkbox 
+                                  id={`cat-${cat.value}`} 
+                                  checked={selectedCategories.includes(cat.value)}
+                                  onCheckedChange={(checked) => {
+                                    setSelectedCategories(prev => checked ? [...prev, cat.value] : prev.filter(v => v !== cat.value));
+                                  }}
+                                  className="size-4.5 rounded-md border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                                />
+                                <label htmlFor={`cat-${cat.value}`} className="text-xs font-bold text-slate-900 group-hover:text-primary cursor-pointer transition-colors select-none">
+                                  {cat.label}
+                                </label>
+                              </div>
+                              
+                              {/* Nested Groups */}
+                              <div className="pl-7 space-y-2.5 border-l border-slate-100 ml-2">
+                                {filterOptions.groups.filter(g => g.category_id === cat.value).map((group) => (
+                                  <div key={group.value} className="flex items-center space-x-3 group">
+                                    <Checkbox 
+                                      id={`group-${group.value}`} 
+                                      checked={selectedGroups.includes(group.value)}
+                                      onCheckedChange={(checked) => {
+                                        setSelectedGroups(prev => checked ? [...prev, group.value] : prev.filter(v => v !== group.value));
+                                      }}
+                                      className="size-4 rounded border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                                    />
+                                    <label htmlFor={`group-${group.value}`} className="text-[11px] font-medium text-slate-500 group-hover:text-slate-900 cursor-pointer transition-colors select-none">
+                                      {group.label}
+                                    </label>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Project Section */}
+                      <div className="space-y-4 pb-2">
+                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Projects</h4>
+                        <div className="grid gap-2.5">
+                          {filterOptions.projects.map((opt) => (
+                            <div key={opt.value} className="flex items-center space-x-3 group">
+                              <Checkbox 
+                                id={`project-${opt.value}`} 
+                                checked={selectedProjects.includes(opt.value)}
+                                onCheckedChange={(checked) => {
+                                  setSelectedProjects(prev => checked ? [...prev, opt.value] : prev.filter(v => v !== opt.value));
+                                }}
+                                className="size-4.5 rounded-md border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                              />
+                              <label htmlFor={`project-${opt.value}`} className="text-xs font-semibold text-slate-600 group-hover:text-slate-900 cursor-pointer transition-colors select-none">
+                                {opt.label}
+                              </label>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </ScrollArea>
+                  <div className="p-4 bg-slate-50 border-t border-slate-100">
+                    <Button 
+                      className="w-full h-11 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-xs uppercase tracking-widest shadow-lg shadow-primary/20 transition-all active:scale-[0.98]"
+                      asChild
+                    >
+                      <PopoverTrigger>Set Filters</PopoverTrigger>
+                    </Button>
+                  </div>
+                </PopoverContent>
+              </Popover>
 
               <div className="flex items-center gap-2 bg-white/50 p-1 rounded-2xl border border-slate-200/50">
                 <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-auto">
@@ -1437,7 +1453,7 @@ export default function AssetPage() {
                 </DialogHeader>
               </div>
               <div className="p-8 overflow-y-auto flex-1">
-                <CheckinForm part={selectedPart} onCheckin={handleCheckin} tableName={tableName} />
+                <CheckinForm part={selectedPart} onCheckin={handleCheckin} tableName="asset_parts" />
               </div>
             </DialogContent>
           </Dialog>
