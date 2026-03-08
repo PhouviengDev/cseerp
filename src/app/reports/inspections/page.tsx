@@ -189,15 +189,15 @@ export default function InspectionReportPage() {
 
   const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
     <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-      <CardContent className="p-5 flex items-center gap-4">
-        <div className={cn("size-12 rounded-2xl flex items-center justify-center transition-colors shadow-inner", color)}>
-          <Icon className="h-6 w-6" />
+      <CardContent className="p-4 flex items-center gap-3">
+        <div className={cn("size-10 rounded-xl flex items-center justify-center transition-colors shadow-inner", color)}>
+          <Icon className="h-5 w-5" />
         </div>
         <div className="space-y-0.5">
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
+          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
           <div className="flex items-baseline gap-2">
-            <h3 className="text-2xl font-bold text-slate-900">{value}</h3>
-            {sublabel && <span className="text-[10px] font-bold text-slate-300 uppercase tracking-tighter">{sublabel}</span>}
+            <h3 className="text-xl font-bold text-slate-900">{value}</h3>
+            {sublabel && <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{sublabel}</span>}
           </div>
         </div>
       </CardContent>
