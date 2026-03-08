@@ -57,7 +57,7 @@ export default function InspectionReportPage() {
     const getSessionAndData = async () => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       setSession(currentSession);
-      if (!currentSession) {
+      if (!session) {
         router.push('/login');
         return;
       }
@@ -274,7 +274,7 @@ export default function InspectionReportPage() {
                 <SelectContent className="rounded-xl border-none shadow-2xl">
                   <SelectItem value="all" className="text-xs">All Campaigns</SelectItem>
                   {availableYears.map(year => (
-                    <SelectItem key={year} value={year} className="text-xs">Audit {year}</SelectItem>
+                    <SelectItem key={year} value={year} className="text-xs">Inspection {year}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
