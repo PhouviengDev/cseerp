@@ -43,7 +43,7 @@ import { Separator } from '@/components/ui/separator';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command';
 import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -413,7 +413,7 @@ function InspectionsContent() {
     return filteredAssets.slice(start, start + rowsPerPage);
   }, [filteredAssets, page, rowsPerPage]);
 
-  const totalPages = Math.ceil(filteredFilters.length / rowsPerPage);
+  const totalPages = Math.ceil(filteredAssets.length / rowsPerPage);
 
   const activeProjectName = useMemo(() => {
     if (!projectId) return null;
