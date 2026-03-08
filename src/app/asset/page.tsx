@@ -918,11 +918,11 @@ export default function AssetPage() {
         </div>
 
         {/* Unified Search & Utility Bar */}
-        <div className="flex flex-col lg:flex-row items-center gap-1.5 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
-            <div className="relative flex-1 w-full px-1">
+        <div className="flex flex-wrap items-center gap-1 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+            <div className="relative flex-1 min-w-[200px] px-1">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input 
-                  placeholder="Search by code, name, type, owner or locations..." 
+                  placeholder="Search by tag, name, serial or locations..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
                   className="pl-10 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium" 
@@ -930,7 +930,7 @@ export default function AssetPage() {
                 />
             </div>
             
-            <div className="flex flex-wrap items-center gap-1 w-full lg:w-auto px-1 pb-1 lg:pb-0">
+            <div className="flex flex-wrap items-center gap-1 px-1">
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className={cn(
