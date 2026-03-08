@@ -116,6 +116,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 function AssetSkeleton() {
   return (
@@ -531,7 +532,7 @@ export default function AssetPage() {
   const handleCheckin = () => {
     fetchParts();
     setCheckinOpen(false);
-    setSelectedPart(null);
+    setSelectedAsset(null);
   };
   
   const handlePartsImported = () => {
@@ -1034,26 +1035,31 @@ export default function AssetPage() {
                       </div>
 
                       {/* Project Section */}
-                      <div className="space-y-4 pb-2">
-                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-2">Active Projects</h4>
-                        <div className="grid gap-3">
-                          {filterOptions.projects.map((opt) => (
-                            <div key={opt.value} className="flex items-center space-x-3 group">
-                              <Checkbox 
-                                id={`project-${opt.value}`} 
-                                checked={selectedProjects.includes(opt.value)}
-                                onCheckedChange={(checked) => {
-                                  setSelectedProjects(prev => checked ? [...prev, opt.value] : prev.filter(v => v !== opt.value));
-                                }}
-                                className="size-4.5 rounded-md border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all"
-                              />
-                              <label htmlFor={`project-${opt.value}`} className="text-xs font-bold text-slate-600 group-hover:text-slate-900 cursor-pointer transition-colors select-none">
-                                {opt.label}
-                              </label>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
+                      <Collapsible className="space-y-4 pb-2">
+                        <CollapsibleTrigger className="flex items-center justify-between w-full group">
+                          <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-2 flex-1 text-left">Active Projects</h4>
+                          <ChevronDown className="h-3 w-3 text-slate-400 group-data-[state=open]:rotate-180 transition-transform ml-2 mb-2" />
+                        </CollapsibleTrigger>
+                        <CollapsibleContent>
+                          <div className="grid gap-3 pt-2">
+                            {filterOptions.projects.map((opt) => (
+                              <div key={opt.value} className="flex items-center space-x-3 group">
+                                <Checkbox 
+                                  id={`project-${opt.value}`} 
+                                  checked={selectedProjects.includes(opt.value)}
+                                  onCheckedChange={(checked) => {
+                                    setSelectedProjects(prev => checked ? [...prev, opt.value] : prev.filter(v !== opt.value));
+                                  }}
+                                  className="size-4.5 rounded-md border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all"
+                                />
+                                <label htmlFor={`project-${opt.value}`} className="text-xs font-bold text-slate-600 group-hover:text-slate-900 cursor-pointer transition-colors select-none">
+                                  {opt.label}
+                                </label>
+                              </div>
+                            ))}
+                          </div>
+                        </CollapsibleContent>
+                      </Collapsible>
                     </div>
                   </ScrollArea>
                 </PopoverContent>
