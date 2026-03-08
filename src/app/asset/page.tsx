@@ -49,7 +49,9 @@ import {
   ArrowDownLeft,
   Check,
   ChevronsUpDown,
-  Circle
+  Circle,
+  Hash,
+  FilterX
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -247,6 +249,7 @@ export default function AssetPage() {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
+  const [optionsSearchQuery, setOptionsSearchQuery] = useState('');
 
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const router = useRouter();
@@ -746,12 +749,23 @@ export default function AssetPage() {
     return { total, available, deployed };
   }, [filteredAndSortedParts]);
 
-  const filterOptions = useMemo(() => ({
-    projects: allProjects.map(p => ({ label: p.name, value: p.id })),
-    categories: allCategories.map(c => ({ label: c.name, value: c.id })),
-    groups: allGroups.map(g => ({ label: g.name, value: g.id, category_id: g.category_id })),
-    statuses: ['Ready to Deploy', 'Deployed', 'Being Repaired', 'Broken', 'Lost or Stolen', 'Disposed'].map(s => ({ label: s, value: s }))
-  }), [allProjects, allCategories, allGroups]);
+  const filterOptions = useMemo(() => {
+    const search = optionsSearchQuery.toLowerCase();
+    return {
+      projects: allProjects
+        .filter(p => p.name.toLowerCase().includes(search))
+        .map(p => ({ label: p.name, value: p.id })),
+      categories: allCategories
+        .filter(c => c.name.toLowerCase().includes(search) || allGroups.some(g => g.category_id === c.id && g.name.toLowerCase().includes(search)))
+        .map(c => ({ label: c.name, value: c.id })),
+      groups: allGroups
+        .filter(g => g.name.toLowerCase().includes(search))
+        .map(g => ({ label: g.name, value: g.id, category_id: g.category_id })),
+      statuses: ['Ready to Deploy', 'Deployed', 'Being Repaired', 'Broken', 'Lost or Stolen', 'Disposed']
+        .filter(s => s.toLowerCase().includes(search))
+        .map(s => ({ label: s, value: s }))
+    };
+  }, [allProjects, allCategories, allGroups, optionsSearchQuery]);
 
   const paginatedParts = useMemo(() => {
     const startIndex = (page - 1) * rowsPerPage;
@@ -860,13 +874,13 @@ export default function AssetPage() {
             </h1>
           </div>
           <div className="flex items-center gap-3 w-full lg:w-auto">
-            <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none shadow-md rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest">
+            <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none shadow-md rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest" suppressHydrationWarning>
               <PlusCircle className="mr-2 h-4 w-4" /> Register
             </Button>
-            <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200">
+            <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200" suppressHydrationWarning>
               <Upload className="h-4 w-4" />
             </Button>
-            <Button variant="outline" onClick={handleExport} className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200">
+            <Button variant="outline" onClick={handleExport} className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200" suppressHydrationWarning>
               <Download className="h-4 w-4" />
             </Button>
           </div>
@@ -918,6 +932,7 @@ export default function AssetPage() {
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
                   className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
+                  suppressHydrationWarning
                 />
             </div>
             
@@ -927,7 +942,7 @@ export default function AssetPage() {
                   <Button variant="outline" className={cn(
                     "h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600",
                     activeFilterCount > 0 && "text-primary bg-primary/5"
-                  )}>
+                  )} suppressHydrationWarning>
                     <Filter className="mr-2 h-4 w-4 text-primary" />
                     Filter Assets
                     {activeFilterCount > 0 && (
@@ -937,9 +952,9 @@ export default function AssetPage() {
                     )}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" align="end" portal={false}>
+                <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2.5rem] overflow-hidden" align="end" portal={false}>
                   <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                    <h3 className="font-bold text-sm text-slate-900">Filter Assets</h3>
+                    <h3 className="font-bold text-sm text-slate-900">Advanced Filter</h3>
                     {activeFilterCount > 0 && (
                       <Button 
                         variant="ghost" 
@@ -949,19 +964,34 @@ export default function AssetPage() {
                           setSelectedCategories([]);
                           setSelectedGroups([]);
                           setSelectedStatuses([]);
+                          setOptionsSearchQuery('');
                         }}
                         className="h-7 px-2 text-[10px] font-bold text-primary hover:bg-primary/5 rounded-lg"
                       >
-                        Reset All
+                        <FilterX className="h-3 w-3 mr-1.5" />
+                        Clear All
                       </Button>
                     )}
                   </div>
-                  <ScrollArea className="h-[450px]">
+                  
+                  <div className="p-4 border-b border-slate-50">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-300" />
+                      <Input 
+                        placeholder="Search categories, projects..." 
+                        value={optionsSearchQuery}
+                        onChange={(e) => setOptionsSearchQuery(e.target.value)}
+                        className="h-9 pl-9 rounded-xl bg-slate-50 border-slate-100 focus:bg-white text-xs font-medium transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  <ScrollArea className="h-[400px]">
                     <div className="p-6 space-y-8">
                       {/* Status Section */}
                       <div className="space-y-4">
-                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Status</h4>
-                        <div className="grid gap-2.5">
+                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-2">Operational Status</h4>
+                        <div className="grid gap-3">
                           {filterOptions.statuses.map((opt) => (
                             <div key={opt.value} className="flex items-center space-x-3 group">
                               <Checkbox 
@@ -970,9 +1000,9 @@ export default function AssetPage() {
                                 onCheckedChange={(checked) => {
                                   setSelectedStatuses(prev => checked ? [...prev, opt.value] : prev.filter(v => v !== opt.value));
                                 }}
-                                className="size-4.5 rounded-md border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                                className="size-4.5 rounded-md border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all"
                               />
-                              <label htmlFor={`status-${opt.value}`} className="text-xs font-semibold text-slate-600 group-hover:text-slate-900 cursor-pointer transition-colors select-none">
+                              <label htmlFor={`status-${opt.value}`} className="text-xs font-bold text-slate-600 group-hover:text-slate-900 cursor-pointer transition-colors select-none">
                                 {opt.label}
                               </label>
                             </div>
@@ -982,51 +1012,56 @@ export default function AssetPage() {
 
                       {/* Category & Group Section */}
                       <div className="space-y-4">
-                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Category & Group</h4>
+                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-2">Classification Taxonomy</h4>
                         <div className="space-y-6">
-                          {filterOptions.categories.map((cat) => (
-                            <div key={cat.value} className="space-y-3">
-                              <div className="flex items-center space-x-3 group">
-                                <Checkbox 
-                                  id={`cat-${cat.value}`} 
-                                  checked={selectedCategories.includes(cat.value)}
-                                  onCheckedChange={(checked) => {
-                                    setSelectedCategories(prev => checked ? [...prev, cat.value] : prev.filter(v => v !== cat.value));
-                                  }}
-                                  className="size-4.5 rounded-md border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                                />
-                                <label htmlFor={`cat-${cat.value}`} className="text-xs font-bold text-slate-900 group-hover:text-primary cursor-pointer transition-colors select-none">
-                                  {cat.label}
-                                </label>
-                              </div>
-                              
-                              {/* Nested Groups */}
-                              <div className="pl-7 space-y-2.5 border-l border-slate-100 ml-2">
-                                {filterOptions.groups.filter(g => g.category_id === cat.value).map((group) => (
-                                  <div key={group.value} className="flex items-center space-x-3 group">
-                                    <Checkbox 
-                                      id={`group-${group.value}`} 
-                                      checked={selectedGroups.includes(group.value)}
-                                      onCheckedChange={(checked) => {
-                                        setSelectedGroups(prev => checked ? [...prev, group.value] : prev.filter(v => v !== group.value));
-                                      }}
-                                      className="size-4 rounded border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                                    />
-                                    <label htmlFor={`group-${group.value}`} className="text-[11px] font-medium text-slate-500 group-hover:text-slate-900 cursor-pointer transition-colors select-none">
-                                      {group.label}
-                                    </label>
+                          {filterOptions.categories.map((cat) => {
+                            const groupOptions = filterOptions.groups.filter(g => g.category_id === cat.value);
+                            return (
+                              <div key={cat.value} className="space-y-3">
+                                <div className="flex items-center space-x-3 group">
+                                  <Checkbox 
+                                    id={`cat-${cat.value}`} 
+                                    checked={selectedCategories.includes(cat.value)}
+                                    onCheckedChange={(checked) => {
+                                      setSelectedCategories(prev => checked ? [...prev, cat.value] : prev.filter(v => v !== cat.value));
+                                    }}
+                                    className="size-4.5 rounded-md border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all"
+                                  />
+                                  <label htmlFor={`cat-${cat.value}`} className="text-xs font-bold text-slate-900 group-hover:text-primary cursor-pointer transition-colors select-none uppercase tracking-tight">
+                                    {cat.label}
+                                  </label>
+                                </div>
+                                
+                                {/* Nested Groups */}
+                                {groupOptions.length > 0 && (
+                                  <div className="pl-7 space-y-3 border-l-2 border-slate-50 ml-2">
+                                    {groupOptions.map((group) => (
+                                      <div key={group.value} className="flex items-center space-x-3 group relative before:absolute before:-left-7 before:top-1/2 before:h-px before:w-4 before:bg-slate-100">
+                                        <Checkbox 
+                                          id={`group-${group.value}`} 
+                                          checked={selectedGroups.includes(group.value)}
+                                          onCheckedChange={(checked) => {
+                                            setSelectedGroups(prev => checked ? [...prev, group.value] : prev.filter(v => v !== group.value));
+                                          }}
+                                          className="size-4 rounded border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all shadow-none"
+                                        />
+                                        <label htmlFor={`group-${group.value}`} className="text-[11px] font-semibold text-slate-500 group-hover:text-slate-900 cursor-pointer transition-colors select-none">
+                                          {group.label}
+                                        </label>
+                                      </div>
+                                    ))}
                                   </div>
-                                ))}
+                                )}
                               </div>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       </div>
 
                       {/* Project Section */}
                       <div className="space-y-4 pb-2">
-                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Projects</h4>
-                        <div className="grid gap-2.5">
+                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-2">Active Projects</h4>
+                        <div className="grid gap-3">
                           {filterOptions.projects.map((opt) => (
                             <div key={opt.value} className="flex items-center space-x-3 group">
                               <Checkbox 
@@ -1035,9 +1070,9 @@ export default function AssetPage() {
                                 onCheckedChange={(checked) => {
                                   setSelectedProjects(prev => checked ? [...prev, opt.value] : prev.filter(v => v !== opt.value));
                                 }}
-                                className="size-4.5 rounded-md border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                                className="size-4.5 rounded-md border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all"
                               />
-                              <label htmlFor={`project-${opt.value}`} className="text-xs font-semibold text-slate-600 group-hover:text-slate-900 cursor-pointer transition-colors select-none">
+                              <label htmlFor={`project-${opt.value}`} className="text-xs font-bold text-slate-600 group-hover:text-slate-900 cursor-pointer transition-colors select-none">
                                 {opt.label}
                               </label>
                             </div>
@@ -1048,10 +1083,10 @@ export default function AssetPage() {
                   </ScrollArea>
                   <div className="p-4 bg-slate-50 border-t border-slate-100">
                     <Button 
-                      className="w-full h-11 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-xs uppercase tracking-widest shadow-lg shadow-primary/20 transition-all active:scale-[0.98]"
+                      className="w-full h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-xl transition-all active:scale-[0.98]"
                       asChild
                     >
-                      <PopoverTrigger>Set Filters</PopoverTrigger>
+                      <PopoverTrigger>Close & Apply</PopoverTrigger>
                     </Button>
                   </div>
                 </PopoverContent>
@@ -1072,7 +1107,7 @@ export default function AssetPage() {
               
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600">
+                  <Button variant="outline" className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>
                     <Columns className="mr-2 h-4 w-4 text-primary" />
                     Layout
                   </Button>
@@ -1097,7 +1132,7 @@ export default function AssetPage() {
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm min-w-[180px] justify-between text-xs font-bold uppercase tracking-widest text-slate-600">
+                  <Button variant="outline" className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm min-w-[180px] justify-between text-xs font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>
                     <div className="flex items-center">
                       <List className="h-4 w-4 mr-2 text-primary" />
                       <span className="truncate">
@@ -1339,11 +1374,11 @@ export default function AssetPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Previous</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" suppressHydrationWarning>Previous</Button>
             <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">
               Page {page} of {totalPages || 1}
             </div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Next</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" suppressHydrationWarning>Next</Button>
           </div>
         </div>
       </div>
@@ -1363,11 +1398,12 @@ export default function AssetPage() {
               value={newTemplateName} 
               onChange={(e) => setNewTemplateName(e.target.value)} 
               className="h-12 rounded-xl bg-slate-50 border-slate-100"
+              suppressHydrationWarning
             />
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="ghost" onClick={() => setSaveTemplateDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest">Cancel</Button>
-            <Button onClick={handleSaveTemplate} disabled={!newTemplateName.trim()} className="rounded-xl px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest">Save View</Button>
+            <Button variant="ghost" onClick={() => setSaveTemplateDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest" suppressHydrationWarning>Cancel</Button>
+            <Button onClick={handleSaveTemplate} disabled={!newTemplateName.trim()} className="rounded-xl px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest" suppressHydrationWarning>Save View</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1481,8 +1517,8 @@ export default function AssetPage() {
                 </div>
               </AlertDialogHeader>
               <AlertDialogFooter className="mt-10 gap-3">
-                <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Asset</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction>
+                <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors" suppressHydrationWarning>Keep Asset</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20" suppressHydrationWarning>Delete Permanently</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
