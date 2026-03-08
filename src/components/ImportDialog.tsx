@@ -332,6 +332,10 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                   }
                 }
 
+                // Default status to 'Ready to Deploy' if not provided
+                // This prevents issues with SQL filters excluding NULL status rows
+                if (!part.status) part.status = 'Ready to Deploy';
+
                 part.group_id = lookup.groups.get(row['group_name']?.toLowerCase());
                 part.location_id = lookup.locations.get(row['location_name']?.toLowerCase());
                 part.department_id = lookup.departments.get(row['department_name']?.toLowerCase());

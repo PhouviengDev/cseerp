@@ -235,6 +235,8 @@ function InspectionsContent() {
         setProjects(projectsData || []);
 
         if (projectId && batchId) {
+            // We fetch all assets and filter in JS to avoid the SQL NULL pitfall with .neq('status', 'Disposed')
+            // CSV-imported assets often have NULL status, which SQL .neq filters out.
             const { data: allAssets, error: assetsError } = await supabase
                 .from('asset_parts')
                 .select(`
@@ -244,13 +246,15 @@ function InspectionsContent() {
                     departments (name),
                     floors (name),
                     groups (name)
-                `)
-                .neq('status', 'Disposed');
+                `);
 
             if (assetsError) throw assetsError;
             
-            const filteredByProject = (allAssets || []).filter(asset => asset.project_id === projectId);
-            setProjectAssets(filteredByProject as any[]);
+            const filteredByProjectAndStatus = (allAssets || []).filter(asset => 
+                asset.project_id === projectId && 
+                asset.status !== 'Disposed'
+            );
+            setProjectAssets(filteredByProjectAndStatus as any[]);
 
             const { data: batchInspections, error: inspectionsError } = await supabase
                 .from('asset_inspections')
@@ -378,10 +382,11 @@ function InspectionsContent() {
           aVal = (a.asset_name || a.item_name || '').toLowerCase();
           bVal = (b.asset_name || b.item_name || '').toLowerCase();
         }
-        if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
-        if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
+        if (aVal < bVal) return -1;
+        if (aVal > bVal) return 1;
         return 0;
       });
+      if (sortDirection === 'desc') result.reverse();
     }
     return result;
   }, [projectAssets, searchQuery, selectedGroups, selectedDepartments, selectedFloors, selectedLocations, sortColumn, sortDirection, inspectedIds]);
@@ -513,15 +518,16 @@ function InspectionsContent() {
                           </Select>
                       </div>
                   </div>
-                  <Button
-                      size="lg"
+                  <Button 
+                      size="lg" 
                       onClick={handleStartAudit}
                       className={cn(
-                          "w-full h-14 rounded-2xl font-bold text-sm uppercase tracking-widest text-white bg-primary hover:bg-primary/90 transition-all disabled:opacity-50"
+                          "w-full h-14 rounded-2xl font-bold text-sm uppercase tracking-widest text-white transition-all active:scale-[0.98]",
+                          selectedBatch && selectedProject ? "bg-slate-900 hover:bg-slate-800 shadow-lg" : "bg-slate-100 text-slate-400 cursor-not-allowed"
                       )}
                       disabled={!selectedBatch || !selectedProject}
                   >
-                      Proceed to Register
+                      Proceed to Register <ArrowRight className="ml-3 h-5 w-5" />
                   </Button>
               </CardContent>
             </Card>
