@@ -852,7 +852,7 @@ export default function AssetPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-3 bg-[#F5F2ED] min-h-full">
+      <div className="p-4 sm:p-8 space-y-2 bg-[#F5F2ED] min-h-full">
         {/* Header Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
@@ -883,8 +883,8 @@ export default function AssetPage() {
         {/* Analytical Stats Bar */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5">
           <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="py-1.5 px-3 flex items-center gap-2">
-              <div className="size-8 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
+            <CardContent className="py-1 px-3 flex items-center gap-2.5">
+              <div className="size-7 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
                 <Archive className="h-4 w-4 text-primary" />
               </div>
               <div className="space-y-0 min-w-0 flex-1">
@@ -894,8 +894,8 @@ export default function AssetPage() {
             </CardContent>
           </Card>
           <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="py-1.5 px-3 flex items-center gap-2">
-              <div className="size-8 bg-success/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-success/10 shadow-inner">
+            <CardContent className="py-1 px-3 flex items-center gap-2.5">
+              <div className="size-7 bg-success/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-success/10 shadow-inner">
                 <CheckCircle2 className="h-4 w-4 text-success" />
               </div>
               <div className="space-y-0 min-w-0 flex-1">
@@ -905,8 +905,8 @@ export default function AssetPage() {
             </CardContent>
           </Card>
           <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="py-1.5 px-3 flex items-center gap-2">
-              <div className="size-8 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
+            <CardContent className="py-1 px-3 flex items-center gap-2.5">
+              <div className="size-7 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
                 <User className="h-4 w-4 text-primary" />
               </div>
               <div className="space-y-0 min-w-0 flex-1">
@@ -918,7 +918,7 @@ export default function AssetPage() {
         </div>
 
         {/* Unified Search & Utility Bar */}
-        <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="flex flex-col lg:flex-row items-center gap-1.5 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
             <div className="relative flex-1 w-full px-1">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input 
@@ -930,7 +930,7 @@ export default function AssetPage() {
                 />
             </div>
             
-            <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto px-1 pb-1 lg:pb-0">
+            <div className="flex flex-wrap items-center gap-1 w-full lg:w-auto px-1 pb-1 lg:pb-0">
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className={cn(
