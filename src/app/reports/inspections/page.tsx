@@ -253,19 +253,19 @@ export default function InspectionReportPage() {
         </div>
 
         {/* Unified Utility Bar */}
-        <div className="flex flex-col xl:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
-          <div className="relative flex-1 w-full px-1">
-            <Search className="absolute left-5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <Input 
-              placeholder="Search by asset name, tag ID, or inspector..." 
-              value={searchQuery} 
-              onChange={(e) => setSearchQuery(e.target.value)} 
-              className="pl-11 h-10 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
-            />
-          </div>
-          
-          <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto px-1">
-            <div className="flex items-center gap-2 bg-white rounded-xl shadow-sm border border-slate-100 h-10 px-3">
+        <div className="flex flex-col sm:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+          <div className="flex flex-wrap items-center gap-2 flex-1 w-full px-1">
+            <div className="relative flex-1 min-w-[240px]">
+              <Search className="absolute left-5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Input 
+                placeholder="Search by asset name, tag ID, or inspector..." 
+                value={searchQuery} 
+                onChange={(e) => setSearchQuery(e.target.value)} 
+                className="pl-11 h-10 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
+              />
+            </div>
+            
+            <div className="flex items-center gap-2 bg-white rounded-xl shadow-sm border border-slate-100 h-10 px-3 shrink-0">
               <CalendarIcon className="h-3.5 w-3.5 text-slate-400 shrink-0" />
               <Select value={selectedYear} onValueChange={setSelectedYear}>
                 <SelectTrigger className="h-9 border-none shadow-none bg-transparent font-bold text-[10px] uppercase tracking-widest text-slate-600 min-w-[120px] focus:ring-0 p-0">
@@ -283,7 +283,7 @@ export default function InspectionReportPage() {
             <Button 
               variant="outline"
               onClick={handleExport} 
-              className="rounded-xl h-10 px-5 bg-white border-slate-200 shadow-sm hover:bg-slate-50 hover:text-primary font-bold text-xs uppercase tracking-widest active:scale-95 transition-all"
+              className="rounded-xl h-10 px-5 bg-white border-slate-200 shadow-sm hover:bg-slate-50 hover:text-primary font-bold text-xs uppercase tracking-widest active:scale-95 transition-all ml-auto sm:ml-0"
             >
               <Download className="mr-2 h-4 w-4 text-slate-600" /> 
               <span className="hidden sm:inline">Export</span>
