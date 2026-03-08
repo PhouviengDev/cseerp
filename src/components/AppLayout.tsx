@@ -151,7 +151,8 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
   }, []);
   
   const isActive = useCallback((path: string, exact = false) => {
-    if (exact) return pathname === path;
+    // Force exact match for report sub-items to prevent double highlighting
+    if (exact || path.startsWith('/reports/')) return pathname === path;
     
     // Hardened mutual exclusivity logic
     if (path === '/') {

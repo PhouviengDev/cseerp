@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo, useRef } from 'react';
@@ -631,7 +632,7 @@ export default function DepreciationReportPage() {
         </div>
 
         {/* Glass-morphism Filter Bar */}
-        <div className="flex flex-col xl:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="flex flex-col xl:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex flex-wrap items-center gap-2 flex-1 w-full px-2">
             <div className="flex items-center bg-white rounded-xl px-3 h-10 border-none shadow-sm gap-2">
               <Tag className="h-3.5 w-3.5 text-slate-400" />
@@ -667,8 +668,8 @@ export default function DepreciationReportPage() {
           <div className="flex items-center gap-2 px-2 w-full xl:w-auto">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="h-10 px-6 rounded-xl bg-slate-900 text-white hover:bg-primary border-none shadow-lg font-bold text-[10px] uppercase tracking-widest transition-all active:scale-95">
-                  <Download className="mr-2 h-3.5 w-3.5" /> Export
+                <Button variant="outline" className="bg-white rounded-xl h-10 px-4 border-slate-200 shadow-sm hover:bg-slate-50 transition-all">
+                  <Download className="h-4 w-4 text-slate-600" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl p-1.5 min-w-[200px]">
@@ -684,11 +685,11 @@ export default function DepreciationReportPage() {
         </div>
 
         <Tabs defaultValue="groups" className="w-full">
-          <TabsList className="bg-slate-200/50 p-1 w-fit rounded-xl mb-2">
-            <TabsTrigger value="groups" className="gap-2 px-4 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
+          <TabsList className="bg-slate-200/50 p-1 w-fit rounded-xl mb-1">
+            <TabsTrigger value="groups" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
               <Layers className="h-3.5 w-3.5" /> Logical Groups
             </TabsTrigger>
-            <TabsTrigger value="details" className="gap-2 px-4 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
+            <TabsTrigger value="details" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
               <List className="h-3.5 w-3.5" /> Depreciation Details ({assets.length})
             </TabsTrigger>
           </TabsList>
