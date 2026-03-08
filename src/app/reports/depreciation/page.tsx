@@ -13,7 +13,7 @@ import type { SparePart, Category } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Download, Calculator, Tag, List, Layers, Info, ChevronDown, GripVertical, ArrowUpDown, ChevronRight, Banknote, ShieldCheck, Clock, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { Download, Calculator, Tag, List, Layers, GripVertical, ArrowUpDown, ChevronRight, Banknote, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import Papa from 'papaparse';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Link from 'next/link';
@@ -705,47 +705,6 @@ export default function DepreciationReportPage() {
             </DropdownMenu>
           </div>
         </div>
-
-        <Collapsible defaultOpen={false} className="w-full">
-          <Card className="bg-white/40 border-white/60 border-dashed overflow-hidden rounded-2xl backdrop-blur-sm">
-            <CollapsibleTrigger asChild>
-              <div className="flex items-center justify-between p-4 cursor-pointer hover:bg-white/60 transition-colors group">
-                <div className="flex items-center gap-3">
-                  <div className="size-8 rounded-lg bg-slate-100 flex items-center justify-center">
-                    <Info className="h-4 w-4 text-slate-400" />
-                  </div>
-                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Methodology & Logic Definitions</span>
-                </div>
-                <ChevronDown className="h-4 w-4 text-slate-400 transition-transform duration-300 group-data-[state=open]:rotate-180" />
-              </div>
-            </CollapsibleTrigger>
-            <CollapsibleContent className="animate-in fade-in slide-in-from-top-2 duration-300">
-              <CardContent className="py-6 flex items-start gap-6 pt-0 border-t border-white/40">
-                <div className="space-y-5 w-full">
-                  <div className="space-y-1">
-                    <p className="font-bold uppercase tracking-wider text-slate-900 text-[10px]">Method: Straight-Line Valuation</p>
-                    <p className="text-xs text-slate-500 leading-relaxed max-w-3xl">Calculations are performed on a daily pro-rata basis starting from the verified acquisition date. This ensures GAAP-compliant precision for mid-month asset onboarding.</p>
-                  </div>
-                  
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-4">
-                    <div className="space-y-1.5">
-                      <p className="text-[9px] font-bold text-slate-400 uppercase flex items-center gap-2 tracking-widest"><Clock className="h-3 w-3" /> Opening Accum.</p>
-                      <p className="text-[11px] text-slate-600 leading-relaxed">Depreciation recognition from the asset's receive date until the termination of the previous fiscal year cycle.</p>
-                    </div>
-                    <div className="space-y-1.5">
-                      <p className="text-[9px] font-bold text-slate-400 uppercase flex items-center gap-2 tracking-widest"><RefreshCw className="h-3 w-3" /> CY Accum.</p>
-                      <p className="text-[11px] text-slate-600 leading-relaxed">Current Year Accumulated: Expense recognized from Jan 1st of the selected year up to the designated snapshot date.</p>
-                    </div>
-                    <div className="space-y-1.5">
-                      <p className="text-[9px] font-bold text-slate-400 uppercase flex items-center gap-2 tracking-widest"><CheckCircle2 className="h-3 w-3" /> Total NBV</p>
-                      <p className="text-[11px] text-slate-600 leading-relaxed">Net Book Value: Residual asset valuation (Total Acquisition Cost minus Total Accumulated Depreciation).</p>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </CollapsibleContent>
-          </Card>
-        </Collapsible>
 
         <Tabs defaultValue="groups" className="w-full">
           <TabsList className="bg-slate-200/50 p-1 w-fit rounded-xl mb-6">
