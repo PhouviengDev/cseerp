@@ -51,7 +51,6 @@ import Link from 'next/link';
 import type { Project, SparePart, AssetInspection } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 
-// Mock data for inspection batches
 const inspectionBatches = [
     { id: '00000000-0000-0000-0000-000000000001', name: 'Annual Physical Audit 2026' },
 ];
@@ -193,27 +192,22 @@ function InspectionsContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('list');
 
-  // Filter States
-   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
+  const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
   const [selectedDepartments, setSelectedDepartments] = useState<string[]>([]);
   const [selectedFloors, setSelectedFloors] = useState<string[]>([]);
   const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
 
-   // Sorting state
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
-  // Pagination state
   const [page, setPage] = useState(1);
-  const  [rowsPerPage, setRowsPerPage] = useState(10);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
 
-  // Scanner state
   const videoRef = useRef<HTMLVideoElement>(null);
   const codeReader = useRef(new BrowserMultiFormatReader());
   const controlsRef = useRef<IScannerControls | null>(null);
   const [hasCameraPermission , setHasCameraPermission] = useState<boolean | null>(null);
 
-  // Persistence logic
   useEffect(() => {
     if (mounted && !batchId && !projectId) {
       const savedBatch = localStorage.getItem('last_audit_batch');
@@ -252,8 +246,6 @@ function InspectionsContent() {
         setProjects(projectsData || []);
 
         if (projectId && batchId) {
-            // We fetch all assets and filter in JS to avoid the SQL NULL pitfall with .neq('status', 'Disposed')
-            // CSV-imported assets often have NULL status, which SQL .neq filters out.
             const { data: allAssets, error: assetsError } = await supabase
                 .from('asset_parts')
                 .select(`
@@ -428,7 +420,6 @@ function InspectionsContent() {
 
   const cardStyle = "transition-all duration-300 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-xl rounded-[2.5rem] overflow-hidden";
 
-  // Hydration guard: ensure we render the same on server and initial client pass
   if (!mounted) {
     return (
       <AppLayout session={null}>
@@ -449,7 +440,6 @@ function InspectionsContent() {
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full" suppressHydrationWarning>
-        {/* Header Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
             <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
@@ -487,7 +477,6 @@ function InspectionsContent() {
         </div>
 
         {!(batchId && projectId) ? (
-          /* Selection Hub */
           <div className="max-w-2xl mx-auto w-full space-y-8 pb-12">
             <Card className={cn("border-none shadow-2xl bg-white", cardStyle)}>
               <CardHeader className="bg-slate-50/50 p-8 border-b border-slate-100">
@@ -497,7 +486,6 @@ function InspectionsContent() {
                   </div>
                   <div>
                     <CardTitle className="text-2xl font-serif font-bold text-slate-900">Initiate Inspection</CardTitle>
-                    <CardDescription className="font-medium text-slate-500 mt-1">Configure your audit parameters to begin.</CardDescription>
                   </div>
                 </div>
               </CardHeader>
@@ -545,7 +533,6 @@ function InspectionsContent() {
             </Card>
           </div>
         ) : (
-          /* Active Audit View */
           <div className="space-y-8 animate-in fade-in duration-500">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <Card className="rounded-[2rem] border-none shadow-sm bg-white p-5 flex items-center gap-4">
@@ -584,7 +571,7 @@ function InspectionsContent() {
                 <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
                   <Table>
                     <TableHeader className="bg-slate-50/50 h-14">
-                      <TableRow className="hover:bg-transparent border-b">
+                      <TableRow className="hover:bg-transparent border-b border-slate-100">
                         <TableHead className="px-8 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Audit Status</TableHead>
                         <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase">Identity</TableHead>
                         <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase">Placement Context</TableHead>
