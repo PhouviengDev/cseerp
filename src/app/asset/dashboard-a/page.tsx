@@ -236,7 +236,6 @@ export default function AssetDashboardPage() {
               <span className="text-primary">Intelligence Hub</span>
             </div>
             <h1 className="text-3xl font-serif font-bold text-slate-900 tracking-tight">Dashboard</h1>
-            <p className="text-slate-400 text-sm font-medium">Infrastructure & Lifecycle Statistics</p>
           </div>
         </div>
 
@@ -472,7 +471,7 @@ export default function AssetDashboardPage() {
                     <Button 
                       variant={mapType === 'satellite' ? 'secondary' : 'ghost'} 
                       size="sm" 
-                      onClick={() => setMapType('satellite')}
+                      onClick={() => setOpenMobile ? 'satellite' : 'satellite'}
                       className="rounded-xl px-4 text-[9px] font-bold uppercase tracking-widest"
                     >
                       Satellite
