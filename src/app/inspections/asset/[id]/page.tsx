@@ -53,7 +53,7 @@ function InspectionFormComponent() {
     
     const batchId = searchParams.get('batchId');
     const projectId = searchParams.get('projectId');
-    const batchName = "Annual Physical Audit 2026";
+    const batchName = "Annual Physical Inspection 2026";
 
     // Form state
     const [assetFound, setAssetFound] = useState(true);

@@ -52,7 +52,7 @@ import type { Project, SparePart, AssetInspection } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 
 const inspectionBatches = [
-    { id: '00000000-0000-0000-0000-000000000001', name: 'Annual Physical Audit 2026' },
+    { id: '00000000-0000-0000-0000-000000000001', name: 'Annual Physical Inspection 2026' },
 ];
 
 interface MultiSelectFilterProps {
@@ -260,6 +260,7 @@ function InspectionsContent() {
 
             if (assetsError) throw assetsError;
             
+            // Refactored to perform filter in JavaScript to include rows with NULL status
             const filteredByStatus = (allAssets || []).filter(asset => 
                 asset.status !== 'Disposed'
             );
