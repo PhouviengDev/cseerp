@@ -28,10 +28,11 @@ import {
   Package, 
   User, 
   MapPin, 
-  Banknote,
+  Banknote, 
   Clock,
   LayoutGrid,
-  FileDown
+  FileDown,
+  Hash
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
