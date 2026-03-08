@@ -1,3 +1,4 @@
+
 'use client';
 
 import { AuthSession } from '@supabase/supabase-js';
@@ -125,6 +126,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
   const pathname = usePathname();
   const [session, setSession] = useState<AuthSession | null>(initialSession);
   const sessionRef = useRef<AuthSession | null>(initialSession);
+  const [openSection, setOpenSection] = useState<string | null>(null);
   
   useEffect(() => {
     const getSession = async () => {
@@ -159,6 +161,21 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
     return pathname.startsWith(path);
   }, [pathname]);
 
+  // Sync open section with current path automatically
+  useEffect(() => {
+    const activeSection = navItems.find(item => 
+      item.subItems && (
+        isActive(item.href!) || 
+        item.subItems.some(sub => isActive(sub.href, (sub as any).exact))
+      )
+    );
+    if (activeSection) {
+      setOpenSection(activeSection.label);
+    } else {
+      setOpenSection(null);
+    }
+  }, [pathname, isActive]);
+
   return (
     <div className="flex min-h-screen w-full bg-white">
       <Sidebar collapsible="icon" className="border-none bg-white">
@@ -174,14 +191,21 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
         <SidebarContent className="px-4 pb-4">
           <SidebarMenu className="gap-2">
             {navItems.map((item) => {
-              const isSectionActive = item.subItems ? isActive(item.href!) : isActive(item.href!);
+              const hasSubItems = !!item.subItems;
+              const isSectionActive = hasSubItems 
+                ? (isActive(item.href!) || item.subItems!.some(sub => isActive(sub.href, (sub as any).exact)))
+                : isActive(item.href!);
               
               if (item.subItems) {
                 return (
                   <Collapsible
                     key={item.label}
                     asChild
-                    defaultOpen={isSectionActive}
+                    open={openSection === item.label}
+                    onOpenChange={(isOpen) => {
+                      if (isOpen) setOpenSection(item.label);
+                      else setOpenSection(null);
+                    }}
                     className="group/collapsible"
                   >
                     <SidebarMenuItem>
@@ -224,15 +248,15 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                 <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton 
                     asChild 
-                    isActive={isActive(item.href!)} 
+                    isActive={isSectionActive} 
                     tooltip={item.label}
                     className={cn(
                       "h-11 px-4 rounded-xl transition-all duration-200",
-                      isActive(item.href!) ? "bg-primary/10 text-primary font-bold shadow-sm" : "text-slate-400 hover:bg-slate-50 hover:text-slate-600"
+                      isSectionActive ? "bg-primary/10 text-primary font-bold shadow-sm" : "text-slate-400 hover:bg-slate-50 hover:text-slate-600"
                     )}
                   >
                     <Link href={item.href!}>
-                      <item.icon className={cn("size-5", isActive(item.href!) ? "text-primary" : "text-slate-400")} />
+                      <item.icon className={cn("size-5", isSectionActive ? "text-primary" : "text-slate-400")} />
                       <span className="text-sm">{item.label}</span>
                     </Link>
                   </SidebarMenuButton>
