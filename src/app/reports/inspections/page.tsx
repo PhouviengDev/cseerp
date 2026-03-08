@@ -250,7 +250,7 @@ export default function InspectionReportPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
           <StatCard 
             icon={Package} 
-            label="Total Audits" 
+            label="Total Inspections" 
             value={summaryStats.total} 
             sublabel="Records" 
             color="bg-primary/5 text-primary" 
