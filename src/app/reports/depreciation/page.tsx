@@ -650,17 +650,23 @@ export default function DepreciationReportPage() {
             {/* Date Selectors Group */}
             <div className="flex items-center justify-center bg-white rounded-xl px-1 h-10 border-none shadow-sm flex-1 sm:flex-none">
               <Select value={selectedDay} onValueChange={setSelectedDay}>
-                <SelectTrigger className="w-[50px] sm:w-[60px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold text-center p-0"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-[50px] sm:w-[60px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold p-0 justify-center gap-1">
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">{daysArray.map(d => <SelectItem key={d} value={d} className="text-xs">{d}</SelectItem>)}</SelectContent>
               </Select>
               <Separator orientation="vertical" className="h-4 mx-0.5" />
               <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                <SelectTrigger className="w-[90px] sm:w-[100px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold uppercase tracking-widest p-0 text-center"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-[90px] sm:w-[100px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold uppercase tracking-widest p-0 text-center justify-center gap-1">
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">{MONTHS.map(m => <SelectItem key={m.value} value={m.value} className="text-xs">{m.label}</SelectItem>)}</SelectContent>
               </Select>
               <Separator orientation="vertical" className="h-4 mx-0.5" />
               <Select value={selectedYear} onValueChange={setSelectedYear}>
-                <SelectTrigger className="w-[70px] sm:w-[80px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold p-0 text-center"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-[70px] sm:w-[80px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold p-0 text-center justify-center gap-1">
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">{years.map(y => <SelectItem key={y} value={y} className="text-xs">{y}</SelectItem>)}</SelectContent>
               </Select>
             </div>
