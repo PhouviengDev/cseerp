@@ -597,7 +597,7 @@ function InspectionsContent() {
                   className="h-9 border-none bg-white shadow-sm rounded-xl font-bold text-[10px] uppercase tracking-widest text-slate-600 hover:bg-slate-50 hover:text-primary transition-all ml-auto"
                 >
                   <Download className="mr-2 h-3 w-3 opacity-60" />
-                  Export Register
+                  Export
                 </Button>
               </div>
             </div>
