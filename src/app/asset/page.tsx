@@ -929,7 +929,7 @@ export default function AssetPage() {
                 />
             </div>
             
-            <div className="flex items-center gap-2 w-full lg:w-auto px-2">
+            <div className="flex flex-wrap items-center gap-2 flex-1 w-full px-1">
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className={cn(
@@ -1059,7 +1059,7 @@ export default function AssetPage() {
                                   
                                   {groupOptions.length > 0 && (
                                     <CollapsibleContent>
-                                      <div className="pl-7 space-y-3 border-l-2 border-slate-50 ml-2 mt-2">
+                                      <div className="pl-7 space-y-3 border-l-2 border-slate-100 ml-2 mt-2">
                                         {groupOptions.map((group) => (
                                           <div key={group.value} className="flex items-center space-x-3 group relative before:absolute before:-left-7 before:top-1/2 before:h-px before:w-4 before:bg-slate-100">
                                             <Checkbox 
