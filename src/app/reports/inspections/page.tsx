@@ -11,6 +11,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { 
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { 
   Search, 
   Download, 
   ClipboardCheck, 
@@ -25,9 +32,10 @@ import {
   ShieldCheck,
   History,
   User,
-  Package
+  Package,
+  Calendar as CalendarIcon
 } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, getYear } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
@@ -40,6 +48,7 @@ export default function InspectionReportPage() {
   const [mounted, setMounted] = useState(false);
   const [inspections, setInspections] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedYear, setSelectedYear] = useState<string>('all');
   const router = useRouter();
   const { toast } = useToast();
 
@@ -82,25 +91,40 @@ export default function InspectionReportPage() {
     getSessionAndData();
   }, [router, toast]);
 
+  const availableYears = useMemo(() => {
+    const years = new Set<string>();
+    inspections.forEach(item => {
+      if (item.created_at) {
+        years.add(getYear(new Date(item.created_at)).toString());
+      }
+    });
+    return Array.from(years).sort((a, b) => b.localeCompare(a));
+  }, [inspections]);
+
   const filteredInspections = useMemo(() => {
     return inspections.filter(item => {
       const search = searchQuery.toLowerCase();
-      return (
+      const matchesSearch = (
         item.asset_parts?.item_name?.toLowerCase().includes(search) ||
         item.asset_parts?.item_code?.toLowerCase().includes(search) ||
         item.inspector_email?.toLowerCase().includes(search) ||
         item.notes?.toLowerCase().includes(search)
       );
+
+      const itemYear = item.created_at ? getYear(new Date(item.created_at)).toString() : null;
+      const matchesYear = selectedYear === 'all' || itemYear === selectedYear;
+
+      return matchesSearch && matchesYear;
     });
-  }, [inspections, searchQuery]);
+  }, [inspections, searchQuery, selectedYear]);
 
   const summaryStats = useMemo(() => {
-    const total = inspections.length;
-    const found = inspections.filter(i => i.status === 'Found').length;
-    const missing = inspections.filter(i => i.status === 'Missing').length;
-    const critical = inspections.filter(i => i.condition_rating === 'Critical').length;
+    const total = filteredInspections.length;
+    const found = filteredInspections.filter(i => i.status === 'Found').length;
+    const missing = filteredInspections.filter(i => i.status === 'Missing').length;
+    const critical = filteredInspections.filter(i => i.condition_rating === 'Critical').length;
     return { total, found, missing, critical };
-  }, [inspections]);
+  }, [filteredInspections]);
 
   const handleExport = () => {
     if (filteredInspections.length === 0) {
@@ -200,9 +224,25 @@ export default function InspectionReportPage() {
               </div>
               Audit Trail Report
             </h1>
-            <Button onClick={handleExport} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
-              <Download className="mr-2 h-4 w-4" /> Export Archive
-            </Button>
+            <div className="flex items-center gap-3 w-full lg:w-auto">
+              <div className="flex items-center gap-2 bg-white/80 p-1 rounded-xl shadow-sm border border-slate-100">
+                <CalendarIcon className="h-3.5 w-3.5 ml-2 text-slate-400" />
+                <Select value={selectedYear} onValueChange={setSelectedYear}>
+                  <SelectTrigger className="h-9 border-none shadow-none bg-transparent font-bold text-[10px] uppercase tracking-widest text-slate-600 min-w-[120px] focus:ring-0">
+                    <SelectValue placeholder="Campaign Year" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-xl border-none shadow-2xl">
+                    <SelectItem value="all" className="text-xs">All Campaigns</SelectItem>
+                    {availableYears.map(year => (
+                      <SelectItem key={year} value={year} className="text-xs">Audit {year}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button onClick={handleExport} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
+                <Download className="mr-2 h-4 w-4" /> Export Archive
+              </Button>
+            </div>
           </div>
         </div>
 
@@ -354,7 +394,7 @@ export default function InspectionReportPage() {
                           </div>
                           <div className="space-y-1">
                             <p className="font-bold text-slate-900">No inspection records found</p>
-                            <p className="text-xs text-slate-400 max-w-[240px] mx-auto">Complete an asset audit to populate this report log.</p>
+                            <p className="text-xs text-slate-400 max-w-[240px] mx-auto">Complete an asset audit or adjust your year filter to populate this report log.</p>
                           </div>
                         </div>
                       </TableCell>
