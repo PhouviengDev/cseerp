@@ -630,13 +630,14 @@ export default function DepreciationReportPage() {
           />
         </div>
 
-        {/* Glass-morphism Filter Bar */}
-        <div className="flex flex-col xl:flex-row items-center gap-4 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
-          <div className="flex flex-wrap items-center gap-2 flex-1 w-full px-2">
-            <div className="flex items-center bg-white rounded-xl px-3 h-10 border-none shadow-sm gap-2">
-              <Tag className="h-3.5 w-3.5 text-slate-400" />
+        {/* Glass-morphism Filter Bar - Responsive for Mobile */}
+        <div className="flex flex-col sm:flex-row items-center gap-3 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+          <div className="flex flex-wrap items-center gap-2 flex-1 w-full px-1">
+            {/* Category Select */}
+            <div className="flex items-center bg-white rounded-xl px-3 h-10 border-none shadow-sm gap-2 min-w-[160px] flex-1 sm:flex-none">
+              <Tag className="h-3.5 w-3.5 text-slate-400 shrink-0" />
               <Select value={selectedCategoryId} onValueChange={setSelectedCategoryId}>
-                <SelectTrigger className="border-none shadow-none focus:ring-0 p-0 h-auto w-[140px] text-[10px] font-bold uppercase tracking-widest text-slate-600">
+                <SelectTrigger className="border-none shadow-none focus:ring-0 p-0 h-auto w-full text-[10px] font-bold uppercase tracking-widest text-slate-600">
                   <SelectValue placeholder="All Categories" />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -646,27 +647,30 @@ export default function DepreciationReportPage() {
               </Select>
             </div>
 
-            <div className="flex items-center bg-white rounded-xl px-1 h-10 border-none shadow-sm">
+            {/* Date Selectors Group */}
+            <div className="flex items-center bg-white rounded-xl px-1 h-10 border-none shadow-sm flex-1 sm:flex-none">
               <Select value={selectedDay} onValueChange={setSelectedDay}>
-                <SelectTrigger className="w-[60px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold text-center"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-[50px] sm:w-[60px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold text-center p-0"><SelectValue /></SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">{daysArray.map(d => <SelectItem key={d} value={d} className="text-xs">{d}</SelectItem>)}</SelectContent>
               </Select>
-              <Separator orientation="vertical" className="h-4 mx-1" />
+              <Separator orientation="vertical" className="h-4 mx-0.5" />
               <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                <SelectTrigger className="w-[100px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold uppercase tracking-widest"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-[90px] sm:w-[100px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold uppercase tracking-widest p-0"><SelectValue /></SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">{MONTHS.map(m => <SelectItem key={m.value} value={m.value} className="text-xs">{m.label}</SelectItem>)}</SelectContent>
               </Select>
-              <Separator orientation="vertical" className="h-4 mx-1" />
+              <Separator orientation="vertical" className="h-4 mx-0.5" />
               <Select value={selectedYear} onValueChange={setSelectedYear}>
-                <SelectTrigger className="w-[80px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-[70px] sm:w-[80px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold p-0"><SelectValue /></SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">{years.map(y => <SelectItem key={y} value={y} className="text-xs">{y}</SelectItem>)}</SelectContent>
               </Select>
             </div>
 
+            {/* Export Button */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="h-10 px-4 rounded-xl bg-white border-slate-200 shadow-sm hover:bg-slate-50 hover:text-primary transition-all">
+                <Button variant="outline" className="h-10 px-4 rounded-xl bg-white border-slate-200 shadow-sm hover:bg-slate-50 hover:text-primary transition-all ml-auto">
                   <Download className="h-4 w-4 text-slate-600" />
+                  <span className="hidden sm:inline ml-2 text-[10px] font-bold uppercase tracking-widest">Export</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl p-1.5 min-w-[200px]">
