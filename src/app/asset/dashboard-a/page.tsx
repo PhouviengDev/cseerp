@@ -30,7 +30,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  RefreshCw,
   Activity,
   ArrowUpRight,
   ShieldCheck,
@@ -239,9 +238,6 @@ export default function AssetDashboardPage() {
             <h1 className="text-3xl font-serif font-bold text-slate-900 tracking-tight">Dashboard</h1>
             <p className="text-slate-400 text-sm font-medium">Infrastructure & Lifecycle Statistics</p>
           </div>
-          <Button variant="outline" className="bg-white rounded-xl shadow-sm h-11 px-5 border-slate-200 font-bold text-xs uppercase tracking-widest text-slate-600" onClick={fetchDashboardData}>
-            <RefreshCw className="mr-2 h-4 w-4" /> Refresh
-          </Button>
         </div>
 
         {/* KPI Row */}
