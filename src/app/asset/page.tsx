@@ -1129,7 +1129,7 @@ export default function AssetPage() {
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm min-w-[180px] justify-between text-xs font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>
+                  <Button variant="outline" className="h-12 px-4 rounded-2xl bg-white border-none shadow-sm min-w-[140px] justify-between text-xs font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>
                     <div className="flex items-center">
                       <List className="h-4 w-4 mr-2 text-primary" />
                       <span className="truncate">
