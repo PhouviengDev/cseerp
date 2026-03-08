@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
@@ -118,10 +118,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 function AssetSkeleton() {
   return (
     <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
-      <div className="flex justify-between items-center">
-        <Skeleton className="h-10 w-48 rounded-xl" />
-        <Skeleton className="h-10 w-32 rounded-xl" />
-      </div>
+      <Skeleton className="h-10 w-48 rounded-xl" />
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-[2rem]" />)}
       </div>
@@ -230,6 +227,7 @@ type ColumnTemplate = {
 export default function AssetPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
+  const [mounted, setMounted] = useState(false);
   const [parts, setParts] = useState<SparePart[]>([]);
   const [allLocations, setAllLocations] = useState<Location[]>([]);
   const [allProjects, setAllProjects] = useState<Project[]>([]);
@@ -265,6 +263,7 @@ export default function AssetPage() {
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
   useEffect(() => {
+    setMounted(true);
     setIsInitialLoad(true);
     try {
       const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
@@ -305,7 +304,7 @@ export default function AssetPage() {
   }, []);
 
   useEffect(() => {
-    if (!isInitialLoad) {
+    if (!isInitialLoad && mounted) {
       try {
         localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
         localStorage.setItem(VIEW_MODE_KEY, viewMode);
@@ -313,7 +312,7 @@ export default function AssetPage() {
         console.error("Failed to save columns config", e);
       }
     }
-  }, [columns, viewMode, isInitialLoad]);
+  }, [columns, viewMode, isInitialLoad, mounted]);
 
   const handleSaveTemplate = () => {
     if (!newTemplateName.trim()) return;
@@ -679,7 +678,9 @@ export default function AssetPage() {
       );
 
       const projectMatch = selectedProjects.length === 0 || selectedProjects.includes(part.project_id || '');
-      const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(part.groups?.category_id || '');
+      // Use both direct and group-based category lookup
+      const actualCategoryId = part.category_id || part.groups?.category_id || '';
+      const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(actualCategoryId);
       const groupMatch = selectedGroups.length === 0 || selectedGroups.includes(part.group_id || '');
       
       const partStatus = getPartStatus(part);
@@ -840,6 +841,8 @@ export default function AssetPage() {
   };
 
   const activeFilterCount = selectedProjects.length + selectedCategories.length + selectedGroups.length + selectedStatuses.length;
+
+  if (loading || !session || !mounted) return <AppLayout session={session}><AssetSkeleton /></AppLayout>;
 
   return (
     <AppLayout session={session}>
@@ -1328,7 +1331,7 @@ export default function AssetPage() {
             <div className="flex items-center gap-3">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span>
                 <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
-                    <SelectTrigger className="w-[70px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="w-[70px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs" suppressHydrationWarning><SelectValue /></SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl">
                       {[10, 20, 50, 100].map(v => <SelectItem key={v} value={String(v)} className="rounded-lg">{v}</SelectItem>)}
                     </SelectContent>
@@ -1479,7 +1482,7 @@ export default function AssetPage() {
               </AlertDialogHeader>
               <AlertDialogFooter className="mt-10 gap-3">
                 <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Asset</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 transition-all font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction>
+                <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
