@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useRef, Suspense, useCallback, useMemo } from 'react';
@@ -80,11 +81,11 @@ function MultiSelectFilter({ title, options, selectedValues, onChange }: MultiSe
           variant="outline"
           size="sm"
           className={cn(
-            "h-10 border-none bg-white shadow-sm rounded-xl font-bold text-[10px] uppercase tracking-widest text-slate-600",
+            "h-9 border-none bg-white shadow-sm rounded-xl font-bold text-[10px] uppercase tracking-widest text-slate-600",
             selectedValues.length > 0 && "text-primary bg-primary/5"
           )}
         >
-          <Filter className="mr-2 h-3.5 w-3.5 opacity-60" />
+          <Filter className="mr-2 h-3 w-3 opacity-60" />
           {title}
           {selectedValues.length > 0 && (
             <>
@@ -439,9 +440,9 @@ function InspectionsContent() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-4 bg-[#F5F2ED] min-h-full" suppressHydrationWarning>
-        <div className="space-y-4">
-          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
+      <div className="p-4 sm:p-6 space-y-3 bg-[#F5F2ED] min-h-full" suppressHydrationWarning>
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1">
             <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
             <ChevronRight className="h-3 w-3" />
             <span className={cn("text-primary", (batchId && projectId) ? "opacity-60" : "")}>
@@ -457,19 +458,19 @@ function InspectionsContent() {
             )}
           </div>
 
-          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
-            <div className="space-y-1">
-              <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div className="space-y-0.5">
+              <h1 className="text-2xl font-serif font-bold text-slate-900 tracking-tight">
                 {projectId && batchId ? "Active Campaign Inspection" : "Asset Physical Inspection"}
               </h1>
               {projectId && batchId && (
-                <p className="text-slate-500 text-sm font-medium">
+                <p className="text-slate-500 text-xs font-medium">
                   Project Scope: <span className="text-primary font-bold">{activeProjectName}</span>
                 </p>
               )}
             </div>
             {(batchId && projectId) && (
-              <Button variant="outline" className="rounded-xl h-11 bg-white shadow-sm font-bold text-xs uppercase tracking-widest text-slate-600 border-slate-200" onClick={() => router.push('/inspections')}>
+              <Button variant="outline" className="rounded-xl h-10 bg-white shadow-sm font-bold text-xs uppercase tracking-widest text-slate-600 border-slate-200" onClick={() => router.push('/inspections')}>
                 Change Scope
               </Button>
             )}
@@ -477,7 +478,7 @@ function InspectionsContent() {
         </div>
 
         {!(batchId && projectId) ? (
-          <div className="max-w-2xl mx-auto w-full space-y-8 pb-12">
+          <div className="max-w-2xl mx-auto w-full space-y-6 pb-8">
             <Card className={cn("border-none shadow-2xl bg-white", cardStyle)}>
               <CardHeader className="bg-slate-50/50 p-5 border-b border-slate-100">
                 <div className="flex items-center gap-4">
@@ -533,8 +534,8 @@ function InspectionsContent() {
             </Card>
           </div>
         ) : (
-          <div className="space-y-4 animate-in fade-in duration-500">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+          <div className="space-y-3 animate-in fade-in duration-500">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5">
               <Card className="rounded-[1.25rem] border-none shadow-sm bg-white p-2 flex items-center gap-3">
                 <div className="size-8 rounded-lg bg-primary/5 text-primary flex items-center justify-center shadow-inner"><Package className="h-4 w-4" /></div>
                 <div><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-tight">Scope Range</p><h3 className="text-lg font-bold leading-tight">{projectAssets.length} Assets</h3></div>
@@ -550,18 +551,18 @@ function InspectionsContent() {
             </div>
 
             <Tabs defaultValue="list" value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="bg-slate-200/50 p-1 w-fit rounded-xl mb-2">
+              <TabsList className="bg-slate-200/50 p-1 w-fit rounded-xl mb-1">
                 <TabsTrigger value="list" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><ClipboardList className="h-3.5 w-3.5" /> Asset Register</TabsTrigger>
                 <TabsTrigger value="scanner" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><ScanLine className="h-3.5 w-3.5" /> Direct Scanner</TabsTrigger>
               </TabsList>
 
-              <TabsContent value="list" className="space-y-4">
-                <div className="flex flex-col xl:flex-row items-center gap-2 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
-                  <div className="relative flex-1 w-full px-2">
-                    <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                    <Input placeholder="Search tag ID, name, or serial..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20" />
+              <TabsContent value="list" className="space-y-3">
+                <div className="flex flex-col xl:flex-row items-center gap-1.5 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+                  <div className="relative flex-1 w-full px-1">
+                    <Search className="absolute left-5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                    <Input placeholder="Search tag ID, name, or serial..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 h-10 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-xs" />
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 px-2">
+                  <div className="flex flex-wrap items-center gap-1.5 px-1">
                     <MultiSelectFilter title="Group" options={filterOptions.groups} selectedValues={selectedGroups} onChange={setSelectedGroups} />
                     <MultiSelectFilter title="Dept" options={filterOptions.departments} selectedValues={selectedDepartments} onChange={setSelectedDepartments} />
                     <MultiSelectFilter title="Site" options={filterOptions.locations} selectedValues={selectedLocations} onChange={setSelectedLocations} />
@@ -570,7 +571,7 @@ function InspectionsContent() {
 
                 <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
                   <Table>
-                    <TableHeader className="bg-slate-50/50 h-14">
+                    <TableHeader className="bg-slate-50/50 h-12">
                       <TableRow className="hover:bg-transparent border-b border-slate-100">
                         <TableHead className="px-8 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Audit Status</TableHead>
                         <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase">Identity</TableHead>
@@ -582,14 +583,14 @@ function InspectionsContent() {
                       {paginatedAssets.length > 0 ? paginatedAssets.map(asset => {
                         const isDone = inspectedIds.has(asset.id);
                         return (
-                          <TableRow key={asset.id} className={cn("group h-24 border-b border-slate-50 last:border-0 hover:bg-slate-50/80 transition-colors", isDone && "bg-success/[0.02]")}>
+                          <TableRow key={asset.id} className={cn("group h-20 border-b border-slate-50 last:border-0 hover:bg-slate-50/80 transition-colors", isDone && "bg-success/[0.02]")}>
                             <TableCell className="px-8">
                               <Badge variant={isDone ? "success" : "outline"} className="text-[9px] uppercase font-bold tracking-widest px-3 py-1 rounded-md border-none shadow-sm">
                                 {isDone ? <Check className="h-3 w-3 mr-1.5" /> : null}{isDone ? "Inspected" : "Pending"}
                               </Badge>
                             </TableCell>
                             <TableCell>
-                              <div className="flex flex-col gap-1">
+                              <div className="flex flex-col gap-0.5">
                                 <span className="text-sm font-bold text-slate-900 group-hover:text-primary transition-colors">{asset.asset_name || asset.item_name}</span>
                                 <div className="flex items-center gap-2">
                                     <span className="text-[10px] font-mono font-bold text-slate-400">TAG: {asset.item_code}</span>
@@ -599,9 +600,9 @@ function InspectionsContent() {
                               </div>
                             </TableCell>
                             <TableCell>
-                              <div className="space-y-1.5">
+                              <div className="space-y-1">
                                 <div className="flex items-center gap-2.5 text-xs font-bold text-slate-600">
-                                    <MapPin className="h-4 w-4 text-primary/40" /> {asset.locations?.name || 'Unassigned Site'}
+                                    <MapPin className="h-3.5 w-3.5 text-primary/40" /> {asset.locations?.name || 'Unassigned Site'}
                                 </div>
                                 <div className="flex items-center gap-2 text-[10px] text-slate-400 font-medium">
                                     <Building className="h-3 w-3 opacity-50" /> {asset.departments?.name || 'N/A'}
@@ -612,13 +613,13 @@ function InspectionsContent() {
                             </TableCell>
                             <TableCell className="text-right pr-10">
                               <div className="flex items-center justify-end gap-2">
-                                <Button asChild variant={isDone ? "outline" : "default"} size="sm" className="rounded-xl h-10 px-6 font-bold text-[10px] uppercase tracking-widest shadow-lg">
+                                <Button asChild variant={isDone ? "outline" : "default"} size="sm" className="rounded-xl h-9 px-5 font-bold text-[10px] uppercase tracking-widest shadow-lg">
                                   <Link href={`/inspections/asset/${asset.id}?batchId=${batchId}&projectId=${projectId}`}>
-                                    {isDone ? "Review" : "Inspect"} <ArrowRight className="ml-2 h-3.5 w-3.5" />
+                                    {isDone ? "Review" : "Inspect"} <ArrowRight className="ml-2 h-3 w-3" />
                                   </Link>
                                 </Button>
                                 {isDone && (
-                                  <Button variant="ghost" size="icon" onClick={() => handleResetInspection(asset.id)} className="h-10 w-10 text-destructive hover:bg-destructive/5"><RotateCcw className="h-4 w-4" /></Button>
+                                  <Button variant="ghost" size="icon" onClick={() => handleResetInspection(asset.id)} className="h-9 w-9 text-destructive hover:bg-destructive/5"><RotateCcw className="h-3.5 w-3.5" /></Button>
                                 )}
                               </div>
                             </TableCell>
