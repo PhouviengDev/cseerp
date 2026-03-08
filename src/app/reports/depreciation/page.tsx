@@ -560,7 +560,7 @@ export default function DepreciationReportPage() {
     }
   };
 
-  const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any; label: string; value: string | number; sublabel?: string; color: string }) => (
+  const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
     <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
       <CardContent className="p-2.5 flex items-center gap-2.5">
         <div className={cn("size-9 rounded-xl flex items-center justify-center transition-colors shadow-inner", color)}>
@@ -568,7 +568,7 @@ export default function DepreciationReportPage() {
         </div>
         <div className="space-y-0.5 min-w-0 flex-1">
           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
-          <div className="flex items-baseline gap-1 min-w-0">
+          <div className="flex items-baseline gap-2 min-w-0">
             <h3 className="text-xl font-bold text-slate-900 tracking-tighter truncate" title={String(value)}>{value}</h3>
             {sublabel && <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter shrink-0">{sublabel}</span>}
           </div>
@@ -598,7 +598,7 @@ export default function DepreciationReportPage() {
                 <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
                   <Banknote className="h-6 w-6 text-primary" />
                 </div>
-                Valuation Report
+                Depreciation Report
               </h1>
               <p className="text-slate-500 text-sm font-medium pl-1">Snapshot context: <span className="text-primary font-bold">{selectedDay} {MONTHS.find(m => m.value === selectedMonth)?.label} {selectedYear}</span></p>
             </div>
@@ -631,7 +631,7 @@ export default function DepreciationReportPage() {
         </div>
 
         {/* Glass-morphism Filter Bar */}
-        <div className="flex flex-col xl:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="flex flex-col xl:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex flex-wrap items-center gap-2 flex-1 w-full px-2">
             <div className="flex items-center bg-white rounded-xl px-3 h-10 border-none shadow-sm gap-2">
               <Tag className="h-3.5 w-3.5 text-slate-400" />
