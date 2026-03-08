@@ -17,30 +17,10 @@ import { Download, Calculator, Tag, List, Layers, GripVertical, ArrowUpDown, Che
 import Papa from 'papaparse';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Link from 'next/link';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import {
-  DndContext,
-  closestCenter,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from '@dnd-kit/core';
-import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  horizontalListSortingStrategy,
-  useSortable,
-} from '@dnd-kit/sortable';
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Separator } from '@/components/ui/separator';
 
@@ -66,15 +46,15 @@ const MONTHS = [
   { value: '10', label: 'October' }, { value: '11', label: 'November' }, { value: '12', label: 'December' },
 ];
 
-const SortableReportHeader = ({ 
-  id, 
-  label, 
-  className, 
-  onSort, 
-  sortable = true 
-}: { 
-  id: string, 
-  label: string, 
+const SortableReportHeader = ({
+  id,
+  label,
+  className,
+  onSort,
+  sortable = true
+}: {
+  id: string,
+  label: string,
   className?: string,
   onSort?: (id: string) => void,
   sortable?: boolean
@@ -91,13 +71,13 @@ const SortableReportHeader = ({
 
   return (
     <TableHead ref={setNodeRef} style={style} {...attributes} className={cn("px-4 py-4 h-12 bg-slate-50/50", className)}>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1 group">
         <span {...listeners} className="cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
           <GripVertical className="h-3.5 w-3.5 text-slate-400" />
         </span>
         {sortable ? (
-          <Button 
-            variant="ghost" 
+          <Button
+            variant="ghost"
             onClick={() => onSort?.(id)}
             className="h-auto p-0 hover:bg-transparent hover:text-slate-900 flex items-center gap-1.5"
           >
@@ -161,22 +141,18 @@ export default function DepreciationReportPage() {
   const [selectedYear, setSelectedYear] = useState<string>('');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [years, setYears] = useState<string[]>([]);
-  
-  // Sorting states
+
   const [groupSortColumn, setGroupSortColumn] = useState<string>('name');
   const [groupSortDirection, setGroupSortDirection] = useState<'asc' | 'desc'>('asc');
-  
   const [detailSortColumn, setDetailSortColumn] = useState<string>('item_code');
   const [detailSortDirection, setDetailSortDirection] = useState<'asc' | 'desc'>('asc');
 
-  // Column rearrangement states
   const [groupColumns, setGroupColumns] = useState(groupColumnDefs);
   const [detailColumns, setDetailColumns] = useState(detailColumnDefs);
 
-  // Pagination state
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(25);
-  
+
   const router = useRouter();
   const { toast } = useToast();
 
@@ -279,14 +255,13 @@ export default function DepreciationReportPage() {
     }
   }, [daysArray, selectedDay, mounted]);
 
-  // Reset page when filters change
   useEffect(() => {
     setPage(1);
   }, [selectedCategoryId, selectedDay, selectedMonth, selectedYear]);
 
   const assetSummaries = useMemo(() => {
     if (!mounted || !selectedYear || !selectedMonth || !selectedDay) return [];
-    
+
     const year = parseInt(selectedYear);
     const month = parseInt(selectedMonth);
     const day = parseInt(selectedDay);
@@ -308,7 +283,7 @@ export default function DepreciationReportPage() {
 
       const totalDays = isAfter(receiveDate, referenceDate) ? 0 : differenceInDays(referenceDate, receiveDate) + 1;
       const accumulated = Math.min(usdCost, Math.max(0, totalDays * dailyDepr));
-      
+
       const endOfPrevYear = new Date(year - 1, 11, 31, 23, 59, 59);
       const daysUntilEndPrevYear = isAfter(receiveDate, endOfPrevYear) ? 0 : differenceInDays(endOfPrevYear, receiveDate) + 1;
       const prevAccum = Math.min(usdCost, Math.max(0, daysUntilEndPrevYear * dailyDepr));
@@ -349,7 +324,7 @@ export default function DepreciationReportPage() {
 
         if (aValue === bValue) return 0;
         const order = detailSortDirection === 'asc' ? 1 : -1;
-        
+
         if (typeof aValue === 'number' && typeof bValue === 'number') return (aValue - bValue) * order;
         return String(aValue).localeCompare(String(bValue)) * order;
       });
@@ -368,17 +343,17 @@ export default function DepreciationReportPage() {
       acc.prevAccum += curr.prevAccum;
       acc.accumulated += curr.accumulated;
       acc.nbv += curr.nbv;
-      
+
       if (curr.original_currency === 'LAK') acc.lakTotal += (curr.purchase_value || 0);
       if (curr.original_currency === 'THB') acc.thbTotal += (curr.purchase_value || 0);
       if (curr.original_currency === 'USD') acc.usdOrigTotal += (curr.purchase_value || 0);
-      
+
       return acc;
     }, { usdCost: 0, yearlyDepr: 0, dailyDepr: 0, cmAccum: 0, cyAccum: 0, prevAccum: 0, accumulated: 0, nbv: 0, lakTotal: 0, thbTotal: 0, usdOrigTotal: 0 });
   }, [assetSummaries]);
 
   const categoryAggregates = useMemo(() => {
-    const aggregates = new Map<string, { 
+    const aggregates = new Map<string, {
       usdCost: number, yearlyDepr: number, dailyDepr: number, cmAccum: number, cyAccum: number, prevAccum: number, accumulated: number, nbv: number,
       lakTotal: number, thbTotal: number, usdOrigTotal: number
     }>();
@@ -387,7 +362,7 @@ export default function DepreciationReportPage() {
       const catName = asset.groups?.categories?.name || 'Uncategorized';
       const catDescription = asset.groups?.categories?.description;
       const catCode = asset.groups?.categories?.code;
-      
+
       let categoryDisplayName = catName;
       if (catDescription || catCode) {
         const parts = [];
@@ -396,11 +371,11 @@ export default function DepreciationReportPage() {
         categoryDisplayName += ` (${parts.join(' ')})`;
       }
 
-      const existing = aggregates.get(categoryDisplayName) || { 
+      const existing = aggregates.get(categoryDisplayName) || {
         usdCost: 0, yearlyDepr: 0, dailyDepr: 0, cmAccum: 0, cyAccum: 0, prevAccum: 0, accumulated: 0, nbv: 0,
         lakTotal: 0, thbTotal: 0, usdOrigTotal: 0
       };
-      
+
       const newStats = {
         usdCost: existing.usdCost + asset.usdCost,
         yearlyDepr: existing.yearlyDepr + asset.yearlyDepr,
@@ -414,14 +389,14 @@ export default function DepreciationReportPage() {
         thbTotal: existing.thbTotal + (asset.original_currency === 'THB' ? (asset.purchase_value || 0) : 0),
         usdOrigTotal: existing.usdOrigTotal + (asset.original_currency === 'USD' ? (asset.purchase_value || 0) : 0),
       };
-      
+
       aggregates.set(categoryDisplayName, newStats);
     });
 
-    const result = Array.from(aggregates.entries()).map(([name, stats]) => ({ 
-      name, 
-      ...stats, 
-      percent: stats.usdCost > 0 ? (stats.accumulated / stats.usdCost) * 100 : 0 
+    const result = Array.from(aggregates.entries()).map(([name, stats]) => ({
+      name,
+      ...stats,
+      percent: stats.usdCost > 0 ? (stats.accumulated / stats.usdCost) * 100 : 0
     }));
 
     if (groupSortColumn) {
@@ -431,7 +406,7 @@ export default function DepreciationReportPage() {
 
         if (aValue === bValue) return 0;
         const order = groupSortDirection === 'asc' ? 1 : -1;
-        
+
         if (typeof aValue === 'number' && typeof bValue === 'number') return (aValue - bValue) * order;
         return String(aValue).localeCompare(String(bValue)) * order;
       });
@@ -448,10 +423,7 @@ export default function DepreciationReportPage() {
   const totalPages = Math.ceil(assetSummaries.length / rowsPerPage);
 
   const handleExportGroups = () => {
-    if (categoryAggregates.length === 0) {
-      toast({ title: 'No data to export' });
-      return;
-    }
+    if (categoryAggregates.length === 0) { toast({ title: 'No data to export' }); return; }
     const filename = `Depreciation_Groups_Summary_${selectedDay}_${selectedMonth}_${selectedYear}.csv`;
     const exportData = categoryAggregates.map(row => ({
       'Category': row.name,
@@ -479,10 +451,7 @@ export default function DepreciationReportPage() {
   };
 
   const handleExportDetails = () => {
-    if (assetSummaries.length === 0) {
-      toast({ title: 'No data to export' });
-      return;
-    }
+    if (assetSummaries.length === 0) { toast({ title: 'No data to export' }); return; }
     const filename = `Depreciation_Asset_Details_${selectedDay}_${selectedMonth}_${selectedYear}.csv`;
     const exportData = assetSummaries.map(row => ({
       'Code': row.item_code,
@@ -591,7 +560,7 @@ export default function DepreciationReportPage() {
     }
   };
 
-  const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
+  const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any; label: string; value: string | number; sublabel?: string; color: string }) => (
     <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
       <CardContent className="p-2.5 flex items-center gap-2.5">
         <div className={cn("size-9 rounded-xl flex items-center justify-center transition-colors shadow-inner", color)}>
@@ -599,7 +568,7 @@ export default function DepreciationReportPage() {
         </div>
         <div className="space-y-0.5 min-w-0 flex-1">
           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
-          <div className="flex items-baseline gap-2 min-w-0">
+          <div className="flex items-baseline gap-1 min-w-0">
             <h3 className="text-xl font-bold text-slate-900 tracking-tighter truncate" title={String(value)}>{value}</h3>
             {sublabel && <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter shrink-0">{sublabel}</span>}
           </div>
@@ -662,7 +631,7 @@ export default function DepreciationReportPage() {
         </div>
 
         {/* Glass-morphism Filter Bar */}
-        <div className="flex flex-col xl:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="flex flex-col xl:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex flex-wrap items-center gap-2 flex-1 w-full px-2">
             <div className="flex items-center bg-white rounded-xl px-3 h-10 border-none shadow-sm gap-2">
               <Tag className="h-3.5 w-3.5 text-slate-400" />
