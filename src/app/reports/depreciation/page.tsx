@@ -122,6 +122,7 @@ const groupColumnDefs = [
   { id: 'cyAccum', label: 'CY ACCUM.', className: 'text-right' },
   { id: 'dailyDepr', label: 'DAY DEPR.', className: 'text-right' },
   { id: 'cmAccum', label: 'MONTH DEPR.', className: 'text-right' },
+  { id: 'yearlyDepr', label: 'YEAR DEPR.', className: 'text-right' },
   { id: 'accumulated', label: 'TOTAL ACCUM.', className: 'text-right' },
   { id: 'nbv', label: 'TOTAL NBV', className: 'text-right' },
   { id: 'percent', label: '% DEPR.', className: 'text-center' },
@@ -142,6 +143,7 @@ const detailColumnDefs = [
   { id: 'cyAccum', label: 'CY ACCUM.', className: 'text-right' },
   { id: 'dailyDepr', label: 'DAY DEPR.', className: 'text-right' },
   { id: 'cmAccum', label: 'MONTH DEPR.', className: 'text-right' },
+  { id: 'yearlyDepr', label: 'YEAR DEPR.', className: 'text-right' },
   { id: 'accumulated', label: 'TOTAL ACCUM.', className: 'text-right' },
   { id: 'nbv', label: 'NBV', className: 'text-right' },
   { id: 'percentDepr', label: '%', className: 'text-center' },
@@ -461,6 +463,7 @@ export default function DepreciationReportPage() {
       'CY Accum. (USD)': row.cyAccum.toFixed(2),
       'Day Depr. (USD)': row.dailyDepr.toFixed(2),
       'Month Depr. (USD)': row.cmAccum.toFixed(2),
+      'Year Depr. (USD)': row.yearlyDepr.toFixed(2),
       'Total Accum. Depr.': row.accumulated.toFixed(2),
       'Total NBV': row.nbv.toFixed(2),
       '% Depreciated': row.percent.toFixed(2)
@@ -496,6 +499,7 @@ export default function DepreciationReportPage() {
       'CY Accum. (USD)': row.cyAccum.toFixed(2),
       'Day Depr. (USD)': row.dailyDepr.toFixed(2),
       'Month Depr. (USD)': row.cmAccum.toFixed(2),
+      'Year Depr. (USD)': row.yearlyDepr.toFixed(2),
       'Total Accum. (USD)': row.accumulated.toFixed(2),
       'Total NBV': row.nbv.toFixed(2),
       '% Depreciated': row.percentDepr.toFixed(2)
@@ -521,6 +525,7 @@ export default function DepreciationReportPage() {
       case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.cyAccum)}</TableCell>;
       case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.dailyDepr)}</TableCell>;
       case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.cmAccum)}</TableCell>;
+      case 'yearlyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.yearlyDepr)}</TableCell>;
       case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell>;
       case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell>;
       case 'percent': return <TableCell key={columnId} className="px-4 text-center text-[10px] font-bold">{row.percent.toFixed(1)}%</TableCell>;
@@ -544,6 +549,7 @@ export default function DepreciationReportPage() {
       case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.cyAccum)}</TableCell>;
       case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.dailyDepr)}</TableCell>;
       case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.cmAccum)}</TableCell>;
+      case 'yearlyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.yearlyDepr)}</TableCell>;
       case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell>;
       case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell>;
       case 'percentDepr': return <TableCell key={columnId} className="px-4 text-center text-[10px] font-bold">{row.percentDepr.toFixed(1)}%</TableCell>;
@@ -562,6 +568,7 @@ export default function DepreciationReportPage() {
       case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.cyAccum)}</TableCell>;
       case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.dailyDepr)}</TableCell>;
       case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.cmAccum)}</TableCell>;
+      case 'yearlyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.yearlyDepr)}</TableCell>;
       case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(totals.accumulated)}</TableCell>;
       case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary">{formatUSD(totals.nbv)}</TableCell>;
       case 'percent': return <TableCell key={columnId} className="px-4 text-center text-xs font-bold">{totals.usdCost > 0 ? (totals.accumulated / totals.usdCost * 100).toFixed(1) : 0}%</TableCell>;
@@ -577,6 +584,7 @@ export default function DepreciationReportPage() {
       case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.cyAccum)}</TableCell>;
       case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.dailyDepr)}</TableCell>;
       case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.cmAccum)}</TableCell>;
+      case 'yearlyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.yearlyDepr)}</TableCell>;
       case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(totals.accumulated)}</TableCell>;
       case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary">{formatUSD(totals.nbv)}</TableCell>;
       default: return <TableCell key={columnId} />;
