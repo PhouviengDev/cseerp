@@ -434,7 +434,7 @@ function InspectionFormComponent() {
                                         Visual Audit Evidence
                                     </CardTitle>
                                 </CardHeader>
-                                <CardContent className="p-3">
+                                <CardContent className="p-2.5">
                                     {photo ? (
                                         <div className="relative group rounded-2xl overflow-hidden border-2 border-white shadow-xl animate-in zoom-in-95 duration-300">
                                             <img src={URL.createObjectURL(photo)} alt="Captured" className="w-full h-auto" />
@@ -448,12 +448,12 @@ function InspectionFormComponent() {
                                     ) : (
                                         <button 
                                           onClick={handlePhotoClick} 
-                                          className="w-full h-32 border-2 border-dashed border-slate-200 bg-slate-50/30 rounded-2xl flex flex-col items-center justify-center gap-3 text-slate-400 hover:bg-white hover:border-primary/40 hover:text-primary transition-all duration-300 group shadow-inner"
+                                          className="w-full h-20 border-2 border-dashed border-slate-200 bg-slate-50/30 rounded-2xl flex flex-col items-center justify-center gap-2 text-slate-400 hover:bg-white hover:border-primary/40 hover:text-primary transition-all duration-300 group shadow-inner"
                                         >
-                                            <div className="size-10 rounded-xl bg-white flex items-center justify-center shadow-sm border border-slate-100 group-hover:scale-110 transition-transform duration-500">
-                                                <Camera className="h-5 w-5 text-primary/60" />
+                                            <div className="size-8 rounded-xl bg-white flex items-center justify-center shadow-sm border border-slate-100 group-hover:scale-110 transition-transform duration-500">
+                                                <Camera className="h-4 w-4 text-primary/60" />
                                             </div>
-                                            <div className="text-center space-y-0.5">
+                                            <div className="text-center space-y-0">
                                                 <p className="text-[10px] font-bold uppercase tracking-[0.15em]">Initiate Optical Capture</p>
                                                 <p className="text-[8px] font-medium text-slate-400">Permissions required for visual verification</p>
                                             </div>
