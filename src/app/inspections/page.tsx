@@ -555,12 +555,12 @@ function InspectionsContent() {
               </TabsList>
 
               <TabsContent value="list" className="space-y-3">
-                <div className="flex flex-col xl:flex-row items-center gap-1.5 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
-                  <div className="relative flex-1 w-full px-1">
-                    <Search className="absolute left-5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-                    <Input placeholder="Search tag ID, name, or serial..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 h-10 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-xs" />
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 px-1">
+                <div className="flex flex-col sm:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+                  <div className="flex flex-wrap items-center gap-2 flex-1 w-full px-1">
+                    <div className="relative flex-1 min-w-[240px]">
+                      <Search className="absolute left-5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                      <Input placeholder="Search tag ID, name, or serial..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 h-10 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-xs" />
+                    </div>
                     <MultiSelectFilter title="Group" options={filterOptions.groups} selectedValues={selectedGroups} onChange={setSelectedGroups} />
                     <MultiSelectFilter title="Dept" options={filterOptions.departments} selectedValues={selectedDepartments} onChange={setSelectedDepartments} />
                     <MultiSelectFilter title="Site" options={filterOptions.locations} selectedValues={selectedLocations} onChange={setSelectedLocations} />
