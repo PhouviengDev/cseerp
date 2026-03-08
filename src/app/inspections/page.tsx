@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useRef, Suspense, useCallback, useMemo } from 'react';
@@ -535,17 +536,17 @@ function InspectionsContent() {
         ) : (
           <div className="space-y-8 animate-in fade-in duration-500">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Card className="rounded-[2rem] border-none shadow-sm bg-white p-5 flex items-center gap-4">
-                <div className="size-12 rounded-2xl bg-primary/5 text-primary flex items-center justify-center shadow-inner"><Package className="h-6 w-6" /></div>
-                <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Scope Range</p><h3 className="text-2xl font-bold">{projectAssets.length} Assets</h3></div>
+              <Card className="rounded-[1.5rem] border-none shadow-sm bg-white p-3.5 flex items-center gap-4">
+                <div className="size-10 rounded-xl bg-primary/5 text-primary flex items-center justify-center shadow-inner"><Package className="h-5 w-5" /></div>
+                <div><p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Scope Range</p><h3 className="text-xl font-bold">{projectAssets.length} Assets</h3></div>
               </Card>
-              <Card className="rounded-[2rem] border-none shadow-sm bg-white p-5 flex items-center gap-4">
-                <div className="size-12 rounded-2xl bg-success/5 text-success flex items-center justify-center shadow-inner"><CheckCircle2 className="h-6 w-6" /></div>
-                <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Inspected</p><h3 className="text-2xl font-bold text-success">{inspectedIds.size} <span className="text-xs font-bold text-slate-300">/ {progressPercent.toFixed(0)}%</span></h3></div>
+              <Card className="rounded-[1.5rem] border-none shadow-sm bg-white p-3.5 flex items-center gap-4">
+                <div className="size-10 rounded-xl bg-success/5 text-success flex items-center justify-center shadow-inner"><CheckCircle2 className="h-5 w-5" /></div>
+                <div><p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Inspected</p><h3 className="text-xl font-bold text-success">{inspectedIds.size} <span className="text-[10px] font-bold text-slate-300">/ {progressPercent.toFixed(0)}%</span></h3></div>
               </Card>
-              <Card className="rounded-[2rem] border-none shadow-sm bg-white p-5 flex items-center gap-4">
-                <div className="size-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shadow-inner"><Clock className="h-6 w-6" /></div>
-                <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Queue</p><h3 className="text-2xl font-bold text-amber-600">{projectAssets.length - inspectedIds.size} Pending</h3></div>
+              <Card className="rounded-[1.5rem] border-none shadow-sm bg-white p-3.5 flex items-center gap-4">
+                <div className="size-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shadow-inner"><Clock className="h-5 w-5" /></div>
+                <div><p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Queue</p><h3 className="text-xl font-bold text-amber-600">{projectAssets.length - inspectedIds.size} Pending</h3></div>
               </Card>
             </div>
 
