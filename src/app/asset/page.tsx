@@ -1175,10 +1175,6 @@ export default function AssetPage() {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-
-              <Button variant="outline" className="h-12 w-12 p-0 rounded-2xl bg-white border-none shadow-sm">
-                <FilterIcon className="h-4 w-4 text-slate-400" />
-              </Button>
             </div>
         </div>
 
