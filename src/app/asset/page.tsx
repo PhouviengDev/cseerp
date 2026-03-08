@@ -147,7 +147,7 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
                 <GripVertical className="h-3.5 w-3.5 text-slate-400" />
             </span>
             {sortable ? (
-                <Button variant="ghost" onClick={() => onSort(id)} className="h-8 px-2 -ml-2 text-[10px] uppercase font-bold tracking-wider text-slate-500 hover:bg-transparent hover:text-slate-900 transition-colors">
+                <Button variant="ghost" onClick={() => onSort(id)} className="h-8 px-2 -ml-2 text-[10px] uppercase font-bold tracking-wider text-slate-500 hover:bg-transparent hover:text-slate-900 transition-colors" suppressHydrationWarning>
                 {label}
                 <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
                 </Button>
@@ -248,7 +248,6 @@ export default function AssetPage() {
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
-  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
   const [optionsSearchQuery, setOptionsSearchQuery] = useState('');
 
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
@@ -685,10 +684,7 @@ export default function AssetPage() {
       const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(actualCategoryId);
       const groupMatch = selectedGroups.length === 0 || selectedGroups.includes(part.group_id || '');
       
-      const partStatus = getPartStatus(part);
-      const statusMatch = selectedStatuses.length === 0 || selectedStatuses.includes(partStatus);
-
-      return searchMatch && projectMatch && categoryMatch && groupMatch && statusMatch;
+      return searchMatch && projectMatch && categoryMatch && groupMatch;
     });
 
     if (sortColumn) {
@@ -739,9 +735,9 @@ export default function AssetPage() {
     }
 
     return filtered;
-  }, [parts, searchQuery, selectedProjects, selectedCategories, selectedGroups, selectedStatuses, sortColumn, sortDirection]);
+  }, [parts, searchQuery, selectedProjects, selectedCategories, selectedGroups, sortColumn, sortDirection]);
   
-  const activeFilterCount = selectedProjects.length + selectedCategories.length + selectedGroups.length + selectedStatuses.length;
+  const activeFilterCount = selectedProjects.length + selectedCategories.length + selectedGroups.length;
 
   const filterOptions = useMemo(() => {
     const search = optionsSearchQuery.toLowerCase();
@@ -755,9 +751,6 @@ export default function AssetPage() {
       groups: allGroups
         .filter(g => g.name.toLowerCase().includes(search))
         .map(g => ({ label: g.name, value: g.id, category_id: g.category_id })),
-      statuses: ['Ready to Deploy', 'Deployed', 'Being Repaired', 'Broken', 'Lost or Stolen', 'Disposed']
-        .filter(s => s.toLowerCase().includes(search))
-        .map(s => ({ label: s, value: s }))
     };
   }, [allProjects, allCategories, allGroups, optionsSearchQuery]);
 
@@ -968,7 +961,6 @@ export default function AssetPage() {
                           setSelectedProjects([]);
                           setSelectedCategories([]);
                           setSelectedGroups([]);
-                          setSelectedStatuses([]);
                           setOptionsSearchQuery('');
                         }}
                         className="h-7 px-2 text-[10px] font-bold text-primary hover:bg-primary/5 rounded-lg"
@@ -993,28 +985,6 @@ export default function AssetPage() {
 
                   <ScrollArea className="h-[400px]">
                     <div className="p-6 space-y-8">
-                      {/* Status Section */}
-                      <div className="space-y-4">
-                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-2">Operational Status</h4>
-                        <div className="grid gap-3">
-                          {filterOptions.statuses.map((opt) => (
-                            <div key={opt.value} className="flex items-center space-x-3 group">
-                              <Checkbox 
-                                id={`status-${opt.value}`} 
-                                checked={selectedStatuses.includes(opt.value)}
-                                onCheckedChange={(checked) => {
-                                  setSelectedStatuses(prev => checked ? [...prev, opt.value] : prev.filter(v => v !== opt.value));
-                                }}
-                                className="size-4.5 rounded-md border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all"
-                              />
-                              <label htmlFor={`status-${opt.value}`} className="text-xs font-bold text-slate-600 group-hover:text-slate-900 cursor-pointer transition-colors select-none">
-                                {opt.label}
-                              </label>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
                       {/* Category & Group Section */}
                       <div className="space-y-4">
                         <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-2">Classification Taxonomy</h4>
