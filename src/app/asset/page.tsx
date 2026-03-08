@@ -36,7 +36,7 @@ import {
   Loader2,
   Archive,
   CheckCircle2,
-  Filter,
+  Filter as FilterIcon,
   Layers,
   ShieldCheck,
   Briefcase,
@@ -936,8 +936,8 @@ export default function AssetPage() {
                     "h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600",
                     activeFilterCount > 0 && "text-primary bg-primary/5"
                   )} suppressHydrationWarning>
-                    <Filter className="mr-2 h-4 w-4 text-primary" />
-                    Filter Assets
+                    <FilterIcon className="mr-2 h-4 w-4 text-primary" />
+                    Filter
                     {activeFilterCount > 0 && (
                       <Badge variant="secondary" className="ml-2 rounded-full px-1.5 h-5 min-w-5 text-[10px] bg-primary text-white border-none flex items-center justify-center">
                         {activeFilterCount}
