@@ -32,7 +32,8 @@ import {
   Clock,
   LayoutGrid,
   FileDown,
-  Hash
+  Hash,
+  Loader2
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -286,8 +287,8 @@ export default function ReceivePage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {paginatedTransactions.length > 0 ? (
-                    paginatedTransactions.map((tx) => (
+                  {filteredTransactions.length > 0 ? (
+                    filteredTransactions.map((tx) => (
                       <TableRow key={tx.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">
                         <TableCell className="px-8">
                           <div className="flex items-center gap-4">
@@ -388,7 +389,7 @@ export default function ReceivePage() {
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Previous</Button>
             <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">
-              Page {page} / {totalPages || 1}
+              Page {page} of {totalPages || 1}
             </div>
             <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Next</Button>
           </div>

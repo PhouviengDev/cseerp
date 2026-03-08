@@ -22,7 +22,23 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, ChevronsUpDown, Check } from 'lucide-react';
+import { 
+  Calendar as CalendarIcon, 
+  ChevronsUpDown, 
+  Check, 
+  Package, 
+  Clock, 
+  Banknote, 
+  MapPin, 
+  User, 
+  CheckCircle2, 
+  Save, 
+  Loader2, 
+  Info, 
+  Hash,
+  Search,
+  MessageSquare
+} from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -40,6 +56,7 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Badge } from './ui/badge';
 
 const formatWithCommas = (value: string | number | undefined | null) => {
   if (value === undefined || value === null || value === '') return '';
@@ -92,6 +109,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
   const [allParts, setAllParts] = useState<SparePart[]>([]);
   const [allLocations, setAllLocations] = useState<Location[]>([]);
   const [isItemSelectorOpen, setItemSelectorOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
   const isReceive = transactionType === 'Receive';
   const isIssue = transactionType === 'Issue';
@@ -118,25 +136,23 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
   });
 
   const partType = form.watch('part_type');
+  const received_quantity = form.watch('received_quantity');
+  const issued_quantity = form.watch('issued_quantity');
+  const unit_price = form.watch('unit_price');
 
   useEffect(() => {
     async function fetchAllParts() {
       const [
-          { data: sparePartsData, error: spError },
-          { data: inventoryPartsData, error: cpError },
-          { data: assetPartsData, error: apError },
-          { data: locationsData, error: locError },
+          { data: sparePartsData },
+          { data: inventoryPartsData },
+          { data: assetPartsData },
+          { data: locationsData },
       ] = await Promise.all([
           supabase.from('spare_parts').select('*, locations(name)').order('item_code', { ascending: true }),
           supabase.from('inventory_parts').select('*, locations(name)').order('item_code', { ascending: true }),
           supabase.from('asset_parts').select('*, locations(name)').order('item_code', { ascending: true }),
           supabase.from('locations').select('*').order('name', { ascending: true })
       ]);
-
-      if (spError || cpError || apError || locError) {
-          console.error(spError || cpError || apError || locError);
-          return;
-      }
 
       const combinedParts = [
           ...(sparePartsData || []).map(p => ({ ...p, part_type: 'spare_parts' })),
@@ -146,16 +162,27 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
       setAllParts(combinedParts as any);
       setAllLocations(locationsData || []);
     }
-
     fetchAllParts();
   }, []);
 
+  React.useEffect(() => {
+    const qty = Number(isReceive ? received_quantity : issued_quantity) || 0;
+    const price = Number(unit_price) || 0;
+    const total = qty * price;
+
+    if (isReceive) {
+        form.setValue('total_price', total);
+    } else if (isIssue) {
+        form.setValue('total_price_usd', total);
+    }
+  }, [received_quantity, issued_quantity, unit_price, form, isReceive, isIssue]);
+
   const onSubmit = async (data: CreateTransactionFormValues) => {
+    setIsSubmitting(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('You must be logged in to create a transaction.');
+      if (!user) throw new Error('Not authenticated.');
 
-      // Determine the transaction type specific values based on the form type
       let transactionData: any = {
           user_id: user.id,
           submitted_by: user.email,
@@ -194,27 +221,16 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
           };
       }
         
-      const { error } = await supabase
-          .from('transactions')
-          .insert([transactionData]);
+      const { error } = await supabase.from('transactions').insert([transactionData]);
+      if (error) throw error;
 
-      if (error) {
-        throw error;
-      }
-
-      toast({
-        title: 'Success!',
-        description: 'Transaction created successfully.',
-      });
+      toast({ title: 'Success!', description: 'Transaction recorded successfully.' });
       onTransactionCreated();
       form.reset(defaultValues);
-
     } catch (error) {
-      toast({
-        title: 'Error creating transaction',
-        description: (error as Error).message,
-        variant: 'destructive',
-      });
+      toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -222,450 +238,242 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
     return allParts.filter(part => (part as any).part_type === partType);
   }, [allParts, partType]);
   
-  const handlePartSelect = async (itemCode: string) => {
-    try {
-      const selectedPart = partTypeParts.find(part => part.item_code === itemCode);
-      if (selectedPart) {
-           form.setValue('item_code', selectedPart.item_code!);
-           form.setValue('item_name', selectedPart.item_name!);
-           form.setValue('unit_of_measure', selectedPart.uom?.name || '');
-           form.setValue('unit_price', selectedPart.unit_price_usd || 0);
-           form.setValue('currency', selectedPart.original_currency || 'USD');
-      }
-
-    } catch (e) {
-        toast({ title: 'Error pre-filling part data', description: (e as Error).message, variant: 'destructive' });
+  const handlePartSelect = (itemCode: string) => {
+    const selectedPart = partTypeParts.find(part => part.item_code === itemCode);
+    if (selectedPart) {
+         form.setValue('item_code', selectedPart.item_code!, { shouldValidate: true });
+         form.setValue('item_name', selectedPart.item_name!, { shouldValidate: true });
+         form.setValue('unit_of_measure', selectedPart.uom?.name || '');
+         form.setValue('unit_price', selectedPart.unit_price_usd || 0);
+         form.setValue('currency', selectedPart.original_currency || 'USD');
+         form.setValue('remaining_quantity', selectedPart.remaining_quantity || 0);
+         form.setValue('location_id', selectedPart.location_id || '');
     }
-    
     setItemSelectorOpen(false);
   };
 
+  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl overflow-hidden";
+
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-        <Card>
-          <CardHeader>
-            <CardTitle>Transaction Details</CardTitle>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pb-8">
+        <Card className={cn("border shadow-sm", cardStyle)}>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <Package className="h-3.5 w-3.5 text-primary"/>
+              Identity & Item Selection
+            </CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-4">
-            <FormField
-              control={form.control}
-              name="part_type"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Part Type</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+          <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <FormField control={form.control} name="part_type" render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Layers className="h-3.5 w-3.5" />Classification</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent className="rounded-xl border-none shadow-2xl">
+                    <SelectItem value="spare_parts" className="text-xs py-2.5">Spare Parts</SelectItem>
+                    <SelectItem value="inventory_parts" className="text-xs py-2.5">Inventories</SelectItem>
+                    <SelectItem value="asset_parts" className="text-xs py-2.5">Hardware Assets</SelectItem>
+                  </SelectContent>
+                </Select>
+              </FormItem>
+            )} />
+
+            <FormField control={form.control} name="item_code" render={({ field }) => (
+              <FormItem className="flex flex-col">
+                <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Search className="h-3.5 w-3.5" />Reference Code</FormLabel>
+                <Popover open={isItemSelectorOpen} onOpenChange={setItemSelectorOpen}>
+                  <PopoverTrigger asChild>
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
+                      <Button variant="outline" role="combobox" className={cn("w-full justify-between h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs", !field.value && "text-muted-foreground")}>
+                        <span className="truncate">{field.value ? `${field.value} — ${form.getValues('item_name')}` : "Select item from catalog..."}</span>
+                        <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                      </Button>
                     </FormControl>
-                    <SelectContent>
-                      <SelectItem value="spare_parts">Spare Parts</SelectItem>
-                      <SelectItem value="inventory_parts">Inventory Parts</SelectItem>
-                      <SelectItem value="asset_parts">Asset Parts</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="item_code"
-              render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel>Item Code</FormLabel>
-                  <Popover open={isItemSelectorOpen} onOpenChange={setItemSelectorOpen}>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant="outline"
-                          role="combobox"
-                          className={cn(
-                            'w-full justify-between',
-                            !field.value && 'text-muted-foreground'
-                          )}
-                        >
-                          {field.value
-                           ? `${field.value} - ${form.getValues('item_name')}`
-                           : 'Select Item...'}
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                      <Command>
-                        <CommandInput placeholder="Search item..." />
-                        <CommandList>
-                          <CommandEmpty>No items found.</CommandEmpty>
-                          <CommandGroup>
-                            {partTypeParts.map((part) => (
-                              <CommandItem
-                                key={part.id}
-                                value={part.item_code!}
-                                onSelect={() => handlePartSelect(part.item_code!)}
-                              >
-                                <Check className={cn('mr-2 h-4 w-4', part.item_code === field.value ? 'opacity-100' : 'opacity-0')} />
-                                {part.item_code} - {part.item_name}
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="item_name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Item Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Item Name" {...field} value={field.value ?? ''} readOnly/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="location_id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Location</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value ?? ''}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a location" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {allLocations.map((location) => (
-                        <SelectItem key={location.id} value={location.id}>
-                          {location.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="unit_of_measure"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Unit of Measure</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Unit of Measure" {...field} value={field.value ?? ''} readOnly/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="unit_price"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Unit Price</FormLabel>
-                  <FormControl>
-                    <Input type="text" placeholder="0.00" {...field} value={formatWithCommas(field.value)} readOnly/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="currency"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Currency</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Currency" {...field} value={field.value ?? ''} readOnly/>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="remarks"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Remarks</FormLabel>
-                  <FormControl>
-                    <Textarea placeholder="Remarks" {...field} value={field.value ?? ''} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                    <Command>
+                      <CommandInput placeholder="Type code or name..." className="h-10" />
+                      <CommandList>
+                        <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No matching items found.</CommandEmpty>
+                        <CommandGroup>
+                          {partTypeParts.map((p) => (
+                            <CommandItem key={p.id} value={p.item_code!} onSelect={() => handlePartSelect(p.item_code!)} className="py-2.5 px-4 text-xs font-medium">
+                              <div className="flex items-center gap-3">
+                                <div className="size-8 rounded-lg bg-slate-100 flex items-center justify-center overflow-hidden shrink-0 border border-slate-200">
+                                  {p.image_url ? <img src={p.image_url} alt="" className="h-full w-full object-cover" /> : <Package className="h-4 w-4 text-slate-300" />}
+                                </div>
+                                <div className="flex flex-col">
+                                  <span className="font-bold text-slate-900">{p.item_name}</span>
+                                  <span className="text-[10px] text-slate-400 font-mono">TAG: {p.item_code}</span>
+                                </div>
+                              </div>
+                              <Check className={cn("ml-auto h-3.5 w-3.5 text-primary", p.item_code === field.value ? "opacity-100" : "opacity-0")} />
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+                <FormMessage />
+              </FormItem>
+            )} />
+
+            <FormField control={form.control} name="item_name" render={({ field }) => (
+              <FormItem className="md:col-span-2">
+                <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />Display Name</FormLabel>
+                <FormControl><Input {...field} readOnly className="h-10 bg-slate-100/50 border-slate-200 rounded-xl font-bold px-4 text-xs text-slate-500 cursor-not-allowed"/></FormControl>
+              </FormItem>
+            )} />
           </CardContent>
         </Card>
-        {isReceive && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Receive Details</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              <FormField
-                control={form.control}
-                name="pr_code"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>PR Code</FormLabel>
-                    <FormControl>
-                      <Input placeholder="PR Code" {...field} value={field.value ?? ''} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="received_quantity"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Received Quantity</FormLabel>
-                    <FormControl>
-                      <Input type="number" placeholder="Received Quantity" {...field} value={field.value ?? ''} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="total_price"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Total Price</FormLabel>
-                    <FormControl>
-                      <Input type="text" placeholder="0.00" {...field} value={formatWithCommas(field.value)} readOnly />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="total_price_lak"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Total Price LAK</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="text" 
-                        placeholder="0" 
-                        value={formatWithCommas(field.value)}
-                        onChange={(e) => {
-                          const val = e.target.value.replace(/,/g, '');
-                          if (val === '' || /^\d*\.?\d*$/.test(val)) {
-                            field.onChange(val);
-                          }
-                        }}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="received_by"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Received By</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Received By" {...field} value={field.value ?? ''} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="receiving_type"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Receiving Type</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Receiving Type" {...field} value={field.value ?? ''} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="receiving_datetime"
-                render={({ field }) => (
-                  <FormItem className="flex flex-col">
-                    <FormLabel>Receiving Datetime</FormLabel>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            variant={'outline'}
-                            className={cn(
-                              'w-full pl-3 text-left font-normal',
-                              !field.value && 'text-muted-foreground'
-                            )}
-                          >
-                            {field.value ? (
-                              format(field.value, 'PPP p')
-                            ) : (
-                              <span>Pick a date and time</span>
-                            )}
-                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={field.value}
-                          onSelect={field.onChange}
-                          disabled={(date) =>
-                            date > new Date() || date < new Date('1900-01-01')
-                          }
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </CardContent>
-          </Card>
-        )}
-        {isIssue && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Issue Details</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              <FormField
-                control={form.control}
-                name="issued_quantity"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Issued Quantity</FormLabel>
-                    <FormControl>
-                      <Input type="number" placeholder="Issued Quantity" {...field} value={field.value ?? ''} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="total_price_usd"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Total Price USD</FormLabel>
-                    <FormControl>
-                      <Input type="text" placeholder="0.00" {...field} value={formatWithCommas(field.value)} readOnly />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="requested_by"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Requested By</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Requested By" {...field} value={field.value ?? ''} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="issued_by"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Issued By</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Issued By" {...field} value={field.value ?? ''} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="issue_date"
-                render={({ field }) => (
-                  <FormItem className="flex flex-col">
-                    <FormLabel>Issue Date</FormLabel>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            variant={'outline'}
-                            className={cn(
-                              'w-full pl-3 text-left font-normal',
-                              !field.value && 'text-muted-foreground'
-                            )}
-                          >
-                            {field.value ? (
-                              format(field.value, 'PPP')
-                            ) : (
-                              <span>Pick a date</span>
-                            )}
-                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={field.value}
-                          onSelect={field.onChange}
-                          disabled={(date) =>
-                            date > new Date() || date < new Date('1900-01-01')
-                          }
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="issue_time"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Issue Time</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Issue Time" {...field} value={field.value ?? ''} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </CardContent>
-          </Card>
-        )}
-        <Button type="submit" disabled={form.formState.isSubmitting}>
-          {form.formState.isSubmitting ? 'Submitting...' : 'Create Transaction'}
-        </Button>
+
+        <Card className={cn("border shadow-sm", cardStyle)}>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <Banknote className="h-3.5 w-3.5 text-primary"/>
+              Logistics & Valuation
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <FormField control={form.control} name="location_id" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Physical Site</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value || ''}>
+                    <FormControl><SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="Select site" /></SelectTrigger></FormControl>
+                    <SelectContent className="rounded-xl border-none shadow-2xl">{allLocations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs py-2.5">{l.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                </FormItem>
+              )} />
+
+              {isReceive ? (
+                <>
+                  <FormField control={form.control} name="received_quantity" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Received Volume</FormLabel>
+                      <FormControl><Input type="number" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="total_price" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Aggregate Value (USD)</FormLabel>
+                      <FormControl><Input readOnly value={formatWithCommas(field.value)} className="h-10 bg-primary/5 border-primary/10 rounded-xl font-bold px-4 text-xs text-primary shadow-inner"/></FormControl>
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="receiving_datetime" render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Clock className="h-3.5 w-3.5" />Arrival Timestamp</FormLabel>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button variant="outline" className={cn("w-full h-10 pl-4 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs", !field.value && "text-muted-foreground")}>
+                              {field.value ? format(field.value, "PPP p") : "Pick timestamp"}
+                              <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false}>
+                          <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                        </PopoverContent>
+                      </Popover>
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="pr_code" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Procurement Ref (PR)</FormLabel>
+                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="PR-XXXXX" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="received_by" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Handler</FormLabel>
+                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="Handler Name" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
+                </>
+              ) : (
+                <>
+                  <FormField control={form.control} name="issued_quantity" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Issuance Volume</FormLabel>
+                      <FormControl><Input type="number" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="total_price_usd" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Recognition Value (USD)</FormLabel>
+                      <FormControl><Input readOnly value={formatWithCommas(field.value)} className="h-10 bg-primary/5 border-primary/10 rounded-xl font-bold px-4 text-xs text-primary shadow-inner"/></FormControl>
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="issue_date" render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Clock className="h-3.5 w-3.5" />Handover Date</FormLabel>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button variant="outline" className={cn("w-full h-10 pl-4 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs", !field.value && "text-muted-foreground")}>
+                              {field.value ? format(field.value, "PPP") : "Pick date"}
+                              <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false}>
+                          <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                        </PopoverContent>
+                      </Popover>
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="requested_by" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Requested By</FormLabel>
+                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="Recipient Name" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="issued_by" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Authorized By</FormLabel>
+                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="Issuer Name" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
+                </>
+              )}
+          </CardContent>
+        </Card>
+
+        <Card className={cn("border shadow-sm", cardStyle)}>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <MessageSquare className="h-3.5 w-3.5 text-primary"/>
+              Administrative Remarks
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+              <FormField control={form.control} name="remarks" render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Textarea 
+                      placeholder="Add any contextual information regarding this handover..." 
+                      className="min-h-[100px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs" 
+                      {...field} 
+                      value={field.value ?? ''}
+                    />
+                  </FormControl>
+                </FormItem>
+              )} />
+          </CardContent>
+        </Card>
+
+        <div className="flex justify-end gap-3 pt-4">
+            <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
+              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+              {isSubmitting ? 'Processing...' : `Confirm ${transactionType}`}
+            </Button>
+        </div>
       </form>
     </Form>
   );
