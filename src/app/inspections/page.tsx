@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useRef, Suspense, useCallback, useMemo } from 'react';
@@ -424,13 +423,13 @@ function InspectionsContent() {
   if (!mounted) {
     return (
       <AppLayout session={null}>
-        <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full" suppressHydrationWarning>
+        <div className="p-4 sm:p-8 space-y-4 bg-[#F5F2ED] min-h-full" suppressHydrationWarning>
           <div className="space-y-4">
             <Skeleton className="h-4 w-48 rounded-md" />
             <Skeleton className="h-10 w-64 rounded-xl" />
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-[2rem]" />)}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+            {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
           </div>
           <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
         </div>
@@ -440,7 +439,7 @@ function InspectionsContent() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full" suppressHydrationWarning>
+      <div className="p-4 sm:p-8 space-y-4 bg-[#F5F2ED] min-h-full" suppressHydrationWarning>
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
             <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
@@ -534,29 +533,29 @@ function InspectionsContent() {
             </Card>
           </div>
         ) : (
-          <div className="space-y-6 animate-in fade-in duration-500">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <Card className="rounded-[1.25rem] border-none shadow-sm bg-white p-2.5 flex items-center gap-3">
+          <div className="space-y-4 animate-in fade-in duration-500">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <Card className="rounded-[1.25rem] border-none shadow-sm bg-white p-2 flex items-center gap-3">
                 <div className="size-8 rounded-lg bg-primary/5 text-primary flex items-center justify-center shadow-inner"><Package className="h-4 w-4" /></div>
                 <div><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-tight">Scope Range</p><h3 className="text-lg font-bold leading-tight">{projectAssets.length} Assets</h3></div>
               </Card>
-              <Card className="rounded-[1.25rem] border-none shadow-sm bg-white p-2.5 flex items-center gap-3">
+              <Card className="rounded-[1.25rem] border-none shadow-sm bg-white p-2 flex items-center gap-3">
                 <div className="size-8 rounded-lg bg-success/5 text-success flex items-center justify-center shadow-inner"><CheckCircle2 className="h-4 w-4" /></div>
                 <div><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-tight">Inspected</p><h3 className="text-lg font-bold text-success leading-tight">{inspectedIds.size} <span className="text-[9px] font-bold text-slate-300">/ {progressPercent.toFixed(0)}%</span></h3></div>
               </Card>
-              <Card className="rounded-[1.25rem] border-none shadow-sm bg-white p-2.5 flex items-center gap-3">
+              <Card className="rounded-[1.25rem] border-none shadow-sm bg-white p-2 flex items-center gap-3">
                 <div className="size-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shadow-inner"><Clock className="h-4 w-4" /></div>
                 <div><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-tight">Queue</p><h3 className="text-lg font-bold text-amber-600 leading-tight">{projectAssets.length - inspectedIds.size} Pending</h3></div>
               </Card>
             </div>
 
             <Tabs defaultValue="list" value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="bg-slate-200/50 p-1 w-fit rounded-xl mb-4">
+              <TabsList className="bg-slate-200/50 p-1 w-fit rounded-xl mb-2">
                 <TabsTrigger value="list" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><ClipboardList className="h-3.5 w-3.5" /> Asset Register</TabsTrigger>
                 <TabsTrigger value="scanner" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><ScanLine className="h-3.5 w-3.5" /> Direct Scanner</TabsTrigger>
               </TabsList>
 
-              <TabsContent value="list" className="space-y-6">
+              <TabsContent value="list" className="space-y-4">
                 <div className="flex flex-col xl:flex-row items-center gap-2 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
                   <div className="relative flex-1 w-full px-2">
                     <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
