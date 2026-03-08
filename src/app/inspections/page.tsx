@@ -413,7 +413,7 @@ function InspectionsContent() {
     return filteredAssets.slice(start, start + rowsPerPage);
   }, [filteredAssets, page, rowsPerPage]);
 
-  const totalPages = Math.ceil(filteredAssets.length / rowsPerPage);
+  const totalPages = Math.ceil(filteredFilters.length / rowsPerPage);
 
   const activeProjectName = useMemo(() => {
     if (!projectId) return null;
@@ -470,7 +470,7 @@ function InspectionsContent() {
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
             <div className="space-y-1">
               <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">
-                {projectId && batchId ? "Active Campaign Audit" : "Asset Physical Audit"}
+                {projectId && batchId ? "Active Campaign Inspection" : "Asset Physical Inspection"}
               </h1>
               {projectId && batchId && (
                 <p className="text-slate-500 text-sm font-medium">
