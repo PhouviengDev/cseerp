@@ -951,6 +951,7 @@ export default function AssetPage() {
                   side="bottom"
                   sideOffset={8}
                   collisionPadding={20}
+                  portal={false}
                 >
                   <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                     <h3 className="font-bold text-sm text-slate-900">Narrow Results</h3>
@@ -987,52 +988,57 @@ export default function AssetPage() {
                   <ScrollArea className="h-[400px]">
                     <div className="p-6 space-y-8">
                       {/* Category & Group Section */}
-                      <div className="space-y-4">
-                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-2">Classification Taxonomy</h4>
-                        <div className="space-y-6">
-                          {filterOptions.categories.map((cat) => {
-                            const groupOptions = filterOptions.groups.filter(g => g.category_id === cat.value);
-                            return (
-                              <div key={cat.value} className="space-y-3">
-                                <div className="flex items-center space-x-3 group">
-                                  <Checkbox 
-                                    id={`cat-${cat.value}`} 
-                                    checked={selectedCategories.includes(cat.value)}
-                                    onCheckedChange={(checked) => {
-                                      setSelectedCategories(prev => checked ? [...prev, cat.value] : prev.filter(v => v !== cat.value));
-                                    }}
-                                    className="size-4.5 rounded-md border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all"
-                                  />
-                                  <label htmlFor={`cat-${cat.value}`} className="text-xs font-bold text-slate-900 group-hover:text-primary cursor-pointer transition-colors select-none uppercase tracking-tight">
-                                    {cat.label}
-                                  </label>
-                                </div>
-                                
-                                {/* Nested Groups */}
-                                {groupOptions.length > 0 && (
-                                  <div className="pl-7 space-y-3 border-l-2 border-slate-50 ml-2">
-                                    {groupOptions.map((group) => (
-                                      <div key={group.value} className="flex items-center space-x-3 group relative before:absolute before:-left-7 before:top-1/2 before:h-px before:w-4 before:bg-slate-100">
-                                        <Checkbox 
-                                          id={`group-${group.value}`} 
-                                          checked={selectedGroups.includes(group.value)}
-                                          onCheckedChange={(checked) => {
-                                            setSelectedGroups(prev => checked ? [...prev, group.value] : prev.filter(v => v !== group.value));
-                                          }}
-                                          className="size-4 rounded border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all shadow-none"
-                                        />
-                                        <label htmlFor={`group-${group.value}`} className="text-[11px] font-semibold text-slate-500 group-hover:text-slate-900 cursor-pointer transition-colors select-none">
-                                          {group.label}
-                                        </label>
-                                      </div>
-                                    ))}
+                      <Collapsible className="space-y-4">
+                        <CollapsibleTrigger className="flex items-center justify-between w-full group">
+                          <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-2 flex-1 text-left">Classification Taxonomy</h4>
+                          <ChevronDown className="h-3 w-3 text-slate-400 group-data-[state=open]:rotate-180 transition-transform ml-2 mb-2" />
+                        </CollapsibleTrigger>
+                        <CollapsibleContent>
+                          <div className="space-y-6 pt-2">
+                            {filterOptions.categories.map((cat) => {
+                              const groupOptions = filterOptions.groups.filter(g => g.category_id === cat.value);
+                              return (
+                                <div key={cat.value} className="space-y-3">
+                                  <div className="flex items-center space-x-3 group">
+                                    <Checkbox 
+                                      id={`cat-${cat.value}`} 
+                                      checked={selectedCategories.includes(cat.value)}
+                                      onCheckedChange={(checked) => {
+                                        setSelectedCategories(prev => checked ? [...prev, cat.value] : prev.filter(v => v !== cat.value));
+                                      }}
+                                      className="size-4.5 rounded-md border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all"
+                                    />
+                                    <label htmlFor={`cat-${cat.value}`} className="text-xs font-bold text-slate-900 group-hover:text-primary cursor-pointer transition-colors select-none uppercase tracking-tight">
+                                      {cat.label}
+                                    </label>
                                   </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
+                                  
+                                  {/* Nested Groups */}
+                                  {groupOptions.length > 0 && (
+                                    <div className="pl-7 space-y-3 border-l-2 border-slate-50 ml-2">
+                                      {groupOptions.map((group) => (
+                                        <div key={group.value} className="flex items-center space-x-3 group relative before:absolute before:-left-7 before:top-1/2 before:h-px before:w-4 before:bg-slate-100">
+                                          <Checkbox 
+                                            id={`group-${group.value}`} 
+                                            checked={selectedGroups.includes(group.value)}
+                                            onCheckedChange={(checked) => {
+                                              setSelectedGroups(prev => checked ? [...prev, group.value] : prev.filter(v => v !== group.value));
+                                            }}
+                                            className="size-4 rounded border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all shadow-none"
+                                          />
+                                          <label htmlFor={`group-${group.value}`} className="text-[11px] font-semibold text-slate-500 group-hover:text-slate-900 cursor-pointer transition-colors select-none">
+                                            {group.label}
+                                          </label>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </CollapsibleContent>
+                      </Collapsible>
 
                       {/* Project Section */}
                       <Collapsible className="space-y-4 pb-2">
