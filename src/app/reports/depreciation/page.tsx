@@ -562,7 +562,7 @@ export default function DepreciationReportPage() {
 
   const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
     <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-      <CardContent className="p-2 flex items-center gap-2.5">
+      <CardContent className="p-2.5 flex items-center gap-2.5">
         <div className={cn("size-9 rounded-xl flex items-center justify-center transition-colors shadow-inner", color)}>
           <Icon className="h-4.5 w-4.5" />
         </div>
@@ -693,7 +693,7 @@ export default function DepreciationReportPage() {
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="groups" className="animate-in fade-in-50 duration-500">
+          <TabsContent value="groups" className="animate-in fade-in-50 duration-500 mt-4">
             <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
               <CardContent className="p-0">
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleGroupDragEnd}>
@@ -731,7 +731,7 @@ export default function DepreciationReportPage() {
             </Card>
           </TabsContent>
 
-          <TabsContent value="details" className="animate-in fade-in-50 duration-500 space-y-6">
+          <TabsContent value="details" className="animate-in fade-in-50 duration-500 mt-4 space-y-6">
             <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
