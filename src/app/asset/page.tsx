@@ -142,17 +142,17 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
 
   return (
     <TableHead ref={setNodeRef} style={style} {...attributes} className="h-14 px-4 bg-slate-50/50">
-        <div className="flex items-center gap-1.5 group">
-            <span {...listeners} className="cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="flex items-center justify-center gap-1.5 group relative">
+            <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
                 <GripVertical className="h-3.5 w-3.5 text-slate-400" />
             </span>
             {sortable ? (
-                <Button variant="ghost" onClick={() => onSort(id)} className="h-8 px-2 -ml-2 text-[10px] uppercase font-bold tracking-wider text-slate-500 hover:bg-transparent hover:text-slate-900 transition-colors" suppressHydrationWarning>
+                <Button variant="ghost" onClick={() => onSort(id)} className="h-8 px-2 text-[10px] uppercase font-bold tracking-wider text-slate-500 hover:bg-transparent hover:text-slate-900 transition-colors mx-auto" suppressHydrationWarning>
                 {label}
                 <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
                 </Button>
             ) : (
-                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 px-2">{label}</span>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 px-2 mx-auto">{label}</span>
             )}
         </div>
     </TableHead>
@@ -763,51 +763,55 @@ export default function AssetPage() {
   
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
-      case 'image_url': return <Link href={`/asset/${part.id}`}><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm"><img src={part.image_url || 'https://placehold.co/100'} alt={part.item_name} className="h-full w-full object-cover" /></div></Link>;
-      case 'item_code': return <Link href={`/asset/${part.id}`} className="font-bold text-foreground hover:text-primary transition-colors font-mono text-xs">{part.item_code || 'N/A'}</Link>;
-      case 'item_name': return <span className="font-semibold text-sm">{part.item_name || 'N/A'}</span>;
-      case 'category_name': return <span className="text-xs font-medium text-muted-foreground">{part.groups?.categories?.name || 'N/A'}</span>;
-      case 'group_name': return <span className="text-xs font-medium text-muted-foreground">{part.groups?.name || 'N/A'}</span>;
-      case 'type_name': return <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-tight bg-muted/30">{part.types?.name || 'N/A'}</Badge>;
-      case 'color_name': return <span className="text-xs">{ (part as any).colors?.name || 'N/A' }</span>;
-      case 'department_id': return <span className="text-xs">{part.departments?.name || 'N/A'}</span>;
-      case 'owner': return <span className="text-xs font-medium text-primary">{part.owner || 'N/A'}</span>;
-      case 'location_details': return <span className="text-xs italic text-muted-foreground max-w-[120px] truncate block">{part.location_details || 'N/A'}</span>;
-      case 'location_name': return <span className="text-xs font-medium flex items-center gap-1"><MapPin className="h-3 w-3 text-muted-foreground" /> {part.locations?.name || 'N/A'}</span>;
-      case 'stock_name': return <span className="text-xs">{part.stocks ? `${part.stocks.name} (${part.stocks.code})` : 'N/A'}</span>;
-      case 'exchange_rate': return <span className="font-mono text-xs">{(part.exchange_rate !== null && part.exchange_rate !== undefined) ? part.exchange_rate.toLocaleString('en-US') : 'N/A'}</span>;
-      case 'equivalent_in_usd': return <span className="font-mono text-xs font-bold text-foreground">{part.equivalent_in_usd !== null ? formatCurrency(part.equivalent_in_usd, 'USD') : 'N/A'}</span>;
-      case 'purchase_value': return <span className="font-mono text-xs">{part.purchase_value !== null ? formatCurrency(part.purchase_value, part.original_currency) : 'N/A'}</span>;
-      case 'purchase_date': return <span className="text-xs text-muted-foreground">{part.purchase_date ? format(new Date(part.purchase_date), 'MMM d, yyyy') : 'N/A'}</span>;
-      case 'receive_date': return <span className="text-xs text-muted-foreground">{part.receive_date ? format(new Date(part.receive_date), 'MMM d, yyyy') : 'N/A'}</span>;
-      case 'useful_life': return <span className="text-xs font-bold">{part.useful_life || part.groups?.useful_life ? `${part.useful_life || part.groups?.useful_life} Yrs` : 'N/A'}</span>;
-      case 'serial_number': return <span className="font-mono text-xs text-muted-foreground">{part.serial_number || 'N/A'}</span>;
-      case 'warranty_expiry': return <span className="text-xs font-medium">{part.warranty_expiry ? format(new Date(part.warranty_expiry), 'MMM d, yyyy') : 'N/A'}</span>;
-      case 'project_name': return <span className="text-xs font-bold text-muted-foreground uppercase">{part.projects?.name || 'N/A'}</span>;
+      case 'image_url': return <Link href={`/asset/${part.id}`} className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm"><img src={part.image_url || 'https://placehold.co/100'} alt={part.item_name} className="h-full w-full object-cover" /></div></Link>;
+      case 'item_code': return <Link href={`/asset/${part.id}`} className="font-bold text-foreground hover:text-primary transition-colors font-mono text-xs block text-center">{part.item_code || 'N/A'}</Link>;
+      case 'item_name': return <span className="font-semibold text-sm block text-center">{part.item_name || 'N/A'}</span>;
+      case 'category_name': return <span className="text-xs font-medium text-muted-foreground block text-center">{part.groups?.categories?.name || 'N/A'}</span>;
+      case 'group_name': return <span className="text-xs font-medium text-muted-foreground block text-center">{part.groups?.name || 'N/A'}</span>;
+      case 'type_name': return <div className="flex justify-center"><Badge variant="outline" className="text-[10px] uppercase font-bold tracking-tight bg-muted/30">{part.types?.name || 'N/A'}</Badge></div>;
+      case 'color_name': return <span className="text-xs block text-center">{ (part as any).colors?.name || 'N/A' }</span>;
+      case 'department_id': return <span className="text-xs block text-center">{part.departments?.name || 'N/A'}</span>;
+      case 'owner': return <span className="text-xs font-medium text-primary block text-center">{part.owner || 'N/A'}</span>;
+      case 'location_details': return <span className="text-xs italic text-muted-foreground max-w-[120px] truncate block text-center mx-auto">{part.location_details || 'N/A'}</span>;
+      case 'location_name': return <span className="text-xs font-medium flex items-center justify-center gap-1"><MapPin className="h-3 w-3 text-muted-foreground" /> {part.locations?.name || 'N/A'}</span>;
+      case 'stock_name': return <span className="text-xs block text-center">{part.stocks ? `${part.stocks.name} (${part.stocks.code})` : 'N/A'}</span>;
+      case 'exchange_rate': return <span className="font-mono text-xs block text-center">{(part.exchange_rate !== null && part.exchange_rate !== undefined) ? part.exchange_rate.toLocaleString('en-US') : 'N/A'}</span>;
+      case 'equivalent_in_usd': return <span className="font-mono text-xs font-bold text-foreground block text-center">{part.equivalent_in_usd !== null ? formatCurrency(part.equivalent_in_usd, 'USD') : 'N/A'}</span>;
+      case 'purchase_value': return <span className="font-mono text-xs block text-center">{part.purchase_value !== null ? formatCurrency(part.purchase_value, part.original_currency) : 'N/A'}</span>;
+      case 'purchase_date': return <span className="text-xs text-muted-foreground block text-center">{part.purchase_date ? format(new Date(part.purchase_date), 'MMM d, yyyy') : 'N/A'}</span>;
+      case 'receive_date': return <span className="text-xs text-muted-foreground block text-center">{part.receive_date ? format(new Date(part.receive_date), 'MMM d, yyyy') : 'N/A'}</span>;
+      case 'useful_life': return <span className="text-xs font-bold block text-center">{part.useful_life || part.groups?.useful_life ? `${part.useful_life || part.groups?.useful_life} Yrs` : 'N/A'}</span>;
+      case 'serial_number': return <span className="font-mono text-xs text-muted-foreground block text-center">{part.serial_number || 'N/A'}</span>;
+      case 'warranty_expiry': return <span className="text-xs font-medium block text-center">{part.warranty_expiry ? format(new Date(part.warranty_expiry), 'MMM d, yyyy') : 'N/A'}</span>;
+      case 'project_name': return <span className="text-xs font-bold text-muted-foreground uppercase block text-center">{part.projects?.name || 'N/A'}</span>;
       case 'checkout_in': {
         if (part.owner) {
           return (
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={() => openCheckinDialog(part)}
-              className="h-8 px-3 rounded-full border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-bold text-[10px] transition-all active:scale-95 shadow-sm"
-            >
-              Check in
-            </Button>
+            <div className="flex justify-center">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => openCheckinDialog(part)}
+                className="h-8 px-3 rounded-full border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-bold text-[10px] transition-all active:scale-95 shadow-sm"
+              >
+                Check in
+              </Button>
+            </div>
           );
         }
         const isNotDeployable = ['Being Repaired', 'Broken', 'Lost or Stolen', 'Disposed'].includes(part.status || '');
         return (
-          <Button 
-            variant="outline" 
-              size="sm" 
-            onClick={() => openCheckoutDialog(part)} 
-            disabled={isNotDeployable}
-            className="h-8 px-3 rounded-full border-green-200 bg-green-50/50 text-green-600 hover:bg-green-100 hover:text-green-700 font-bold text-[10px] transition-all active:scale-95 shadow-sm"
-          >
-            Check out
-          </Button>
+          <div className="flex justify-center">
+            <Button 
+              variant="outline" 
+                size="sm" 
+              onClick={() => openCheckoutDialog(part)} 
+              disabled={isNotDeployable}
+              className="h-8 px-3 rounded-full border-green-200 bg-green-50/50 text-green-600 hover:bg-green-100 hover:text-green-700 font-bold text-[10px] transition-all active:scale-95 shadow-sm"
+            >
+              Check out
+            </Button>
+          </div>
         );
       }
       case 'status': {
@@ -815,10 +819,12 @@ export default function AssetPage() {
         if (owner) {
           const isLocation = allLocations.some(loc => loc.name === owner);
           return (
-            <Badge variant="outline" className="border-primary/20 bg-primary/5 text-primary text-[10px] font-bold uppercase rounded-md py-0.5">
-              {isLocation ? <MapPin className="mr-1 h-2.5 w-2.5" /> : <User className="mr-1 h-2.5 w-2.5" />}
-              Deployed: {owner}
-            </Badge>
+            <div className="flex justify-center">
+              <Badge variant="outline" className="border-primary/20 bg-primary/5 text-primary text-[10px] font-bold uppercase rounded-md py-0.5">
+                {isLocation ? <MapPin className="mr-1 h-2.5 w-2.5" /> : <User className="mr-1 h-2.5 w-2.5" />}
+                Deployed: {owner}
+              </Badge>
+            </div>
           );
         }
         
@@ -832,12 +838,14 @@ export default function AssetPage() {
         };
 
         return (
-          <Badge variant="outline" className={cn("text-[10px] font-bold uppercase rounded-md py-0.5", statusColors[assetStatus] || 'bg-success/10 text-success border-success/20')}>
-            {assetStatus}
-          </Badge>
+          <div className="flex justify-center">
+            <Badge variant="outline" className={cn("text-[10px] font-bold uppercase rounded-md py-0.5", statusColors[assetStatus] || 'bg-success/10 text-success border-success/20')}>
+              {assetStatus}
+            </Badge>
+          </div>
         );
       }
-      default: return <span className="text-xs">{(part as any)[columnId] || 'N/A'}</span>;
+      default: return <span className="text-xs block text-center">{(part as any)[columnId] || 'N/A'}</span>;
     }
   };
 
@@ -1202,7 +1210,7 @@ export default function AssetPage() {
                       paginatedParts.map((part) => (
                         <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">
                           {visibleColumns.map(column => (
-                            <TableCell key={column.id} className="py-5 h-24 px-4">
+                            <TableCell key={column.id} className="py-5 h-24 px-4 text-center">
                               {renderCellContent(part, column.id)}
                             </TableCell>
                           ))}

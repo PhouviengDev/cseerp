@@ -121,18 +121,18 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
   };
 
   return (
-    <TableHead ref={setNodeRef} style={style} {...attributes}>
-        <div className="flex items-center gap-1">
-            <span {...listeners} className="cursor-grab p-1">
+    <TableHead ref={setNodeRef} style={style} {...attributes} className="h-14 px-4">
+        <div className="flex items-center justify-center gap-1.5 group relative">
+            <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
                 <GripVertical className="h-4 w-4 text-muted-foreground/40" />
             </span>
             {sortable ? (
-                <Button variant="ghost" onClick={() => onSort(id)} className="px-2 py-1 -ml-1 text-[10px] uppercase font-bold tracking-widest hover:bg-transparent">
+                <Button variant="ghost" onClick={() => onSort(id)} className="h-8 px-2 text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900 transition-colors mx-auto">
                 {label}
                 <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
                 </Button>
             ) : (
-                <span className="font-bold text-[10px] uppercase tracking-widest px-2 opacity-70">{label}</span>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 px-2 mx-auto">{label}</span>
             )}
         </div>
     </TableHead>
@@ -325,17 +325,17 @@ export default function DisposalPage() {
 
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
-      case 'image_url': return <Link href={`/asset/${part.id}`}><div className="size-12 rounded-xl border bg-muted/20 flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm"><img src={part.image_url || 'https://placehold.co/100'} className="h-full w-full object-cover" /></div></Link>;
+      case 'image_url': return <Link href={`/asset/${part.id}`} className="flex justify-center"><div className="size-12 rounded-xl border bg-muted/20 flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm"><img src={part.image_url || 'https://placehold.co/100'} className="h-full w-full object-cover" /></div></Link>;
       case 'item_code': return <Link href={`/asset/${part.id}`} className="font-bold text-foreground hover:text-primary transition-colors font-mono text-xs">{part.item_code}</Link>;
       case 'status': return (
-        <Badge variant="outline" className="border-destructive/20 bg-destructive/5 text-destructive text-[10px] font-bold uppercase rounded-md py-0.5">
+        <Badge variant="outline" className="border-destructive/20 bg-destructive/5 text-destructive text-[10px] font-bold uppercase rounded-md py-0.5 mx-auto w-fit">
           <Trash2 className="mr-1 h-2.5 w-2.5" />
           Disposed
         </Badge>
       );
       case 'dispose_date': return <span className="text-xs text-muted-foreground">{part.dispose_date ? format(new Date(part.dispose_date), 'MMM d, yyyy') : 'N/A'}</span>;
       case 'disposed_by': return (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-center gap-2">
           <div className="size-6 rounded-full bg-muted flex items-center justify-center text-[10px] font-bold">
             {part.disposed_by?.substring(0, 1).toUpperCase()}
           </div>
@@ -344,13 +344,13 @@ export default function DisposalPage() {
       );
       case 'category_name': return <span className="text-xs font-medium text-muted-foreground">{part.groups?.categories?.name}</span>;
       case 'group_name': return <span className="text-xs font-medium text-muted-foreground">{part.groups?.name}</span>;
-      case 'type_name': return <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-tight bg-muted/30">{part.types?.name}</Badge>;
-      case 'location_name': return <span className="text-xs font-medium flex items-center gap-1"><MapPin className="h-3 w-3 text-muted-foreground" /> {part.locations?.name}</span>;
+      case 'type_name': return <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-tight bg-muted/30 mx-auto"> {part.types?.name}</Badge>;
+      case 'location_name': return <span className="text-xs font-medium flex items-center justify-center gap-1"><MapPin className="h-3 w-3 text-muted-foreground" /> {part.locations?.name}</span>;
       case 'department_name': return <span className="text-xs">{part.departments?.name}</span>;
       case 'purchase_value': return <span className="font-mono text-xs">{formatCurrency(part.purchase_value, part.original_currency)}</span>;
       case 'equivalent_in_usd': return <span className="font-mono text-xs font-bold text-foreground">{formatCurrency(part.equivalent_in_usd, 'USD')}</span>;
       case 'serial_number': return <span className="font-mono text-xs text-muted-foreground">{part.serial_number}</span>;
-      case 'notes': return <span className="text-xs italic text-muted-foreground max-w-[150px] truncate block">{part.notes || '-'}</span>;
+      case 'notes': return <span className="text-xs italic text-muted-foreground max-w-[150px] truncate block mx-auto">{part.notes || '-'}</span>;
       default: return <span className="text-xs">{(part as any)[columnId] || 'N/A'}</span>;
     }
   };
@@ -477,7 +477,7 @@ export default function DisposalPage() {
                     paginatedParts.map((part) => (
                       <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0">
                         {visibleColumns.map(column => (
-                          <TableCell key={column.id} className="py-4 h-20">
+                          <TableCell key={column.id} className="py-4 h-20 text-center">
                             {renderCellContent(part, column.id)}
                           </TableCell>
                         ))}

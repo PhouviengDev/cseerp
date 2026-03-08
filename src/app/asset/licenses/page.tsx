@@ -142,17 +142,17 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
 
   return (
     <TableHead ref={setNodeRef} style={style} {...attributes} className="h-14 px-4 bg-slate-50/50">
-        <div className="flex items-center gap-1.5 group">
-            <span {...listeners} className="cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="flex items-center justify-center gap-1.5 group relative">
+            <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
                 <GripVertical className="h-3.5 w-3.5 text-slate-400" />
             </span>
             {sortable ? (
-                <Button variant="ghost" onClick={() => onSort(id)} className="h-8 px-2 -ml-2 text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900 transition-colors">
+                <Button variant="ghost" onClick={() => onSort(id)} className="h-8 px-2 text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900 transition-colors mx-auto">
                 {label}
                 <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
                 </Button>
             ) : (
-                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 px-2">{label}</span>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 px-2 mx-auto">{label}</span>
             )}
         </div>
     </TableHead>
@@ -445,7 +445,7 @@ function LicensesPageContent() {
 
     switch (columnId) {
       case 'image_url': return (
-        <Link href={`/asset/licenses/${license.id}`}>
+        <Link href={`/asset/licenses/${license.id}`} className="flex justify-center">
           <div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm">
             {license.image_url ? (
               <img src={license.image_url} alt={license.name} className="h-full w-full object-contain p-1.5" />
@@ -463,7 +463,7 @@ function LicensesPageContent() {
           >
             {license.name}
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 justify-center">
             <span className="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[9px] font-mono font-bold text-slate-500 uppercase tracking-tighter border border-slate-200/50 shadow-inner">
               ID: {license.id.substring(0, 8).toUpperCase()}
             </span>
@@ -479,7 +479,7 @@ function LicensesPageContent() {
       case 'checked_out_to': {
         if (assignments.length === 0) return <span className="text-slate-300 text-[10px] font-bold uppercase tracking-widest italic">Inventory</span>;
         return (
-          <div className="flex flex-wrap gap-1.5 max-w-[200px]">
+          <div className="flex flex-wrap gap-1.5 max-w-[200px] justify-center">
             {assignments.slice(0, 2).map(a => (
               <div key={a.id} className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[9px] font-bold text-slate-700 border border-slate-200 shadow-sm transition-all hover:border-primary/30">
                 {a.employee_name ? <User className="h-3.5 w-3.5 text-primary/60" /> : <Monitor className="h-3.5 w-3.5 text-primary/60" />}
@@ -495,7 +495,7 @@ function LicensesPageContent() {
         );
       }
       case 'seats': return (
-        <div className="min-w-[160px] space-y-2">
+        <div className="min-w-[160px] space-y-2 mx-auto">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-1.5">
               <div className={cn("size-1.5 rounded-full", available > 0 ? "bg-success" : "bg-destructive")} />
@@ -514,7 +514,7 @@ function LicensesPageContent() {
         </div>
       );
       case 'checkout_in': return (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 justify-center">
           <Button 
             variant="outline" 
             size="sm" 
@@ -544,7 +544,7 @@ function LicensesPageContent() {
         
         return (
           <div className={cn(
-            "inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-bold border shadow-sm",
+            "inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-bold border shadow-sm mx-auto",
             expired ? "bg-destructive/5 text-destructive border-destructive/10" : 
             soon ? "bg-amber-50 text-amber-700 border-amber-100" : 
             "bg-slate-50 text-slate-600 border-slate-100"
@@ -556,7 +556,7 @@ function LicensesPageContent() {
       }
       case 'manufacturer': return <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{license.manufacturer || '-'}</span>;
       case 'purchase_cost': return (
-        <div className="flex flex-col items-end pr-4">
+        <div className="flex flex-col items-center pr-4">
           <span className="font-mono text-[11px] font-bold text-slate-900">
             {license.purchase_cost ? `$${license.purchase_cost.toLocaleString()}` : '-'}
           </span>
@@ -565,7 +565,7 @@ function LicensesPageContent() {
       );
       case 'auto_renewal': return (
         <Badge variant="outline" className={cn(
-          "text-[9px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-md border-none",
+          "text-[9px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-md border-none mx-auto",
           license.auto_renewal_enabled ? "bg-primary/5 text-primary" : "bg-slate-100 text-slate-400"
         )}>
           {license.auto_renewal_enabled ? 'Auto' : 'Manual'}
@@ -769,9 +769,9 @@ function LicensesPageContent() {
                   <TableBody>
                     {paginatedLicenses.length > 0 ? (
                       paginatedLicenses.map((license) => (
-                        <TableRow key={license.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0">
+                        <TableRow key={license.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">
                           {visibleColumns.map(column => (
-                            <TableCell key={column.id} className="py-5 h-24 px-4">
+                            <TableCell key={column.id} className="py-5 h-24 px-4 text-center">
                               {renderCellContent(license, column.id)}
                             </TableCell>
                           ))}
