@@ -681,7 +681,6 @@ export default function AssetPage() {
       );
 
       const projectMatch = selectedProjects.length === 0 || selectedProjects.includes(part.project_id || '');
-      // Use both direct and group-based category lookup
       const actualCategoryId = part.category_id || part.groups?.category_id || '';
       const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(actualCategoryId);
       const groupMatch = selectedGroups.length === 0 || selectedGroups.includes(part.group_id || '');
@@ -742,12 +741,7 @@ export default function AssetPage() {
     return filtered;
   }, [parts, searchQuery, selectedProjects, selectedCategories, selectedGroups, selectedStatuses, sortColumn, sortDirection]);
   
-  const analyticalStats = useMemo(() => {
-    const total = filteredAndSortedParts.length;
-    const available = filteredAndSortedParts.filter(part => !part.owner).length;
-    const deployed = total - available;
-    return { total, available, deployed };
-  }, [filteredAndSortedParts]);
+  const activeFilterCount = selectedProjects.length + selectedCategories.length + selectedGroups.length + selectedStatuses.length;
 
   const filterOptions = useMemo(() => {
     const search = optionsSearchQuery.toLowerCase();
@@ -854,9 +848,14 @@ export default function AssetPage() {
     }
   };
 
-  const activeFilterCount = selectedProjects.length + selectedCategories.length + selectedGroups.length + selectedStatuses.length;
+  const analyticalStats = useMemo(() => {
+    const total = filteredAndSortedParts.length;
+    const available = filteredAndSortedParts.filter(part => !part.owner).length;
+    const deployed = total - available;
+    return { total, available, deployed };
+  }, [filteredAndSortedParts]);
 
-  if (loading || !session || !mounted) return <AppLayout session={session}><AssetSkeleton /></AppLayout>;
+  if (loading || !session || !mounted) return <AssetSkeleton />;
 
   return (
     <AppLayout session={session}>
@@ -952,9 +951,15 @@ export default function AssetPage() {
                     )}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2.5rem] overflow-hidden" align="end" portal={false}>
+                <PopoverContent 
+                  className="w-80 p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" 
+                  align="end" 
+                  side="bottom"
+                  sideOffset={8}
+                  collisionPadding={20}
+                >
                   <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                    <h3 className="font-bold text-sm text-slate-900">Advanced Filter</h3>
+                    <h3 className="font-bold text-sm text-slate-900">Narrow Results</h3>
                     {activeFilterCount > 0 && (
                       <Button 
                         variant="ghost" 
@@ -978,7 +983,7 @@ export default function AssetPage() {
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-300" />
                       <Input 
-                        placeholder="Search categories, projects..." 
+                        placeholder="Quick filter options..." 
                         value={optionsSearchQuery}
                         onChange={(e) => setOptionsSearchQuery(e.target.value)}
                         className="h-9 pl-9 rounded-xl bg-slate-50 border-slate-100 focus:bg-white text-xs font-medium transition-all"
@@ -1081,14 +1086,6 @@ export default function AssetPage() {
                       </div>
                     </div>
                   </ScrollArea>
-                  <div className="p-4 bg-slate-50 border-t border-slate-100">
-                    <Button 
-                      className="w-full h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-xl transition-all active:scale-[0.98]"
-                      asChild
-                    >
-                      <PopoverTrigger>Close & Apply</PopoverTrigger>
-                    </Button>
-                  </div>
                 </PopoverContent>
               </Popover>
 
