@@ -122,8 +122,8 @@ function AssetSkeleton() {
   return (
     <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
       <Skeleton className="h-4 w-48 rounded-md" />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-[2rem]" />)}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
       </div>
       <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
     </div>
@@ -880,44 +880,44 @@ export default function AssetPage() {
         </div>
 
         {/* Analytical Stats Bar */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
           <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="p-4 flex items-center gap-4">
-              <div className="size-10 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10">
-                <Archive className="h-5 w-5 text-primary" />
+            <CardContent className="p-2.5 flex items-center gap-2.5">
+              <div className="size-9 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10">
+                <Archive className="h-4.5 w-4.5 text-primary" />
               </div>
               <div className="space-y-0.5">
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Assets</p>
-                <h3 className="text-xl font-bold text-slate-900">{analyticalStats.total}</h3>
+                <h3 className="text-lg font-bold text-slate-900">{analyticalStats.total}</h3>
               </div>
             </CardContent>
           </Card>
           <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="p-4 flex items-center gap-4">
-              <div className="size-10 bg-success/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-success/10">
-                <CheckCircle2 className="h-5 w-5 text-success" />
+            <CardContent className="p-2.5 flex items-center gap-2.5">
+              <div className="size-9 bg-success/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-success/10">
+                <CheckCircle2 className="h-4.5 w-4.5 text-success" />
               </div>
               <div className="space-y-0.5">
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Available</p>
-                <h3 className="text-xl font-bold text-success">{analyticalStats.available}</h3>
+                <h3 className="text-lg font-bold text-success">{analyticalStats.available}</h3>
               </div>
             </CardContent>
           </Card>
           <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="p-4 flex items-center gap-4">
-              <div className="size-10 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10">
-                <User className="h-5 w-5 text-primary" />
+            <CardContent className="p-2.5 flex items-center gap-2.5">
+              <div className="size-9 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10">
+                <User className="h-4.5 w-4.5 text-primary" />
               </div>
               <div className="space-y-0.5">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Active Deployments</p>
-                <h3 className="text-xl font-bold text-primary">{analyticalStats.deployed}</h3>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Deployments</p>
+                <h3 className="text-lg font-bold text-primary">{analyticalStats.deployed}</h3>
               </div>
             </CardContent>
           </Card>
         </div>
 
         {/* Unified Search & Utility Bar */}
-        <div className="flex flex-col lg:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="flex flex-col lg:flex-row items-center gap-3 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
             <div className="relative flex-1 w-full">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <Input 
@@ -929,7 +929,7 @@ export default function AssetPage() {
                 />
             </div>
             
-            <div className="flex flex-wrap items-center gap-2 flex-1 w-full px-1">
+            <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto px-1">
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className={cn(
@@ -1357,7 +1357,7 @@ export default function AssetPage() {
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory</span>
-              <span className="font-bold text-slate-900">{filteredAndSortedParts.length} Records</span>
+              <span className="font-bold text-slate-900">{filteredAndSortedLicenses.length} Records</span>
             </div>
             <div className="h-4 w-px bg-slate-300 hidden sm:block" />
             <div className="flex items-center gap-3">
