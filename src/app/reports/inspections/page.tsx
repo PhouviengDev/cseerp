@@ -240,7 +240,7 @@ export default function InspectionReportPage() {
                 </Select>
               </div>
               <Button onClick={handleExport} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
-                <Download className="mr-2 h-4 w-4" /> Export Archive
+                <Download className="mr-2 h-4 w-4" /> Export
               </Button>
             </div>
           </div>
