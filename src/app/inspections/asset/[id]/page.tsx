@@ -176,7 +176,7 @@ function InspectionFormComponent() {
             }
 
             toast({ title: "Success", description: "Inspection record saved successfully." });
-            router.push(`/inspections/scan?batchId=${batchId}&projectId=${projectId}`);
+            router.push(`/inspections?batchId=${batchId}&projectId=${projectId}`);
         } catch (error: any) {
             toast({ 
                 title: "Error", 
@@ -211,14 +211,14 @@ function InspectionFormComponent() {
                     <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
                         <Link href="/inspections" className="hover:text-primary transition-colors">Inspections</Link>
                         <ChevronRight className="h-3 w-3" />
-                        <Link href={`/inspections/scan?batchId=${batchId}&projectId=${projectId}`} className="hover:text-primary transition-colors">Audit Session</Link>
+                        <Link href={`/inspections?batchId=${batchId}&projectId=${projectId}`} className="hover:text-primary transition-colors">Audit Register</Link>
                         <ChevronRight className="h-3 w-3" />
                         <span className="text-primary">Record Inspection</span>
                     </div>
                     
                     <div className="flex items-center gap-4">
                         <Button variant="outline" size="icon" className="bg-white rounded-xl h-10 w-10 shadow-sm border-slate-200" asChild>
-                            <Link href={`/inspections/scan?batchId=${batchId}&projectId=${projectId}`}>
+                            <Link href={`/inspections?batchId=${batchId}&projectId=${projectId}`}>
                                <ArrowLeft className="h-4 w-4" />
                             </Link>
                         </Button>

@@ -1,16 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef, Suspense, useMemo, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Label } from '@/components/ui/label';
-import Link from 'next/link';
-import type { Project } from '@/types';
 import { 
   ChevronRight, 
   ClipboardCheck, 
@@ -18,10 +12,40 @@ import {
   History, 
   PlusCircle, 
   Settings2,
-  ShieldCheck
+  ShieldCheck,
+  ScanLine, 
+  ClipboardList, 
+  Search, 
+  Filter, 
+  X, 
+  Check, 
+  ChevronsUpDown, 
+  RotateCcw, 
+  ArrowUpDown, 
+  Package, 
+  CheckCircle2, 
+  Clock, 
+  LayoutGrid, 
+  Info, 
+  MapPin,
+  Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Separator } from '@/components/ui/separator';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command';
+import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Link from 'next/link';
+import type { Project, SparePart, AssetInspection } from '@/types';
 
 // Mock data for inspection batches
 const inspectionBatches = [
@@ -29,169 +53,584 @@ const inspectionBatches = [
     { id: '00000000-0000-0000-0000-000000000002', name: 'Q1 IT Hardware Check' },
 ];
 
-export default function InspectionsPage() {
+interface MultiSelectFilterProps {
+  title: string;
+  options: string[];
+  selectedValues: string[];
+  onChange: (values: string[]) => void;
+}
+
+function MultiSelectFilter({ title, options, selectedValues, onChange }: MultiSelectFilterProps) {
+  const [open, setOpen] = useState(false);
+
+  const toggleValue = (value: string) => {
+    if (selectedValues.includes(value)) {
+      onChange(selectedValues.filter((v) => v !== value));
+    } else {
+      onChange([...selectedValues, value]);
+    }
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          className={cn(
+            "h-10 border-none bg-white shadow-sm rounded-xl font-bold text-[10px] uppercase tracking-widest text-slate-600",
+            selectedValues.length > 0 && "text-primary bg-primary/5"
+          )}
+        >
+          <Filter className="mr-2 h-3.5 w-3.5 opacity-60" />
+          {title}
+          {selectedValues.length > 0 && (
+            <>
+              <Separator orientation="vertical" className="mx-2 h-4" />
+              <Badge
+                variant="secondary"
+                className="rounded-full px-1.5 h-4 text-[9px] font-bold bg-primary text-white border-none lg:hidden"
+              >
+                {selectedValues.length}
+              </Badge>
+              <div className="hidden space-x-1 lg:flex">
+                {selectedValues.length > 1 ? (
+                  <Badge
+                    variant="secondary"
+                    className="rounded-full px-1.5 h-4 text-[9px] font-bold bg-primary text-white border-none"
+                  >
+                    {selectedValues.length} Selected
+                  </Badge>
+                ) : (
+                  options
+                    .filter((option) => selectedValues.includes(option))
+                    .map((option) => (
+                      <Badge
+                        variant="secondary"
+                        key={option}
+                        className="rounded-full px-1.5 h-4 text-[9px] font-bold bg-primary text-white border-none"
+                      >
+                        {option}
+                      </Badge>
+                    ))
+                )}
+              </div>
+            </>
+          )}
+          <ChevronsUpDown className="ml-2 h-3 w-3 shrink-0 opacity-40" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[200px] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start">
+        <Command>
+          <CommandInput placeholder={title} className="h-10" />
+          <CommandList>
+            <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No results found.</CommandEmpty>
+            <CommandGroup>
+              {options.map((option) => {
+                const isSelected = selectedValues.includes(option);
+                return (
+                  <CommandItem
+                    key={option}
+                    onSelect={() => toggleValue(option)}
+                    className="py-2.5 px-4 text-xs font-medium"
+                  >
+                    <div
+                      className={cn(
+                        "mr-2 flex h-4 w-4 items-center justify-center rounded-md border border-primary",
+                        isSelected
+                          ? "bg-primary text-primary-foreground"
+                          : "opacity-50 [&_svg]:invisible"
+                      )}
+                    >
+                      <Check className={cn("h-3 w-3")} />
+                    </div>
+                    <span>{option}</span>
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+            {selectedValues.length > 0 && (
+              <>
+                <CommandSeparator />
+                <CommandGroup>
+                  <CommandItem
+                    onSelect={() => onChange([])}
+                    className="justify-center text-center py-3 text-[10px] font-bold uppercase tracking-widest text-primary hover:bg-primary/5 cursor-pointer"
+                  >
+                    Clear filters
+                  </CommandItem>
+                </CommandGroup>
+              </>
+            )}
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function InspectionsContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
+  const sessionRef = useRef<AuthSession | null>(null);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { toast } = useToast();
+  
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedBatch, setSelectedBatch] = useState('');
   const [selectedProject, setSelectedProject] = useState('');
-  const router = useRouter();
+
+  const batchId = searchParams.get('batchId');
+  const projectId = searchParams.get('projectId');
+
+  const [projectAssets, setProjectAssets] = useState<SparePart[]>([]);
+  const [inspections, setInspections] = useState<AssetInspection[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeTab, setActiveTab] = useState('list');
+
+  // Filter States
+  const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
+  const [selectedDepartments, setSelectedDepartments] = useState<string[]>([]);
+  const [selectedFloors, setSelectedFloors] = useState<string[]>([]);
+  const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
+
+  // Sorting state
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+
+  // Pagination state
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+
+  // Scanner state
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const codeReader = useRef(new BrowserMultiFormatReader());
+  const controlsRef = useRef<IScannerControls | null>(null);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
 
   useEffect(() => {
     setMounted(true);
-    const getSessionAndData = async () => {
+    const getSession = async () => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
-      setSession(currentSession);
-      if (!currentSession) {
-        router.push('/login');
-        return;
+      if (currentSession?.user.id !== sessionRef.current?.user.id) {
+        sessionRef.current = currentSession;
+        setSession(currentSession);
       }
-      
-      const { data: projectsData, error } = await supabase.from('projects').select('*').order('name');
-      if (error) {
-        console.error('Error fetching projects:', error);
-      } else {
-        setProjects(projectsData || []);
-      }
-      
-      setLoading(false);
+      if (!currentSession) router.push('/login');
     };
-    getSessionAndData();
+    getSession();
   }, [router]);
-  
-  const canStartScanning = selectedBatch && selectedProject;
 
-  if (!mounted || loading || !session) {
+  const fetchData = async () => {
+    if (!session) return;
+    setLoading(true);
+    try {
+        const { data: projectsData } = await supabase.from('projects').select('*').order('name');
+        setProjects(projectsData || []);
+
+        if (projectId && batchId) {
+            const assetsRes = await supabase
+                .from('asset_parts')
+                .select('*, locations(name), projects(name), departments(name), floors(name), groups(name)')
+                .eq('project_id', projectId)
+                .neq('status', 'Disposed');
+            
+            if (assetsRes.error) throw assetsRes.error;
+            setProjectAssets(assetsRes.data || []);
+
+            const { data: batchInspections } = await supabase
+                .from('asset_inspections')
+                .select('*')
+                .eq('batch_id', batchId);
+            
+            setInspections(batchInspections || []);
+        }
+    } catch (error) {
+        console.error('Error fetching data:', error);
+        toast({ title: 'Error', description: 'Failed to load assets for inspection.', variant: 'destructive' });
+    } finally {
+        setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (mounted && session) {
+      fetchData();
+    }
+  }, [projectId, batchId, session, mounted]);
+
+  const startScanner = async () => {
+    if (!videoRef.current) return;
+    if (controlsRef.current) {
+      controlsRef.current.stop();
+      controlsRef.current = null;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      setHasCameraPermission(true);
+      const controls = await codeReader.current.decodeFromStream(stream, videoRef.current!, (result) => {
+        if (result) handleScanSuccess(result.getText());
+      });
+      controlsRef.current = controls;
+    } catch (err) {
+      console.error("Camera error:", err);
+      setHasCameraPermission(false);
+    }
+  };
+
+  const stopScanner = () => {
+    if (controlsRef.current && typeof controlsRef.current.stop === 'function') {
+      controlsRef.current.stop();
+      controlsRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'scanner' && mounted && projectId && batchId) {
+      const timer = setTimeout(startScanner, 150);
+      return () => {
+        clearTimeout(timer);
+        stopScanner();
+      };
+    } else {
+      stopScanner();
+    }
+  }, [activeTab, mounted, projectId, batchId]);
+  
+  const handleScanSuccess = async (scannedCode: string) => {
+    const { data: foundAsset } = await supabase
+        .from('asset_parts')
+        .select('id')
+        .or(`item_code.eq."${scannedCode}",serial_number.eq."${scannedCode}"`)
+        .limit(1)
+        .single();
+    
+    if (!foundAsset) {
+        toast({ title: 'Asset Not Found', description: `No asset matches: ${scannedCode}`, variant: 'destructive' });
+        return;
+    }
+
+    stopScanner();
+    router.push(`/inspections/asset/${foundAsset.id}?batchId=${batchId}&projectId=${projectId}`);
+  };
+
+  const handleResetInspection = async (assetId: string) => {
+    if (!batchId) return;
+    try {
+        const { error } = await supabase
+            .from('asset_inspections')
+            .delete()
+            .eq('asset_id', assetId)
+            .eq('batch_id', batchId);
+        if (error) throw error;
+        setInspections(prev => prev.filter(i => i.asset_id !== assetId));
+        toast({ title: "Inspection Reset", description: "The record has been removed." });
+    } catch (error) {
+        toast({ title: "Error", description: (error as Error).message, variant: "destructive" });
+    }
+  };
+
+  const filterOptions = useMemo(() => ({
+    projects: Array.from(new Set(projectAssets.map(a => a.projects?.name).filter(Boolean))) as string[],
+    groups: Array.from(new Set(projectAssets.map(a => a.groups?.name).filter(Boolean))) as string[],
+    departments: Array.from(new Set(projectAssets.map(a => a.departments?.name).filter(Boolean))) as string[],
+    floors: Array.from(new Set(projectAssets.map(a => a.floors?.name).filter(Boolean))) as string[],
+    locations: Array.from(new Set(projectAssets.map(a => a.locations?.name).filter(Boolean))) as string[],
+  }), [projectAssets]);
+
+  const inspectedIds = useMemo(() => new Set(inspections.map(i => i.asset_id)), [inspections]);
+  const progressPercent = projectAssets.length > 0 ? (inspectedIds.size / projectAssets.length) * 100 : 0;
+
+  const filteredAssets = useMemo(() => {
+    let result = projectAssets.filter(asset => {
+        const searchMatch = (asset.asset_name || asset.item_name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+            (asset.item_code || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+            (asset.serial_number || '').toLowerCase().includes(searchQuery.toLowerCase());
+        const groupMatch = selectedGroups.length === 0 || selectedGroups.includes(asset.groups?.name || '');
+        const deptMatch = selectedDepartments.length === 0 || selectedDepartments.includes(asset.departments?.name || '');
+        const floorMatch = selectedFloors.length === 0 || selectedFloors.includes(asset.floors?.name || '');
+        const locMatch = selectedLocations.length === 0 || selectedLocations.includes(asset.locations?.name || '');
+        return searchMatch && groupMatch && deptMatch && floorMatch && locMatch;
+    });
+
+    if (sortColumn) {
+      result.sort((a, b) => {
+        let aVal: any = '', bVal: any = '';
+        if (sortColumn === 'status') {
+          aVal = inspectedIds.has(a.id) ? 'Done' : 'Pending';
+          bVal = inspectedIds.has(b.id) ? 'Done' : 'Pending';
+        } else if (sortColumn === 'asset_info') {
+          aVal = (a.asset_name || a.item_name || '').toLowerCase();
+          bVal = (b.asset_name || b.item_name || '').toLowerCase();
+        }
+        if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
+        if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
+        return 0;
+      });
+    }
+    return result;
+  }, [projectAssets, searchQuery, selectedGroups, selectedDepartments, selectedFloors, selectedLocations, sortColumn, sortDirection, inspectedIds]);
+
+  const paginatedAssets = useMemo(() => {
+    const start = (page - 1) * rowsPerPage;
+    return filteredAssets.slice(start, start + rowsPerPage);
+  }, [filteredAssets, page, rowsPerPage]);
+
+  const totalPages = Math.ceil(filteredAssets.length / rowsPerPage);
+
+  if (!mounted || (loading && !session)) {
     return (
       <AppLayout session={session}>
         <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
           <Skeleton className="h-4 w-48 rounded-md" />
-          <Skeleton className="h-10 w-64" />
+          <Skeleton className="h-10 w-64 rounded-xl" />
           <Skeleton className="h-[400px] w-full max-w-2xl mx-auto rounded-[2.5rem]" />
         </div>
       </AppLayout>
     );
   }
 
+  const handleStartAudit = () => {
+    router.push(`/inspections?batchId=${selectedBatch}&projectId=${selectedProject}`);
+  };
+
   const cardStyle = "transition-all duration-300 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-xl rounded-[2.5rem] overflow-hidden";
 
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
-        {/* Breadcrumb & Title Section */}
+        {/* Breadcrumb Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
             <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-primary">Inspections</span>
+            <span className={cn("text-primary", (batchId && projectId) ? "opacity-60" : "")}>
+              {(batchId && projectId) ? (
+                <Link href="/inspections" className="hover:text-primary transition-colors">Inspections</Link>
+              ) : "Inspections"}
+            </span>
+            {(batchId && projectId) && (
+              <>
+                <ChevronRight className="h-3 w-3" />
+                <span className="text-primary font-bold">Audit Register</span>
+              </>
+            )}
           </div>
           
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
             <div className="space-y-1">
               <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">
-                Asset Physical Audit
+                {projectId && batchId ? "Active Campaign Audit" : "Asset Physical Audit"}
               </h1>
-              <p className="text-slate-500 text-sm font-medium">Verify hardware presence and assess equipment condition across sites.</p>
+              <p className="text-slate-500 text-sm font-medium">
+                {projectId && batchId 
+                  ? `Project Scope: ${projectAssets[0]?.projects?.name || 'Loading...'}`
+                  : "Verify hardware presence and assess equipment condition across sites."
+                }
+              </p>
+            </div>
+            {(batchId && projectId) && (
+              <Button variant="outline" className="rounded-xl h-11 bg-white shadow-sm font-bold text-xs uppercase tracking-widest text-slate-600 border-slate-200" onClick={() => router.push('/inspections')}>
+                Change Scope
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {!(batchId && projectId) ? (
+          /* Selection Hub */
+          <div className="max-w-2xl mx-auto w-full space-y-8 pb-12">
+            <Card className={cn("border-none shadow-2xl bg-white", cardStyle)}>
+              <CardHeader className="bg-slate-50/50 p-8 border-b border-slate-100">
+                <div className="flex items-center gap-4 mb-2">
+                  <div className="size-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
+                    <ClipboardCheck className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-2xl font-serif font-bold text-slate-900">Initiate Inspection</CardTitle>
+                    <CardDescription className="font-medium text-slate-500 mt-1">Configure your audit parameters to begin.</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="p-8 space-y-8">
+                  <div className="space-y-6">
+                      <div className="space-y-2">
+                          <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2">
+                              <PlusCircle className="h-3.5 w-3.5" /> Step 1: Campaign Selection
+                          </Label>
+                          <Select value={selectedBatch} onValueChange={setSelectedBatch}>
+                              <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-2xl font-bold px-4 text-sm focus:ring-primary/20 transition-all">
+                                  <SelectValue placeholder="Select an audit batch..." />
+                              </SelectTrigger>
+                              <SelectContent className="rounded-2xl border-none shadow-2xl">
+                                  {inspectionBatches.map(batch => <SelectItem key={batch.id} value={batch.id} className="text-sm py-3">{batch.name}</SelectItem>)}
+                              </SelectContent>
+                          </Select>
+                      </div>
+                      <div className="space-y-2">
+                          <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2">
+                              <Settings2 className="h-3.5 w-3.5" /> Step 2: Project Scope
+                          </Label>
+                          <Select value={selectedProject} onValueChange={setSelectedProject}>
+                              <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-2xl font-bold px-4 text-sm focus:ring-primary/20 transition-all">
+                                  <SelectValue placeholder="Select target project..." />
+                              </SelectTrigger>
+                              <SelectContent className="rounded-2xl border-none shadow-2xl">
+                                  {projects.map(p => <SelectItem key={p.id} value={p.id} className="text-sm py-3">{p.name}</SelectItem>)}
+                              </SelectContent>
+                          </Select>
+                      </div>
+                  </div>
+                  <Button 
+                      size="lg" 
+                      onClick={handleStartAudit}
+                      className={cn(
+                          "w-full h-14 rounded-2xl font-bold text-sm uppercase tracking-[0.2em] shadow-lg transition-all active:scale-[0.98]",
+                          selectedBatch && selectedProject ? "bg-slate-900 hover:bg-slate-800 text-white" : "bg-slate-100 text-slate-400 cursor-not-allowed"
+                      )}
+                      disabled={!(selectedBatch && selectedProject)}
+                  >
+                      Proceed to Register <ArrowRight className="ml-3 h-5 w-5" />
+                  </Button>
+              </CardContent>
+            </Card>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="p-6 rounded-[2rem] bg-white shadow-sm border border-slate-100 space-y-3">
+                <div className="size-10 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600"><History className="h-5 w-5" /></div>
+                <h3 className="font-bold text-sm text-slate-900">Resume Session</h3>
+                <p className="text-xs text-slate-500 leading-relaxed">Continue a pending audit from your history.</p>
+              </div>
+              <div className="p-6 rounded-[2rem] bg-white shadow-sm border border-slate-100 space-y-3">
+                <div className="size-10 rounded-xl bg-success/5 flex items-center justify-center text-success"><ShieldCheck className="h-5 w-5" /></div>
+                <h3 className="font-bold text-sm text-slate-900">Compliance View</h3>
+                <p className="text-xs text-slate-500 leading-relaxed">Review standard condition rating procedures.</p>
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          /* Active Audit View */
+          <div className="space-y-8 animate-in fade-in duration-500">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <Card className="rounded-[2rem] border-none shadow-sm bg-white p-5 flex items-center gap-4">
+                <div className="size-12 rounded-2xl bg-primary/5 text-primary flex items-center justify-center shadow-inner"><Package className="h-6 w-6" /></div>
+                <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Scope Range</p><h3 className="text-2xl font-bold">{projectAssets.length} Assets</h3></div>
+              </Card>
+              <Card className="rounded-[2rem] border-none shadow-sm bg-white p-5 flex items-center gap-4">
+                <div className="size-12 rounded-2xl bg-success/5 text-success flex items-center justify-center shadow-inner"><CheckCircle2 className="h-6 w-6" /></div>
+                <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Inspected</p><h3 className="text-2xl font-bold text-success">{inspectedIds.size} <span className="text-xs font-bold text-slate-300">/ {progressPercent.toFixed(0)}%</span></h3></div>
+              </Card>
+              <Card className="rounded-[2rem] border-none shadow-sm bg-white p-5 flex items-center gap-4">
+                <div className="size-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shadow-inner"><Clock className="h-6 w-6" /></div>
+                <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Queue</p><h3 className="text-2xl font-bold text-amber-600">{projectAssets.length - inspectedIds.size} Pending</h3></div>
+              </Card>
+            </div>
 
-        <div className="max-w-2xl mx-auto w-full space-y-8 pb-12">
-          <Card className={cn("border-none shadow-2xl bg-white", cardStyle)}>
-            <CardHeader className="bg-slate-50/50 p-8 border-b border-slate-100">
-              <div className="flex items-center gap-4 mb-2">
-                <div className="size-12 rounded-2xl bg-primary/10 flex items-center justify-center">
-                  <ClipboardCheck className="h-6 w-6 text-primary" />
+            <Tabs defaultValue="list" value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList className="bg-slate-200/50 p-1 w-fit rounded-xl mb-6">
+                <TabsTrigger value="list" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><ClipboardList className="h-3.5 w-3.5" /> Asset Register</TabsTrigger>
+                <TabsTrigger value="scanner" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><ScanLine className="h-3.5 w-3.5" /> Direct Scanner</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="list" className="space-y-6">
+                <div className="flex flex-col xl:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+                  <div className="relative flex-1 w-full px-2">
+                    <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <Input placeholder="Search tag ID, name, or serial..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20" />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 px-2">
+                    <MultiSelectFilter title="Group" options={filterOptions.groups} selectedValues={selectedGroups} onChange={setSelectedGroups} />
+                    <MultiSelectFilter title="Dept" options={filterOptions.departments} selectedValues={selectedDepartments} onChange={setSelectedDepartments} />
+                    <MultiSelectFilter title="Site" options={filterOptions.locations} selectedValues={selectedLocations} onChange={setSelectedLocations} />
+                  </div>
                 </div>
-                <div>
-                  <CardTitle className="text-2xl font-serif font-bold text-slate-900">Initiate Inspection</CardTitle>
-                  <CardDescription className="font-medium text-slate-500 mt-1">Configure your current audit session parameters.</CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="p-8 space-y-8">
-                <div className="space-y-6">
-                    <div className="space-y-2">
-                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2">
-                            <PlusCircle className="h-3.5 w-3.5" />
-                            Step 1: Audit Batch Selection
-                        </Label>
-                        <Select value={selectedBatch} onValueChange={setSelectedBatch}>
-                            <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-2xl font-bold px-4 text-sm focus:ring-primary/20">
-                                <SelectValue placeholder="Select an inspection campaign..." />
-                            </SelectTrigger>
-                            <SelectContent className="rounded-2xl border-none shadow-2xl">
-                                {inspectionBatches.map(batch => (
-                                    <SelectItem key={batch.id} value={batch.id} className="text-sm py-3">
-                                        {batch.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+
+                <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+                  <Table>
+                    <TableHeader className="bg-slate-50/50 h-14">
+                      <TableRow className="hover:bg-transparent border-b">
+                        <TableHead className="px-8 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Audit Status</TableHead>
+                        <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase">Identity</TableHead>
+                        <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase">Current Site</TableHead>
+                        <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Execution</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {paginatedAssets.length > 0 ? paginatedAssets.map(asset => {
+                        const isDone = inspectedIds.has(asset.id);
+                        return (
+                          <TableRow key={asset.id} className={cn("group h-24 border-b border-slate-50 last:border-0 hover:bg-slate-50/80 transition-colors", isDone && "bg-success/[0.02]")}>
+                            <TableCell className="px-8">
+                              <Badge variant={isDone ? "success" : "outline"} className="text-[9px] uppercase font-bold tracking-widest px-3 py-1 rounded-md border-none shadow-sm">
+                                {isDone ? <Check className="h-3 w-3 mr-1.5" /> : null}{isDone ? "Audited" : "Pending"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex flex-col gap-1">
+                                <span className="text-sm font-bold text-slate-900 group-hover:text-primary transition-colors">{asset.asset_name || asset.item_name}</span>
+                                <span className="text-[10px] font-mono font-bold text-slate-400">TAG: {asset.item_code}</span>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2.5 text-xs font-bold text-slate-600">
+                                <MapPin className="h-4 w-4 text-primary/40" /> {asset.locations?.name || 'Unassigned'}
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-right pr-10">
+                              <div className="flex items-center justify-end gap-2">
+                                <Button asChild variant={isDone ? "outline" : "default"} size="sm" className="rounded-xl h-10 px-6 font-bold text-[10px] uppercase tracking-widest shadow-lg">
+                                  <Link href={`/inspections/asset/${asset.id}?batchId=${batchId}&projectId=${projectId}`}>
+                                    {isDone ? "Review" : "Inspect"} <ArrowRight className="ml-2 h-3.5 w-3.5" />
+                                  </Link>
+                                </Button>
+                                {isDone && (
+                                  <Button variant="ghost" size="icon" onClick={() => handleResetInspection(asset.id)} className="h-10 w-10 text-destructive hover:bg-destructive/5"><RotateCcw className="h-4 w-4" /></Button>
+                                )}
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        )
+                      }) : (
+                        <TableRow><TableCell colSpan={4} className="h-64 text-center text-muted-foreground italic">No assets found in scope.</TableCell></TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="scanner">
+                <Card className="max-w-3xl mx-auto rounded-[2.5rem] border-none shadow-2xl bg-white overflow-hidden p-8 space-y-8">
+                  <div className="text-center space-y-2">
+                    <div className="size-16 rounded-[2rem] bg-primary/10 flex items-center justify-center mx-auto mb-4 text-primary animate-pulse"><ScanLine className="h-8 w-8" /></div>
+                    <CardTitle className="text-2xl font-serif font-bold text-slate-900">High-Precision Scanner</CardTitle>
+                    <CardDescription className="max-w-xs mx-auto">Position an asset barcode or serial within the frame.</CardDescription>
+                  </div>
+                  <div className="relative aspect-video rounded-[2.5rem] overflow-hidden bg-slate-900 border-8 border-slate-50 shadow-2xl">
+                    <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
+                    <div className="absolute inset-0 pointer-events-none p-12 border-4 border-primary/20 rounded-[2rem]">
+                      <div className="w-full h-full relative border-2 border-white/10 rounded-2xl overflow-hidden">
+                        <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-primary/40 animate-bounce shadow-[0_0_20px_rgba(var(--primary),0.5)]" />
+                      </div>
                     </div>
-
-                    <div className="space-y-2">
-                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2">
-                            <Settings2 className="h-3.5 w-3.5" />
-                            Step 2: Target Project Scope
-                        </Label>
-                        <Select value={selectedProject} onValueChange={setSelectedProject}>
-                            <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-2xl font-bold px-4 text-sm focus:ring-primary/20">
-                                <SelectValue placeholder="Select project to audit..." />
-                            </SelectTrigger>
-                            <SelectContent className="rounded-2xl border-none shadow-2xl">
-                                {projects.map(project => (
-                                    <SelectItem key={project.id} value={project.id} className="text-sm py-3">
-                                        {project.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                </div>
-
-                <div className="pt-4">
-                    <Button 
-                        asChild 
-                        size="lg" 
-                        className={cn(
-                            "w-full h-14 rounded-2xl font-bold text-sm uppercase tracking-widest transition-all active:scale-[0.98] shadow-lg",
-                            canStartScanning ? "bg-slate-900 hover:bg-slate-800 shadow-slate-900/20" : "bg-slate-100 text-slate-400 cursor-not-allowed"
-                        )}
-                        disabled={!canStartScanning}
-                    >
-                        {canStartScanning ? (
-                            <Link href={`/inspections/scan?batchId=${selectedBatch}&projectId=${selectedProject}`}>
-                                Proceed to Scanning
-                                <ArrowRight className="ml-2 h-5 w-5" />
-                            </Link>
-                        ) : (
-                            <span>Complete Selection to Start</span>
-                        )}
-                    </Button>
-                </div>
-            </CardContent>
-          </Card>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <Card className="rounded-[2rem] border-none shadow-sm bg-white/60 backdrop-blur-sm p-6 space-y-3 group hover:bg-white transition-all duration-500">
-                <div className="size-10 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600 group-hover:scale-110 transition-transform">
-                    <History className="h-5 w-5" />
-                </div>
-                <h3 className="font-bold text-slate-900 text-sm">Resume Session</h3>
-                <p className="text-xs text-slate-500 leading-relaxed">Continue a previously started audit from where you left off.</p>
-            </Card>
-            <Card className="rounded-[2rem] border-none shadow-sm bg-white/60 backdrop-blur-sm p-6 space-y-3 group hover:bg-white transition-all duration-500">
-                <div className="size-10 rounded-xl bg-success/5 flex items-center justify-center text-success group-hover:scale-110 transition-transform">
-                    <ShieldCheck className="h-5 w-5" />
-                </div>
-                <h3 className="font-bold text-slate-900 text-sm">Audit Guidelines</h3>
-                <p className="text-xs text-slate-500 leading-relaxed">Review the standard procedures for asset condition assessment.</p>
-            </Card>
+                  </div>
+                  <div className="flex justify-center pt-4">
+                    <Button variant="outline" size="lg" onClick={startScanner} className="rounded-2xl h-14 px-10 border-slate-200 font-bold text-xs uppercase tracking-widest shadow-lg"><RotateCcw className="mr-3 h-4 w-4" /> Re-Initialize Lens</Button>
+                  </div>
+                </Card>
+              </TabsContent>
+            </Tabs>
           </div>
-        </div>
+        )}
       </div>
     </AppLayout>
   );
+}
+
+export default function InspectionsPage() {
+    return (
+        <Suspense fallback={<AppLayout session={null}><div className="p-8 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary/20" /></div></AppLayout>}>
+            <InspectionsContent />
+        </Suspense>
+    )
 }
