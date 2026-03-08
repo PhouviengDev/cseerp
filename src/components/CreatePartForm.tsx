@@ -312,7 +312,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
 
       if (!project || !type || !group) return;
 
-      const projectPart = (project.code || project.name).substring(0, 3).toUpperCase();
+      const projectPart = project.name.toUpperCase();
       const typePart = type.name.split(' ')[0].toUpperCase();
       const groupPart = group.code.toUpperCase();
 

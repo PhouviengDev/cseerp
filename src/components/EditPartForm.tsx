@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -113,15 +112,15 @@ const formSchema = z.object({
   location_details: z.string().optional(),
   department_id: z.string().optional(),
   floor_id: z.string().optional(),
-  status: z.string().optional().or(z.literal('')),
-  condition: z.string().optional(),
-  brand: z.string().optional(),
-  vehicle_model: z.string().optional(),
-  license_plate: z.string().optional(),
-  engine_no: z.string().optional(),
-  vin: z.string().optional(),
-  year: z.coerce.number().optional(),
-  mileage: z.coerce.number().optional(),
+  status: part.status ?? '',
+  condition: part.condition ?? '',
+  brand: part.brand ?? '',
+  vehicle_model: part.vehicle_model ?? '',
+  license_plate: part.license_plate ?? '',
+  engine_no: part.engine_no ?? '',
+  vin: part.vin ?? '',
+  year: part.year ?? 0,
+  mileage: part.mileage ?? 0,
 });
 
 type EditPartFormValues = z.infer<typeof formSchema>;
@@ -260,9 +259,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   }, [watchedCategoryId, allCategories]);
 
   useEffect(() => {
-    // Only trigger auto-calculation if the source fields (value, rate, currency)
-    // have been explicitly modified by the user. This prevents the initial 
-    // mount from overwriting saved values from the database.
     const isSourceDirty = 
       form.getFieldState('purchase_value').isDirty || 
       form.getFieldState('exchange_rate').isDirty || 
@@ -339,7 +335,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
 
       if (!project || !type || !group) return;
 
-      const projectPart = (project.code || project.name).substring(0, 3).toUpperCase();
+      const projectPart = project.name.toUpperCase();
       const typePart = type.name.split(' ')[0].toUpperCase();
       const groupPart = group.code.toUpperCase();
 
@@ -976,7 +972,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
               <FormField control={form.control} name="notes" render={({ field }) => (
                 <FormItem>
                   <FormControl>
-                    <Textarea placeholder="Any additional information about this asset..." className="min-h-[120px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-colors py-3 text-xs" {...field} value={field.value ?? ''}/>
+                    <Textarea placeholder="Any additional information about this asset..." className="min-h-[120px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs" {...field} value={field.value ?? ''}/>
                   </FormControl>
                 </FormItem>
               )} />
