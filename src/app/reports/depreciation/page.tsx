@@ -631,7 +631,7 @@ export default function DepreciationReportPage() {
         </div>
 
         {/* Glass-morphism Filter Bar - Responsive for Mobile */}
-        <div className="flex flex-col sm:flex-row items-center gap-3 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="flex flex-col sm:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex flex-wrap items-center gap-2 flex-1 w-full px-1">
             {/* Category Select */}
             <div className="flex items-center bg-white rounded-xl px-3 h-10 border-none shadow-sm gap-2 min-w-[160px] flex-1 sm:flex-none">
@@ -648,19 +648,19 @@ export default function DepreciationReportPage() {
             </div>
 
             {/* Date Selectors Group */}
-            <div className="flex items-center bg-white rounded-xl px-1 h-10 border-none shadow-sm flex-1 sm:flex-none">
+            <div className="flex items-center justify-center bg-white rounded-xl px-1 h-10 border-none shadow-sm flex-1 sm:flex-none">
               <Select value={selectedDay} onValueChange={setSelectedDay}>
                 <SelectTrigger className="w-[50px] sm:w-[60px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold text-center p-0"><SelectValue /></SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">{daysArray.map(d => <SelectItem key={d} value={d} className="text-xs">{d}</SelectItem>)}</SelectContent>
               </Select>
               <Separator orientation="vertical" className="h-4 mx-0.5" />
               <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                <SelectTrigger className="w-[90px] sm:w-[100px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold uppercase tracking-widest p-0"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-[90px] sm:w-[100px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold uppercase tracking-widest p-0 text-center"><SelectValue /></SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">{MONTHS.map(m => <SelectItem key={m.value} value={m.value} className="text-xs">{m.label}</SelectItem>)}</SelectContent>
               </Select>
               <Separator orientation="vertical" className="h-4 mx-0.5" />
               <Select value={selectedYear} onValueChange={setSelectedYear}>
-                <SelectTrigger className="w-[70px] sm:w-[80px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold p-0"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-[70px] sm:w-[80px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold p-0 text-center"><SelectValue /></SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">{years.map(y => <SelectItem key={y} value={y} className="text-xs">{y}</SelectItem>)}</SelectContent>
               </Select>
             </div>
