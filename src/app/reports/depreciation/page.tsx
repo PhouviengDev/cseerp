@@ -593,15 +593,15 @@ export default function DepreciationReportPage() {
 
   const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
     <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-      <CardContent className="p-5 flex items-center gap-4">
-        <div className={cn("size-12 rounded-2xl flex items-center justify-center transition-colors shadow-inner", color)}>
-          <Icon className="h-6 w-6" />
+      <CardContent className="p-2.5 flex items-center gap-2.5">
+        <div className={cn("size-9 rounded-xl flex items-center justify-center transition-colors shadow-inner", color)}>
+          <Icon className="h-4.5 w-4.5" />
         </div>
         <div className="space-y-0.5 min-w-0 flex-1">
           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
           <div className="flex items-baseline gap-2 min-w-0">
-            <h3 className="text-sm sm:text-base md:text-lg font-bold text-slate-900 tracking-tighter truncate" title={String(value)}>{value}</h3>
-            {sublabel && <span className="text-[10px] font-bold text-slate-300 uppercase tracking-tighter shrink-0">{sublabel}</span>}
+            <h3 className="text-xl font-bold text-slate-900 tracking-tighter truncate" title={String(value)}>{value}</h3>
+            {sublabel && <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter shrink-0">{sublabel}</span>}
           </div>
         </div>
       </CardContent>
@@ -637,7 +637,7 @@ export default function DepreciationReportPage() {
         </div>
 
         {/* Analytical Hub */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
           <StatCard 
             icon={Calculator} 
             label="Total Acquisition" 
