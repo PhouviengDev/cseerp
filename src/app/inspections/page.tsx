@@ -535,18 +535,18 @@ function InspectionsContent() {
           </div>
         ) : (
           <div className="space-y-8 animate-in fade-in duration-500">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Card className="rounded-[1.5rem] border-none shadow-sm bg-white p-3.5 flex items-center gap-4">
-                <div className="size-10 rounded-xl bg-primary/5 text-primary flex items-center justify-center shadow-inner"><Package className="h-5 w-5" /></div>
-                <div><p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Scope Range</p><h3 className="text-xl font-bold">{projectAssets.length} Assets</h3></div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card className="rounded-[1.25rem] border-none shadow-sm bg-white p-2.5 flex items-center gap-3">
+                <div className="size-8 rounded-lg bg-primary/5 text-primary flex items-center justify-center shadow-inner"><Package className="h-4 w-4" /></div>
+                <div><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-tight">Scope Range</p><h3 className="text-lg font-bold leading-tight">{projectAssets.length} Assets</h3></div>
               </Card>
-              <Card className="rounded-[1.5rem] border-none shadow-sm bg-white p-3.5 flex items-center gap-4">
-                <div className="size-10 rounded-xl bg-success/5 text-success flex items-center justify-center shadow-inner"><CheckCircle2 className="h-5 w-5" /></div>
-                <div><p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Inspected</p><h3 className="text-xl font-bold text-success">{inspectedIds.size} <span className="text-[10px] font-bold text-slate-300">/ {progressPercent.toFixed(0)}%</span></h3></div>
+              <Card className="rounded-[1.25rem] border-none shadow-sm bg-white p-2.5 flex items-center gap-3">
+                <div className="size-8 rounded-lg bg-success/5 text-success flex items-center justify-center shadow-inner"><CheckCircle2 className="h-4 w-4" /></div>
+                <div><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-tight">Inspected</p><h3 className="text-lg font-bold text-success leading-tight">{inspectedIds.size} <span className="text-[9px] font-bold text-slate-300">/ {progressPercent.toFixed(0)}%</span></h3></div>
               </Card>
-              <Card className="rounded-[1.5rem] border-none shadow-sm bg-white p-3.5 flex items-center gap-4">
-                <div className="size-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shadow-inner"><Clock className="h-5 w-5" /></div>
-                <div><p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Queue</p><h3 className="text-xl font-bold text-amber-600">{projectAssets.length - inspectedIds.size} Pending</h3></div>
+              <Card className="rounded-[1.25rem] border-none shadow-sm bg-white p-2.5 flex items-center gap-3">
+                <div className="size-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shadow-inner"><Clock className="h-4 w-4" /></div>
+                <div><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-tight">Queue</p><h3 className="text-lg font-bold text-amber-600 leading-tight">{projectAssets.length - inspectedIds.size} Pending</h3></div>
               </Card>
             </div>
 
