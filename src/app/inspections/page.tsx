@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useRef, Suspense, useMemo, useCallback } from 'react';
@@ -19,7 +20,6 @@ import {
   Filter, 
   X, 
   Check, 
-  ChevronsUpDown, 
   RotateCcw, 
   ArrowUpDown, 
   Package, 
@@ -28,7 +28,10 @@ import {
   LayoutGrid, 
   Info, 
   MapPin,
-  Loader2
+  Loader2,
+  Building,
+  Layers,
+  ChevronsUpDown
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -428,7 +431,7 @@ function InspectionsContent() {
               </h1>
               <p className="text-slate-500 text-sm font-medium">
                 {projectId && batchId 
-                  ? `Project Scope: ${projectAssets[0]?.projects?.name || 'Loading...'}`
+                  ? `Project Scope: ${projects.find(p => p.id === projectId)?.name || 'Loading...'}`
                   : "Verify hardware presence and assess equipment condition across sites."
                 }
               </p>
@@ -554,7 +557,7 @@ function InspectionsContent() {
                       <TableRow className="hover:bg-transparent border-b">
                         <TableHead className="px-8 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Audit Status</TableHead>
                         <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase">Identity</TableHead>
-                        <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase">Current Site</TableHead>
+                        <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase">Placement Context</TableHead>
                         <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Execution</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -571,12 +574,23 @@ function InspectionsContent() {
                             <TableCell>
                               <div className="flex flex-col gap-1">
                                 <span className="text-sm font-bold text-slate-900 group-hover:text-primary transition-colors">{asset.asset_name || asset.item_name}</span>
-                                <span className="text-[10px] font-mono font-bold text-slate-400">TAG: {asset.item_code}</span>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-[10px] font-mono font-bold text-slate-400">TAG: {asset.item_code}</span>
+                                    <span className="text-slate-200">|</span>
+                                    <span className="text-[9px] text-slate-400 uppercase font-bold tracking-tight">{asset.groups?.name || 'Asset'}</span>
+                                </div>
                               </div>
                             </TableCell>
                             <TableCell>
-                              <div className="flex items-center gap-2.5 text-xs font-bold text-slate-600">
-                                <MapPin className="h-4 w-4 text-primary/40" /> {asset.locations?.name || 'Unassigned'}
+                              <div className="space-y-1.5">
+                                <div className="flex items-center gap-2.5 text-xs font-bold text-slate-600">
+                                    <MapPin className="h-4 w-4 text-primary/40" /> {asset.locations?.name || 'Unassigned Site'}
+                                </div>
+                                <div className="flex items-center gap-2 text-[10px] text-slate-400 font-medium">
+                                    <Building className="h-3 w-3 opacity-50" /> {asset.departments?.name || 'N/A'}
+                                    <span className="mx-1">•</span>
+                                    <Layers className="h-3 w-3 opacity-50" /> {asset.floors?.name || 'N/A'}
+                                </div>
                               </div>
                             </TableCell>
                             <TableCell className="text-right pr-10">
