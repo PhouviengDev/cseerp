@@ -112,15 +112,15 @@ const formSchema = z.object({
   location_details: z.string().optional(),
   department_id: z.string().optional(),
   floor_id: z.string().optional(),
-  status: part.status ?? '',
-  condition: part.condition ?? '',
-  brand: part.brand ?? '',
-  vehicle_model: part.vehicle_model ?? '',
-  license_plate: part.license_plate ?? '',
-  engine_no: part.engine_no ?? '',
-  vin: part.vin ?? '',
-  year: part.year ?? 0,
-  mileage: part.mileage ?? 0,
+  status: z.string().optional().or(z.literal('')),
+  condition: z.string().optional().or(z.literal('')),
+  brand: z.string().optional().or(z.literal('')),
+  vehicle_model: z.string().optional().or(z.literal('')),
+  license_plate: z.string().optional().or(z.literal('')),
+  engine_no: z.string().optional().or(z.literal('')),
+  vin: z.string().optional().or(z.literal('')),
+  year: z.coerce.number().optional(),
+  mileage: z.coerce.number().optional(),
 });
 
 type EditPartFormValues = z.infer<typeof formSchema>;
@@ -959,6 +959,120 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                       <CalendarComponent mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setWarrantyDateOpen(false); }} initialFocus />
                     </PopoverContent>
                   </Popover>
+                </FormItem>
+              )} />
+          </CardContent>
+        </Card>
+
+        <Card className={cn("border shadow-sm", cardStyle)}>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <MapPin className="h-3.5 w-3.5 text-primary"/>
+              Logistics & Storage
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <FormField control={form.control} name="location_id" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Storage Location</FormLabel>
+                  <Popover open={locationPopoverOpen} onOpenChange={setLocationPopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                          <span className="truncate">{field.value ? locations.find(l => l.id === field.value)?.name : "Select location"}</span>
+                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                      <Command>
+                        <CommandInput placeholder="Search location..." className="h-10" />
+                        <CommandList>
+                          <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No location found.</CommandEmpty>
+                          <CommandGroup>
+                            {locations.map(l => (
+                              <CommandItem key={l.id} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", l.id === field.value ? "opacity-100" : "opacity-0")} />
+                                {l.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="floor_id" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Layers className="h-3.5 w-3.5" />Floor Level</FormLabel>
+                  <Popover open={floorPopoverOpen} onOpenChange={setFloorPopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                          <span className="truncate">{field.value ? floors.find(f => f.id === field.value)?.name : "Select floor"}</span>
+                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                      <Command>
+                        <CommandInput placeholder="Search floor..." className="h-10" />
+                        <CommandList>
+                          <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No floor found.</CommandEmpty>
+                          <CommandGroup>
+                            {floors.map(f => (
+                              <CommandItem key={f.id} onSelect={() => { field.onChange(f.id); setFloorPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", f.id === field.value ? "opacity-100" : "opacity-0")} />
+                                {f.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="department_id" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Briefcase className="h-3.5 w-3.5" />Department</FormLabel>
+                  <Popover open={departmentPopoverOpen} onOpenChange={setDepartmentPopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                          <span className="truncate">{field.value ? departments.find(d => d.id === field.value)?.name : "Select department"}</span>
+                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                      <Command>
+                        <CommandInput placeholder="Search department..." className="h-10" />
+                        <CommandList>
+                          <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No department found.</CommandEmpty>
+                          <CommandGroup>
+                            {departments.map(d => (
+                              <CommandItem key={d.id} onSelect={() => { field.onChange(d.id); setDepartmentPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", d.id === field.value ? "opacity-100" : "opacity-0")} />
+                                {d.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </FormItem>
+              )} />
+              
+              <FormField control={form.control} name="location_details" render={({ field }) => (
+                <FormItem className="md:col-span-3">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Location Details</FormLabel>
+                  <FormControl>
+                    <Textarea placeholder="Specific shelf, bin, or room notes..." {...field} value={field.value ?? ''} className="min-h-[80px] bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-colors py-3 text-xs" />
+                  </FormControl>
+                  <FormMessage />
                 </FormItem>
               )} />
           </CardContent>
