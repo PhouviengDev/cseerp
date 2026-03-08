@@ -13,7 +13,7 @@ import type { SparePart, Category } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Download, Calculator, Tag, List, Layers, Info, ChevronDown, GripVertical, ArrowUpDown, ChevronRight, Banknote, ShieldCheck, Clock, RefreshCw } from 'lucide-react';
+import { Download, Calculator, Tag, List, Layers, Info, ChevronDown, GripVertical, ArrowUpDown, ChevronRight, Banknote, ShieldCheck, Clock, RefreshCw, CheckCircle2 } from 'lucide-react';
 import Papa from 'papaparse';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Link from 'next/link';
@@ -42,6 +42,7 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { Separator } from '@/components/ui/separator';
 
 const formatUSD = (amount: number | null | undefined) => {
   const val = amount || 0;
