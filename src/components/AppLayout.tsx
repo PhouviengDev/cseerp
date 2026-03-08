@@ -153,7 +153,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
   const isActive = useCallback((path: string, exact = false) => {
     if (exact) return pathname === path;
     if (path === '/dashboard') return pathname === '/' || pathname.startsWith('/dashboard') || pathname.startsWith('/asset/dashboard-a');
-    if (path === '/asset') return pathname === '/asset' || (pathname.startsWith('/asset/') && !pathname.startsWith('/asset/licenses') && !pathname.startsWith('/asset/scan-barcode'));
+    if (path === '/asset') return pathname === '/asset' || (pathname.startsWith('/asset/') && !pathname.startsWith('/asset/licenses') && !pathname.startsWith('/asset/scan-barcode') && !pathname.startsWith('/asset/dashboard-a'));
     if (path === '/data-manage') return pathname.startsWith('/data-manage');
     if (path === '/reports') return pathname.startsWith('/reports');
     if (path === '/transactions') return ['/receive', '/issue'].some(p => pathname.startsWith(p));
