@@ -667,7 +667,7 @@ export default function DepreciationReportPage() {
           <div className="flex items-center gap-2 px-2 w-full xl:w-auto">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="h-10 px-6 rounded-xl bg-slate-900 text-white hover:bg-slate-800 border-none shadow-lg font-bold text-[10px] uppercase tracking-widest transition-all active:scale-95">
+                <Button variant="outline" className="h-10 px-6 rounded-xl bg-slate-900 text-white hover:bg-primary hover:text-white border-none shadow-lg font-bold text-[10px] uppercase tracking-widest transition-all active:scale-95">
                   <Download className="mr-2 h-3.5 w-3.5" /> Export
                 </Button>
               </DropdownMenuTrigger>
@@ -689,7 +689,7 @@ export default function DepreciationReportPage() {
               <Layers className="h-3.5 w-3.5" /> Logical Groups
             </TabsTrigger>
             <TabsTrigger value="details" className="gap-2 px-4 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
-              <List className="h-3.5 w-3.5" /> Audit Detail ({assets.length})
+              <List className="h-3.5 w-3.5" /> Depreciation Details ({assets.length})
             </TabsTrigger>
           </TabsList>
 
