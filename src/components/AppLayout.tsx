@@ -46,7 +46,7 @@ const navItems = [
   {
     label: 'Dashboard',
     icon: LayoutDashboard,
-    href: '/dashboard',
+    href: '/',
     subItems: [
       { href: '/', label: 'D-I', exact: true },
       { href: '/dashboard/d-s', label: 'D-S' },
@@ -69,7 +69,7 @@ const navItems = [
   {
     label: 'Transactions',
     icon: Replace,
-    href: '/transactions',
+    href: '/receive',
     subItems: [
       { href: '/receive', label: 'Receive' },
       { href: '/issue', label: 'Issue' },
@@ -78,7 +78,7 @@ const navItems = [
   {
     label: 'Purchasing',
     icon: ShoppingCart,
-    href: '/purchasing',
+    href: '/requests',
     subItems: [
       { href: '/requests', label: 'Purchase Requests' },
       { href: '/order', label: 'Purchase Orders' },
@@ -111,7 +111,7 @@ const navItems = [
   {
     label: 'Reports',
     icon: FileText,
-    href: '/reports',
+    href: '/reports/activity',
     subItems: [
       { href: '/reports/activity', label: 'Activity Report' },
       { href: '/reports/asset-report', label: 'Asset Report' },
@@ -152,12 +152,25 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
   
   const isActive = useCallback((path: string, exact = false) => {
     if (exact) return pathname === path;
-    if (path === '/dashboard') return pathname === '/' || pathname.startsWith('/dashboard') || pathname.startsWith('/asset/dashboard-a');
-    if (path === '/asset') return pathname === '/asset' || (pathname.startsWith('/asset/') && !pathname.startsWith('/asset/licenses') && !pathname.startsWith('/asset/scan-barcode') && !pathname.startsWith('/asset/dashboard-a'));
+    
+    // Hardened mutual exclusivity logic
+    if (path === '/') {
+      return pathname === '/' || pathname.startsWith('/dashboard') || pathname.startsWith('/asset/dashboard-a');
+    }
+    
+    if (path === '/asset') {
+      return pathname === '/asset' || (pathname.startsWith('/asset/') && !pathname.startsWith('/asset/licenses') && !pathname.startsWith('/asset/scan-barcode') && !pathname.startsWith('/asset/dashboard-a'));
+    }
+    
+    if (path === '/inspections') {
+      return pathname.startsWith('/inspections');
+    }
+
     if (path === '/data-manage') return pathname.startsWith('/data-manage');
-    if (path === '/reports') return pathname.startsWith('/reports');
-    if (path === '/transactions') return ['/receive', '/issue'].some(p => pathname.startsWith(p));
-    if (path === '/purchasing') return ['/requests', '/order'].some(p => pathname.startsWith(p));
+    if (path === '/reports/activity') return pathname.startsWith('/reports');
+    if (path === '/receive') return ['/receive', '/issue'].some(p => pathname.startsWith(p));
+    if (path === '/requests') return ['/requests', '/order'].some(p => pathname.startsWith(p));
+    
     return pathname.startsWith(path);
   }, [pathname]);
 

@@ -1,37 +1,37 @@
 
 'use client';
 
-import { useEffect, useState, useRef, Suspense, useMemo, useCallback } from 'react';
+import { useEffect, useState, useRef, Suspense, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import { 
-  ChevronRight, 
-  ClipboardCheck, 
-  ArrowRight, 
-  History, 
-  PlusCircle, 
-  Settings2,
-  ShieldCheck,
-  ScanLine, 
-  ClipboardList, 
-  Search, 
-  Filter, 
-  X, 
-  Check, 
-  RotateCcw, 
-  ArrowUpDown, 
-  Package, 
-  CheckCircle2, 
-  Clock, 
-  LayoutGrid, 
-  Info, 
-  MapPin,
-  Loader2,
-  Building,
-  Layers,
-  ChevronsUpDown
+import {
+    ChevronRight,
+    ClipboardCheck,
+    ArrowRight,
+    History,
+    PlusCircle,
+    Settings2,
+    ShieldCheck,
+    ScanLine,
+    ClipboardList,
+    Search,
+    Filter,
+    X,
+    Check,
+    RotateCcw,
+    ArrowUpDown,
+    Package,
+    CheckCircle2,
+    Clock,
+    LayoutGrid,
+    Info,
+    MapPin,
+    Loader2,
+    Building,
+    Layers,
+    ChevronsUpDown
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -68,7 +68,7 @@ interface MultiSelectFilterProps {
 function MultiSelectFilter({ title, options, selectedValues, onChange }: MultiSelectFilterProps) {
   const [open, setOpen] = useState(false);
 
-  const toggleValue = (value: string) => {
+   const toggleValue = (value: string) => {
     if (selectedValues.includes(value)) {
       onChange(selectedValues.filter((v) => v !== value));
     } else {
@@ -107,13 +107,13 @@ function MultiSelectFilter({ title, options, selectedValues, onChange }: MultiSe
                     {selectedValues.length} Selected
                   </Badge>
                 ) : (
-                  options
+                   options
                     .filter((option) => selectedValues.includes(option))
                     .map((option) => (
                       <Badge
                         variant="secondary"
                         key={option}
-                        className="rounded-full px-1.5 h-4 text-[9px] font-bold bg-primary text-white border-none"
+                        className="rounded-full px-1.5 h-4 text-[9px] font-bold  bg-primary text-white border-none"
                       >
                         {option}
                       </Badge>
@@ -141,14 +141,14 @@ function MultiSelectFilter({ title, options, selectedValues, onChange }: MultiSe
                   >
                     <div
                       className={cn(
-                        "mr-2 flex h-4 w-4 items-center justify-center rounded-md border border-primary",
+                        "mr-2 flex h-4 w-4 items-center  justify-center rounded-md border border-primary",
                         isSelected
                           ? "bg-primary text-primary-foreground"
                           : "opacity-50 [&_svg]:invisible"
                       )}
                     >
                       <Check className={cn("h-3 w-3")} />
-                    </div>
+                     </div>
                     <span>{option}</span>
                   </CommandItem>
                 );
@@ -180,7 +180,7 @@ function InspectionsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
-  
+
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -196,24 +196,24 @@ function InspectionsContent() {
   const [activeTab, setActiveTab] = useState('list');
 
   // Filter States
-  const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
+   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
   const [selectedDepartments, setSelectedDepartments] = useState<string[]>([]);
   const [selectedFloors, setSelectedFloors] = useState<string[]>([]);
   const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
 
-  // Sorting state
+   // Sorting state
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   // Pagination state
   const [page, setPage] = useState(1);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const  [rowsPerPage, setRowsPerPage] = useState(10);
 
   // Scanner state
   const videoRef = useRef<HTMLVideoElement>(null);
   const codeReader = useRef(new BrowserMultiFormatReader());
   const controlsRef = useRef<IScannerControls | null>(null);
-  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const [hasCameraPermission , setHasCameraPermission] = useState<boolean | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -228,7 +228,7 @@ function InspectionsContent() {
     getSession();
   }, [router]);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     if (!session) return;
     setLoading(true);
     try {
@@ -236,9 +236,9 @@ function InspectionsContent() {
         setProjects(projectsData || []);
 
         if (projectId && batchId) {
-            // Fetch all active assets and filter locally to ensure parity with the "All Assets" view
-            // and avoid potential UUID vs Text mismatch issues in direct .eq() filters
-            const assetsRes = await supabase
+            // Fetch ALL non-disposed assets and then filter locally to ensure consistency with the "All Assets" view.
+            // This bypasses any database-level type mismatch or relationship resolution issues.
+            const { data: allAssets, error: assetsError } = await supabase
                 .from('asset_parts')
                 .select(`
                     *,
@@ -249,33 +249,34 @@ function InspectionsContent() {
                     groups (name)
                 `)
                 .neq('status', 'Disposed');
+
+            if (assetsError) throw assetsError;
             
-            if (assetsRes.error) throw assetsRes.error;
-            
-            // Filter by project_id locally
-            const filteredByProject = (assetsRes.data || []).filter(asset => asset.project_id === projectId);
+            // Filter the assets by project locally
+            const filteredByProject = (allAssets || []).filter(asset => asset.project_id === projectId);
             setProjectAssets(filteredByProject as any[]);
 
-            const { data: batchInspections } = await supabase
+            const { data: batchInspections, error: inspectionsError } = await supabase
                 .from('asset_inspections')
                 .select('*')
                 .eq('batch_id', batchId);
-            
+
+            if (inspectionsError) throw inspectionsError;
             setInspections(batchInspections || []);
         }
     } catch (error) {
-        console.error('Error fetching data:', error);
+         console.error('Error fetching data:', error);
         toast({ title: 'Error', description: 'Failed to load assets for inspection.', variant: 'destructive' });
     } finally {
         setLoading(false);
     }
-  };
+  }, [session, projectId, batchId, toast]);
 
-  useEffect(() => {
+   useEffect(() => {
     if (mounted && session) {
       fetchData();
     }
-  }, [projectId, batchId, session, mounted]);
+  }, [session, mounted, fetchData]);
 
   const startScanner = async () => {
     if (!videoRef.current) return;
@@ -301,7 +302,7 @@ function InspectionsContent() {
       controlsRef.current.stop();
       controlsRef.current = null;
     }
-  };
+   };
 
   useEffect(() => {
     if (activeTab === 'scanner' && mounted && projectId && batchId) {
@@ -310,11 +311,11 @@ function InspectionsContent() {
         clearTimeout(timer);
         stopScanner();
       };
-    } else {
+     } else {
       stopScanner();
     }
   }, [activeTab, mounted, projectId, batchId]);
-  
+
   const handleScanSuccess = async (scannedCode: string) => {
     const { data: foundAsset } = await supabase
         .from('asset_parts')
@@ -397,21 +398,11 @@ function InspectionsContent() {
   const totalPages = Math.ceil(filteredAssets.length / rowsPerPage);
 
   const activeProjectName = useMemo(() => {
-    if (!projectId || projects.length === 0) return 'Loading...';
-    return projects.find(p => p.id === projectId)?.name || 'N/A';
+    if (!projectId) return null;
+    if (projects.length === 0) return 'Loading scope...';
+    const found = projects.find(p => p.id === projectId);
+    return found ? found.name : 'Unknown Project';
   }, [projectId, projects]);
-
-  if (!mounted || (loading && !session)) {
-    return (
-      <AppLayout session={session}>
-        <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
-          <Skeleton className="h-4 w-48 rounded-md" />
-          <Skeleton className="h-10 w-64 rounded-xl" />
-          <Skeleton className="h-[400px] w-full max-w-2xl mx-auto rounded-[2.5rem]" />
-        </div>
-      </AppLayout>
-    );
-  }
 
   const handleStartAudit = () => {
     router.push(`/inspections?batchId=${selectedBatch}&projectId=${selectedProject}`);
@@ -439,18 +430,22 @@ function InspectionsContent() {
               </>
             )}
           </div>
-          
+
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
             <div className="space-y-1">
               <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">
                 {projectId && batchId ? "Active Campaign Audit" : "Asset Physical Audit"}
               </h1>
-              <p className="text-slate-500 text-sm font-medium">
-                {projectId && batchId 
-                  ? `Project Scope: ${activeProjectName}`
-                  : "Verify hardware presence and assess equipment condition across sites."
-                }
-              </p>
+              {projectId && batchId && (
+                <p className="text-slate-500 text-sm font-medium">
+                  Project Scope: <span className="text-primary font-bold">{activeProjectName}</span>
+                </p>
+              )}
+              {!projectId && !batchId && (
+                <p className="text-slate-500 text-sm font-medium">
+                  Verify hardware presence and assess equipment condition across sites.
+                </p>
+              )}
             </div>
             {(batchId && projectId) && (
               <Button variant="outline" className="rounded-xl h-11 bg-white shadow-sm font-bold text-xs uppercase tracking-widest text-slate-600 border-slate-200" onClick={() => router.push('/inspections')}>
@@ -504,31 +499,18 @@ function InspectionsContent() {
                           </Select>
                       </div>
                   </div>
-                  <Button 
-                      size="lg" 
+                  <Button
+                      size="lg"
                       onClick={handleStartAudit}
                       className={cn(
-                          "w-full h-14 rounded-2xl font-bold text-sm uppercase tracking-[0.2em] shadow-lg transition-all active:scale-[0.98]",
-                          selectedBatch && selectedProject ? "bg-slate-900 hover:bg-slate-800 text-white" : "bg-slate-100 text-slate-400 cursor-not-allowed"
+                          "w-full h-14 rounded-2xl font-bold text-sm uppercase tracking-widest text-white bg-primary hover:bg-primary/90 transition-all disabled:opacity-50"
                       )}
-                      disabled={!(selectedBatch && selectedProject)}
+                      disabled={!selectedBatch || !selectedProject}
                   >
-                      Proceed to Register <ArrowRight className="ml-3 h-5 w-5" />
+                      Proceed to Register
                   </Button>
               </CardContent>
             </Card>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <div className="p-6 rounded-[2rem] bg-white shadow-sm border border-slate-100 space-y-3">
-                <div className="size-10 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600"><History className="h-5 w-5" /></div>
-                <h3 className="font-bold text-sm text-slate-900">Resume Session</h3>
-                <p className="text-xs text-slate-500 leading-relaxed">Continue a pending audit from your history.</p>
-              </div>
-              <div className="p-6 rounded-[2rem] bg-white shadow-sm border border-slate-100 space-y-3">
-                <div className="size-10 rounded-xl bg-success/5 flex items-center justify-center text-success"><ShieldCheck className="h-5 w-5" /></div>
-                <h3 className="font-bold text-sm text-slate-900">Compliance View</h3>
-                <p className="text-xs text-slate-500 leading-relaxed">Review standard condition rating procedures.</p>
-              </div>
-            </div>
           </div>
         ) : (
           /* Active Audit View */
