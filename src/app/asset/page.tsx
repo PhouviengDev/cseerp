@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, Project, Category } from '@/types';
+import type { SparePart, Location, Project, Category, Group, Type, Color, Floor, Department } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -46,7 +46,9 @@ import {
   ArrowUpRight,
   Monitor,
   Package,
-  ArrowDownLeft
+  ArrowDownLeft,
+  Check,
+  ChevronsUpDown
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -108,7 +110,124 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Separator } from '@/components/ui/separator';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
+interface MultiSelectFilterProps {
+  title: string;
+  options: { label: string; value: string }[];
+  selectedValues: string[];
+  onChange: (values: string[]) => void;
+}
+
+function MultiSelectFilter({ title, options, selectedValues, onChange }: MultiSelectFilterProps) {
+  const [open, setOpen] = useState(false);
+
+  const toggleValue = (value: string) => {
+    if (selectedValues.includes(value)) {
+      onChange(selectedValues.filter((v) => v !== value));
+    } else {
+      onChange([...selectedValues, value]);
+    }
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          className={cn(
+            "h-12 border-none bg-white shadow-sm rounded-2xl font-bold text-[10px] uppercase tracking-widest text-slate-600 transition-all",
+            selectedValues.length > 0 && "text-primary bg-primary/5"
+          )}
+        >
+          <Filter className="mr-2 h-3.5 w-3.5 opacity-60" />
+          {title}
+          {selectedValues.length > 0 && (
+            <>
+              <Separator orientation="vertical" className="mx-2 h-4" />
+              <Badge
+                variant="secondary"
+                className="rounded-full px-1.5 h-4 text-[9px] font-bold bg-primary text-white border-none lg:hidden"
+              >
+                {selectedValues.length}
+              </Badge>
+              <div className="hidden space-x-1 lg:flex">
+                {selectedValues.length > 1 ? (
+                  <Badge
+                    variant="secondary"
+                    className="rounded-full px-1.5 h-4 text-[9px] font-bold bg-primary text-white border-none"
+                  >
+                    {selectedValues.length} Selected
+                  </Badge>
+                ) : (
+                   options
+                    .filter((option) => selectedValues.includes(option.value))
+                    .map((option) => (
+                      <Badge
+                        variant="secondary"
+                        key={option.value}
+                        className="rounded-full px-1.5 h-4 text-[9px] font-bold bg-primary text-white border-none"
+                      >
+                        {option.label}
+                      </Badge>
+                    ))
+                )}
+              </div>
+            </>
+          )}
+          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-40" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[200px] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start">
+        <Command>
+          <CommandInput placeholder={title} className="h-10" />
+          <CommandList>
+            <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No results found.</CommandEmpty>
+            <CommandGroup>
+              {options.map((option) => {
+                const isSelected = selectedValues.includes(option.value);
+                return (
+                  <CommandItem
+                    key={option.value}
+                    onSelect={() => toggleValue(option.value)}
+                    className="py-2.5 px-4 text-xs font-medium"
+                  >
+                    <div
+                      className={cn(
+                        "mr-2 flex h-4 w-4 items-center justify-center rounded-md border border-primary",
+                        isSelected
+                          ? "bg-primary text-primary-foreground"
+                          : "opacity-50 [&_svg]:invisible"
+                      )}
+                    >
+                      <Check className={cn("h-3 w-3")} />
+                     </div>
+                    <span>{option.label}</span>
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+            {selectedValues.length > 0 && (
+              <>
+                <CommandSeparator />
+                <CommandGroup>
+                  <CommandItem
+                    onSelect={() => onChange([])}
+                    className="justify-center text-center py-3 text-[10px] font-bold uppercase tracking-widest text-primary hover:bg-primary/5 cursor-pointer"
+                  >
+                    Clear filters
+                  </CommandItem>
+                </CommandGroup>
+              </>
+            )}
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 function AssetSkeleton() {
   return (
@@ -229,6 +348,7 @@ export default function AssetPage() {
   const [allLocations, setAllLocations] = useState<Location[]>([]);
   const [allProjects, setAllProjects] = useState<Project[]>([]);
   const [allCategories, setAllCategories] = useState<Category[]>([]);
+  const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const [isImportDialogOpen, setImportDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
@@ -237,9 +357,13 @@ export default function AssetPage() {
   const [isCheckinDialogOpen, setCheckinOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [projectFilter, setProjectFilter] = useState('all');
-  const [categoryFilter, setProjectCategoryFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
+  
+  // Multi-select filter states
+  const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
+
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const router = useRouter();
   const { toast } = useToast();
@@ -450,6 +574,16 @@ export default function AssetPage() {
     }
   }
 
+  const fetchGroups = async () => {
+    try {
+      const { data, error } = await supabase.from('groups').select('*').order('name', { ascending: true });
+      if (error) throw error;
+      setAllGroups(data || []);
+    } catch (error) {
+      toast({ title: 'Error fetching groups', description: (error as Error).message, variant: 'destructive' });
+    }
+  }
+
 
   useEffect(() => {
     const getSessionAndData = async () => {
@@ -467,6 +601,7 @@ export default function AssetPage() {
         fetchLocations(),
         fetchProjects(),
         fetchCategories(),
+        fetchGroups(),
       ]);
 
       setLoading(false);
@@ -656,13 +791,14 @@ export default function AssetPage() {
         part.location_details?.toLowerCase().includes(query)
       );
 
-      const projectMatch = projectFilter === 'all' || part.project_id === projectFilter;
-      const categoryMatch = categoryFilter === 'all' || part.groups?.category_id === categoryFilter;
+      const projectMatch = selectedProjects.length === 0 || selectedProjects.includes(part.project_id || '');
+      const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(part.groups?.category_id || '');
+      const groupMatch = selectedGroups.length === 0 || selectedGroups.includes(part.group_id || '');
       
       const partStatus = getPartStatus(part);
-      const statusMatch = statusFilter === 'all' || partStatus === statusFilter;
+      const statusMatch = selectedStatuses.length === 0 || selectedStatuses.includes(partStatus);
 
-      return searchMatch && projectMatch && categoryMatch && statusMatch;
+      return searchMatch && projectMatch && categoryMatch && groupMatch && statusMatch;
     });
 
     if (sortColumn) {
@@ -713,7 +849,7 @@ export default function AssetPage() {
     }
 
     return filtered;
-  }, [parts, searchQuery, projectFilter, categoryFilter, statusFilter, sortColumn, sortDirection]);
+  }, [parts, searchQuery, selectedProjects, selectedCategories, selectedGroups, selectedStatuses, sortColumn, sortDirection]);
   
   const analyticalStats = useMemo(() => {
     const total = filteredAndSortedParts.length;
@@ -721,6 +857,13 @@ export default function AssetPage() {
     const deployed = total - available;
     return { total, available, deployed };
   }, [filteredAndSortedParts]);
+
+  const filterOptions = useMemo(() => ({
+    projects: allProjects.map(p => ({ label: p.name, value: p.id })),
+    categories: allCategories.map(c => ({ label: c.name, value: c.id })),
+    groups: allGroups.map(g => ({ label: g.name, value: g.id })),
+    statuses: ['Ready to Deploy', 'Deployed', 'Being Repaired', 'Broken', 'Lost or Stolen', 'Disposed'].map(s => ({ label: s, value: s }))
+  }), [allProjects, allCategories, allGroups]);
 
   const paginatedParts = useMemo(() => {
     const startIndex = (page - 1) * rowsPerPage;
@@ -889,25 +1032,11 @@ export default function AssetPage() {
                 />
             </div>
             <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto px-2">
-              <Select value={projectFilter} onValueChange={setProjectFilter}>
-                  <SelectTrigger className="h-12 bg-white border-none shadow-sm rounded-2xl min-w-[140px] text-xs font-bold uppercase tracking-widest text-slate-600">
-                      <SelectValue placeholder="All Projects" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-2xl border-none shadow-xl">
-                      <SelectItem value="all">All Projects</SelectItem>
-                      {allProjects.map(proj => <SelectItem key={proj.id} value={proj.id}>{proj.name}</SelectItem>)}
-                  </SelectContent>
-              </Select>
-              
-              <Select value={categoryFilter} onValueChange={setProjectCategoryFilter}>
-                  <SelectTrigger className="h-12 bg-white border-none shadow-sm rounded-2xl min-w-[140px] text-xs font-bold uppercase tracking-widest text-slate-600">
-                      <SelectValue placeholder="All Categories" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-2xl border-none shadow-xl">
-                      <SelectItem value="all">All Categories</SelectItem>
-                      {allCategories.map(cat => <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>)}
-                  </SelectContent>
-              </Select>
+              {/* Refined Multi-select Filters */}
+              <MultiSelectFilter title="Projects" options={filterOptions.projects} selectedValues={selectedProjects} onChange={setSelectedProjects} />
+              <MultiSelectFilter title="Categories" options={filterOptions.categories} selectedValues={selectedCategories} onChange={setSelectedCategories} />
+              <MultiSelectFilter title="Groups" options={filterOptions.groups} selectedValues={selectedGroups} onChange={setSelectedGroups} />
+              <MultiSelectFilter title="Status" options={filterOptions.statuses} selectedValues={selectedStatuses} onChange={setSelectedStatuses} />
 
               <div className="flex items-center gap-2 bg-white/50 p-1 rounded-2xl border border-slate-200/50">
                 <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-auto">
@@ -995,10 +1124,6 @@ export default function AssetPage() {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-
-              <Button variant="outline" className="h-12 w-12 p-0 rounded-2xl bg-white border-none shadow-sm">
-                <Filter className="h-4 w-4 text-slate-400" />
-              </Button>
             </div>
         </div>
 
@@ -1023,7 +1148,7 @@ export default function AssetPage() {
                       <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center py-8"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary/40"/></TableCell></TableRow>
                     ) : paginatedParts.length > 0 ? (
                       paginatedParts.map((part) => (
-                        <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0">
+                        <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">
                           {visibleColumns.map(column => (
                             <TableCell key={column.id} className="py-5 h-24 px-4">
                               {renderCellContent(part, column.id)}
@@ -1312,7 +1437,7 @@ export default function AssetPage() {
                 </DialogHeader>
               </div>
               <div className="p-8 overflow-y-auto flex-1">
-                <CheckinForm part={selectedPart} onCheckin={handleCheckin} tableName="asset_parts" />
+                <CheckinForm part={selectedPart} onCheckin={handleCheckin} tableName={tableName} />
               </div>
             </DialogContent>
           </Dialog>
