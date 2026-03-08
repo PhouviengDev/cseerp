@@ -631,7 +631,7 @@ export default function DepreciationReportPage() {
         </div>
 
         {/* Glass-morphism Filter Bar */}
-        <div className="flex flex-col xl:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="flex flex-col xl:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex flex-wrap items-center gap-2 flex-1 w-full px-2">
             <div className="flex items-center bg-white rounded-xl px-3 h-10 border-none shadow-sm gap-2">
               <Tag className="h-3.5 w-3.5 text-slate-400" />
@@ -667,7 +667,7 @@ export default function DepreciationReportPage() {
           <div className="flex items-center gap-2 px-2 w-full xl:w-auto">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="h-10 px-6 rounded-xl bg-slate-900 text-white hover:bg-primary hover:text-white border-none shadow-lg font-bold text-[10px] uppercase tracking-widest transition-all active:scale-95">
+                <Button variant="outline" className="h-10 px-6 rounded-xl bg-slate-900 text-white hover:bg-primary border-none shadow-lg font-bold text-[10px] uppercase tracking-widest transition-all active:scale-95">
                   <Download className="mr-2 h-3.5 w-3.5" /> Export
                 </Button>
               </DropdownMenuTrigger>
@@ -676,7 +676,7 @@ export default function DepreciationReportPage() {
                   Category Groups Summary
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleExportDetails} className="rounded-lg text-xs py-2.5 font-medium cursor-pointer">
-                  Full Asset Audit Details
+                  All Depreciation Detail
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -693,7 +693,7 @@ export default function DepreciationReportPage() {
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="groups" className="animate-in fade-in-50 duration-500 mt-0">
+          <TabsContent value="groups" className="animate-in fade-in-50 duration-500">
             <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
               <CardContent className="p-0">
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleGroupDragEnd}>
@@ -731,7 +731,7 @@ export default function DepreciationReportPage() {
             </Card>
           </TabsContent>
 
-          <TabsContent value="details" className="animate-in fade-in-50 duration-500 space-y-6 mt-0">
+          <TabsContent value="details" className="animate-in fade-in-50 duration-500 space-y-6">
             <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
