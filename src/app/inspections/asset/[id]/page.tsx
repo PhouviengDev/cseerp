@@ -27,7 +27,9 @@ import {
   Search,
   CheckCircle2,
   Settings2,
-  ImageIcon
+  ImageIcon,
+  Info,
+  Gauge
 } from 'lucide-react';
 import Link from 'next/link';
 import type { SparePart } from '@/types';
@@ -278,7 +280,7 @@ function InspectionFormComponent() {
                                             <p className="text-sm font-bold text-slate-900">Vehicle</p>
                                         </div>
                                     </div>
-                                )} Custody
+                                )}
                             </CardContent>
                         </Card>
 
