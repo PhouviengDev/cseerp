@@ -925,7 +925,7 @@ export default function AssetPage() {
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className={cn(
-                    "h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600 transition-all",
+                    "h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600",
                     activeFilterCount > 0 && "text-primary bg-primary/5"
                   )}>
                     <Filter className="mr-2 h-4 w-4 text-primary" />
@@ -937,7 +937,7 @@ export default function AssetPage() {
                     )}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" align="end">
+                <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" align="end" portal={false}>
                   <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                     <h3 className="font-bold text-sm text-slate-900">Filter Assets</h3>
                     {activeFilterCount > 0 && (
