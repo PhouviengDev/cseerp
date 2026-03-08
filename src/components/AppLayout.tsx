@@ -1,4 +1,3 @@
-
 'use client';
 
 import { AuthSession } from '@supabase/supabase-js';
@@ -127,8 +126,10 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
   const [session, setSession] = useState<AuthSession | null>(initialSession);
   const sessionRef = useRef<AuthSession | null>(initialSession);
   const [openSection, setOpenSection] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
   
   useEffect(() => {
+    setMounted(true);
     const getSession = async () => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       if (currentSession?.user.id !== sessionRef.current?.user.id) {
@@ -151,10 +152,8 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
   }, []);
   
   const isActive = useCallback((path: string, exact = false) => {
-    // Force exact match for report sub-items to prevent double highlighting
     if (exact || path.startsWith('/reports/')) return pathname === path;
     
-    // Hardened mutual exclusivity logic
     if (path === '/') {
       return pathname === '/' || pathname.startsWith('/dashboard') || pathname.startsWith('/asset/dashboard-a');
     }
@@ -175,8 +174,8 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
     return pathname.startsWith(path);
   }, [pathname]);
 
-  // Sync open section with current path automatically
   useEffect(() => {
+    if (!mounted) return;
     const activeSection = navItems.find(item => 
       item.subItems && (
         isActive(item.href!) || 
@@ -188,11 +187,23 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
     } else {
       setOpenSection(null);
     }
-  }, [pathname, isActive]);
+  }, [pathname, isActive, mounted]);
+
+  if (!mounted) {
+    return (
+      <div className="flex min-h-screen w-full bg-white" suppressHydrationWarning>
+        <div className="flex-1 flex flex-col bg-white">
+          <div className="flex-1 min-h-0 bg-[#F8FAFC] rounded-tl-[2.5rem] border-t border-l">
+            {children}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex min-h-screen w-full bg-white">
-      <Sidebar collapsible="icon" className="border-none bg-white">
+    <div className="flex min-h-screen w-full bg-white" suppressHydrationWarning>
+      <Sidebar collapsible="icon" className="border-none bg-white" suppressHydrationWarning>
         <SidebarRail />
         <SidebarHeader className="h-20 flex items-center justify-center">
           <Link href="/" className="flex items-center gap-3">
