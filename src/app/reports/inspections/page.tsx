@@ -189,9 +189,9 @@ export default function InspectionReportPage() {
 
   const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
     <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-      <CardContent className="p-4 flex items-center gap-3">
-        <div className={cn("size-10 rounded-xl flex items-center justify-center transition-colors shadow-inner", color)}>
-          <Icon className="h-5 w-5" />
+      <CardContent className="p-2.5 flex items-center gap-2.5">
+        <div className={cn("size-9 rounded-xl flex items-center justify-center transition-colors shadow-inner", color)}>
+          <Icon className="h-4.5 w-4.5" />
         </div>
         <div className="space-y-0.5">
           <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
@@ -206,10 +206,10 @@ export default function InspectionReportPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
+      <div className="p-4 sm:p-8 space-y-3 bg-[#F5F2ED] min-h-full">
         {/* Header Section */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1">
             <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
             <ChevronRight className="h-3 w-3" />
             <span className="text-primary">Reports</span>
@@ -247,7 +247,7 @@ export default function InspectionReportPage() {
         </div>
 
         {/* Analytical Stats Bar */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
           <StatCard 
             icon={Package} 
             label="Total Audits" 
@@ -272,14 +272,14 @@ export default function InspectionReportPage() {
         </div>
 
         {/* Unified Utility Bar */}
-        <div className="flex flex-col md:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="flex flex-col md:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="relative flex-1 w-full">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input 
               placeholder="Search by asset name, tag ID, or inspector..." 
               value={searchQuery} 
               onChange={(e) => setSearchQuery(e.target.value)} 
-              className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
+              className="pl-11 h-10 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
             />
           </div>
         </div>
