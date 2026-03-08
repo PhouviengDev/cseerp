@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useRef, Suspense, useCallback, useMemo } from 'react';
@@ -236,8 +235,6 @@ function InspectionsContent() {
         setProjects(projectsData || []);
 
         if (projectId && batchId) {
-            // Fetch ALL non-disposed assets and then filter locally to ensure consistency with the "All Assets" view.
-            // This bypasses any database-level type mismatch or relationship resolution issues.
             const { data: allAssets, error: assetsError } = await supabase
                 .from('asset_parts')
                 .select(`
@@ -252,7 +249,6 @@ function InspectionsContent() {
 
             if (assetsError) throw assetsError;
             
-            // Filter the assets by project locally
             const filteredByProject = (allAssets || []).filter(asset => asset.project_id === projectId);
             setProjectAssets(filteredByProject as any[]);
 
@@ -410,10 +406,28 @@ function InspectionsContent() {
 
   const cardStyle = "transition-all duration-300 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-xl rounded-[2.5rem] overflow-hidden";
 
+  // Hydration guard: ensure we render the same on server and initial client pass
+  if (!mounted) {
+    return (
+      <AppLayout session={null}>
+        <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+          <div className="space-y-4">
+            <Skeleton className="h-4 w-48 rounded-md" />
+            <Skeleton className="h-10 w-64 rounded-xl" />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-[2rem]" />)}
+          </div>
+          <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
+        </div>
+      </AppLayout>
+    );
+  }
+
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
-        {/* Breadcrumb Section */}
+        {/* Header Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
             <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
