@@ -668,7 +668,7 @@ export default function DepreciationReportPage() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="h-10 px-6 rounded-xl bg-slate-900 text-white hover:bg-slate-800 border-none shadow-lg font-bold text-[10px] uppercase tracking-widest transition-all active:scale-95">
-                  <Download className="mr-2 h-3.5 w-3.5" /> Export Report
+                  <Download className="mr-2 h-3.5 w-3.5" /> Export
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl p-1.5 min-w-[200px]">
