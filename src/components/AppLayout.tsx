@@ -167,7 +167,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
     }
 
     if (path === '/data-manage') return pathname.startsWith('/data-manage');
-    if (path === '/reports/activity') return pathname.startsWith('/reports');
+    
     if (path === '/receive') return ['/receive', '/issue'].some(p => pathname.startsWith(p));
     if (path === '/requests') return ['/requests', '/order'].some(p => pathname.startsWith(p));
     
