@@ -54,7 +54,6 @@ import { useToast } from '@/hooks/use-toast';
 // Mock data for inspection batches
 const inspectionBatches = [
     { id: '00000000-0000-0000-0000-000000000001', name: 'Annual Physical Audit 2026' },
-    { id: '00000000-0000-0000-0000-000000000002', name: 'Q1 IT Hardware Check' },
 ];
 
 interface MultiSelectFilterProps {
@@ -214,6 +213,24 @@ function InspectionsContent() {
   const controlsRef = useRef<IScannerControls | null>(null);
   const [hasCameraPermission , setHasCameraPermission] = useState<boolean | null>(null);
 
+  // Persistence logic
+  useEffect(() => {
+    if (mounted && !batchId && !projectId) {
+      const savedBatch = localStorage.getItem('last_audit_batch');
+      const savedProject = localStorage.getItem('last_audit_project');
+      if (savedBatch && inspectionBatches.some(b => b.id === savedBatch)) setSelectedBatch(savedBatch);
+      if (savedProject) setSelectedProject(savedProject);
+    }
+  }, [mounted, batchId, projectId]);
+
+  useEffect(() => {
+    if (selectedBatch) localStorage.setItem('last_audit_batch', selectedBatch);
+  }, [selectedBatch]);
+
+  useEffect(() => {
+    if (selectedProject) localStorage.setItem('last_audit_project', selectedProject);
+  }, [selectedProject]);
+
   useEffect(() => {
     setMounted(true);
     const getSession = async () => {
@@ -246,15 +263,15 @@ function InspectionsContent() {
                     departments (name),
                     floors (name),
                     groups (name)
-                `);
+                `)
+                .eq('project_id', projectId);
 
             if (assetsError) throw assetsError;
             
-            const filteredByProjectAndStatus = (allAssets || []).filter(asset => 
-                asset.project_id === projectId && 
+            const filteredByStatus = (allAssets || []).filter(asset => 
                 asset.status !== 'Disposed'
             );
-            setProjectAssets(filteredByProjectAndStatus as any[]);
+            setProjectAssets(filteredByStatus as any[]);
 
             const { data: batchInspections, error: inspectionsError } = await supabase
                 .from('asset_inspections')
@@ -415,7 +432,7 @@ function InspectionsContent() {
   if (!mounted) {
     return (
       <AppLayout session={null}>
-        <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+        <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full" suppressHydrationWarning>
           <div className="space-y-4">
             <Skeleton className="h-4 w-48 rounded-md" />
             <Skeleton className="h-10 w-64 rounded-xl" />
@@ -431,7 +448,7 @@ function InspectionsContent() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+      <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full" suppressHydrationWarning>
         {/* Header Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
@@ -458,11 +475,6 @@ function InspectionsContent() {
               {projectId && batchId && (
                 <p className="text-slate-500 text-sm font-medium">
                   Project Scope: <span className="text-primary font-bold">{activeProjectName}</span>
-                </p>
-              )}
-              {!projectId && !batchId && (
-                <p className="text-slate-500 text-sm font-medium">
-                  Verify hardware presence and assess equipment condition across sites.
                 </p>
               )}
             </div>
@@ -522,8 +534,8 @@ function InspectionsContent() {
                       size="lg" 
                       onClick={handleStartAudit}
                       className={cn(
-                          "w-full h-14 rounded-2xl font-bold text-sm uppercase tracking-widest text-white transition-all active:scale-[0.98]",
-                          selectedBatch && selectedProject ? "bg-slate-900 hover:bg-slate-800 shadow-lg" : "bg-slate-100 text-slate-400 cursor-not-allowed"
+                          "w-full h-14 rounded-2xl font-bold text-sm uppercase tracking-[0.2em] shadow-lg transition-all active:scale-[0.98]",
+                          selectedBatch && selectedProject ? "bg-slate-900 hover:bg-slate-800 text-white" : "bg-slate-100 text-slate-400 cursor-not-allowed"
                       )}
                       disabled={!selectedBatch || !selectedProject}
                   >
@@ -586,7 +598,7 @@ function InspectionsContent() {
                           <TableRow key={asset.id} className={cn("group h-24 border-b border-slate-50 last:border-0 hover:bg-slate-50/80 transition-colors", isDone && "bg-success/[0.02]")}>
                             <TableCell className="px-8">
                               <Badge variant={isDone ? "success" : "outline"} className="text-[9px] uppercase font-bold tracking-widest px-3 py-1 rounded-md border-none shadow-sm">
-                                {isDone ? <Check className="h-3 w-3 mr-1.5" /> : null}{isDone ? "Audited" : "Pending"}
+                                {isDone ? <Check className="h-3 w-3 mr-1.5" /> : null}{isDone ? "Inspected" : "Pending"}
                               </Badge>
                             </TableCell>
                             <TableCell>
