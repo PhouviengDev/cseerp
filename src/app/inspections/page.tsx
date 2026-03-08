@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useRef, Suspense, useCallback, useMemo } from 'react';
@@ -572,7 +571,7 @@ function InspectionsContent() {
                   <Table>
                     <TableHeader className="bg-slate-50/50 h-12">
                       <TableRow className="hover:bg-transparent border-b border-slate-100">
-                        <TableHead className="px-8 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Audit Status</TableHead>
+                        <TableHead className="px-8 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Inspection Status</TableHead>
                         <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase">Identity</TableHead>
                         <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase">Placement Context</TableHead>
                         <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Execution</TableHead>

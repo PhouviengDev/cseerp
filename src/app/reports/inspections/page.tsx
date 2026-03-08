@@ -297,7 +297,7 @@ export default function InspectionReportPage() {
                   <TableRow className="hover:bg-transparent border-b border-slate-100 h-14">
                     <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Date & Time</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Asset Identity</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Audit Status</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inspection Status</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Condition Rating</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Site Verification</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inspector</TableHead>
