@@ -1133,7 +1133,7 @@ export default function AssetPage() {
                     <div className="flex items-center">
                       <List className="h-4 w-4 mr-2 text-primary" />
                       <span className="truncate">
-                        {selectedTemplateId === 'default' ? 'Default View' : 
+                        {selectedTemplateId === 'default' ? 'D-View' : 
                          selectedTemplateId === 'custom' ? 'Custom View' : 
                          savedTemplates.find(t => t.id === selectedTemplateId)?.name || 'Select Template'}
                       </span>
@@ -1143,7 +1143,7 @@ export default function AssetPage() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-[240px] p-2 rounded-2xl shadow-xl border-none">
                   <DropdownMenuItem onClick={() => handleApplyTemplate('default')} className="rounded-xl text-xs py-2.5 font-semibold">
-                    Default View
+                    D-View
                   </DropdownMenuItem>
                   {selectedTemplateId === 'custom' && (
                     <DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">
@@ -1175,6 +1175,10 @@ export default function AssetPage() {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+
+              <Button variant="outline" className="h-12 w-12 p-0 rounded-2xl bg-white border-none shadow-sm">
+                <FilterIcon className="h-4 w-4 text-slate-400" />
+              </Button>
             </div>
         </div>
 
