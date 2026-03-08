@@ -1171,7 +1171,7 @@ export default function AssetPage() {
                   ))}
                   <DropdownMenuSeparator className="bg-slate-50" />
                   <DropdownMenuItem onClick={() => setSaveTemplateDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold">
-                    <Save className="h-4 w-4 mr-2" /> Save Current as Template
+                    <Save className="h-4 w-4 mr-2" /> Save View
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
