@@ -916,23 +916,23 @@ export default function AssetPage() {
         </div>
 
         {/* Unified Search & Utility Bar */}
-        <div className="flex flex-col lg:flex-row items-center gap-3 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
             <div className="relative flex-1 w-full">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <Input 
                   placeholder="Search by code, name, type, owner or locations..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
+                  className="pl-11 h-9 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium" 
                   suppressHydrationWarning
                 />
             </div>
             
-            <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto px-1">
+            <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto px-1">
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className={cn(
-                    "h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600",
+                    "h-9 px-4 rounded-xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600",
                     activeFilterCount > 0 && "text-primary bg-primary/5"
                   )} suppressHydrationWarning>
                     <FilterIcon className="mr-2 h-4 w-4 text-primary" />
@@ -1088,13 +1088,13 @@ export default function AssetPage() {
                 </PopoverContent>
               </Popover>
 
-              <div className="flex items-center gap-2 bg-white/50 p-1 rounded-2xl border border-slate-200/50">
+              <div className="flex items-center gap-1.5 bg-white/50 p-1 rounded-xl border border-slate-200/50">
                 <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-auto">
-                  <TabsList className="bg-transparent h-10 p-0 gap-1">
-                    <TabsTrigger value="list" className="rounded-xl h-8 px-4 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                  <TabsList className="bg-transparent h-8 p-0 gap-1">
+                    <TabsTrigger value="list" className="rounded-lg h-7 px-3 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
                       <List className="h-3.5 w-3.5 mr-2" /> List
                     </TabsTrigger>
-                    <TabsTrigger value="grid" className="rounded-xl h-8 px-4 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                    <TabsTrigger value="grid" className="rounded-lg h-7 px-3 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
                       <LayoutGrid className="h-3.5 w-3.5 mr-2" /> Grid
                     </TabsTrigger>
                   </TabsList>
@@ -1103,7 +1103,7 @@ export default function AssetPage() {
               
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>
+                  <Button variant="outline" className="h-9 px-4 rounded-xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>
                     <Columns className="mr-2 h-4 w-4 text-primary" />
                     Layout
                   </Button>
@@ -1128,13 +1128,13 @@ export default function AssetPage() {
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="h-12 px-4 rounded-2xl bg-white border-none shadow-sm min-w-[140px] justify-between text-xs font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>
+                  <Button variant="outline" className="h-9 px-4 rounded-xl bg-white border-none shadow-sm min-w-[120px] justify-between text-xs font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>
                     <div className="flex items-center">
                       <List className="h-4 w-4 mr-2 text-primary" />
                       <span className="truncate">
                         {selectedTemplateId === 'default' ? 'D-View' : 
-                         selectedTemplateId === 'custom' ? 'Custom View' : 
-                         savedTemplates.find(t => t.id === selectedTemplateId)?.name || 'Select Template'}
+                         selectedTemplateId === 'custom' ? 'Custom' : 
+                         savedTemplates.find(t => t.id === selectedTemplateId)?.name || 'View'}
                       </span>
                     </div>
                     <ChevronDown className="h-4 w-4 opacity-50" />
