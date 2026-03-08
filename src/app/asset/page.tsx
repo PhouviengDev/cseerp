@@ -532,7 +532,7 @@ export default function AssetPage() {
   const handleCheckin = () => {
     fetchParts();
     setCheckinOpen(false);
-    setSelectedAsset(null);
+    setSelectedPart(null);
   };
   
   const handlePartsImported = () => {
@@ -947,11 +947,10 @@ export default function AssetPage() {
                 </PopoverTrigger>
                 <PopoverContent 
                   className="w-80 p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" 
-                  align="end" 
+                  align="start" 
                   side="bottom"
                   sideOffset={8}
                   collisionPadding={20}
-                  portal={false}
                 >
                   <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                     <h3 className="font-bold text-sm text-slate-900">Narrow Results</h3>
