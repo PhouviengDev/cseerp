@@ -121,7 +121,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 function AssetSkeleton() {
   return (
     <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
-      <Skeleton className="h-10 w-48 rounded-xl" />
+      <Skeleton className="h-4 w-48 rounded-md" />
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-[2rem]" />)}
       </div>
@@ -986,6 +986,33 @@ export default function AssetPage() {
 
                   <ScrollArea className="h-[400px]">
                     <div className="p-6 space-y-8">
+                      {/* Project Section */}
+                      <Collapsible className="space-y-4 pb-2" defaultOpen={false}>
+                        <CollapsibleTrigger className="flex items-center justify-between w-full group">
+                          <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-2 flex-1 text-left">Active Projects</h4>
+                          <ChevronDown className="h-3 w-3 text-slate-400 group-data-[state=open]:rotate-180 transition-transform ml-2 mb-2" />
+                        </CollapsibleTrigger>
+                        <CollapsibleContent>
+                          <div className="grid gap-3 pt-2">
+                            {filterOptions.projects.map((opt) => (
+                              <div key={opt.value} className="flex items-center space-x-3 group">
+                                <Checkbox 
+                                  id={`project-${opt.value}`} 
+                                  checked={selectedProjects.includes(opt.value)}
+                                  onCheckedChange={(checked) => {
+                                    setSelectedProjects(prev => checked ? [...prev, opt.value] : prev.filter(v => v !== opt.value));
+                                  }}
+                                  className="size-4.5 rounded-md border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all"
+                                />
+                                <label htmlFor={`project-${opt.value}`} className="text-xs font-bold text-slate-600 group-hover:text-slate-900 cursor-pointer transition-colors select-none">
+                                  {opt.label}
+                                </label>
+                              </div>
+                            ))}
+                          </div>
+                        </CollapsibleContent>
+                      </Collapsible>
+
                       {/* Category & Group Section */}
                       <Collapsible className="space-y-4" defaultOpen={false}>
                         <CollapsibleTrigger className="flex items-center justify-between w-full group">
@@ -1054,33 +1081,6 @@ export default function AssetPage() {
                                 </Collapsible>
                               );
                             })}
-                          </div>
-                        </CollapsibleContent>
-                      </Collapsible>
-
-                      {/* Project Section */}
-                      <Collapsible className="space-y-4 pb-2" defaultOpen={false}>
-                        <CollapsibleTrigger className="flex items-center justify-between w-full group">
-                          <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-2 flex-1 text-left">Active Projects</h4>
-                          <ChevronDown className="h-3 w-3 text-slate-400 group-data-[state=open]:rotate-180 transition-transform ml-2 mb-2" />
-                        </CollapsibleTrigger>
-                        <CollapsibleContent>
-                          <div className="grid gap-3 pt-2">
-                            {filterOptions.projects.map((opt) => (
-                              <div key={opt.value} className="flex items-center space-x-3 group">
-                                <Checkbox 
-                                  id={`project-${opt.value}`} 
-                                  checked={selectedProjects.includes(opt.value)}
-                                  onCheckedChange={(checked) => {
-                                    setSelectedProjects(prev => checked ? [...prev, opt.value] : prev.filter(v => v !== opt.value));
-                                  }}
-                                  className="size-4.5 rounded-md border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all"
-                                />
-                                <label htmlFor={`project-${opt.value}`} className="text-xs font-bold text-slate-600 group-hover:text-slate-900 cursor-pointer transition-colors select-none">
-                                  {opt.label}
-                                </label>
-                              </div>
-                            ))}
                           </div>
                         </CollapsibleContent>
                       </Collapsible>
