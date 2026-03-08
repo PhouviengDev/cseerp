@@ -260,7 +260,6 @@ function InspectionsContent() {
 
             if (assetsError) throw assetsError;
             
-            // Refactored to perform filter in JavaScript to include rows with NULL status
             const filteredByStatus = (allAssets || []).filter(asset => 
                 asset.status !== 'Disposed'
             );
@@ -500,7 +499,7 @@ function InspectionsContent() {
                               <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-2xl font-bold px-4 text-sm focus:ring-primary/20 transition-all">
                                   <SelectValue placeholder="Select an audit batch..." />
                               </SelectTrigger>
-                              <SelectContent className="rounded-2xl border-none shadow-2xl">
+                              <SelectContent className="rounded-xl border-none shadow-2xl">
                                   {inspectionBatches.map(batch => <SelectItem key={batch.id} value={batch.id} className="text-sm py-3">{batch.name}</SelectItem>)}
                               </SelectContent>
                           </Select>
@@ -513,7 +512,7 @@ function InspectionsContent() {
                               <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-2xl font-bold px-4 text-sm focus:ring-primary/20 transition-all">
                                   <SelectValue placeholder="Select target project..." />
                               </SelectTrigger>
-                              <SelectContent className="rounded-2xl border-none shadow-2xl">
+                              <SelectContent className="rounded-xl border-none shadow-2xl">
                                   {projects.map(p => <SelectItem key={p.id} value={p.id} className="text-sm py-3">{p.name}</SelectItem>)}
                               </SelectContent>
                           </Select>
@@ -547,7 +546,8 @@ function InspectionsContent() {
               <Card className="rounded-[2rem] border-none shadow-sm bg-white p-5 flex items-center gap-4">
                 <div className="size-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shadow-inner"><Clock className="h-6 w-6" /></div>
                 <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Queue</p><h3 className="text-2xl font-bold text-amber-600">{projectAssets.length - inspectedIds.size} Pending</h3></div>
-              </div>
+              </Card>
+            </div>
 
             <Tabs defaultValue="list" value={activeTab} onValueChange={setActiveTab} className="w-full">
               <TabsList className="bg-slate-200/50 p-1 w-fit rounded-xl mb-6">
