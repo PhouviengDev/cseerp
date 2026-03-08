@@ -423,7 +423,7 @@ export default function InspectionReportPage() {
           </div>
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="rounded-xl font-bold text-[10px] bg-white border-slate-200 text-slate-400 h-9 px-4">
-              Audit System v2.0.4
+              Inspection System V1.0
             </Badge>
           </div>
         </div>
