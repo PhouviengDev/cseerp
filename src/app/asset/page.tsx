@@ -211,7 +211,7 @@ const initialColumns = [
     { id: 'screen_size', label: 'Screen Size', visible: true, sortable: true },
     { id: 'storage_size', label: 'Storage', visible: true, sortable: true },
     { id: 'floor_name', label: 'Floor', visible: true, sortable: true },
-    { id: 'department_name', label: 'Department', visible: true, sortable: true },
+    { id: 'department_id', label: 'Department', visible: true, sortable: true },
     { id: 'condition', label: 'Condition', visible: true, sortable: true },
     { id: 'owner', label: 'Owner', visible: true, sortable: true },
   ];
@@ -770,7 +770,7 @@ export default function AssetPage() {
       case 'group_name': return <span className="text-xs font-medium text-muted-foreground">{part.groups?.name || 'N/A'}</span>;
       case 'type_name': return <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-tight bg-muted/30">{part.types?.name || 'N/A'}</Badge>;
       case 'color_name': return <span className="text-xs">{ (part as any).colors?.name || 'N/A' }</span>;
-      case 'department_name': return <span className="text-xs">{part.departments?.name || 'N/A'}</span>;
+      case 'department_id': return <span className="text-xs">{part.departments?.name || 'N/A'}</span>;
       case 'owner': return <span className="text-xs font-medium text-primary">{part.owner || 'N/A'}</span>;
       case 'location_details': return <span className="text-xs italic text-muted-foreground max-w-[120px] truncate block">{part.location_details || 'N/A'}</span>;
       case 'location_name': return <span className="text-xs font-medium flex items-center gap-1"><MapPin className="h-3 w-3 text-muted-foreground" /> {part.locations?.name || 'N/A'}</span>;
@@ -852,29 +852,31 @@ export default function AssetPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
+      <div className="p-4 sm:p-8 space-y-3 bg-[#F5F2ED] min-h-full">
         {/* Header Section */}
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
-              <span>Assets</span>
-              <ChevronRight className="h-3 w-3" />
-              <span className="text-primary">Inventory</span>
-            </div>
-            <h1 className="text-4xl font-serif font-bold text-slate-900 flex items-center gap-4">
-              Physical Assets
-            </h1>
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
+            <span>Assets</span>
+            <ChevronRight className="h-3 w-3" />
+            <span className="text-primary">Inventory</span>
           </div>
-          <div className="flex items-center gap-3 w-full lg:w-auto">
-            <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none shadow-md rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest" suppressHydrationWarning>
-              <PlusCircle className="mr-2 h-4 w-4" /> Register
-            </Button>
-            <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200" suppressHydrationWarning>
-              <Upload className="h-4 w-4" />
-            </Button>
-            <Button variant="outline" onClick={handleExport} className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200" suppressHydrationWarning>
-              <Download className="h-4 w-4" />
-            </Button>
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div className="space-y-1">
+              <h1 className="text-4xl font-serif font-bold text-slate-900 flex items-center gap-4">
+                Physical Assets
+              </h1>
+            </div>
+            <div className="flex items-center gap-3 w-full lg:w-auto">
+              <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none shadow-md rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest" suppressHydrationWarning>
+                <PlusCircle className="mr-2 h-4 w-4" /> Register
+              </Button>
+              <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200" suppressHydrationWarning>
+                <Upload className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" onClick={handleExport} className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200" suppressHydrationWarning>
+                <Download className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </div>
 
@@ -916,29 +918,29 @@ export default function AssetPage() {
         </div>
 
         {/* Unified Search & Utility Bar */}
-        <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
-            <div className="relative flex-1 w-full">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+        <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+            <div className="relative flex-1 w-full px-1">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input 
                   placeholder="Search by code, name, type, owner or locations..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-11 h-9 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium" 
+                  className="pl-10 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium" 
                   suppressHydrationWarning
                 />
             </div>
             
-            <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto px-1">
+            <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto px-1 pb-1 lg:pb-0">
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className={cn(
-                    "h-9 px-4 rounded-xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600",
+                    "h-8 px-3 rounded-xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600",
                     activeFilterCount > 0 && "text-primary bg-primary/5"
                   )} suppressHydrationWarning>
-                    <FilterIcon className="mr-2 h-4 w-4 text-primary" />
+                    <FilterIcon className="mr-1.5 h-3.5 w-3.5 text-primary" />
                     Filter
                     {activeFilterCount > 0 && (
-                      <Badge variant="secondary" className="ml-2 rounded-full px-1.5 h-5 min-w-5 text-[10px] bg-primary text-white border-none flex items-center justify-center">
+                      <Badge variant="secondary" className="ml-1.5 rounded-full px-1 h-4 min-w-4 text-[9px] bg-primary text-white border-none flex items-center justify-center">
                         {activeFilterCount}
                       </Badge>
                     )}
@@ -1090,12 +1092,12 @@ export default function AssetPage() {
 
               <div className="flex items-center gap-1.5 bg-white/50 p-1 rounded-xl border border-slate-200/50">
                 <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-auto">
-                  <TabsList className="bg-transparent h-8 p-0 gap-1">
-                    <TabsTrigger value="list" className="rounded-lg h-7 px-3 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
-                      <List className="h-3.5 w-3.5 mr-2" /> List
+                  <TabsList className="bg-transparent h-7 p-0 gap-1">
+                    <TabsTrigger value="list" className="rounded-lg h-6 px-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                      <List className="h-3 w-3 mr-1.5" /> List
                     </TabsTrigger>
-                    <TabsTrigger value="grid" className="rounded-lg h-7 px-3 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
-                      <LayoutGrid className="h-3.5 w-3.5 mr-2" /> Grid
+                    <TabsTrigger value="grid" className="rounded-lg h-6 px-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                      <LayoutGrid className="h-3 w-3 mr-1.5" /> Grid
                     </TabsTrigger>
                   </TabsList>
                 </Tabs>
@@ -1103,8 +1105,8 @@ export default function AssetPage() {
               
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="h-9 px-4 rounded-xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>
-                    <Columns className="mr-2 h-4 w-4 text-primary" />
+                  <Button variant="outline" className="h-8 px-3 rounded-xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>
+                    <Columns className="mr-1.5 h-3.5 w-3.5 text-primary" />
                     Layout
                   </Button>
                 </DropdownMenuTrigger>
@@ -1128,16 +1130,16 @@ export default function AssetPage() {
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="h-9 px-4 rounded-xl bg-white border-none shadow-sm min-w-[120px] justify-between text-xs font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>
+                  <Button variant="outline" className="h-8 px-3 rounded-xl bg-white border-none shadow-sm min-w-[100px] justify-between text-xs font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>
                     <div className="flex items-center">
-                      <List className="h-4 w-4 mr-2 text-primary" />
+                      <List className="h-3.5 w-3.5 mr-1.5 text-primary" />
                       <span className="truncate">
                         {selectedTemplateId === 'default' ? 'D-View' : 
                          selectedTemplateId === 'custom' ? 'Custom' : 
                          savedTemplates.find(t => t.id === selectedTemplateId)?.name || 'View'}
                       </span>
                     </div>
-                    <ChevronDown className="h-4 w-4 opacity-50" />
+                    <ChevronDown className="h-3.5 w-3.5 opacity-50" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-[240px] p-2 rounded-2xl shadow-xl border-none">
