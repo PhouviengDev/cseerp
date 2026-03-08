@@ -239,8 +239,12 @@ export default function InspectionReportPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <Button onClick={handleExport} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
-                <Download className="mr-2 h-4 w-4" /> Export
+              <Button 
+                variant="outline"
+                onClick={handleExport} 
+                className="rounded-xl h-12 px-8 bg-white border-slate-200 shadow-sm hover:bg-slate-50 hover:text-primary font-bold text-xs uppercase tracking-widest active:scale-95 transition-all"
+              >
+                <Download className="mr-2 h-4 w-4 text-slate-600" /> Export
               </Button>
             </div>
           </div>
