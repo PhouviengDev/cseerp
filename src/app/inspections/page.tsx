@@ -424,12 +424,12 @@ function InspectionsContent() {
   if (!mounted) {
     return (
       <AppLayout session={null}>
-        <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full" suppressHydrationWarning>
+        <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full" suppressHydrationWarning>
           <div className="space-y-4">
             <Skeleton className="h-4 w-48 rounded-md" />
             <Skeleton className="h-10 w-64 rounded-xl" />
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-[2rem]" />)}
           </div>
           <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
@@ -440,7 +440,7 @@ function InspectionsContent() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full" suppressHydrationWarning>
+      <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full" suppressHydrationWarning>
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
             <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
@@ -534,8 +534,8 @@ function InspectionsContent() {
             </Card>
           </div>
         ) : (
-          <div className="space-y-8 animate-in fade-in duration-500">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="space-y-6 animate-in fade-in duration-500">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <Card className="rounded-[1.25rem] border-none shadow-sm bg-white p-2.5 flex items-center gap-3">
                 <div className="size-8 rounded-lg bg-primary/5 text-primary flex items-center justify-center shadow-inner"><Package className="h-4 w-4" /></div>
                 <div><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-tight">Scope Range</p><h3 className="text-lg font-bold leading-tight">{projectAssets.length} Assets</h3></div>
@@ -551,13 +551,13 @@ function InspectionsContent() {
             </div>
 
             <Tabs defaultValue="list" value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="bg-slate-200/50 p-1 w-fit rounded-xl mb-6">
+              <TabsList className="bg-slate-200/50 p-1 w-fit rounded-xl mb-4">
                 <TabsTrigger value="list" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><ClipboardList className="h-3.5 w-3.5" /> Asset Register</TabsTrigger>
                 <TabsTrigger value="scanner" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><ScanLine className="h-3.5 w-3.5" /> Direct Scanner</TabsTrigger>
               </TabsList>
 
               <TabsContent value="list" className="space-y-6">
-                <div className="flex flex-col xl:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+                <div className="flex flex-col xl:flex-row items-center gap-2 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
                   <div className="relative flex-1 w-full px-2">
                     <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                     <Input placeholder="Search tag ID, name, or serial..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20" />
