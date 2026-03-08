@@ -684,16 +684,16 @@ export default function DepreciationReportPage() {
         </div>
 
         <Tabs defaultValue="groups" className="w-full">
-          <TabsList className="bg-slate-200/50 p-1 w-fit rounded-xl mb-6">
-            <TabsTrigger value="groups" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
+          <TabsList className="bg-slate-200/50 p-1 w-fit rounded-xl mb-2">
+            <TabsTrigger value="groups" className="gap-2 px-4 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
               <Layers className="h-3.5 w-3.5" /> Logical Groups
             </TabsTrigger>
-            <TabsTrigger value="details" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
+            <TabsTrigger value="details" className="gap-2 px-4 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
               <List className="h-3.5 w-3.5" /> Audit Detail ({assets.length})
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="groups" className="animate-in fade-in-50 duration-500 mt-4">
+          <TabsContent value="groups" className="animate-in fade-in-50 duration-500 mt-0">
             <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
               <CardContent className="p-0">
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleGroupDragEnd}>
@@ -731,7 +731,7 @@ export default function DepreciationReportPage() {
             </Card>
           </TabsContent>
 
-          <TabsContent value="details" className="animate-in fade-in-50 duration-500 mt-4 space-y-6">
+          <TabsContent value="details" className="animate-in fade-in-50 duration-500 space-y-6 mt-0">
             <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
