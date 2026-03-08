@@ -562,7 +562,7 @@ export default function DepreciationReportPage() {
 
   const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
     <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-      <CardContent className="p-2.5 flex items-center gap-2.5">
+      <CardContent className="p-2 flex items-center gap-2.5">
         <div className={cn("size-9 rounded-xl flex items-center justify-center transition-colors shadow-inner", color)}>
           <Icon className="h-4.5 w-4.5" />
         </div>
@@ -581,7 +581,7 @@ export default function DepreciationReportPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
+      <div className="p-4 sm:p-8 space-y-3 bg-[#F5F2ED] min-h-full">
         {/* Header Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
@@ -631,7 +631,7 @@ export default function DepreciationReportPage() {
         </div>
 
         {/* Glass-morphism Filter Bar */}
-        <div className="flex flex-col xl:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="flex flex-col xl:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex flex-wrap items-center gap-2 flex-1 w-full px-2">
             <div className="flex items-center bg-white rounded-xl px-3 h-10 border-none shadow-sm gap-2">
               <Tag className="h-3.5 w-3.5 text-slate-400" />
