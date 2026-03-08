@@ -589,11 +589,11 @@ export default function DepreciationReportPage() {
         <div className={cn("size-12 rounded-2xl flex items-center justify-center transition-colors shadow-inner", color)}>
           <Icon className="h-6 w-6" />
         </div>
-        <div className="space-y-0.5">
+        <div className="space-y-0.5 min-w-0 flex-1">
           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
-          <div className="flex items-baseline gap-2">
-            <h3 className="text-xl font-bold text-slate-900">{value}</h3>
-            {sublabel && <span className="text-[10px] font-bold text-slate-300 uppercase tracking-tighter">{sublabel}</span>}
+          <div className="flex items-baseline gap-2 min-w-0">
+            <h3 className="text-sm sm:text-base md:text-lg font-bold text-slate-900 tracking-tighter truncate" title={String(value)}>{value}</h3>
+            {sublabel && <span className="text-[10px] font-bold text-slate-300 uppercase tracking-tighter shrink-0">{sublabel}</span>}
           </div>
         </div>
       </CardContent>
@@ -852,7 +852,7 @@ export default function DepreciationReportPage() {
                 <div className="flex items-center gap-2">
                   <Button variant="outline" size="sm" className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>Previous</Button>
                   <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">
-                    Page {page} / {totalPages || 1}
+                    Page {page} of {totalPages || 1}
                   </div>
                   <Button variant="outline" size="sm" className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>Next</Button>
                 </div>
