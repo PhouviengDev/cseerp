@@ -312,7 +312,7 @@ function InspectionFormComponent() {
                             <Card className={cn("border shadow-sm", cardStyle)}>
                                 <CardHeader className="bg-slate-50/50 px-5 py-2.5 border-b border-slate-100/50">
                                     <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-                                        <ShieldCheck className="h-3 w-3 text-primary" />
+                                        <ShieldCheck className="h-3.5 w-3.5 text-primary" />
                                         Physical Condition Audit
                                     </CardTitle>
                                 </CardHeader>
@@ -427,30 +427,30 @@ function InspectionFormComponent() {
                             
                             {/* Visual Evidence */}
                             <Card className={cn("border shadow-sm", cardStyle)}>
-                                <CardHeader className="bg-slate-50/50 px-5 py-2.5 border-b border-slate-100/50">
+                                <CardHeader className="bg-slate-50/50 px-4 py-2 border-b border-slate-100/50">
                                     <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
                                         <Camera className="h-3.5 w-3.5 text-primary" />
                                         Visual Audit Evidence
                                     </CardTitle>
                                 </CardHeader>
-                                <CardContent className="p-4">
+                                <CardContent className="p-3">
                                     {photo ? (
-                                        <div className="relative group rounded-3xl overflow-hidden border-4 border-white shadow-2xl animate-in zoom-in-95 duration-300">
+                                        <div className="relative group rounded-2xl overflow-hidden border-2 border-white shadow-xl animate-in zoom-in-95 duration-300">
                                             <img src={URL.createObjectURL(photo)} alt="Captured" className="w-full h-auto" />
                                             <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm">
-                                                <Button variant="destructive" size="sm" onClick={() => setPhoto(null)} className="rounded-xl h-9 font-bold text-[10px] uppercase tracking-widest px-5 shadow-xl">
-                                                    <Trash2 className="h-3.5 w-3.5 mr-2" />
+                                                <Button variant="destructive" size="sm" onClick={() => setPhoto(null)} className="rounded-xl h-8 font-bold text-[10px] uppercase tracking-widest px-4 shadow-xl">
+                                                    <Trash2 className="h-3 w-3 mr-2" />
                                                     Discard Photo
                                                 </Button>
                                             </div>
                                         </div>
                                     ) : (
-                                        <button onClick={handlePhotoClick} className="w-full border-2 border-dashed border-slate-200 bg-slate-50/50 rounded-2xl flex flex-col items-center justify-center p-6 text-slate-400 hover:bg-white hover:border-primary/30 hover:text-primary transition-all group shadow-inner">
-                                            <div className="bg-white p-2.5 rounded-xl mb-3 group-hover:scale-110 transition-transform shadow-sm">
-                                                <Camera className="h-6 w-6" />
+                                        <button onClick={handlePhotoClick} className="w-full border-2 border-dashed border-slate-200 bg-slate-50/50 rounded-xl flex flex-col items-center justify-center p-4 text-slate-400 hover:bg-white hover:border-primary/30 hover:text-primary transition-all group shadow-inner">
+                                            <div className="bg-white p-2 rounded-lg mb-2 group-hover:scale-110 transition-transform shadow-sm border border-slate-100">
+                                                <Camera className="h-5 w-5" />
                                             </div>
-                                            <span className="text-[10px] font-bold uppercase tracking-[0.2em]">Initiate Optical Capture</span>
-                                            <span className="text-[9px] font-medium opacity-60 mt-1 text-center">Camera access required for verification</span>
+                                            <span className="text-[10px] font-bold uppercase tracking-[0.1em]">Initiate Optical Capture</span>
+                                            <span className="text-[8px] font-medium opacity-60 mt-0.5 text-center">Camera access required for verification</span>
                                         </button>
                                     )}
                                     <input type="file" accept="image/*" capture="environment" ref={photoInputRef} onChange={handleFileChange} className="hidden" />
