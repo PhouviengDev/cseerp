@@ -7,7 +7,28 @@ import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ArrowLeft, Car, MapPin, User, CheckCircle, Camera, Trash2, MessageSquare, ShieldCheck, XCircle, AlertTriangle, Barcode, Save, Loader2 } from 'lucide-react';
+import { 
+  ArrowLeft, 
+  Car, 
+  MapPin, 
+  User, 
+  CheckCircle, 
+  Camera, 
+  Trash2, 
+  MessageSquare, 
+  ShieldCheck, 
+  XCircle, 
+  AlertTriangle, 
+  Barcode, 
+  Save, 
+  Loader2,
+  ChevronRight,
+  ClipboardCheck,
+  Search,
+  CheckCircle2,
+  Settings2,
+  ImageIcon
+} from 'lucide-react';
 import Link from 'next/link';
 import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -34,7 +55,7 @@ function InspectionFormComponent() {
     
     const batchId = searchParams.get('batchId');
     const projectId = searchParams.get('projectId');
-    const batchName = "Annual Inspection 2026";
+    const batchName = "Annual Physical Audit 2026";
 
     // Form state
     const [assetFound, setAssetFound] = useState(true);
@@ -147,15 +168,9 @@ function InspectionFormComponent() {
                 .insert(payload);
 
             if (insertError) {
-                let userFriendlyMessage = insertError.message;
-                // Code 42P01 means table does not exist
-                if (insertError.code === '42P01') {
-                    userFriendlyMessage = 'The database table "asset_inspections" is missing. Please contact your administrator to run the required SQL setup.';
-                }
-
                 toast({ 
                     title: "Submission Failed", 
-                    description: userFriendlyMessage,
+                    description: insertError.message,
                     variant: "destructive" 
                 });
                 setIsSubmitting(false);
@@ -179,247 +194,315 @@ function InspectionFormComponent() {
     if (loading) {
         return (
             <AppLayout session={session}>
-                <div className="p-4 sm:p-8 space-y-4">
-                    <Skeleton className="h-8 w-48" />
-                    <Skeleton className="h-32 w-full" />
-                    <Skeleton className="h-64 w-full" />
+                <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+                    <Skeleton className="h-4 w-48 rounded-md" />
+                    <Skeleton className="h-10 w-64 rounded-xl" />
+                    <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
                 </div>
             </AppLayout>
         );
     }
 
+    const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl overflow-hidden";
+
     return (
         <AppLayout session={session}>
-            <div className="flex flex-col h-full w-full overflow-y-auto">
-                <div className="max-w-4xl w-full mx-auto p-4 sm:p-8 space-y-6">
+            <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+                {/* Header Section */}
+                <div className="space-y-4">
+                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
+                        <Link href="/inspections" className="hover:text-primary transition-colors">Inspections</Link>
+                        <ChevronRight className="h-3 w-3" />
+                        <Link href={`/inspections/scan?batchId=${batchId}&projectId=${projectId}`} className="hover:text-primary transition-colors">Audit Session</Link>
+                        <ChevronRight className="h-3 w-3" />
+                        <span className="text-primary">Record Inspection</span>
+                    </div>
+                    
                     <div className="flex items-center gap-4">
-                        <Button variant="outline" size="icon" asChild>
+                        <Button variant="outline" size="icon" className="bg-white rounded-xl shadow-sm border-slate-200" asChild>
                             <Link href={`/inspections/scan?batchId=${batchId}&projectId=${projectId}`}>
                                <ArrowLeft className="h-4 w-4" />
                             </Link>
                         </Button>
                         <div>
-                            <h1 className="text-2xl font-bold">Inspect Asset</h1>
-                            <p className="text-sm text-muted-foreground">{batchName}</p>
+                            <h1 className="text-3xl font-serif font-bold text-slate-900 tracking-tight">Inspect Hardware</h1>
+                            <p className="text-slate-500 text-sm font-medium">{batchName}</p>
                         </div>
                     </div>
+                </div>
 
-                    {asset ? (
-                        <>
-                        <Card className="border shadow-sm">
-                            <CardHeader className="pb-4">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <CardDescription className="bg-muted px-2 py-0.5 rounded-sm inline-flex items-center gap-2 w-fit font-mono">
-                                        <Barcode className="h-3.5 w-3.5" />
-                                        {asset.item_code}
-                                    </CardDescription>
-                                    <Badge variant="outline" className="font-mono">{asset.id.substring(0,8)}</Badge>
+                {asset ? (
+                    <div className="max-w-4xl mx-auto w-full space-y-6 pb-12">
+                        {/* Asset Identity Card */}
+                        <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+                            <CardHeader className="bg-slate-50/50 p-6 border-b border-slate-100">
+                                <div className="flex items-center gap-6">
+                                    <div className="size-16 rounded-2xl border bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+                                        <img src={asset.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <CardTitle className="text-2xl font-serif font-bold text-slate-900">{asset.asset_name || asset.item_name}</CardTitle>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <Badge variant="outline" className="font-mono text-[9px] bg-white border-slate-200 text-slate-500 font-bold tracking-tighter uppercase">TAG: {asset.item_code}</Badge>
+                                            <Badge variant="outline" className="font-mono text-[9px] bg-white border-slate-200 text-slate-500 font-bold tracking-tighter">ID: {asset.id.substring(0, 8).toUpperCase()}</Badge>
+                                        </div>
+                                    </div>
                                 </div>
-                                <CardTitle className="text-2xl mt-2">{asset.asset_name || asset.item_name}</CardTitle>
                             </CardHeader>
-                            <CardContent className="flex flex-wrap items-center gap-6 text-sm text-muted-foreground pt-0">
-                                 <div className="flex items-center gap-1.5"><MapPin className="h-4 w-4"/><span>{asset.locations?.name || 'N/A'}</span></div>
-                                 <div className="flex items-center gap-1.5"><User className="h-4 w-4"/><span>{asset.owner || 'N/A'}</span></div>
-                                 {isVehicle && <Badge variant="outline" className="font-normal bg-amber-100 border-amber-200 text-amber-800"><Car className="h-4 w-4 mr-1.5"/>Vehicle</Badge>}
+                            <CardContent className="p-6 flex flex-wrap gap-8">
+                                <div className="flex items-center gap-3">
+                                    <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center shrink-0 shadow-inner">
+                                        <MapPin className="h-5 w-5 text-primary/40" />
+                                    </div>
+                                    <div className="space-y-0.5">
+                                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Expected Location</p>
+                                        <p className="text-sm font-bold text-slate-900">{asset.locations?.name || 'N/A'}</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <div className="size-10 rounded-xl bg-amber-50 flex items-center justify-center shrink-0 shadow-inner">
+                                        <User className="h-5 w-5 text-amber-600/40" />
+                                    </div>
+                                    <div className="space-y-0.5">
+                                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Assigned Custodian</p>
+                                        <p className="text-sm font-bold text-slate-900">{asset.owner || 'Unassigned'}</p>
+                                    </div>
+                                </div>
+                                {isVehicle && (
+                                    <div className="flex items-center gap-3">
+                                        <div className="size-10 rounded-xl bg-slate-50 flex items-center justify-center shrink-0 shadow-inner">
+                                            <Car className="h-5 w-5 text-slate-400" />
+                                        </div>
+                                        <div className="space-y-0.5">
+                                            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Asset Category</p>
+                                            <p className="text-sm font-bold text-slate-900">Vehicle</p>
+                                        </div>
+                                    </div>
+                                )} Custody
                             </CardContent>
                         </Card>
 
-                        <div className="space-y-4">
-                            <Card className="border shadow-sm overflow-hidden">
-                                <CardHeader className="flex flex-row items-center justify-between py-4 bg-muted/30">
-                                    <div className="flex items-center gap-3">
-                                         <div className={cn(
-                                             "flex h-8 w-8 items-center justify-center rounded-full border",
-                                             assetFound ? "border-green-200 bg-green-50 text-green-600" : "border-destructive/20 bg-destructive/10 text-destructive"
-                                         )}>
-                                             {assetFound ? <CheckCircle className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
-                                         </div>
-                                        <CardTitle className="text-base font-medium">Asset Found</CardTitle>
+                        {/* Verification Logic */}
+                        <Card className={cn("border shadow-sm", cardStyle)}>
+                            <CardHeader className="bg-slate-50/50 px-6 py-4 border-b border-slate-100/50 flex flex-row items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <div className={cn(
+                                        "flex h-8 w-8 items-center justify-center rounded-xl border transition-all duration-500 shadow-sm",
+                                        assetFound ? "border-success/20 bg-success/5 text-success" : "border-destructive/20 bg-destructive/10 text-destructive"
+                                    )}>
+                                        {assetFound ? <CheckCircle2 className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
                                     </div>
-                                    <Switch checked={assetFound} onCheckedChange={setAssetFound} />
+                                    <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Asset Verification</CardTitle>
+                                </div>
+                                <Switch checked={assetFound} onCheckedChange={setAssetFound} />
+                            </CardHeader>
+                            {!assetFound && (
+                                <CardContent className="p-6 animate-in fade-in slide-in-from-top-2 duration-500">
+                                    <Alert variant="destructive" className="rounded-2xl border-none shadow-lg shadow-destructive/10 bg-destructive/5 text-destructive">
+                                        <AlertTriangle className="h-4 w-4" />
+                                        <AlertTitle className="font-bold uppercase text-xs tracking-wider">Critical Exception: Asset Not Found</AlertTitle>
+                                        <AlertDescription className="text-xs font-medium opacity-80 leading-relaxed mt-1">
+                                            Marking this asset as MISSING will trigger an administrative review and initiate recovery protocols.
+                                        </AlertDescription>
+                                    </Alert>
+                                </CardContent>
+                            )}
+                        </Card>
+
+                        {assetFound && (
+                          <div className="space-y-6 animate-in fade-in duration-700">
+                            {/* Physical Audit */}
+                            <Card className={cn("border shadow-sm", cardStyle)}>
+                                <CardHeader className="bg-slate-50/50 px-6 py-4 border-b border-slate-100/50">
+                                    <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+                                        <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                                        Physical Condition Audit
+                                    </CardTitle>
                                 </CardHeader>
-                                {!assetFound && (
-                                    <CardContent className="p-4">
-                                        <Alert variant="destructive">
-                                            <AlertTriangle className="h-4 w-4" />
-                                            <AlertTitle className="font-bold">Missing Asset Warning</AlertTitle>
-                                            <AlertDescription>
-                                                This asset will be flagged as MISSING. This status update will be logged for review.
-                                            </AlertDescription>
-                                        </Alert>
-                                    </CardContent>
-                                )}
+                                <CardContent className="p-6 space-y-8">
+                                    <div className="space-y-2">
+                                        <Label className="text-[9px] font-bold uppercase tracking-widest text-slate-400 ml-1">Condition Descriptor</Label>
+                                        <Select value={condition} onValueChange={setCondition}>
+                                            <SelectTrigger className="bg-slate-50/50 border-slate-200 h-12 rounded-2xl font-bold px-4 text-xs focus:ring-primary/20">
+                                                <SelectValue placeholder="Categorize equipment health" />
+                                            </SelectTrigger>
+                                            <SelectContent className="rounded-2xl border-none shadow-2xl">
+                                                <SelectItem value="Excellent" className="text-xs py-2.5">Excellent — Showroom / Mint condition</SelectItem>
+                                                <SelectItem value="Good" className="text-xs py-2.5">Good — Normal operational wear</SelectItem>
+                                                <SelectItem value="Fair" className="text-xs py-2.5">Fair — Fully functional, aged appearance</SelectItem>
+                                                <SelectItem value="Poor" className="text-xs py-2.5">Poor — Needs maintenance soon</SelectItem>
+                                                <SelectItem value="Critical" className="text-xs py-2.5">Critical — Malfunctioning / OOS</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    
+                                    <div className="space-y-3">
+                                        <Label className="text-[9px] font-bold uppercase tracking-widest text-slate-400 ml-1">Situational Rating</Label>
+                                        <RadioGroup value={conditionRating} onValueChange={setConditionRating} className="flex flex-wrap gap-2">
+                                            {['Excellent', 'Good', 'Fair', 'Poor', 'Critical'].map(rating => (
+                                                <div key={rating}>
+                                                    <RadioGroupItem value={rating} id={`rating-${rating}`} className="sr-only" />
+                                                    <Label htmlFor={`rating-${rating}`} className={cn(
+                                                        "cursor-pointer rounded-xl px-5 py-2.5 text-[10px] font-bold uppercase tracking-widest border transition-all block text-center shadow-sm",
+                                                        conditionRating === rating
+                                                            ? "text-white ring-2 ring-offset-2 ring-primary scale-105"
+                                                            : "bg-white text-slate-500 border-slate-100 hover:border-slate-300",
+                                                        rating === 'Excellent' && (conditionRating === rating ? 'bg-success border-success' : 'hover:bg-success/5'),
+                                                        rating === 'Good' && (conditionRating === rating ? 'bg-blue-500 border-blue-500' : 'hover:bg-blue-50'),
+                                                        rating === 'Fair' && (conditionRating === rating ? 'bg-amber-500 border-amber-500' : 'hover:bg-amber-50'),
+                                                        rating === 'Poor' && (conditionRating === rating ? 'bg-orange-500 border-orange-500' : 'hover:bg-orange-50'),
+                                                        rating === 'Critical' && (conditionRating === rating ? 'bg-destructive border-destructive' : 'hover:bg-destructive/5'),
+                                                    )}>
+                                                        {rating}
+                                                    </Label>
+                                                </div>
+                                            ))}
+                                        </RadioGroup>
+                                    </div>
+                                </CardContent>
                             </Card>
 
-                            {assetFound && (
-                              <>
-                                <Card className="border shadow-sm">
-                                    <CardHeader className="py-4">
-                                        <div className="flex items-center gap-3">
-                                            <ShieldCheck className="h-5 w-5 text-slate-400" />
-                                            <CardTitle className="text-base font-medium">Condition Assessment</CardTitle>
-                                        </div>
-                                    </CardHeader>
-                                    <CardContent className="space-y-6 pt-0">
-                                        <div className="space-y-2">
-                                            <Label className="text-xs uppercase tracking-wider text-muted-foreground">Detailed Status</Label>
-                                            <Select value={condition} onValueChange={setCondition}>
-                                                <SelectTrigger className="bg-muted/50 h-12">
-                                                    <SelectValue placeholder="Select condition description" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="Excellent">Excellent — Like new</SelectItem>
-                                                    <SelectItem value="Good">Good — Minor wear</SelectItem>
-                                                    <SelectItem value="Fair">Fair — Functional but aged</SelectItem>
-                                                    <SelectItem value="Poor">Poor — Needs repair</SelectItem>
-                                                    <SelectItem value="Critical">Critical — Not usable</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                        
-                                        <div className="space-y-2">
-                                            <Label className="text-xs uppercase tracking-wider text-muted-foreground">Condition Rating</Label>
-                                            <RadioGroup value={conditionRating} onValueChange={setConditionRating} className="flex flex-wrap gap-2">
-                                                {['Excellent', 'Good', 'Fair', 'Poor', 'Critical'].map(rating => (
-                                                    <div key={rating}>
-                                                        <RadioGroupItem value={rating} id={`rating-${rating}`} className="sr-only" />
-                                                        <Label htmlFor={`rating-${rating}`} className={cn(
-                                                            "cursor-pointer rounded-full px-4 py-2 text-xs border transition-all block text-center",
-                                                            conditionRating === rating
-                                                                ? "text-white ring-2 ring-offset-1 ring-primary"
-                                                                : "bg-background text-foreground",
-                                                            rating === 'Excellent' && (conditionRating === rating ? 'bg-green-600 border-green-600' : 'bg-green-50 text-green-700 border-green-200'),
-                                                            rating === 'Good' && (conditionRating === rating ? 'bg-green-500 border-green-500' : 'bg-green-50 text-green-700 border-green-200'),
-                                                            rating === 'Fair' && (conditionRating === rating ? 'bg-yellow-500 border-yellow-500' : 'bg-yellow-50 text-yellow-700 border-yellow-200'),
-                                                            rating === 'Poor' && (conditionRating === rating ? 'bg-orange-500 border-orange-500' : 'bg-orange-50 text-orange-700 border-orange-200'),
-                                                            rating === 'Critical' && (conditionRating === rating ? 'bg-red-600 border-red-600' : 'bg-red-50 text-red-700 border-red-200'),
-                                                        )}>
-                                                            {rating}
-                                                        </Label>
-                                                    </div>
-                                                ))}
-                                            </RadioGroup>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-
-                                <Card className="border shadow-sm">
-                                    <CardHeader className="flex flex-row items-center justify-between py-4">
-                                        <div className="flex items-center gap-3">
-                                            <MapPin className={cn("h-5 w-5", locationCorrect ? "text-slate-400" : "text-amber-500")} />
-                                            <CardTitle className="text-base font-medium">Location Verification</CardTitle>
-                                        </div>
-                                        <Switch checked={locationCorrect} onCheckedChange={setLocationCorrect} />
-                                    </CardHeader>
-                                    {!locationCorrect && (
-                                        <CardContent className="space-y-4 pt-0">
-                                            <div className="bg-amber-50 border border-amber-100 rounded-md p-3 text-amber-800 text-sm">
-                                                <p className="font-bold">System Location: {asset.locations?.name || 'N/A'}</p>
-                                                <p className="opacity-80">Please enter the current physical location.</p>
+                            {/* Geographic Audit */}
+                            <Card className={cn("border shadow-sm", cardStyle)}>
+                                <CardHeader className="bg-slate-50/50 px-6 py-4 border-b border-slate-100/50 flex flex-row items-center justify-between">
+                                    <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+                                        <MapPin className={cn("h-3.5 w-3.5", locationCorrect ? "text-primary" : "text-amber-500")} />
+                                        Location Verification
+                                    </CardTitle>
+                                    <Switch checked={locationCorrect} onCheckedChange={setLocationCorrect} />
+                                </CardHeader>
+                                <CardContent className="p-6">
+                                    {!locationCorrect ? (
+                                        <div className="space-y-4 animate-in slide-in-from-top-2 duration-500">
+                                            <div className="bg-amber-50 border border-amber-100 rounded-2xl p-4 text-amber-800 text-xs font-medium flex items-start gap-3">
+                                                <Info className="h-4 w-4 shrink-0 mt-0.5" />
+                                                <div className="space-y-1">
+                                                    <p className="font-bold uppercase tracking-wider">Site Mismatch</p>
+                                                    <p className="opacity-80">Current system location is <strong>{asset.locations?.name || 'Unassigned'}</strong>. Please specify the new physical site.</p>
+                                                </div>
                                             </div>
-                                            <Input 
-                                                className="bg-muted/50 h-12"
-                                                placeholder="Enter current location (e.g., Office 201)" 
-                                                value={actualLocation} 
-                                                onChange={(e) => setActualLocation(e.target.value)}
-                                            />
-                                        </CardContent>
-                                    )}
-                                </Card>
-
-                                {isVehicle && (
-                                    <Card className="border shadow-sm">
-                                        <CardHeader className="py-4">
-                                            <div className="flex items-center gap-3">
-                                                <Car className="h-5 w-5 text-slate-400" />
-                                                <CardTitle className="text-base font-medium">Vehicle Specifics</CardTitle>
-                                            </div>
-                                        </CardHeader>
-                                        <CardContent className="space-y-4 pt-0">
                                             <div className="space-y-2">
-                                                <Label htmlFor="mileage" className="text-xs text-muted-foreground uppercase tracking-wider">Current Mileage (km)</Label>
-                                                <Input id="mileage" className="bg-muted/50 h-12" value={currentMileage} onChange={(e) => setCurrentMileage(e.target.value)} />
+                                                <Label className="text-[9px] font-bold uppercase tracking-widest text-slate-400 ml-1">Actual Physical Location</Label>
+                                                <Input 
+                                                    className="bg-slate-50/50 border-slate-200 h-12 rounded-2xl font-bold px-4 text-xs focus:bg-white transition-all shadow-inner"
+                                                    placeholder="e.g. Server Room B, Level 4" 
+                                                    value={actualLocation} 
+                                                    onChange={(e) => setActualLocation(e.target.value)}
+                                                />
                                             </div>
-                                            <div className="flex items-center justify-between p-3 bg-muted/30 rounded-md border">
-                                                <Label htmlFor="plate-verified" className="text-sm">Plate Verified <span className="font-bold ml-1">({asset.license_plate || 'N/A'})</span></Label>
-                                                <Switch id="plate-verified" checked={plateVerified} onCheckedChange={setPlateVerified} />
-                                            </div>
-                                        </CardContent>
-                                    </Card>
-                                )}
-                                
-                                <Card className="border shadow-sm">
-                                    <CardHeader className="py-4">
-                                        <div className="flex items-center gap-3">
-                                            <Camera className="h-5 w-5 text-slate-400" />
-                                            <CardTitle className="text-base font-medium">Inspection Photo</CardTitle>
                                         </div>
-                                    </CardHeader>
-                                    <CardContent className="pt-0">
-                                        {photo ? (
-                                            <div className="relative group rounded-md overflow-hidden border">
-                                                <img src={URL.createObjectURL(photo)} alt="Captured" className="w-full h-auto" />
-                                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                                    <Button variant="destructive" size="sm" onClick={() => setPhoto(null)}>
-                                                        <Trash2 className="h-4 w-4 mr-2" />
-                                                        Remove Photo
-                                                    </Button>
-                                                </div>
-                                            </div>
-                                        ) : (
-                                            <button onClick={handlePhotoClick} className="w-full border-2 border-dashed border-muted-foreground/20 rounded-lg flex flex-col items-center justify-center p-10 text-muted-foreground hover:bg-muted/50 hover:border-muted-foreground/40 transition-all group">
-                                                <div className="bg-muted p-3 rounded-full mb-3 group-hover:bg-background transition-colors">
-                                                    <Camera className="h-8 w-8" />
-                                                </div>
-                                                <span className="text-sm font-medium">Tap to capture photo</span>
-                                            </button>
-                                        )}
-                                        <input type="file" accept="image/*" capture="environment" ref={photoInputRef} onChange={handleFileChange} className="hidden" />
-                                    </CardContent>
-                                </Card>
+                                    ) : (
+                                        <div className="flex items-center gap-3 text-success font-bold text-xs bg-success/5 border border-success/10 p-4 rounded-2xl">
+                                            <CheckCircle2 className="h-4 w-4" />
+                                            Site alignment confirmed at {asset.locations?.name || 'Main Site'}.
+                                        </div>
+                                    )}
+                                </CardContent>
+                            </Card>
 
-                                <Card className="border shadow-sm">
-                                    <CardHeader className="py-4">
-                                        <div className="flex items-center gap-3">
-                                            <MessageSquare className="h-5 w-5 text-slate-400" />
-                                            <CardTitle className="text-base font-medium">Inspector Notes</CardTitle>
-                                        </div>
+                            {/* Fleet Specifics */}
+                            {isVehicle && (
+                                <Card className={cn("border shadow-sm", cardStyle)}>
+                                    <CardHeader className="bg-slate-50/50 px-6 py-4 border-b border-slate-100/50">
+                                        <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+                                            <Car className="h-3.5 w-3.5 text-primary" />
+                                            Operational Metrics
+                                        </CardTitle>
                                     </CardHeader>
-                                    <CardContent className="pt-0">
-                                        <Textarea 
-                                            className="bg-muted/50 min-h-[120px] resize-none"
-                                            placeholder="Enter any additional observations or comments here..." 
-                                            value={notes} 
-                                            onChange={(e) => setNotes(e.target.value)} 
-                                        />
+                                    <CardContent className="p-6 space-y-6">
+                                        <div className="space-y-2">
+                                            <Label className="text-[9px] font-bold uppercase tracking-widest text-slate-400 ml-1">Current Odometer (km)</Label>
+                                            <div className="relative">
+                                                <Input type="number" className="bg-slate-50/50 border-slate-200 h-12 rounded-2xl font-mono font-bold pl-12 text-sm shadow-inner" value={currentMileage} onChange={(e) => setCurrentMileage(e.target.value)} />
+                                                <Gauge className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center justify-between p-4 bg-slate-50/50 rounded-2xl border border-slate-100 shadow-sm">
+                                            <div className="space-y-0.5">
+                                                <Label className="text-xs font-bold text-slate-700">Plate Verification</Label>
+                                                <p className="text-[10px] text-slate-400 font-medium font-mono uppercase">Reference: {asset.license_plate || 'MISSING'}</p>
+                                            </div>
+                                            <Switch checked={plateVerified} onCheckedChange={setPlateVerified} />
+                                        </div>
                                     </CardContent>
                                 </Card>
-                              </>
                             )}
-                        </div>
+                            
+                            {/* Visual Evidence */}
+                            <Card className={cn("border shadow-sm", cardStyle)}>
+                                <CardHeader className="bg-slate-50/50 px-6 py-4 border-b border-slate-100/50">
+                                    <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+                                        <Camera className="h-3.5 w-3.5 text-primary" />
+                                        Visual Audit Evidence
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="p-6">
+                                    {photo ? (
+                                        <div className="relative group rounded-3xl overflow-hidden border-4 border-white shadow-2xl animate-in zoom-in-95 duration-300">
+                                            <img src={URL.createObjectURL(photo)} alt="Captured" className="w-full h-auto" />
+                                            <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm">
+                                                <Button variant="destructive" size="sm" onClick={() => setPhoto(null)} className="rounded-xl h-10 font-bold text-[10px] uppercase tracking-widest px-6 shadow-xl">
+                                                    <Trash2 className="h-4 w-4 mr-2" />
+                                                    Discard Photo
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <button onClick={handlePhotoClick} className="w-full border-2 border-dashed border-slate-200 bg-slate-50/50 rounded-[2rem] flex flex-col items-center justify-center p-12 text-slate-400 hover:bg-white hover:border-primary/30 hover:text-primary transition-all group shadow-inner">
+                                            <div className="bg-white p-4 rounded-2xl mb-4 group-hover:scale-110 transition-transform shadow-sm">
+                                                <Camera className="h-10 w-10" />
+                                            </div>
+                                            <span className="text-[10px] font-bold uppercase tracking-[0.2em]">Initiate Optical Capture</span>
+                                            <span className="text-[9px] font-medium opacity-60 mt-1">Camera access required for verification</span>
+                                        </button>
+                                    )}
+                                    <input type="file" accept="image/*" capture="environment" ref={photoInputRef} onChange={handleFileChange} className="hidden" />
+                                </CardContent>
+                            </Card>
 
-                        <div className="pt-6 pb-12">
-                            <Button size="lg" className="w-full shadow-lg h-14 text-base font-bold" onClick={handleSubmit} disabled={isSubmitting}>
-                                {isSubmitting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : (assetFound ? <Save className="mr-2 h-5 w-5" /> : <AlertTriangle className="mr-2 h-5 w-5" />)}
-                                {isSubmitting ? 'Saving...' : (assetFound ? 'Submit Inspection' : 'Flag as Missing')}
+                            {/* Remarks */}
+                            <Card className={cn("border shadow-sm", cardStyle)}>
+                                <CardHeader className="bg-slate-50/50 px-6 py-4 border-b border-slate-100/50">
+                                    <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+                                        <MessageSquare className="h-3.5 w-3.5 text-primary" />
+                                        Field Observations
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="p-6">
+                                    <Textarea 
+                                        className="bg-slate-50/50 border-slate-200 min-h-[140px] rounded-2xl font-medium focus:bg-white transition-all py-4 text-xs resize-none shadow-inner"
+                                        placeholder="Document any technical notes, anomalies, or situational context here..." 
+                                        value={notes} 
+                                        onChange={(e) => setNotes(e.target.value)} 
+                                    />
+                                </CardContent>
+                            </Card>
+                          </div>
+                        )}
+
+                        <div className="pt-8">
+                            <Button size="lg" className="w-full shadow-2xl h-16 text-sm font-bold uppercase tracking-[0.2em] rounded-2xl bg-slate-900 hover:bg-slate-800 transition-all active:scale-[0.98]" onClick={handleSubmit} disabled={isSubmitting}>
+                                {isSubmitting ? <Loader2 className="mr-3 h-5 w-5 animate-spin" /> : (assetFound ? <Save className="mr-3 h-5 w-5" /> : <AlertTriangle className="mr-3 h-5 w-5" />)}
+                                {isSubmitting ? 'Archiving Audit Data...' : (assetFound ? 'Finalize & Submit Inspection' : 'Submit Exception (Missing)')}
                             </Button>
                         </div>
-                        </>
-                     ) : (
-                         <Card className="p-8 text-center border-dashed">
-                            <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-muted text-muted-foreground mb-4">
-                                <XCircle className="h-8 w-8" />
+                    </div>
+                 ) : (
+                    <div className="max-w-xl mx-auto w-full">
+                         <Card className="p-12 text-center border-none shadow-2xl bg-white rounded-[2.5rem]">
+                            <div className="inline-flex h-20 w-20 items-center justify-center rounded-[2rem] bg-slate-50 text-slate-300 mb-6 shadow-inner">
+                                <XCircle className="h-10 w-10" />
                             </div>
-                            <h2 className="text-2xl font-bold mb-2">Asset Not Found</h2>
-                            <p className="text-muted-foreground mb-6">The scanned ID did not match any assets in the database.</p>
-                            <Button asChild variant="outline" className="h-12 px-8">
+                            <h2 className="text-2xl font-serif font-bold text-slate-900 mb-2">Registry Mismatch</h2>
+                            <p className="text-slate-500 font-medium mb-8 leading-relaxed">The provided Asset ID does not correlate with any active record in the organization inventory.</p>
+                            <Button asChild variant="outline" className="h-12 px-8 rounded-xl border-slate-200 font-bold text-xs uppercase tracking-widest text-slate-600 shadow-sm">
                                 <Link href="/inspections">
                                     <ArrowLeft className="mr-2 h-4 w-4" /> Back to Selection
                                 </Link>
                             </Button>
                         </Card>
-                     )}
-                </div>
+                    </div>
+                 )}
             </div>
         </AppLayout>
     );
@@ -427,7 +510,7 @@ function InspectionFormComponent() {
 
 export default function AssetInspectionPage() {
     return (
-        <Suspense fallback={<AppLayout session={null}><div className="p-8 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto" /><p className="mt-2 text-muted-foreground">Loading inspection form...</p></div></AppLayout>}>
+        <Suspense fallback={<AppLayout session={null}><div className="p-8 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary/20" /><p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">Loading audit interface...</p></div></AppLayout>}>
             <InspectionFormComponent />
         </Suspense>
     )
