@@ -38,16 +38,16 @@ import { Input } from '@/components/ui/input';
 
 function BarcodeSkeleton() {
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {[...Array(8)].map((_, i) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
+            {[...Array(12)].map((_, i) => (
                 <Card key={i} className="rounded-2xl border-none shadow-sm overflow-hidden">
-                    <CardHeader className="pb-2">
-                        <Skeleton className="h-5 w-3/4 mb-2" />
-                        <Skeleton className="h-4 w-1/2" />
+                    <CardHeader className="pb-1.5">
+                        <Skeleton className="h-4 w-3/4 mb-1" />
+                        <Skeleton className="h-3 w-1/2" />
                     </CardHeader>
-                    <CardContent className="flex flex-col items-center p-6 space-y-4">
-                       <Skeleton className="h-20 w-full" />
-                       <Skeleton className="h-8 w-full rounded-xl" />
+                    <CardContent className="flex flex-col items-center p-3 space-y-3">
+                       <Skeleton className="h-16 w-full" />
+                       <Skeleton className="h-7 w-full rounded-xl" />
                     </CardContent>
                 </Card>
             ))}
@@ -139,8 +139,8 @@ export default function ScanBarcodePage() {
   };
 
   const stopScan = () => {
-    if (controlsRef.current && typeof controlsRef.current.stop === 'function') {
-        controlsRef.current.stop();
+    if (controlsRef.current && typeof (controlsRef.current as any).stop === 'function') {
+        (controlsRef.current as any).stop();
         controlsRef.current = null;
     }
     setScannerOpen(false);
@@ -289,13 +289,13 @@ export default function ScanBarcodePage() {
         </div>
 
         {/* QR Code Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pt-4 pb-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 pt-1.5 pb-12">
           {loading ? (
             <BarcodeSkeleton />
           ) : assets.length > 0 ? (
             assets.map(asset => (
               <Card key={asset.id} className="group bg-white border-none shadow-sm rounded-2xl overflow-hidden hover:shadow-lg transition-all break-inside-avoid-page">
-                  <CardHeader className="pb-2 border-b border-slate-50">
+                  <CardHeader className="pb-1.5 border-b border-slate-50">
                       <div className="flex justify-between items-start">
                         <div className="space-y-1">
                           <CardTitle className="text-sm font-bold truncate max-w-[180px]">{asset.asset_name || asset.item_name}</CardTitle>
@@ -307,19 +307,19 @@ export default function ScanBarcodePage() {
                         <Badge variant="outline" className="text-[9px] font-bold bg-slate-50 border-slate-100 rounded-md">ID: {asset.id.substring(0,6)}</Badge>
                       </div>
                   </CardHeader>
-                  <CardContent className="flex flex-col items-center p-6 space-y-6">
-                    <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-inner group-hover:border-primary/20 transition-colors">
+                  <CardContent className="flex flex-col items-center p-3 space-y-3">
+                    <div className="bg-white p-2 rounded-xl border border-slate-100 shadow-inner group-hover:border-primary/20 transition-colors">
                       {asset.item_code ? (
                         <div id={`qr-container-${asset.id}`}>
                           <QRCodeCanvas 
                             value={asset.item_code} 
-                            size={120}
+                            size={100}
                             level="H"
                             includeMargin={false}
                           />
                         </div>
                       ) : (
-                        <div className="size-[120px] flex items-center justify-center bg-slate-50 rounded-xl italic text-[10px] text-muted-foreground text-center px-4">
+                        <div className="size-[100px] flex items-center justify-center bg-slate-50 rounded-xl italic text-[10px] text-muted-foreground text-center px-4">
                           Missing item code
                         </div>
                       )}
