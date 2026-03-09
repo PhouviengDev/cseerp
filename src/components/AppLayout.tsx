@@ -93,6 +93,7 @@ const navGroups = [
         subItems: [
           { href: '/receive', label: 'Receive / Returns', exact: true },
           { href: '/issue', label: 'Issue / Checkout', exact: true },
+          { href: '/movement', label: 'Movement Log', exact: true },
         ],
       },
       {
@@ -104,7 +105,6 @@ const navGroups = [
           { href: '/order', label: 'Purchase Orders', exact: true },
         ],
       },
-      { href: '/movement', icon: History, label: 'Movement Log' },
       { href: '/transfer', icon: Compass, label: 'Site Transfer' },
     ]
   },
@@ -197,7 +197,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
 
     if (path === '/data-manage') return pathname.startsWith('/data-manage');
     
-    if (path === '/receive') return ['/receive', '/issue'].some(p => pathname.startsWith(p));
+    if (path === '/receive') return ['/receive', '/issue', '/movement'].some(p => pathname.startsWith(p));
     if (path === '/requests') return ['/requests', '/order'].some(p => pathname.startsWith(p));
     
     return pathname.startsWith(path);
