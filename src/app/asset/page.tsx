@@ -930,7 +930,7 @@ export default function AssetPage() {
 
         {/* Unified Search & Utility Bar */}
         <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
-            <div className="relative flex-1 w-full lg:w-auto px-1 flex items-center">
+            <div className="relative flex-1 w-full flex items-center px-1">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input 
                   placeholder="Search by tag, name, serial or locations..." 
@@ -939,10 +939,11 @@ export default function AssetPage() {
                   className="pl-10 pr-48 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full" 
                   suppressHydrationWarning
                 />
+                
                 <div className="absolute right-2 flex items-center gap-1">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>
+                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>
                         <Columns className="mr-1 h-3 w-3 text-primary" />
                         Layout
                       </Button>
@@ -967,7 +968,7 @@ export default function AssetPage() {
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white border-none shadow-sm min-w-[80px] justify-between text-[9px] font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>
+                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[9px] font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>
                         <div className="flex items-center">
                           <List className="h-3 w-3 mr-1 text-primary" />
                           <span className="truncate">

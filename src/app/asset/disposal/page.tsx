@@ -181,7 +181,7 @@ export default function DisposalPage() {
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  router = useRouter();
+  const router = useRouter();
   const { toast } = useToast();
 
   const [columns, setColumns] = useState(initialColumns);

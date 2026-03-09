@@ -89,7 +89,7 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
-} from '@nd-kit/core';
+} from '@dnd-kit/core';
 import {
   arrayMove,
   SortableContext,
