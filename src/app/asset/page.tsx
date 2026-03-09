@@ -997,11 +997,11 @@ export default function AssetPage() {
                   </div>
 
                   <ScrollArea className="h-[400px]">
-                    <div className="p-6 space-y-8">
+                    <div className="p-4 space-y-4">
                       {/* Project Section */}
-                      <div className="space-y-4 pb-2">
-                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-2 flex-1 text-left">Active Projects</h4>
-                        <div className="flex flex-wrap gap-x-4 gap-y-2 pt-2">
+                      <div className="space-y-2 pb-1">
+                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-1 flex-1 text-left">Active Projects</h4>
+                        <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
                           {filterOptions.projects.map((opt) => (
                             <div key={opt.value} className="flex items-center space-x-2 group">
                               <Checkbox 
@@ -1021,9 +1021,9 @@ export default function AssetPage() {
                       </div>
 
                       {/* Classification Taxonomy */}
-                      <div className="space-y-4">
-                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-2 flex-1 text-left">Classification Taxonomy</h4>
-                        <div className="flex flex-wrap gap-x-4 gap-y-2 pt-2">
+                      <div className="space-y-2">
+                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-1 flex-1 text-left">Classification Taxonomy</h4>
+                        <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
                           {filterOptions.categories.map((cat) => {
                             const groupOptions = filterOptions.groups.filter(g => g.category_id === cat.value);
                             const groupIds = groupOptions.map(g => g.value);
