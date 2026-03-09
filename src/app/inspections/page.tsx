@@ -227,8 +227,21 @@ function InspectionsContent() {
     if (mounted && !batchId && !projectId) {
       const savedBatch = localStorage.getItem('last_audit_batch');
       const savedProject = localStorage.getItem('last_audit_project');
-      if (savedBatch && inspectionBatches.some(b => b.id === savedBatch)) setSelectedBatch(savedBatch);
-      if (savedProject) setSelectedProject(savedProject);
+      
+      // Safety: Only restore if valid UUID format
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      
+      if (savedBatch && uuidRegex.test(savedBatch) && inspectionBatches.some(b => b.id === savedBatch)) {
+        setSelectedBatch(savedBatch);
+      } else if (savedBatch) {
+        localStorage.removeItem('last_audit_batch');
+      }
+      
+      if (savedProject && uuidRegex.test(savedProject)) {
+        setSelectedProject(savedProject);
+      } else if (savedProject) {
+        localStorage.removeItem('last_audit_project');
+      }
     }
   }, [mounted, batchId, projectId]);
 
@@ -262,6 +275,23 @@ function InspectionsContent() {
         setProjects(projectsData || []);
 
         if (projectId && batchId) {
+            // Validation: Ensure identifiers are valid UUIDs before querying
+            const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+            
+            if (!uuidRegex.test(batchId)) {
+                console.warn('Invalid batchId format detected. Ignoring invalid scope identifier.');
+                setProjectAssets([]);
+                setInspections([]);
+                return;
+            }
+
+            if (!uuidRegex.test(projectId)) {
+                console.warn('Invalid projectId format detected. Ignoring invalid scope identifier.');
+                setProjectAssets([]);
+                setInspections([]);
+                return;
+            }
+
             const { data: allAssets, error: assetsError } = await supabase
                 .from('asset_parts')
                 .select(`

@@ -139,6 +139,13 @@ function InspectionFormComponent() {
             return;
         }
 
+        // Validation: Ensure identifiers are valid UUIDs before querying
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        if (!uuidRegex.test(batchId)) {
+            toast({ title: "Error", description: "Invalid Campaign Identifier.", variant: "destructive" });
+            return;
+        }
+
         setIsSubmitting(true);
         
         try {
