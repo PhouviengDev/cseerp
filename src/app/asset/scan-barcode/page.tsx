@@ -57,7 +57,7 @@ function BarcodeSkeleton() {
 export default function ScanBarcodePage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
-  const [assets, setAssets] = useState<SparePart[]>([]);
+  const [assets, setAllAssets] = useState<SparePart[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const router = useRouter();
   const { toast } = useToast();
@@ -81,7 +81,7 @@ export default function ScanBarcodePage() {
       try {
         const { data, error } = await supabase.from('asset_parts').select('*').order('created_at', { ascending: false });
         if (error) throw error;
-        setAssets(data || []);
+        setAllAssets(data || []);
       } catch (error) {
         console.error('Error fetching assets:', error);
         toast({ title: "Fetch Error", description: "Failed to load assets.", variant: "destructive" });
@@ -145,6 +145,8 @@ export default function ScanBarcodePage() {
     setScannerOpen(false);
   };
   
+  const assets = useMemo(() => assets, [assets]);
+
   const filteredAssets = useMemo(() => {
     return assets.filter(asset => {
       const query = searchQuery.toLowerCase();
@@ -270,7 +272,7 @@ export default function ScanBarcodePage() {
                   placeholder="Filter by name, serial, or code..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full" 
+                  className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-sm font-medium w-full" 
                 />
                 
                 <div className="absolute right-2 flex items-center gap-1">
@@ -311,7 +313,10 @@ export default function ScanBarcodePage() {
                       <div className="flex justify-between items-start">
                         <div className="space-y-1">
                           <CardTitle className="text-sm font-bold truncate max-w-[180px]">{asset.asset_name || asset.item_name}</CardTitle>
-                          <CardDescription className="text-[10px] font-mono uppercase tracking-tighter">{asset.serial_number || 'No Serial'}</CardDescription>
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-[9px] font-mono font-bold text-slate-400 leading-none">TAG: {asset.item_code}</span>
+                            <CardDescription className="text-[10px] font-mono uppercase tracking-tighter">{asset.serial_number || 'No Serial'}</CardDescription>
+                          </div>
                         </div>
                         <Badge variant="outline" className="text-[9px] font-bold bg-slate-50 border-slate-100 rounded-md">ID: {asset.id.substring(0,6)}</Badge>
                       </div>
