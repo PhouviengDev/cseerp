@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, Suspense, useMemo, useRef } from 'react';
@@ -191,6 +190,11 @@ function BulkProcessContent() {
             return;
         }
 
+        if (!destDepartment) {
+            toast({ title: 'Validation Error', description: 'Please select a target department.', variant: 'destructive' });
+            return;
+        }
+
         let ownerName = '';
         if (checkoutTo === 'employee') {
             if (!selectedEmployee) {
@@ -227,7 +231,7 @@ function BulkProcessContent() {
                     owner: ownerName,
                     status: null,
                     location_id: destLocation,
-                    department_id: destDepartment || asset.department_id,
+                    department_id: destDepartment,
                     floor_id: destFloor || asset.floor_id,
                     condition: checkoutCondition,
                     notes: checkoutNotes || asset.notes,
@@ -260,7 +264,7 @@ function BulkProcessContent() {
                     location_id: destLocation,
                     user_id: user.id,
                     location_name: locations.find(l => l.id === destLocation)?.name,
-                    department_name: departments.find(d => d.id === (destDepartment || asset.department_id))?.name,
+                    department_name: departments.find(d => d.id === destDepartment)?.name,
                     floor_name: floors.find(f => f.id === (destFloor || asset.floor_id))?.name,
                     photo_url: photoUrl || null,
                 });
@@ -287,6 +291,11 @@ function BulkProcessContent() {
             return;
         }
 
+        if (!returnDepartment) {
+            toast({ title: 'Validation Error', description: 'Please select a target department.', variant: 'destructive' });
+            return;
+        }
+
         setIsSubmitting(true);
         try {
             const { data: { user } } = await supabase.auth.getUser();
@@ -307,7 +316,7 @@ function BulkProcessContent() {
                     owner: null,
                     status: checkinStatus,
                     location_id: returnLocation,
-                    department_id: returnDepartment || asset.department_id,
+                    department_id: returnDepartment,
                     floor_id: returnFloor || asset.floor_id,
                     condition: checkinCondition,
                     notes: checkinNotes || asset.notes,
@@ -337,7 +346,7 @@ function BulkProcessContent() {
                     location_id: returnLocation,
                     user_id: user.id,
                     location_name: locations.find(l => l.id === returnLocation)?.name,
-                    department_name: departments.find(d => d.id === (returnDepartment || asset.department_id))?.name,
+                    department_name: departments.find(d => d.id === returnDepartment)?.name,
                     floor_name: floors.find(f => f.id === (returnFloor || asset.floor_id))?.name,
                     photo_url: photoUrl || null,
                 });
@@ -534,7 +543,7 @@ function BulkProcessContent() {
                                                 </div>
                                                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                                                     <div className="space-y-2">
-                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Unit</Label>
+                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Department *</Label>
                                                         <Select value={destDepartment} onValueChange={setDestDepartment}>
                                                             <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
                                                                 <SelectValue placeholder="Dept..." />
@@ -726,7 +735,7 @@ function BulkProcessContent() {
                                                 </div>
                                                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                                                     <div className="space-y-2">
-                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Unit</Label>
+                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Department *</Label>
                                                         <Select value={returnDepartment} onValueChange={setReturnDepartment}>
                                                             <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
                                                                 <SelectValue placeholder="Dept..." />
