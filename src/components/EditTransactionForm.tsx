@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { Calendar as CalendarIcon, ChevronsUpDown, Check } from 'lucide-react';
+import { Calendar as CalendarIcon, ChevronsUpDown, Check, RefreshCw, Loader2, Save } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -68,6 +68,7 @@ const formSchema = z.object({
   received_by: z.string().optional(),
   receiving_type: z.string().optional(),
   receiving_datetime: z.date().optional(),
+  exchange_id: z.string().optional(),
   
   // Issue specific
   issued_quantity: z.coerce.number().optional(),
@@ -92,6 +93,7 @@ export function EditTransactionForm({ transaction, onTransactionUpdated }: EditT
   const { toast } = useToast();
   const [spareParts, setSpareParts] = useState<SparePart[]>([]);
   const [isItemSelectorOpen, setItemSelectorOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
   const isReceive = transaction.transaction_type === 'Receive';
   const isIssue = transaction.transaction_type === 'Issue';
@@ -176,7 +178,7 @@ export function EditTransactionForm({ transaction, onTransactionUpdated }: EditT
       form.setValue('group_name', selectedPart.groups?.name || '');
       form.setValue('category_code', selectedPart.groups?.categories?.code || '');
       form.setValue('category_name', selectedPart.groups?.categories?.name || '');
-      form.setValue('unit_of_measure', selectedPart.unit_of_measure || '');
+      form.setValue('unit_of_measure', (selectedPart as any).unit_of_measure || '');
       form.setValue('unit_price', selectedPart.unit_price_usd || 0);
       form.setValue('remaining_quantity', selectedPart.remaining_quantity || 0);
       form.setValue('location_code', selectedPart.locations?.name || '');
@@ -186,6 +188,7 @@ export function EditTransactionForm({ transaction, onTransactionUpdated }: EditT
   }
 
   async function onSubmit(values: EditTransactionFormValues) {
+    setIsSubmitting(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('User not authenticated.');
@@ -215,6 +218,8 @@ export function EditTransactionForm({ transaction, onTransactionUpdated }: EditT
         description: (error as Error).message,
         variant: 'destructive',
       });
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -403,12 +408,17 @@ export function EditTransactionForm({ transaction, onTransactionUpdated }: EditT
                   <FormField control={form.control} name="approval_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Approval Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal',!field.value && 'text-muted-foreground')}><>{field.value ? (format(field.value, 'PPP')) : (<span>Pick a date</span>)}</> <CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
               </>
               
+              {isReceive && <FormField control={form.control} name="exchange_id" render={({ field }) => (<FormItem><FormLabel>Exchange ID</FormLabel><FormControl><Input placeholder="e.g. EX-54321" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} /> }
+              
               <FormField control={form.control} name="remarks" render={({ field }) => (<FormItem><FormLabel>Remarks / Notes</FormLabel><FormControl><Textarea placeholder="Any additional notes..." {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             </div>
           </div>
-        <Button type="submit" disabled={form.formState.isSubmitting}>
-          {form.formState.isSubmitting ? 'Updating...' : 'Update Record'}
-        </Button>
+        <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+            <Button type="submit" disabled={isSubmitting} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
+                {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4" />}
+                {isSubmitting ? 'Archiving Changes...' : 'Save Changes'}
+            </Button>
+        </div>
       </form>
     </Form>
   );

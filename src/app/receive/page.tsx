@@ -130,9 +130,9 @@ export default function ReceivePage() {
 
   useEffect(() => {
     const getSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      setSession(session);
-      if (!session) {
+      const { data: { session: currentSession } } = await supabase.auth.getSession();
+      setSession(currentSession);
+      if (!currentSession) {
         router.push('/login');
         return;
       }
@@ -409,8 +409,16 @@ export default function ReceivePage() {
                         </TableCell>
                         <TableCell className="text-right pr-10">
                           <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                            <Button variant="ghost" size="icon" onClick={() => openEditDialog(tx)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
-                            <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(tx)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                            <Button 
+                              variant="ghost" 
+                              size="sm" 
+                              onClick={() => openEditDialog(tx)} 
+                              className="h-9 px-3 rounded-xl hover:bg-white hover:shadow-sm transition-all text-[10px] font-bold uppercase tracking-widest text-slate-600 gap-2"
+                            >
+                              <Edit className="h-3.5 w-3.5" />
+                              Review
+                            </Button>
+                            <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(tx)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
                           </div>
                         </TableCell>
                       </TableRow>
