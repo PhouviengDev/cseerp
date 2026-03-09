@@ -195,6 +195,11 @@ function BulkProcessContent() {
             return;
         }
 
+        if (!destFloor) {
+            toast({ title: 'Validation Error', description: 'Please select a target floor.', variant: 'destructive' });
+            return;
+        }
+
         let ownerName = '';
         if (checkoutTo === 'employee') {
             if (!selectedEmployee) {
@@ -232,7 +237,7 @@ function BulkProcessContent() {
                     status: null,
                     location_id: destLocation,
                     department_id: destDepartment,
-                    floor_id: destFloor || asset.floor_id,
+                    floor_id: destFloor,
                     condition: checkoutCondition,
                     notes: checkoutNotes || asset.notes,
                 };
@@ -265,7 +270,7 @@ function BulkProcessContent() {
                     user_id: user.id,
                     location_name: locations.find(l => l.id === destLocation)?.name,
                     department_name: departments.find(d => d.id === destDepartment)?.name,
-                    floor_name: floors.find(f => f.id === (destFloor || asset.floor_id))?.name,
+                    floor_name: floors.find(f => f.id === destFloor)?.name,
                     photo_url: photoUrl || null,
                 });
 
@@ -296,6 +301,11 @@ function BulkProcessContent() {
             return;
         }
 
+        if (!returnFloor) {
+            toast({ title: 'Validation Error', description: 'Please select a target floor.', variant: 'destructive' });
+            return;
+        }
+
         setIsSubmitting(true);
         try {
             const { data: { user } } = await supabase.auth.getUser();
@@ -317,7 +327,7 @@ function BulkProcessContent() {
                     status: checkinStatus,
                     location_id: returnLocation,
                     department_id: returnDepartment,
-                    floor_id: returnFloor || asset.floor_id,
+                    floor_id: returnFloor,
                     condition: checkinCondition,
                     notes: checkinNotes || asset.notes,
                     expected_return_date: null,
@@ -347,7 +357,7 @@ function BulkProcessContent() {
                     user_id: user.id,
                     location_name: locations.find(l => l.id === returnLocation)?.name,
                     department_name: departments.find(d => d.id === returnDepartment)?.name,
-                    floor_name: floors.find(f => f.id === (returnFloor || asset.floor_id))?.name,
+                    floor_name: floors.find(f => f.id === returnFloor)?.name,
                     photo_url: photoUrl || null,
                 });
 
@@ -554,7 +564,7 @@ function BulkProcessContent() {
                                                         </Select>
                                                     </div>
                                                     <div className="space-y-2">
-                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Level</Label>
+                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Floor *</Label>
                                                         <Select value={destFloor} onValueChange={setDestFloor}>
                                                             <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
                                                                 <SelectValue placeholder="Floor..." />
@@ -746,7 +756,7 @@ function BulkProcessContent() {
                                                         </Select>
                                                     </div>
                                                     <div className="space-y-2">
-                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Level</Label>
+                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Floor *</Label>
                                                         <Select value={returnFloor} onValueChange={setReturnFloor}>
                                                             <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
                                                                 <SelectValue placeholder="Floor..." />
@@ -837,7 +847,7 @@ function BulkProcessContent() {
                                                             </TableRow>
                                                         ))}
                                                         {checkinQueue.length === 0 && (
-                                                            <TableRow><TableCell colSpan={3} className="h-48 text-center text-slate-300 italic font-medium">To use this tab, scan items that are currently deployed to staff.</TableCell></TableRow>
+                                                            <TableRow><TableCell colSpan={3} className="h-48 text-center text-muted-foreground italic font-medium">To use this tab, scan items that are currently deployed to staff.</TableCell></TableRow>
                                                         )}
                                                     </TableBody>
                                                 </Table>
