@@ -15,6 +15,7 @@ import {
   SidebarRail,
   SidebarGroup,
   SidebarGroupLabel,
+  useSidebar,
 } from '@/components/ui/sidebar';
 import {
   LayoutDashboard,
@@ -32,7 +33,8 @@ import {
   Zap,
   ShieldCheck,
   Compass,
-  Cpu
+  Cpu,
+  Ticket,
 } from 'lucide-react';
 import { Header } from './Header';
 import { usePathname, useRouter } from 'next/navigation';
@@ -149,6 +151,7 @@ const navGroups = [
 
 export function AppLayout({ session: initialSession, children }: AppLayoutProps) {
   const pathname = usePathname();
+  const { setOpenMobile } = useSidebar();
   const [session, setSession] = useState<AuthSession | null>(initialSession);
   const sessionRef = useRef<AuthSession | null>(initialSession);
   const [openSections, setOpenSections] = useState<Set<string>>(new Set());
@@ -223,6 +226,10 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
     });
   };
 
+  const handleLinkClick = () => {
+    setOpenMobile(false);
+  };
+
   if (!mounted) {
     return (
       <div className="flex min-h-screen w-full bg-white" suppressHydrationWarning>
@@ -240,7 +247,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
       <Sidebar collapsible="icon" className="border-none bg-white" suppressHydrationWarning>
         <SidebarRail />
         <SidebarHeader className="h-24 flex items-center justify-center border-b border-slate-50 mb-2">
-          <Link href="/" className="flex items-center gap-3 group">
+          <Link href="/" className="flex items-center gap-3 group" onClick={handleLinkClick}>
             <div className="size-10 rounded-2xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
               <Cpu className="h-6 w-6 text-white animate-in zoom-in duration-700" />
             </div>
@@ -299,7 +306,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                                 const isSubActive = isActive(subItem.href, (subItem as any).exact);
                                 return (
                                   <SidebarMenuSubItem key={subItem.href}>
-                                    <SidebarMenuSubButton asChild isActive={isSubActive} className={cn(
+                                    <SidebarMenuSubButton asChild isActive={isSubActive} onClick={handleLinkClick} className={cn(
                                       "h-8 rounded-lg transition-all duration-300 relative px-3",
                                       isSubActive 
                                         ? "text-primary font-bold bg-primary/5" 
@@ -328,6 +335,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                         asChild 
                         isActive={isItemActive} 
                         tooltip={item.label}
+                        onClick={handleLinkClick}
                         className={cn(
                           "h-10 px-4 rounded-xl transition-all duration-300",
                           isItemActive 
@@ -351,7 +359,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
         <div className="mt-auto p-4 border-t border-slate-50 group-data-[collapsible=icon]:hidden">
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton className="h-10 px-4 text-slate-400 hover:text-slate-900 hover:bg-slate-50 rounded-xl transition-all duration-200">
+              <SidebarMenuButton onClick={handleLinkClick} className="h-10 px-4 text-slate-400 hover:text-slate-900 hover:bg-slate-50 rounded-xl transition-all duration-200">
                 <HelpCircle className="size-4.5" />
                 <span className="text-[13px] font-medium">Support Center</span>
               </SidebarMenuButton>
