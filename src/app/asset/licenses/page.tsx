@@ -89,7 +89,7 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
-} from '@dnd-kit/core';
+} from '@nd-kit/core';
 import {
   arrayMove,
   SortableContext,
@@ -170,7 +170,7 @@ function LicensesSkeleton() {
         <Skeleton className="h-10 w-32 rounded-xl" />
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-2xl" />)}
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}
       </div>
       <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
     </div>
@@ -449,7 +449,7 @@ function LicensesPageContent() {
     switch (columnId) {
       case 'image_url': return (
         <Link href={`/asset/licenses/${license.id}`} className="flex justify-center">
-          <div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm">
+          <div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden shrink-0 transition-all hover:scale-105 shadow-sm">
             {license.image_url ? (
               <img src={license.image_url} alt={license.name} className="h-full w-full object-contain p-1.5" />
             ) : (
@@ -654,104 +654,104 @@ function LicensesPageContent() {
         </div>
 
         {/* Unified Search & Utility Bar */}
-        <div className="flex flex-col md:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
-            <div className="relative flex-1 w-full">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+        <div className="flex flex-col md:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+            <div className="relative flex-1 w-full flex items-center px-1">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input 
                   placeholder="Search license name, vendor or ID..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
+                  className="pl-10 pr-48 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full" 
                 />
+                
+                <div className="absolute right-2 flex items-center gap-1">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600">
+                        <Columns className="mr-1 h-3 w-3 text-primary" />
+                        Layout
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none">
+                      <ScrollArea className="h-full">
+                        <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>
+                        {columns.map(col => (
+                          <DropdownMenuCheckboxItem 
+                            key={col.id} 
+                            checked={col.visible} 
+                            onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} 
+                            onSelect={(e) => e.preventDefault()}
+                            className="rounded-xl text-xs font-medium py-2.5"
+                          >
+                            {col.label}
+                          </DropdownMenuCheckboxItem>
+                        ))}
+                      </ScrollArea>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[9px] font-bold uppercase tracking-widest text-slate-600">
+                        <div className="flex items-center">
+                          <List className="h-3 w-3 mr-1 text-primary" />
+                          <span className="truncate">
+                            {selectedTemplateId === 'default' ? 'D-View' : 
+                             selectedTemplateId === 'custom' ? 'Custom' : 
+                             savedTemplates.find(t => t.id === selectedTemplateId)?.name || 'View'}
+                          </span>
+                        </div>
+                        <ChevronDown className="h-2.5 w-2.5 opacity-50" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-[240px] p-2 rounded-2xl shadow-xl border-none">
+                      <DropdownMenuItem onClick={() => handleApplyTemplate('default')} className="rounded-xl text-xs py-2.5 font-semibold">
+                        Default View
+                      </DropdownMenuItem>
+                      {selectedTemplateId === 'custom' && (
+                        <DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">
+                          Unsaved Custom Layout
+                        </DropdownMenuItem>
+                      )}
+                      {savedTemplates.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
+                      {savedTemplates.map(tmpl => (
+                        <div key={tmpl.id} className="flex items-center justify-between group px-1 py-0.5">
+                          <DropdownMenuItem 
+                            onClick={() => handleApplyTemplate(tmpl.id)} 
+                            className="flex-1 rounded-xl text-xs py-2.5 font-semibold"
+                          >
+                            {tmpl.name}
+                          </DropdownMenuItem>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg"
+                            onClick={(e) => { e.stopPropagation(); handleDeleteTemplate(e, tmpl.id); }}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      ))}
+                      <DropdownMenuSeparator className="bg-slate-50" />
+                      <DropdownMenuItem onClick={() => setSaveTemplateDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold">
+                        <Save className="h-4 w-4 mr-2" /> Save Current View
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
             </div>
             
-            <div className="flex items-center gap-2 bg-white/50 p-1 rounded-2xl border border-slate-200/50">
+            <div className="flex items-center gap-1.5 bg-white/50 p-1 rounded-xl border border-slate-200/50 flex-1 lg:flex-none">
               <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-auto">
-                <TabsList className="bg-transparent h-10 p-0 gap-1">
-                  <TabsTrigger value="list" className="rounded-xl h-8 px-4 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
-                    <List className="h-3.5 w-3.5 mr-2" /> List
+                <TabsList className="bg-transparent h-7 p-0 gap-1">
+                  <TabsTrigger value="list" className="rounded-lg h-6 px-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                    <List className="h-3 w-3 mr-1.5" /> List
                   </TabsTrigger>
-                  <TabsTrigger value="grid" className="rounded-xl h-8 px-4 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
-                    <LayoutGrid className="h-3.5 w-3.5 mr-2" /> Grid
+                  <TabsTrigger value="grid" className="rounded-lg h-6 px-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                    <LayoutGrid className="h-3 w-3 mr-1.5" /> Grid
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
-            </div>
-
-            <div className="flex items-center gap-2 w-full md:w-auto px-2">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600">
-                    <Columns className="mr-2 h-4 w-4 text-primary" />
-                    Layout
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none">
-                  <ScrollArea className="h-full">
-                    <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>
-                    {columns.map(col => (
-                      <DropdownMenuCheckboxItem 
-                        key={col.id} 
-                        checked={col.visible} 
-                        onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} 
-                        onSelect={(e) => e.preventDefault()}
-                        className="rounded-xl text-xs font-medium py-2.5"
-                      >
-                        {col.label}
-                      </DropdownMenuCheckboxItem>
-                    ))}
-                  </ScrollArea>
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm min-w-[180px] justify-between text-xs font-bold uppercase tracking-widest text-slate-600">
-                    <div className="flex items-center">
-                      <List className="h-4 w-4 mr-2 text-primary" />
-                      <span className="truncate">
-                        {selectedTemplateId === 'default' ? 'Default View' : 
-                         selectedTemplateId === 'custom' ? 'Custom View' : 
-                         savedTemplates.find(t => t.id === selectedTemplateId)?.name || 'Select View'}
-                      </span>
-                    </div>
-                    <ChevronDown className="h-4 w-4 opacity-50" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-[240px] p-2 rounded-2xl shadow-xl border-none">
-                  <DropdownMenuItem onClick={() => handleApplyTemplate('default')} className="rounded-xl text-xs py-2.5 font-semibold">
-                    Default View
-                  </DropdownMenuItem>
-                  {selectedTemplateId === 'custom' && (
-                    <DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">
-                      Unsaved Custom Layout
-                    </DropdownMenuItem>
-                  )}
-                  {savedTemplates.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
-                  {savedTemplates.map(tmpl => (
-                    <div key={tmpl.id} className="flex items-center justify-between group px-1 py-0.5">
-                      <DropdownMenuItem 
-                        onClick={() => handleApplyTemplate(tmpl.id)} 
-                        className="flex-1 rounded-xl text-xs py-2.5 font-semibold"
-                      >
-                        {tmpl.name}
-                      </DropdownMenuItem>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg"
-                        onClick={(e) => { e.stopPropagation(); handleDeleteTemplate(e, tmpl.id); }}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  ))}
-                  <DropdownMenuSeparator className="bg-slate-50" />
-                  <DropdownMenuItem onClick={() => setSaveTemplateDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold">
-                    <Save className="h-4 w-4 mr-2" /> Save Current View
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
             </div>
         </div>
 

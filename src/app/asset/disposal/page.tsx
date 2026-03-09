@@ -181,7 +181,7 @@ export default function DisposalPage() {
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const router = useRouter();
+  router = useRouter();
   const { toast } = useToast();
 
   const [columns, setColumns] = useState(initialColumns);
@@ -406,7 +406,7 @@ export default function DisposalPage() {
         {/* Quick Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5">
           <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="py-1 px-3 flex items-center gap-2.5">
+            <CardContent className="py-2.5 px-4 flex items-center gap-2.5">
               <div className="size-7 bg-destructive/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-destructive/10 shadow-inner">
                 <Trash2 className="h-4 w-4 text-destructive" />
               </div>
@@ -417,7 +417,7 @@ export default function DisposalPage() {
             </CardContent>
           </Card>
           <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="py-1 px-3 flex items-center gap-2.5">
+            <CardContent className="py-2.5 px-4 flex items-center gap-2.5">
               <div className="size-7 bg-amber-500/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-amber-500/10 shadow-inner">
                 <Banknote className="h-4 w-4 text-amber-600" />
               </div>
@@ -442,41 +442,40 @@ export default function DisposalPage() {
 
         {/* Unified Search & Utility Bar */}
         <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
-            <div className="relative flex-1 w-full lg:w-auto px-1">
+            <div className="relative flex-1 w-full lg:w-auto px-1 flex items-center">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input 
                   placeholder="Search by tag ID, name, or serial..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-10 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full" 
+                  className="pl-10 pr-24 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full" 
                 />
-            </div>
-            
-            <div className="flex items-center gap-2 w-full lg:w-auto px-2">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="h-8 px-3 rounded-xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600 flex-1 lg:flex-none">
-                    <Columns className="mr-1.5 h-3.5 w-3.5 text-primary" />
-                    Layout
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none">
-                  <ScrollArea className="h-full">
-                    <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>
-                    {columns.map(col => (
-                      <DropdownMenuCheckboxItem 
-                        key={col.id} 
-                        checked={col.visible} 
-                        onCheckedChange={(v) => setColumns(prev => prev.map(c => c.id === col.id ? { ...c, visible: v } : c))} 
-                        onSelect={(e) => e.preventDefault()}
-                        className="rounded-xl text-xs font-medium py-2.5"
-                      >
-                        {col.label}
-                      </DropdownMenuCheckboxItem>
-                    ))}
-                  </ScrollArea>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                <div className="absolute right-2 flex items-center">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600 flex-1 lg:flex-none">
+                        <Columns className="mr-1.5 h-3 w-3 text-primary" />
+                        Layout
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none">
+                      <ScrollArea className="h-full">
+                        <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>
+                        {columns.map(col => (
+                          <DropdownMenuCheckboxItem 
+                            key={col.id} 
+                            checked={col.visible} 
+                            onCheckedChange={(v) => setColumns(prev => prev.map(c => c.id === col.id ? { ...c, visible: v } : c))} 
+                            onSelect={(e) => e.preventDefault()}
+                            className="rounded-xl text-xs font-medium py-2.5"
+                          >
+                            {col.label}
+                          </DropdownMenuCheckboxItem>
+                        ))}
+                      </ScrollArea>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
             </div>
         </div>
 
