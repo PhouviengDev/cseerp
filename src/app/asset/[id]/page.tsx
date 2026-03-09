@@ -554,12 +554,7 @@ export default function AssetDetailPage() {
                               <span>{asset.status?.toUpperCase() || 'READY TO DEPLOY'}</span>
                             </div>
                           </div>
-                          <div className="p-5 rounded-2xl bg-slate-50 border border-slate-100 border-dashed text-center">
-                            <p className="text-sm text-slate-500 leading-relaxed font-medium">
-                              Securely stored at <span className="font-bold text-slate-900">{asset.locations?.name || 'Central Vault'}</span>. 
-                              <br/>Eligible for immediate deployment.
-                            </p>
-                          </div>
+                          
                           <Button className="w-full rounded-xl h-12 font-bold shadow-lg bg-primary hover:bg-primary/90 transition-all active:scale-95 text-xs uppercase tracking-widest" asChild>
                             <Link href={`/asset/products/${asset.item_code}`}>
                               <ArrowUpRight className="mr-2 h-4 w-4" /> Initiate Deployment
@@ -1053,7 +1048,7 @@ export default function AssetDetailPage() {
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-10 gap-3">
             <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 transition-all font-bold shadow-lg shadow-destructive/20">Delete Record</AlertDialogAction>
+            <AlertDialogAction onClick={handleDelete} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Record</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
