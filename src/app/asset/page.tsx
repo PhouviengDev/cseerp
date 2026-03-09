@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
@@ -51,7 +50,8 @@ import {
   ChevronsUpDown,
   Circle,
   Hash,
-  FilterX
+  FilterX,
+  ExternalLink
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -260,7 +260,7 @@ export default function AssetPage() {
   const [columns, setColumns] = useState(initialColumns);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
 
-  const [savedReports, setSavedReports] = useState<ColumnTemplate[]>([]);
+  const [savedReports, setSavedReports] = useState<any[]>([]);
   const [isSaveTemplateDialogOpen, setSaveTemplateDialogOpen] = useState(false);
   const [newTemplateName, setNewTemplateName] = useState('');
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('default');
@@ -1144,10 +1144,6 @@ export default function AssetPage() {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-
-              <Button variant="outline" className="h-12 w-12 p-0 rounded-2xl bg-white border-none shadow-sm">
-                <FilterIcon className="h-4 w-4 text-slate-400" />
-              </Button>
             </div>
         </div>
 

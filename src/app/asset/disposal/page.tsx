@@ -431,7 +431,7 @@ export default function DisposalPage() {
                   className="w-full pl-11 pr-4 h-12 bg-white border-none shadow-sm rounded-2xl focus:ring-2 focus:ring-primary/20 outline-none text-sm" 
                 />
             </div>
-            <div className="flex items-center gap-2 w-full md:w-auto">
+            <div className="flex items-center gap-2 w-full md:w-auto px-2">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" className="h-12 px-4 rounded-2xl bg-white border-none shadow-sm text-xs font-semibold">
@@ -456,9 +456,6 @@ export default function DisposalPage() {
                   </ScrollArea>
                 </DropdownMenuContent>
               </DropdownMenu>
-              <Button variant="outline" className="h-12 w-12 p-0 rounded-2xl bg-white border-none shadow-sm">
-                <Filter className="h-4 w-4 opacity-60" />
-              </Button>
             </div>
         </div>
 

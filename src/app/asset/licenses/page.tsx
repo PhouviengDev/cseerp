@@ -151,11 +151,11 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
                   onClick={() => onSort(id)} 
                   className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
                 >
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
                   <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
                 </button>
             ) : (
-                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 px-2 mx-auto text-center">{label}</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-2 mx-auto text-center">{label}</span>
             )}
         </div>
     </TableHead>
@@ -752,10 +752,6 @@ function LicensesPageContent() {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-
-              <Button variant="outline" className="h-12 w-12 p-0 rounded-2xl bg-white border-none shadow-sm">
-                <Filter className="h-4 w-4 text-slate-400" />
-              </Button>
             </div>
         </div>
 
@@ -873,11 +869,11 @@ function LicensesPageContent() {
 
                       <div className="grid grid-cols-2 gap-3 text-[9px] font-bold text-slate-400 uppercase tracking-widest">
                         <div className="space-y-0.5 text-center">
-                          <p className="flex items-center justify-center gap-1"><CalendarIcon className="h-2.5 w-2.5 opacity-60" /> Expiry</p>
+                          <p className="flex items-center gap-1 justify-center"><CalendarIcon className="h-2.5 w-2.5 opacity-60" /> Expiry</p>
                           <p className="text-slate-900 truncate">{expDate ? format(expDate, 'MMM d, yyyy') : 'Indefinite'}</p>
                         </div>
                         <div className="space-y-0.5 text-center">
-                          <p className="flex items-center justify-center gap-1"><ShieldCheck className="h-2.5 w-2.5 opacity-60" /> Cost</p>
+                          <p className="flex items-center gap-1 justify-center"><ShieldCheck className="h-2.5 w-2.5 opacity-60" /> Cost</p>
                           <p className="text-slate-900 truncate">{license.purchase_cost ? `$${license.purchase_cost.toLocaleString()}` : '-'}</p>
                         </div>
                       </div>

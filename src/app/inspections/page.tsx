@@ -336,7 +336,7 @@ function InspectionsContent() {
         .single();
     
     if (!foundAsset) {
-        toast({ title: 'Asset Not Found', description: `No asset matches: ${scannedCode}`, variant: 'destructive' });
+        toast({ title: 'Asset Found!', description: `No asset matches: ${scannedCode}`, variant: 'destructive' });
         return;
     }
 
@@ -458,8 +458,8 @@ function InspectionsContent() {
       <AppLayout session={null}>
         <div className="p-4 sm:p-8 space-y-4 bg-[#F5F2ED] min-h-full" suppressHydrationWarning>
           <div className="space-y-4">
-            <Skeleton className="h-4 w-48 rounded-md" />
-            <Skeleton className="h-10 w-64 rounded-xl" />
+            <div className="h-4 w-48 rounded-md" />
+            <div className="h-10 w-64 rounded-xl" />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
             {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
@@ -614,10 +614,10 @@ function InspectionsContent() {
                   <Table>
                     <TableHeader className="bg-slate-50/50 h-12">
                       <TableRow className="hover:bg-transparent border-b border-slate-100">
-                        <TableHead className="px-8 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Inspection Status</TableHead>
-                        <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase">Identity</TableHead>
-                        <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase">Placement Context</TableHead>
-                        <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Execution</TableHead>
+                        <TableHead className="px-8 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Inspection Status</TableHead>
+                        <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Identity</TableHead>
+                        <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Placement Context</TableHead>
+                        <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Execution</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -626,14 +626,16 @@ function InspectionsContent() {
                         return (
                           <TableRow key={asset.id} className={cn("group h-20 border-b border-slate-50 last:border-0 hover:bg-slate-50/80 transition-colors", isDone && "bg-success/[0.02]")}>
                             <TableCell className="px-8">
-                              <Badge variant={isDone ? "success" : "outline"} className="text-[9px] uppercase font-bold tracking-widest px-3 py-1 rounded-md border-none shadow-sm">
-                                {isDone ? <Check className="h-3 w-3 mr-1.5" /> : null}{isDone ? "Inspected" : "Pending"}
-                              </Badge>
+                              <div className="flex justify-center">
+                                <Badge variant={isDone ? "success" : "outline"} className="text-[9px] uppercase font-bold tracking-widest px-3 py-1 rounded-md border-none shadow-sm">
+                                  {isDone ? <Check className="h-3 w-3 mr-1.5" /> : null}{isDone ? "Inspected" : "Pending"}
+                                </Badge>
+                              </div>
                             </TableCell>
                             <TableCell>
-                              <div className="flex flex-col gap-0.5">
-                                <span className="text-sm font-bold text-slate-900 group-hover:text-primary transition-colors">{asset.asset_name || asset.item_name}</span>
-                                <div className="flex items-center gap-2">
+                              <div className="flex flex-col gap-0.5 items-center">
+                                <span className="text-sm font-bold text-slate-900 group-hover:text-primary transition-colors text-center">{asset.asset_name || asset.item_name}</span>
+                                <div className="flex items-center gap-2 justify-center">
                                     <span className="text-[10px] font-mono font-bold text-slate-400">TAG: {asset.item_code}</span>
                                     <span className="text-slate-200">|</span>
                                     <span className="text-[9px] text-slate-400 uppercase font-bold tracking-tight">{asset.groups?.name || 'Asset'}</span>
@@ -641,11 +643,11 @@ function InspectionsContent() {
                               </div>
                             </TableCell>
                             <TableCell>
-                              <div className="space-y-1">
-                                <div className="flex items-center gap-2.5 text-xs font-bold text-slate-600">
+                              <div className="space-y-1 text-center">
+                                <div className="flex items-center gap-2.5 text-xs font-bold text-slate-600 justify-center">
                                     <MapPin className="h-3.5 w-3.5 text-primary/40" /> {asset.locations?.name || 'Unassigned Site'}
                                 </div>
-                                <div className="flex items-center gap-2 text-[10px] text-slate-400 font-medium">
+                                <div className="flex items-center gap-2 text-[10px] text-slate-400 font-medium justify-center">
                                     <Building className="h-3 w-3 opacity-50" /> {asset.departments?.name || 'N/A'}
                                     <span className="mx-1">•</span>
                                     <Layers className="h-3 w-3 opacity-50" /> {asset.floors?.name || 'N/A'}
@@ -653,7 +655,7 @@ function InspectionsContent() {
                               </div>
                             </TableCell>
                             <TableCell className="text-right pr-10">
-                              <div className="flex items-center justify-end gap-2">
+                              <div className="flex items-center justify-center gap-2">
                                 <Button asChild variant={isDone ? "outline" : "default"} size="sm" className="rounded-xl h-9 px-5 font-bold text-[10px] uppercase tracking-widest shadow-lg">
                                   <Link href={`/inspections/asset/${asset.id}?batchId=${batchId}&projectId=${projectId}`}>
                                     {isDone ? "Review" : "Inspect"} <ArrowRight className="ml-2 h-3 w-3" />
