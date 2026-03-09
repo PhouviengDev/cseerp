@@ -186,6 +186,11 @@ function BulkProcessContent() {
     const handleBulkCheckout = async () => {
         if (checkoutQueue.length === 0) return;
         
+        if (!destLocation) {
+            toast({ title: 'Validation Error', description: 'Please select a destination location.', variant: 'destructive' });
+            return;
+        }
+
         let ownerName = '';
         if (checkoutTo === 'employee') {
             if (!selectedEmployee) {
@@ -221,7 +226,7 @@ function BulkProcessContent() {
                 const updateData: any = {
                     owner: ownerName,
                     status: null,
-                    location_id: destLocation || asset.location_id,
+                    location_id: destLocation,
                     department_id: destDepartment || asset.department_id,
                     floor_id: destFloor || asset.floor_id,
                     condition: checkoutCondition,
@@ -252,9 +257,9 @@ function BulkProcessContent() {
                     issue_date: checkoutDate.toISOString(),
                     remarks: `Bulk deployment. ${checkoutNotes}`.trim(),
                     condition: checkoutCondition,
-                    location_id: destLocation || asset.location_id,
+                    location_id: destLocation,
                     user_id: user.id,
-                    location_name: locations.find(l => l.id === (destLocation || asset.location_id))?.name,
+                    location_name: locations.find(l => l.id === destLocation)?.name,
                     department_name: departments.find(d => d.id === (destDepartment || asset.department_id))?.name,
                     floor_name: floors.find(f => f.id === (destFloor || asset.floor_id))?.name,
                     photo_url: photoUrl || null,
@@ -277,6 +282,11 @@ function BulkProcessContent() {
     const handleBulkCheckin = async () => {
         if (checkinQueue.length === 0) return;
 
+        if (!returnLocation) {
+            toast({ title: 'Validation Error', description: 'Please select a storage location.', variant: 'destructive' });
+            return;
+        }
+
         setIsSubmitting(true);
         try {
             const { data: { user } } = await supabase.auth.getUser();
@@ -296,7 +306,7 @@ function BulkProcessContent() {
                 const updateData: any = {
                     owner: null,
                     status: checkinStatus,
-                    location_id: returnLocation || asset.location_id,
+                    location_id: returnLocation,
                     department_id: returnDepartment || asset.department_id,
                     floor_id: returnFloor || asset.floor_id,
                     condition: checkinCondition,
@@ -324,9 +334,9 @@ function BulkProcessContent() {
                     receiving_datetime: checkinDate.toISOString(),
                     remarks: `Bulk return. ${checkinNotes}`.trim(),
                     condition: checkinCondition,
-                    location_id: returnLocation || asset.location_id,
+                    location_id: returnLocation,
                     user_id: user.id,
-                    location_name: locations.find(l => l.id === (returnLocation || asset.location_id))?.name,
+                    location_name: locations.find(l => l.id === returnLocation)?.name,
                     department_name: departments.find(d => d.id === (returnDepartment || asset.department_id))?.name,
                     floor_name: floors.find(f => f.id === (returnFloor || asset.floor_id))?.name,
                     photo_url: photoUrl || null,
@@ -512,10 +522,10 @@ function BulkProcessContent() {
 
                                             <div className="space-y-4 pt-2 border-t border-slate-50">
                                                 <div className="space-y-2">
-                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Site Placement (Optional)</Label>
+                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Location *</Label>
                                                     <Select value={destLocation} onValueChange={setDestLocation}>
                                                         <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
-                                                            <SelectValue placeholder="Keep current site..." />
+                                                            <SelectValue placeholder="Select destination site..." />
                                                         </SelectTrigger>
                                                         <SelectContent className="rounded-xl border-none shadow-2xl max-h-[200px]">
                                                             {locations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs py-3">{l.name}</SelectItem>)}
@@ -704,7 +714,7 @@ function BulkProcessContent() {
 
                                             <div className="space-y-4 pt-2 border-t border-slate-50">
                                                 <div className="space-y-2">
-                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Storage Vault</Label>
+                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Location *</Label>
                                                     <Select value={returnLocation} onValueChange={setReturnLocation}>
                                                         <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
                                                             <SelectValue placeholder="Pick storage site..." />
