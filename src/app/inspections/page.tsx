@@ -331,6 +331,46 @@ function InspectionsContent() {
         }
     }, [session, mounted, fetchData]);
 
+    // Inspected IDs
+    const inspectedIds = useMemo(() => new Set(inspections.map(i => i.asset_id)), [inspections]);
+
+    // The handler
+    const handleScanSuccess = useCallback((scannedCode: string) => {
+        // Prevent immediate duplicates in current scan session
+        if (scannedCodes.has(scannedCode)) return;
+
+        // Cross-reference with projectAssets to see if it belongs to this scope
+        const asset = projectAssets.find(a => a.item_code === scannedCode || a.serial_number === scannedCode);
+        
+        // Prevent overlap with already inspected assets in this campaign
+        if (asset && inspectedIds.has(asset.id)) {
+            setTimeout(() => {
+                toast({ 
+                    title: 'Asset Already Inspected', 
+                    description: `Tag: ${scannedCode} has already been recorded in this campaign.`,
+                    variant: 'destructive'
+                });
+            }, 0);
+            return;
+        }
+
+        setScannedCodes(prev => {
+            if (prev.has(scannedCode)) return prev;
+            const next = new Set(prev);
+            next.add(scannedCode);
+            setTimeout(() => {
+                toast({ title: 'Item Scanned', description: scannedCode });
+            }, 0);
+            return next;
+        });
+    }, [projectAssets, inspectedIds, scannedCodes, toast]);
+
+    // Ref to handle scan callback without restarting scanner effect
+    const scanHandlerRef = useRef(handleScanSuccess);
+    useEffect(() => {
+        scanHandlerRef.current = handleScanSuccess;
+    }, [handleScanSuccess]);
+
     const startScanner = async () => {
         if (!videoRef.current) return;
         if (controlsRef.current) {
@@ -341,7 +381,7 @@ function InspectionsContent() {
             const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
             setHasCameraPermission(true);
             const controls = await codeReader.current.decodeFromStream(stream, videoRef.current!, (result) => {
-                if (result) handleScanSuccess(result.getText());
+                if (result) scanHandlerRef.current(result.getText());
             });
             controlsRef.current = controls;
         } catch (err) {
@@ -368,18 +408,6 @@ function InspectionsContent() {
             stopScanner();
         }
     }, [activeTab, mounted, projectId, batchId]);
-
-    const handleScanSuccess = (scannedCode: string) => {
-        setScannedCodes(prev => {
-            if (prev.has(scannedCode)) return prev;
-            const next = new Set(prev);
-            next.add(scannedCode);
-            setTimeout(() => {
-                toast({ title: 'Item Scanned', description: scannedCode });
-            }, 0);
-            return next;
-        });
-    };
 
     const handleDoneScanning = () => {
         if (scannedCodes.size === 0) {
@@ -449,7 +477,6 @@ function InspectionsContent() {
         locations: Array.from(new Set(projectAssets.map(a => a.locations?.name).filter(Boolean))) as string[],
     }), [projectAssets]);
 
-    const inspectedIds = useMemo(() => new Set(inspections.map(i => i.asset_id)), [inspections]);
     const progressPercent = projectAssets.length > 0 ? (inspectedIds.size / projectAssets.length) * 100 : 0;
 
     const filteredAssets = useMemo(() => {
