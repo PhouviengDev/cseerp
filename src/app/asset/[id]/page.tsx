@@ -405,7 +405,7 @@ export default function AssetDetailPage() {
   const DetailRow = ({ label, value, icon: Icon, color, isMono }: { label: string, value: string | number | null | undefined, icon?: any, color?: string, isMono?: boolean }) => {
     if (value === null || value === undefined || value === '') return null;
     return (
-      <div className="flex justify-between py-2.5 border-b border-slate-100 last:border-0 items-center">
+      <div className="flex justify-between py-2 border-b border-slate-100 last:border-0 items-center">
         <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
           {Icon && <Icon className="h-3.5 w-3.5 opacity-50" />}
           {label}
@@ -615,7 +615,7 @@ export default function AssetDetailPage() {
               <TabsContent value="about" className="mt-6">
                 <Card className="rounded-[2rem] border-none shadow-xl bg-white overflow-hidden">
                   <CardContent className="p-8">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-12">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-8">
                         <div>
                             <h4 className="font-bold text-[10px] uppercase tracking-[0.2em] text-primary mb-6 flex items-center gap-2">
                               <Badge className="bg-primary/10 text-primary hover:bg-primary/10 border-none px-2 py-0.5 rounded-md"><Hash className="h-3 w-3 mr-1" />IDENTIFIERS</Badge>
@@ -631,7 +631,7 @@ export default function AssetDetailPage() {
                               <DetailRow label="Visual Identity" value={asset.colors?.name} />
                               <DetailRow label="State" value={asset.condition} color={cn(asset.condition === 'New' ? "text-success" : "text-slate-900")} />
                               
-                              <div className="flex justify-between py-2.5 border-b border-slate-100 last:border-0 items-start">
+                              <div className="flex justify-between py-2 border-b border-slate-100 last:border-0 items-start">
                                   <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
                                     <Clock className="h-3.5 w-3.5 opacity-50" />
                                     End of Life
@@ -665,7 +665,7 @@ export default function AssetDetailPage() {
                               <DetailRow label="Owner Unit" value={asset.departments?.name} />
                               <DetailRow label="Useful Life" value={displayUsefulLife ? `${displayUsefulLife} Years` : null} />
                               
-                              <div className="flex justify-between py-2.5 border-b border-slate-100 last:border-0 items-start">
+                              <div className="flex justify-between py-2 border-b border-slate-100 last:border-0 items-start">
                                   <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
                                     <ShieldCheck className="h-3.5 w-3.5 opacity-50" />
                                     Warranty
@@ -688,7 +688,7 @@ export default function AssetDetailPage() {
                     </div>
 
                     {categoryType === 'computer' && (
-                        <div className="mt-8 pt-6 border-t border-slate-50">
+                        <div className="mt-6 pt-4 border-t border-slate-50">
                             <h4 className="font-bold text-[10px] uppercase tracking-[0.2em] text-slate-400 mb-4 flex items-center gap-2">
                               <Cpu className="h-3.5 w-3.5" /> Technical Specifications
                             </h4>
@@ -710,7 +710,7 @@ export default function AssetDetailPage() {
                     )}
 
                     {categoryType === 'vehicle' && (
-                        <div className="mt-8 pt-6 border-t border-slate-50">
+                        <div className="mt-6 pt-4 border-t border-slate-50">
                             <h4 className="font-bold text-[10px] uppercase tracking-[0.2em] text-slate-400 mb-4 flex items-center gap-2">
                               <Car className="h-3.5 w-3.5" /> Fleet Specifications
                             </h4>
@@ -727,7 +727,7 @@ export default function AssetDetailPage() {
                     )}
 
                     {asset.notes && (
-                        <div className="mt-8 pt-6 border-t border-slate-50">
+                        <div className="mt-6 pt-4 border-t border-slate-50">
                             <h4 className="font-bold text-[10px] uppercase tracking-[0.2em] text-slate-400 mb-2 flex items-center gap-2">
                               <MessageSquare className="h-3.5 w-3.5" /> Administrative Notes
                             </h4>
