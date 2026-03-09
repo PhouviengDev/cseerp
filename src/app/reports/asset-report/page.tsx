@@ -1,18 +1,37 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
-import { Download, Save, Copy, Edit, Trash2, Check } from 'lucide-react';
+import { 
+  Download, 
+  Save, 
+  Copy, 
+  Edit, 
+  Trash2, 
+  Check, 
+  ChevronRight, 
+  FileText, 
+  PlusCircle, 
+  History, 
+  Settings2, 
+  LayoutGrid,
+  Filter,
+  CheckCircle2,
+  Calendar as CalendarIcon,
+  Search,
+  Loader2,
+  ArrowRight
+} from 'lucide-react';
 import type { Location, Department, Supplier, Category, Status } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScheduleReportDialog } from '@/components/ScheduleReportDialog';
@@ -34,7 +53,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Badge } from '@/components/ui/badge';
 
 // Define the structure for column selection
 const initialColumns = {
@@ -64,38 +86,18 @@ type ColumnKeys = keyof typeof initialColumns;
 
 function AssetReportSkeleton() {
   return (
-    <div className="p-4 sm:p-8 space-y-6">
-      <Skeleton className="h-8 w-48" />
-      <Card>
-        <CardContent className="p-6 grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div className="md:col-span-1 space-y-6">
-            <Skeleton className="h-8 w-32" />
-            {[...Array(7)].map((_, i) => (
-              <div key={i} className="space-y-2">
-                <Skeleton className="h-4 w-20" />
-                <Skeleton className="h-10 w-full" />
-              </div>
-            ))}
-          </div>
-          <div className="md:col-span-2 space-y-6">
-            <Skeleton className="h-8 w-40" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                {[...Array(10)].map((_, i) => <Skeleton key={i} className="h-6 w-48" />)}
-              </div>
-              <div className="space-y-2">
-                 {[...Array(10)].map((_, i) => <Skeleton key={i} className="h-6 w-48" />)}
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-      <div className="flex flex-col gap-2 max-w-sm ml-auto">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
+    <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+      <Skeleton className="h-4 w-48 rounded-md" />
+      <div className="flex justify-between items-center">
+        <Skeleton className="h-10 w-64 rounded-xl" />
+        <Skeleton className="h-10 w-32 rounded-xl" />
       </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
+      </div>
+      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
     </div>
-  )
+  );
 }
 
 export default function AssetReportPage() {
@@ -132,7 +134,6 @@ export default function AssetReportPage() {
   const [savedReports, setSavedReports] = useState<any[]>([]);
   const [reportToEdit, setReportToEdit] = useState<any | null>(null);
   const [reportToDelete, setReportToDelete] = useState<any | null>(null);
-
 
   useEffect(() => {
     const getSessionAndData = async () => {
@@ -358,7 +359,6 @@ export default function AssetReportPage() {
     }
   };
 
-
   const columnList1: { key: ColumnKeys, label: string }[] = [
     { key: 'asset_id', label: 'Asset ID' },
     { key: 'asset_name', label: 'Asset Name' },
@@ -367,64 +367,147 @@ export default function AssetReportPage() {
     { key: 'currency', label: 'Currency' },
     { key: 'order_number', label: 'Order Number' },
     { key: 'serial_number', label: 'Serial Number' },
-    { key: 'warranty_expiration', label: 'Warranty Expiration Date' },
+    { key: 'warranty_expiration', label: 'Warranty Expiry' },
     { key: 'notes', label: 'Notes' },
     { key: 'created_at', label: 'Created At' },
   ];
   
   const columnList2: { key: ColumnKeys, label: string }[] = [
-    { key: 'product_data', label: 'Product Data' },
-    { key: 'category_data', label: 'Category Data' },
-    { key: 'manufacturer_data', label: 'Manufacturer Data' },
-    { key: 'status_data', label: 'Status Data' },
-    { key: 'supplier_data', label: 'Supplier Data' },
-    { key: 'location_data', label: 'Location Data' },
-    { key: 'department_data', label: 'Department Data' },
-    { key: 'depreciation_data', label: 'Depreciation Data' },
-    { key: 'checked_out_to', label: 'Checked Out To' },
-    { key: 'end_of_life_date', label: 'End of Life Date' },
+    { key: 'product_data', label: 'Product' },
+    { key: 'category_data', label: 'Category' },
+    { key: 'manufacturer_data', label: 'Manufacturer' },
+    { key: 'status_data', label: 'Status' },
+    { key: 'supplier_data', label: 'Supplier' },
+    { key: 'location_data', label: 'Location' },
+    { key: 'department_data', label: 'Department' },
+    { key: 'depreciation_data', label: 'Depreciation' },
+    { key: 'checked_out_to', label: 'Custodian' },
+    { key: 'end_of_life_date', label: 'End of Life' },
   ];
 
   if (loading || !session) {
     return <AppLayout session={session}><AssetReportSkeleton /></AppLayout>;
   }
 
+  const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
+    <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+      <CardContent className="py-1 px-3 flex items-center gap-2.5">
+        <div className={cn("size-7 rounded-xl flex items-center justify-center transition-colors shadow-inner", color)}>
+          <Icon className="h-4.5 w-4.5" />
+        </div>
+        <div className="space-y-0.5 min-w-0 flex-1">
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
+          <div className="flex items-baseline gap-2 min-w-0">
+            <h3 className="text-xl font-bold text-slate-900 truncate">{value}</h3>
+            {sublabel && <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter shrink-0">{sublabel}</span>}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8">
-        <h1 className="text-2xl font-bold mb-6">Asset Report</h1>
-        
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Saved Reports</CardTitle>
+      <div className="p-4 sm:p-8 space-y-3 bg-[#F5F2ED] min-h-full">
+        {/* Header Section */}
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
+            <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
+            <ChevronRight className="h-3 w-3" />
+            <span className="text-primary">Reports</span>
+            <ChevronRight className="h-3 w-3" />
+            <span className="text-primary opacity-60">Custom Asset Report</span>
+          </div>
+          
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div className="space-y-1">
+              <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-3">
+                <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                  <FileText className="h-6 w-6 text-primary" />
+                </div>
+                Report Builder
+              </h1>
+              <p className="text-slate-500 text-sm font-medium pl-1">Construct sophisticated datasets for analysis and audits.</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Analytical Hub */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5">
+          <StatCard 
+            icon={History} 
+            label="Saved Templates" 
+            value={savedReports.length} 
+            sublabel="Ready" 
+            color="bg-primary/5 text-primary" 
+          />
+          <StatCard 
+            icon={Settings2} 
+            label="Active Criteria" 
+            value="Dynamic" 
+            sublabel="Configurable" 
+            color="bg-amber-50 text-amber-600" 
+          />
+          <StatCard 
+            icon={CheckCircle2} 
+            label="Compliance ready" 
+            value="Audit-Ready" 
+            sublabel="Exportable" 
+            color="bg-success/5 text-success" 
+          />
+        </div>
+
+        {/* Saved Reports Section */}
+        <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+          <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-4 px-8 flex flex-row items-center justify-between">
+            <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500">My Reports Library</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>REPORT NAME</TableHead>
-                  <TableHead>SCHEDULED</TableHead>
-                  <TableHead>DOWNLOAD REPORT</TableHead>
-                  <TableHead>CLONE</TableHead>
-                  <TableHead>EDIT</TableHead>
-                  <TableHead>DELETE</TableHead>
+              <TableHeader className="bg-slate-50/50">
+                <TableRow className="hover:bg-transparent border-b border-slate-100 h-14">
+                  <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Report identity</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Status</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Direct Action</TableHead>
+                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Management</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {savedReports.length > 0 ? (
                   savedReports.map((report) => (
-                    <TableRow key={report.id}>
-                      <TableCell>{report.report_name}</TableCell>
-                      <TableCell>{report.schedule_enabled ? <Check className="h-4 w-4" /> : ''}</TableCell>
-                      <TableCell><Button variant="outline" onClick={() => handleDownloadReport(report)}>Download</Button></TableCell>
-                      <TableCell><Button variant="ghost" size="icon" onClick={() => handleCloneReport(report)}><Copy className="h-4 w-4" /></Button></TableCell>
-                      <TableCell><Button variant="ghost" size="icon" onClick={() => handleEditReport(report)}><Edit className="h-4 w-4" /></Button></TableCell>
-                      <TableCell><Button variant="ghost" size="icon" onClick={() => handleDeleteClick(report)}><Trash2 className="h-4 w-4" /></Button></TableCell>
+                    <TableRow key={report.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
+                      <TableCell className="px-8 font-bold text-slate-900 text-sm">{report.report_name}</TableCell>
+                      <TableCell className="text-center">
+                        {report.schedule_enabled ? (
+                          <Badge className="bg-success/10 text-success border-none text-[9px] uppercase tracking-widest px-2.5 py-0.5">
+                            <Clock className="h-3 w-3 mr-1.5" /> Scheduled
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="text-[9px] uppercase tracking-widest text-slate-300 border-slate-100">Manual</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Button variant="outline" size="sm" onClick={() => handleDownloadReport(report)} className="rounded-xl h-9 border-slate-200 bg-white font-bold text-[10px] uppercase tracking-widest px-5 hover:bg-primary hover:text-white transition-all shadow-sm">
+                          <Download className="mr-2 h-3.5 w-3.5" /> Export Now
+                        </Button>
+                      </TableCell>
+                      <TableCell className="text-right pr-10">
+                        <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                          <Button variant="ghost" size="icon" onClick={() => handleCloneReport(report)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-md transition-all"><Copy className="h-4 w-4 text-slate-600" /></Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleEditReport(report)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleDeleteClick(report)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                        </div>
+                      </TableCell>
                     </TableRow>
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center h-24">No saved reports yet.</TableCell>
+                    <TableCell colSpan={4} className="h-32 text-center">
+                      <div className="flex flex-col items-center justify-center gap-2">
+                        <FileText className="h-8 w-8 text-slate-200" />
+                        <p className="text-xs text-slate-400 font-medium italic">No personal reports saved in your library.</p>
+                      </div>
+                    </TableCell>
                   </TableRow>
                 )}
               </TableBody>
@@ -432,131 +515,128 @@ export default function AssetReportPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="p-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {/* Filters */}
-              <div className="md:col-span-1 space-y-6">
-                <h3 className="text-lg font-semibold">Select Filter</h3>
-                <div className="space-y-2">
-                  <Label>Location</Label>
-                  <Select value={selectedLocation} onValueChange={setSelectedLocation}>
-                    <SelectTrigger><SelectValue placeholder="All Locations" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Locations</SelectItem>
-                      {locations.map(loc => <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+        {/* Builder Hub */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-1.5">
+          {/* Filter Configurator */}
+          <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden flex flex-col h-fit">
+            <CardHeader className="bg-slate-900 py-6 px-8 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -mr-16 -mt-16" />
+              <CardTitle className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary-foreground/60 relative z-10">Logic Filters</CardTitle>
+              <div className="mt-4 flex items-center gap-3 relative z-10">
+                <div className="size-10 rounded-xl bg-white/5 backdrop-blur-md flex items-center justify-center border border-white/10 shadow-inner">
+                  <Filter className="h-5 w-5 text-primary" />
                 </div>
-                 <div className="space-y-2">
-                  <Label>Department</Label>
-                  <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
-                    <SelectTrigger><SelectValue placeholder="All Departments" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Departments</SelectItem>
-                      {departments.map(dep => <SelectItem key={dep.id} value={dep.id}>{dep.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>Supplier</Label>
-                   <Select value={selectedSupplier} onValueChange={setSelectedSupplier}>
-                    <SelectTrigger><SelectValue placeholder="All Suppliers" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Suppliers</SelectItem>
-                      {suppliers.map(sup => <SelectItem key={sup.id} value={sup.supplier_company_name!}>{sup.supplier_company_name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>Product</Label>
-                   <Select value={selectedProduct} onValueChange={setSelectedProduct}>
-                    <SelectTrigger><SelectValue placeholder="All Products" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Products</SelectItem>
-                      {products.map(p => <SelectItem key={p.item_name} value={p.item_name}>{p.item_name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>Manufacturer</Label>
-                   <Select value={selectedManufacturer} onValueChange={setSelectedManufacturer}>
-                    <SelectTrigger><SelectValue placeholder="All Manufacturers" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Manufacturers</SelectItem>
-                      {manufacturers.map(m => <SelectItem key={m.manufacturer} value={m.manufacturer}>{m.manufacturer}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-                 <div className="space-y-2">
-                  <Label>Category</Label>
-                   <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                    <SelectTrigger><SelectValue placeholder="All Categories" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Categories</SelectItem>
-                      {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-                 <div className="space-y-2">
-                  <Label>Status</Label>
-                   <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-                    <SelectTrigger><SelectValue placeholder="All Statuses" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Statuses</SelectItem>
-                      {statuses.map(s => <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                <div className="space-y-0.5">
+                  <p className="text-xl font-bold text-white tracking-tight">Scope Criteria</p>
+                  <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest">Narrow your dataset</p>
                 </div>
               </div>
+            </CardHeader>
+            <CardContent className="p-8 space-y-5 bg-white -mt-4 rounded-t-[2rem] relative z-20 shadow-[0_-8px_30px_rgb(0,0,0,0.04)]">
+              {[
+                { label: 'Site Location', value: selectedLocation, setter: setSelectedLocation, options: locations, key: 'id', display: 'name' },
+                { label: 'Department', value: selectedDepartment, setter: setSelectedDepartment, options: departments, key: 'id', display: 'name' },
+                { label: 'Supplier', value: selectedSupplier, setter: setSelectedSupplier, options: suppliers, key: 'supplier_company_name', display: 'supplier_company_name' },
+                { label: 'Product Model', value: selectedProduct, setter: setSelectedProduct, options: products, key: 'item_name', display: 'item_name' },
+                { label: 'Manufacturer', value: selectedManufacturer, setter: setSelectedManufacturer, options: manufacturers, key: 'manufacturer', display: 'manufacturer' },
+                { label: 'Category', value: selectedCategory, setter: setSelectedCategory, options: categories, key: 'id', display: 'name' },
+                { label: 'Asset Status', value: selectedStatus, setter: setSelectedStatus, options: statuses, key: 'name', display: 'name' },
+              ].map((filter) => (
+                <div key={filter.label} className="space-y-1.5">
+                  <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{filter.label}</Label>
+                  <Select value={filter.value} onValueChange={filter.setter}>
+                    <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs transition-all hover:bg-white hover:shadow-sm">
+                      <SelectValue placeholder={`All ${filter.label}s`} />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-none shadow-2xl max-h-[300px]">
+                      <SelectItem value="all" className="text-xs">All {filter.label}s</SelectItem>
+                      {filter.options.map((opt: any) => (
+                        <SelectItem key={opt[filter.key]} value={opt[filter.key]} className="text-xs py-2.5">{opt[filter.display]}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
 
-              {/* Columns */}
-              <div className="md:col-span-2 space-y-6">
-                <h3 className="text-lg font-semibold">Select Columns</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                        {columnList1.map(col => (
-                            <div key={col.key} className="flex items-center space-x-2">
-                                <Checkbox id={col.key} checked={columns[col.key as ColumnKeys]} onCheckedChange={() => handleColumnChange(col.key as ColumnKeys)} />
-                                <Label htmlFor={col.key} className="font-normal">{col.label}</Label>
-                            </div>
-                        ))}
-                    </div>
-                     <div className="space-y-2">
-                        {columnList2.map(col => (
-                            <div key={col.key} className="flex items-center space-x-2">
-                                <Checkbox id={col.key} checked={columns[col.key as ColumnKeys]} onCheckedChange={() => handleColumnChange(col.key as ColumnKeys)} />
-                                <Label htmlFor={col.key} className="font-normal">{col.label}</Label>
-                            </div>
-                        ))}
-                    </div>
+          {/* Column Architect */}
+          <Card className="lg:col-span-2 rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden flex flex-col">
+            <CardHeader className="bg-slate-50/50 py-6 px-8 border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center">
+                  <LayoutGrid className="h-5 w-5 text-primary" />
+                </div>
+                <div className="space-y-0.5">
+                  <CardTitle className="text-xl font-serif font-bold text-slate-900 tracking-tight">Column Architecture</CardTitle>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Select relevant datapoints for the output</p>
                 </div>
               </div>
-            </div>
-            <div className="flex flex-col gap-2 mt-8">
-                <Button onClick={() => handleDownloadReport()}><Download className="mr-2 h-4 w-4"/> Download Report</Button>
-                <Button variant="secondary" onClick={() => { setReportToEdit(null); setIsScheduleDialogOpen(true) }}><Save className="mr-2 h-4 w-4"/> Save &amp; Schedule Report</Button>
-            </div>
-          </CardContent>
-        </Card>
+            </CardHeader>
+            <CardContent className="p-8">
+              <ScrollArea className="h-[500px] pr-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="space-y-4">
+                    <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary bg-primary/5 px-3 py-1 rounded-md w-fit">Primary Attributes</h4>
+                    <div className="space-y-1.5">
+                      {columnList1.map(col => (
+                        <div key={col.key} className="flex items-center justify-between p-3 rounded-2xl bg-slate-50/50 border border-slate-100 hover:border-primary/20 hover:bg-white transition-all group">
+                          <Label htmlFor={col.key} className="text-xs font-bold text-slate-600 group-hover:text-slate-900 cursor-pointer">{col.label}</Label>
+                          <Checkbox id={col.key} checked={columns[col.key as ColumnKeys]} onCheckedChange={() => handleColumnChange(col.key as ColumnKeys)} className="rounded-lg size-5" />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-4">
+                    <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary bg-primary/5 px-3 py-1 rounded-md w-fit">Relational Context</h4>
+                    <div className="space-y-1.5">
+                      {columnList2.map(col => (
+                        <div key={col.key} className="flex items-center justify-between p-3 rounded-2xl bg-slate-50/50 border border-slate-100 hover:border-primary/20 hover:bg-white transition-all group">
+                          <Label htmlFor={col.key} className="text-xs font-bold text-slate-600 group-hover:text-slate-900 cursor-pointer">{col.label}</Label>
+                          <Checkbox id={col.key} checked={columns[col.key as ColumnKeys]} onCheckedChange={() => handleColumnChange(col.key as ColumnKeys)} className="rounded-lg size-5" />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </ScrollArea>
+
+              <div className="mt-8 pt-8 border-t border-slate-50 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Button onClick={() => handleDownloadReport()} size="lg" className="h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 transition-all font-bold text-xs uppercase tracking-widest shadow-xl shadow-slate-900/20 active:scale-[0.98]">
+                  <Download className="mr-3 h-5 w-5" /> Download Snapshot
+                </Button>
+                <Button variant="secondary" onClick={() => { setReportToEdit(null); setIsScheduleDialogOpen(true) }} size="lg" className="h-14 rounded-2xl bg-white border border-slate-200 font-bold text-xs uppercase tracking-widest shadow-sm hover:bg-slate-50 active:scale-[0.98]">
+                  <Save className="mr-3 h-5 w-5" /> Save & Schedule
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
+
       <ScheduleReportDialog
         isOpen={isScheduleDialogOpen}
         onOpenChange={setIsScheduleDialogOpen}
         onSave={handleSaveSchedule}
         reportToEdit={reportToEdit}
       />
-       <AlertDialog open={!!reportToDelete} onOpenChange={() => setReportToDelete(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will delete the saved report "{reportToDelete?.report_name}". This action cannot be undone.
-            </AlertDialogDescription>
+
+      <AlertDialog open={!!reportToDelete} onOpenChange={() => setReportToDelete(null)}>
+        <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl p-10">
+          <AlertDialogHeader className="space-y-4">
+            <div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0">
+              <Trash2 className="h-8 w-8 text-destructive" />
+            </div>
+            <div className="space-y-2">
+              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Purge Report Blueprint?</AlertDialogTitle>
+              <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
+                This will delete the configuration for <strong>"{reportToDelete?.report_name}"</strong>. Any automated schedules associated with this report will be terminated.
+              </AlertDialogDescription>
+            </div>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm}>Delete</AlertDialogAction>
+          <AlertDialogFooter className="mt-10 gap-3">
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">Keep Blueprint</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Purge Template</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
