@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
@@ -16,13 +16,33 @@ import {
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { format, startOfDay, endOfDay } from 'date-fns';
-import { Filter, Download, User, MapPin, Package, Cpu, Ticket, HelpCircle, Calendar as CalendarIcon, X } from 'lucide-react';
-import type { Icon as LucideIcon } from 'lucide-react';
+import { format, startOfDay, endOfDay, isToday } from 'date-fns';
+import { 
+  Filter, 
+  Download, 
+  User, 
+  MapPin, 
+  Package, 
+  Cpu, 
+  Ticket, 
+  HelpCircle, 
+  Calendar as CalendarIcon, 
+  X, 
+  Search, 
+  ChevronRight, 
+  History, 
+  Clock, 
+  ArrowUpRight, 
+  ArrowDownLeft, 
+  ShieldCheck, 
+  Activity,
+  Layers,
+  FilterX
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { Transaction, Location, PartType } from '@/types';
 import Link from 'next/link';
 import Papa from 'papaparse';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -32,6 +52,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cn } from '@/lib/utils';
 import type { DateRange } from 'react-day-picker';
 import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface ActivityLogItem {
   id: string;
@@ -50,38 +72,19 @@ interface ActivityLogItem {
 
 function ActivityReportSkeleton() {
   return (
-    <div className="p-4 sm:p-8">
-      <Skeleton className="h-8 w-48 mb-4" />
-      <div className="flex justify-end mb-4 gap-2">
-          <Skeleton className="h-10 w-24" />
-          <Skeleton className="h-10 w-24" />
+    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
+      <Skeleton className="h-4 w-48 rounded-md" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
       </div>
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {[...Array(7)].map((_, i) => (
-                <TableHead key={i}><Skeleton className="h-5 w-full" /></TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {[...Array(10)].map((_, i) => (
-              <TableRow key={i}>
-                {[...Array(7)].map((_, j) => (
-                  <TableCell key={j}><Skeleton className="h-5 w-full" /></TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
     </div>
   );
 }
 
 export default function ActivityReportPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
+  const sessionRef = useRef<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [activityLog, setActivityLog] = useState<ActivityLogItem[]>([]);
@@ -90,17 +93,15 @@ export default function ActivityReportPage() {
   const { toast } = useToast();
 
   // Filter states
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [eventFilter, setEventFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  
+  // High-density filter states (from popover)
   const [userFilter, setUserFilter] = useState('');
   const [employeeFilter, setEmployeeFilter] = useState('');
   const [assetFilter, setAssetFilter] = useState('');
-  const [accessoryFilter, setAccessoryFilter] = useState('');
-  const [componentFilter, setComponentFilter] = useState('');
-  const [consumableFilter, setConsumableFilter] = useState('');
-  const [licenseFilter, setLicenseFilter] = useState('');
 
   // Pagination states
   const [page, setPage] = useState(1);
@@ -110,7 +111,10 @@ export default function ActivityReportPage() {
     setMounted(true);
     const getSessionAndData = async () => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
-      setSession(currentSession);
+      if (currentSession?.user.id !== sessionRef.current?.user.id) {
+        sessionRef.current = currentSession;
+        setSession(currentSession);
+      }
       if (!currentSession) {
         router.push('/login');
         return;
@@ -203,18 +207,22 @@ export default function ActivityReportPage() {
 
       if (typeFilter !== 'all' && log.part_type !== typeFilter) return false;
       if (eventFilter !== 'all' && log.event.toLowerCase() !== eventFilter.toLowerCase()) return false;
+      
+      const mainSearch = searchQuery.toLowerCase();
+      if (mainSearch && !(
+        log.user.toLowerCase().includes(mainSearch) ||
+        log.item.toLowerCase().includes(mainSearch) ||
+        log.toFrom.toLowerCase().includes(mainSearch) ||
+        log.notes.toLowerCase().includes(mainSearch)
+      )) return false;
+
       if (userFilter && !log.user.toLowerCase().includes(userFilter.toLowerCase())) return false;
       if (employeeFilter && !log.toFrom.toLowerCase().includes(employeeFilter.toLowerCase())) return false;
-
-      if (assetFilter && log.part_type === 'asset_parts' && !log.item.toLowerCase().includes(assetFilter.toLowerCase())) return false;
-      if (accessoryFilter && log.part_type === 'accessories' && !log.item.toLowerCase().includes(accessoryFilter.toLowerCase())) return false;
-      if (componentFilter && log.part_type === 'components' && !log.item.toLowerCase().includes(componentFilter.toLowerCase())) return false;
-      if (licenseFilter && log.part_type === 'licenses' && !log.item.toLowerCase().includes(licenseFilter.toLowerCase())) return false;
-      // Consumables filter not implemented as there's no data for it yet.
+      if (assetFilter && !log.item.toLowerCase().includes(assetFilter.toLowerCase())) return false;
 
       return true;
     });
-  }, [activityLog, dateRange, typeFilter, eventFilter, userFilter, employeeFilter, assetFilter, accessoryFilter, componentFilter, licenseFilter]);
+  }, [activityLog, dateRange, typeFilter, eventFilter, searchQuery, userFilter, employeeFilter, assetFilter]);
   
   const paginatedActivityLog = useMemo(() => {
     const startIndex = (page - 1) * rowsPerPage;
@@ -223,6 +231,13 @@ export default function ActivityReportPage() {
 
   const totalPages = Math.ceil(filteredActivityLog.length / rowsPerPage);
 
+  const stats = useMemo(() => {
+    const total = filteredActivityLog.length;
+    const todayCount = activityLog.filter(l => isToday(new Date(l.date))).length;
+    const issuances = filteredActivityLog.filter(l => l.event === 'Issue').length;
+    return { total, todayCount, issuances };
+  }, [filteredActivityLog, activityLog]);
+
   const handleResetFilters = () => {
     setDateRange(undefined);
     setTypeFilter('all');
@@ -230,16 +245,13 @@ export default function ActivityReportPage() {
     setUserFilter('');
     setEmployeeFilter('');
     setAssetFilter('');
-    setAccessoryFilter('');
-    setComponentFilter('');
-    setConsumableFilter('');
-    setLicenseFilter('');
+    setSearchQuery('');
     setPage(1);
   };
 
   const handleExport = () => {
     if (filteredActivityLog.length === 0) {
-      toast({ title: 'No data to export', description: 'There is no activity to export.' });
+      toast({ title: 'No data to export', description: 'There is no activity matching your filters.' });
       return;
     }
 
@@ -259,198 +271,325 @@ export default function ActivityReportPage() {
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
-    link.setAttribute('download', 'activity_report.csv');
+    link.setAttribute('download', `activity_report_${format(new Date(), 'yyyyMMdd')}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast({ title: 'Export Successful', description: 'Activity log has been exported as a CSV file.'});
+    toast({ title: 'Export Successful' });
   };
 
-  if (!mounted || (loading && !session)) {
-    return <AppLayout session={session}><ActivityReportSkeleton /></AppLayout>;
-  }
+  if (!mounted || loading) return <ActivityReportSkeleton />;
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8">
-        <Collapsible open={isFilterOpen} onOpenChange={setIsFilterOpen}>
-            <div className="flex justify-between items-center mb-4">
-                <h1 className="text-2xl font-bold">Activity Report</h1>
-                <div className="flex items-center gap-2">
-                    <CollapsibleTrigger asChild>
-                        <Button variant="outline"><Filter className="mr-2 h-4 w-4" /> Filter</Button>
-                    </CollapsibleTrigger>
-                    <Button variant="outline" onClick={handleExport}><Download className="mr-2 h-4 w-4" /> Export</Button>
+      <div className="p-4 sm:p-8 space-y-1.5 bg-[#F5F2ED] min-h-full">
+        {/* Header Section */}
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
+            <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
+            <ChevronRight className="h-3 w-3" />
+            <span className="text-primary">Reports</span>
+            <ChevronRight className="h-3 w-3" />
+            <span className="text-primary opacity-60">Activity Log</span>
+          </div>
+          
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div className="space-y-1">
+              <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-4">
+                Activity Log
+              </h1>
+            </div>
+          </div>
+        </div>
+
+        {/* Analytical Hub */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5">
+          <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+            <CardContent className="py-1 px-3 flex items-center gap-2.5">
+              <div className="size-7 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
+                <History className="h-4 w-4 text-primary" />
+              </div>
+              <div className="space-y-0 min-w-0 flex-1">
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Total Events</p>
+                <h3 className="text-base font-bold text-slate-900 leading-tight">{stats.total}</h3>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+            <CardContent className="py-1 px-3 flex items-center gap-2.5">
+              <div className="size-7 bg-success/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-success/10 shadow-inner">
+                <Activity className="h-4 w-4 text-success" />
+              </div>
+              <div className="space-y-0 min-w-0 flex-1">
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Today's Volume</p>
+                <h3 className="text-base font-bold text-success leading-tight">{stats.todayCount}</h3>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+            <CardContent className="py-1 px-3 flex items-center gap-2.5">
+              <div className="size-7 bg-amber-50 rounded-xl flex items-center justify-center transition-colors group-hover:bg-amber-100 shadow-inner">
+                <ArrowUpRight className="h-4 w-4 text-amber-600" />
+              </div>
+              <div className="space-y-0 min-w-0 flex-1">
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Issuance events</p>
+                <h3 className="text-base font-bold text-amber-600 leading-tight">{stats.issuances}</h3>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Unified Search & Utility Bar */}
+        <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+            <div className="relative flex-1 w-full lg:w-auto px-1 flex items-center">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                <Input 
+                  placeholder="Search by user, employee, or item context..." 
+                  value={searchQuery} 
+                  onChange={(e) => setSearchQuery(e.target.value)} 
+                  className="pl-10 pr-48 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px]" 
+                />
+                
+                <div className="absolute right-2 flex items-center gap-1">
+                  <Button 
+                    variant="outline" 
+                    onClick={handleExport} 
+                    className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600"
+                  >
+                    <Download className="mr-1.5 h-3 w-3 text-primary" />
+                    Export
+                  </Button>
+                  
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" className={cn(
+                        "h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600",
+                        (dateRange || typeFilter !== 'all' || eventFilter !== 'all' || userFilter || employeeFilter || assetFilter) && "text-primary bg-primary/5"
+                      )}>
+                        <Filter className="mr-1 h-3 w-3 text-primary" />
+                        Narrow Results
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" align="end" sideOffset={8}>
+                      <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <h3 className="font-bold text-sm text-slate-900">Advanced Filters</h3>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={handleResetFilters}
+                          className="h-7 px-2 text-[10px] font-bold text-primary hover:bg-primary/5 rounded-lg"
+                        >
+                          <FilterX className="h-3 w-3 mr-1.5" />
+                          Reset
+                        </Button>
+                      </div>
+                      
+                      <ScrollArea className="h-[450px]">
+                        <div className="p-6 space-y-6">
+                          <div className="space-y-2">
+                            <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Reporting Period</Label>
+                            <div className="grid grid-cols-2 gap-2">
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button variant="outline" className="h-10 text-[11px] font-bold border-slate-100 rounded-xl justify-start">
+                                            <CalendarIcon className="mr-2 h-3.5 w-3.5 opacity-40" />
+                                            {dateRange?.from ? format(dateRange.from, 'dd MMM') : 'From'}
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0" align="start">
+                                        <Calendar mode="single" selected={dateRange?.from} onSelect={(d) => setDateRange(prev => ({ ...prev, from: d }))} />
+                                    </PopoverContent>
+                                </Popover>
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button variant="outline" className="h-10 text-[11px] font-bold border-slate-100 rounded-xl justify-start">
+                                            <CalendarIcon className="mr-2 h-3.5 w-3.5 opacity-40" />
+                                            {dateRange?.to ? format(dateRange.to, 'dd MMM') : 'To'}
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0" align="start">
+                                        <Calendar mode="single" selected={dateRange?.to} onSelect={(d) => setDateRange(prev => ({ ...prev, to: d }))} />
+                                    </PopoverContent>
+                                </Popover>
+                            </div>
+                          </div>
+
+                          <div className="space-y-4">
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Entity Classification</Label>
+                                <Select value={typeFilter} onValueChange={setTypeFilter}>
+                                    <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl text-xs font-bold">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent className="rounded-xl border-none shadow-2xl">
+                                        <SelectItem value="all" className="text-xs">All Classifications</SelectItem>
+                                        <SelectItem value="asset_parts" className="text-xs">Physical Assets</SelectItem>
+                                        <SelectItem value="accessories" className="text-xs">Peripheral Accessories</SelectItem>
+                                        <SelectItem value="components" className="text-xs">Internal Components</SelectItem>
+                                        <SelectItem value="licenses" className="text-xs">Software Licenses</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Operation Type</Label>
+                                <Select value={eventFilter} onValueChange={setEventFilter}>
+                                    <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl text-xs font-bold">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent className="rounded-xl border-none shadow-2xl">
+                                        <SelectItem value="all" className="text-xs">All Operations</SelectItem>
+                                        <SelectItem value="receive" className="text-xs">Inventory Receipt</SelectItem>
+                                        <SelectItem value="issue" className="text-xs">Field Issuance</SelectItem>
+                                        <SelectItem value="transfer" className="text-xs">Site Transfer</SelectItem>
+                                        <SelectItem value="update" className="text-xs">Record Modification</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                          </div>
+
+                          <div className="space-y-4 pt-4 border-t border-slate-50">
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Administrative Filter</Label>
+                                <Input 
+                                    placeholder="By User Email..." 
+                                    value={userFilter} 
+                                    onChange={(e) => setUserFilter(e.target.value)} 
+                                    className="h-10 bg-slate-50 border-none rounded-xl text-xs font-medium"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Field Recipient</Label>
+                                <Input 
+                                    placeholder="By Employee Name..." 
+                                    value={employeeFilter} 
+                                    onChange={(e) => setEmployeeFilter(e.target.value)} 
+                                    className="h-10 bg-slate-50 border-none rounded-xl text-xs font-medium"
+                                />
+                            </div>
+                          </div>
+                        </div>
+                      </ScrollArea>
+                    </PopoverContent>
+                  </Popover>
                 </div>
             </div>
-            <CollapsibleContent>
-                <Card className="mb-4">
-                    <CardContent className="p-6">
-                        <div className="space-y-4">
-                            <h3 className="text-sm font-medium text-muted-foreground">SAVED FILTERS</h3>
-                            <p className="text-sm text-muted-foreground">No saved filters yet. Apply filters and sort order, and click "Save Current View" to save your first filter.</p>
-                        </div>
-                        <Separator className="my-6" />
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="space-y-2">
-                                <Label>DATE (FROM)</Label>
-                                <Popover>
-                                <PopoverTrigger asChild>
-                                    <Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !dateRange?.from && 'text-muted-foreground')}>
-                                        <CalendarIcon className="mr-2 h-4 w-4" />
-                                        {dateRange?.from ? format(dateRange.from, 'MM/dd/yyyy') : <span>mm/dd/yyyy</span>}
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={dateRange?.from} onSelect={(date) => setDateRange(prev => ({...prev, from: date}))} /></PopoverContent>
-                                </Popover>
-                            </div>
-                             <div className="space-y-2">
-                                <Label>DATE (TO)</Label>
-                                <Popover>
-                                <PopoverTrigger asChild>
-                                    <Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !dateRange?.to && 'text-muted-foreground')}>
-                                        <CalendarIcon className="mr-2 h-4 w-4" />
-                                        {dateRange?.to ? format(dateRange.to, 'MM/dd/yyyy') : <span>mm/dd/yyyy</span>}
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={dateRange?.to} onSelect={(date) => setDateRange(prev => ({...prev, to: date}))} /></PopoverContent>
-                                </Popover>
-                            </div>
-                            <div className="space-y-2">
-                                <Label>TYPES</Label>
-                                <Select value={typeFilter} onValueChange={setTypeFilter}>
-                                    <SelectTrigger><SelectValue placeholder="Select Types" /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">All Types</SelectItem>
-                                        <SelectItem value="asset_parts">Asset</SelectItem>
-                                        <SelectItem value="accessories">Accessory</SelectItem>
-                                        <SelectItem value="components">Component</SelectItem>
-                                        <SelectItem value="licenses">License</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="space-y-2">
-                                <Label>EVENTS</Label>
-                                <Select value={eventFilter} onValueChange={setEventFilter}>
-                                    <SelectTrigger><SelectValue placeholder="Select Events" /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">All Events</SelectItem>
-                                        <SelectItem value="receive">Receive</SelectItem>
-                                        <SelectItem value="issue">Issue</SelectItem>
-                                        <SelectItem value="transfer">Transfer</SelectItem>
-                                        <SelectItem value="update">Update</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="space-y-2"><Label>USERS</Label><Input placeholder="Search for Users" value={userFilter} onChange={(e) => setUserFilter(e.target.value)}/></div>
-                            <div className="space-y-2"><Label>EMPLOYEES</Label><Input placeholder="Search for Employees" value={employeeFilter} onChange={(e) => setEmployeeFilter(e.target.value)}/></div>
-                            <div className="space-y-2"><Label>ASSETS</Label><Input placeholder="Search for Assets" value={assetFilter} onChange={(e) => setAssetFilter(e.target.value)}/></div>
-                            <div className="space-y-2"><Label>ACCESSORIES</Label><Input placeholder="Search for Accessories" value={accessoryFilter} onChange={(e) => setAccessoryFilter(e.target.value)}/></div>
-                            <div className="space-y-2"><Label>COMPONENTS</Label><Input placeholder="Search for Components" value={componentFilter} onChange={(e) => setComponentFilter(e.target.value)}/></div>
-                            <div className="space-y-2"><Label>CONSUMABLES</Label><Input placeholder="Search for Consumables" value={consumableFilter} onChange={(e) => setConsumableFilter(e.target.value)} disabled/></div>
-                            <div className="space-y-2"><Label>LICENSES</Label><Input placeholder="Search for Licenses" value={licenseFilter} onChange={(e) => setLicenseFilter(e.target.value)}/></div>
-                        </div>
-                        <div className="mt-8 flex justify-end gap-2">
-                            <Button variant="secondary" onClick={handleResetFilters}>Reset Filters</Button>
-                            <Button onClick={() => setIsFilterOpen(false)}>Apply Filters</Button>
-                        </div>
-                    </CardContent>
-                </Card>
-            </CollapsibleContent>
-        </Collapsible>
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>DATE</TableHead>
-                <TableHead>USER</TableHead>
-                <TableHead>TYPE</TableHead>
-                <TableHead>EVENT</TableHead>
-                <TableHead>ITEM</TableHead>
-                <TableHead>TO/FROM</TableHead>
-                <TableHead>NOTES</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {paginatedActivityLog.map((log) => (
-                <TableRow key={log.id}>
-                  <TableCell className="text-muted-foreground text-xs">{log.date}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center text-xs font-semibold">
-                            {log.user.substring(0, 2).toUpperCase()}
-                        </div>
-                        {log.user}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1.5">
-                      <log.typeIcon className="h-4 w-4 text-muted-foreground" />
-                      <span className="capitalize">{log.type}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>{log.event}</TableCell>
-                  <TableCell>
-                    <Link href={log.itemLink} className="text-primary hover:underline">{log.item}</Link>
-                  </TableCell>
-                  <TableCell>
-                    {log.toFromIcon ? (
-                        <div className="flex items-center gap-1.5">
-                            <log.toFromIcon className="h-4 w-4 text-muted-foreground" />
-                            <Link href="#" className="text-primary hover:underline">{log.toFrom}</Link>
-                        </div>
-                    ) : (
-                        <>{log.toFrom}</>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{log.notes}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
         </div>
-        <div className="flex items-center justify-between mt-4">
-          <div className="text-sm text-muted-foreground">
-            {filteredActivityLog.length} results
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-                <p className="text-sm text-muted-foreground">Rows per page:</p>
-                <Select
-                    value={String(rowsPerPage)}
-                    onValueChange={(value) => {
-                        setRowsPerPage(Number(value));
-                        setPage(1);
-                    }}
-                >
-                    <SelectTrigger className="w-20">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="10">10</SelectItem>
-                        <SelectItem value="25">25</SelectItem>
-                        <SelectItem value="50">50</SelectItem>
-                        <SelectItem value="100">100</SelectItem>
+
+        {/* Main Table Card */}
+        <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader className="bg-slate-50/50 h-12">
+                  <TableRow className="hover:bg-transparent border-b border-slate-100">
+                    <TableHead className="px-8 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase text-center">Timestamp</TableHead>
+                    <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase text-center">Identity Context</TableHead>
+                    <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase text-center">Operation</TableHead>
+                    <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase text-center">Asset / Entitlement</TableHead>
+                    <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase text-center">Target Participant</TableHead>
+                    <TableHead className="px-8 text-right text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase text-center">Administrative Trace</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paginatedActivityLog.length > 0 ? (
+                    paginatedActivityLog.map((log) => (
+                      <TableRow key={log.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
+                        <TableCell className="px-8">
+                          <div className="flex flex-col gap-0.5 items-center">
+                            <span className="text-[11px] font-bold text-slate-900 whitespace-nowrap">{format(new Date(log.date), 'MMM dd, yyyy')}</span>
+                            <span className="text-[9px] text-slate-400 font-medium">{format(new Date(log.date), 'p')}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center justify-center gap-2">
+                            <div className="size-8 rounded-xl bg-slate-50 flex items-center justify-center shadow-inner group-hover:bg-white transition-colors">
+                              <log.typeIcon className="h-4 w-4 text-slate-400 group-hover:text-primary transition-colors" />
+                            </div>
+                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{log.type}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex justify-center">
+                            <Badge variant="outline" className={cn(
+                                "text-[9px] font-bold uppercase tracking-tighter px-2.5 py-0.5 border-none shadow-sm",
+                                log.event === 'Issue' ? "bg-amber-50 text-amber-600" :
+                                log.event === 'Receive' ? "bg-success/5 text-success" :
+                                log.event === 'Transfer' ? "bg-primary/5 text-primary" : "bg-slate-50 text-slate-400"
+                            )}>
+                                {log.event === 'Issue' ? <ArrowUpRight className="h-3 w-3 mr-1" /> : 
+                                 log.event === 'Receive' ? <ArrowDownLeft className="h-3 w-3 mr-1" /> : null}
+                                {log.event}
+                            </Badge>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex justify-center">
+                            <Link href={log.itemLink} className="text-sm font-bold text-slate-900 hover:text-primary transition-colors truncate max-w-[200px] block text-center">
+                                {log.item}
+                            </Link>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-col items-center gap-1.5">
+                            {log.toFromIcon ? (
+                                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-slate-100 shadow-sm transition-all hover:border-primary/20">
+                                    <log.toFromIcon className="h-3.5 w-3.5 text-primary/40" />
+                                    <span className="text-[11px] font-bold text-slate-700 truncate max-w-[120px]">{log.toFrom}</span>
+                                </div>
+                            ) : (
+                                <span className="text-xs font-bold text-slate-400 italic">—</span>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-8 text-right">
+                          <div className="flex flex-col items-end gap-1">
+                            <div className="flex items-center gap-2">
+                                <span className="text-[10px] font-bold text-slate-900">{log.user.split('@')[0]}</span>
+                                <div className="size-6 rounded-full bg-slate-900 text-white flex items-center justify-center text-[9px] font-bold shadow-lg">
+                                    {log.user.substring(0, 1).toUpperCase()}
+                                </div>
+                            </div>
+                            <p className="text-[9px] text-slate-400 italic truncate max-w-[180px] leading-tight" title={log.notes}>
+                                "{log.notes}"
+                            </p>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow><TableCell colSpan={6} className="h-64 text-center text-muted-foreground italic">No activities recorded within the current scope.</TableCell></TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Clean Pagination Footer */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
+          <div className="flex items-center gap-8">
+            <div className="flex items-center gap-2 px-2">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Archive Scope</span>
+              <span className="font-bold text-slate-900 text-center">{filteredActivityLog.length} Audit Trails</span>
+            </div>
+            <div className="h-4 w-px bg-slate-300 hidden sm:block" />
+            <div className="flex items-center gap-3">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span>
+                <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
+                    <SelectTrigger className="w-[70px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs"><SelectValue /></SelectTrigger>
+                    <SelectContent className="rounded-xl border-none shadow-2xl">
+                      {[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)} className="rounded-lg">{v}</SelectItem>)}
                     </SelectContent>
                 </Select>
             </div>
-            <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => setPage(p => Math.max(1, p - 1))}
-                  disabled={page === 1}
-                >
-                  Previous
-                </Button>
-                 <div className="w-10 text-center p-2 rounded-md text-sm">{page}</div>
-                <Button
-                  variant="outline"
-                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  disabled={page >= totalPages}
-                >
-                  Next
-                </Button>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Previous</Button>
+            <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">
+              Page {page} of {totalPages || 1}
             </div>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Next</Button>
           </div>
         </div>
       </div>
