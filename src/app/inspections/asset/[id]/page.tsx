@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, Suspense, useRef } from 'react';
+import { useEffect, useState, Suspense, useRef, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
@@ -41,6 +41,22 @@ import { cn } from '@/lib/utils';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 
+// Dynamic Campaign Generator helper (matches inspections/page.tsx)
+const generateBatches = () => {
+  const batches = [];
+  const startYear = 2024;
+  const endYear = 2030;
+  for (let y = startYear; y <= endYear; y++) {
+    batches.push({
+      id: `batch-audit-${y}`,
+      name: `Annual Physical Inspection ${y}`
+    });
+  }
+  return batches;
+};
+
+const inspectionBatches = generateBatches();
+
 function InspectionFormComponent() {
     const [session, setSession] = useState<AuthSession | null>(null);
     const [loading, setLoading] = useState(true);
@@ -53,7 +69,12 @@ function InspectionFormComponent() {
     
     const batchId = searchParams.get('batchId');
     const projectId = searchParams.get('projectId');
-    const batchName = "Annual Physical Inspection 2026";
+
+    const activeBatchName = useMemo(() => {
+        if (!batchId) return 'Campaign Inspection';
+        const found = inspectionBatches.find(b => b.id === batchId);
+        return found ? found.name : 'Campaign Inspection';
+    }, [batchId]);
 
     // Form state
     const [assetFound, setAssetFound] = useState(true);
@@ -224,7 +245,7 @@ function InspectionFormComponent() {
                         </Button>
                         <div>
                             <h1 className="text-2xl font-serif font-bold text-slate-900 tracking-tight">Inspect Hardware</h1>
-                            <p className="text-slate-500 text-xs font-medium">{batchName}</p>
+                            <p className="text-slate-500 text-xs font-medium">{activeBatchName}</p>
                         </div>
                     </div>
                 </div>

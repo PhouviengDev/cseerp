@@ -53,9 +53,21 @@ import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
 import { format } from 'date-fns';
 
-const inspectionBatches = [
-    { id: '00000000-0000-0000-0000-000000000001', name: 'Annual Physical Inspection 2026' },
-];
+// Dynamic Campaign Generator
+const generateBatches = () => {
+  const batches = [];
+  const startYear = 2024;
+  const endYear = 2030;
+  for (let y = startYear; y <= endYear; y++) {
+    batches.push({
+      id: `batch-audit-${y}`,
+      name: `Annual Physical Inspection ${y}`
+    });
+  }
+  return batches;
+};
+
+const inspectionBatches = generateBatches();
 
 interface MultiSelectFilterProps {
   title: string;
@@ -447,6 +459,12 @@ function InspectionsContent() {
     return found ? found.name : 'Unknown Project';
   }, [projectId, projects]);
 
+  const activeBatchName = useMemo(() => {
+    if (!batchId) return null;
+    const found = inspectionBatches.find(b => b.id === batchId);
+    return found ? found.name : 'Unknown Campaign';
+  }, [batchId]);
+
   const handleStartAudit = () => {
     router.push(`/inspections?batchId=${selectedBatch}&projectId=${selectedProject}`);
   };
@@ -493,7 +511,7 @@ function InspectionsContent() {
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <div className="space-y-0.5">
               <h1 className="text-2xl font-serif font-bold text-slate-900 tracking-tight">
-                {projectId && batchId ? "Active Campaign Inspection" : "Asset Physical Inspection"}
+                {projectId && batchId ? activeBatchName : "Asset Physical Inspection"}
               </h1>
               {projectId && batchId && (
                 <p className="text-slate-500 text-xs font-medium">
@@ -530,7 +548,7 @@ function InspectionsContent() {
                           </Label>
                           <Select value={selectedBatch} onValueChange={setSelectedBatch}>
                               <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-2xl font-bold px-4 text-sm focus:ring-primary/20 transition-all">
-                                  <SelectValue placeholder="Select an audit batch..." />
+                                  <SelectValue placeholder="Select an audit batch (e.g. 2026, 2027...)" />
                               </SelectTrigger>
                               <SelectContent className="rounded-xl border-none shadow-2xl">
                                   {inspectionBatches.map(batch => <SelectItem key={batch.id} value={batch.id} className="text-sm py-3">{batch.name}</SelectItem>)}
