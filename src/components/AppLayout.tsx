@@ -331,12 +331,12 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                         className={cn(
                           "h-10 px-4 rounded-xl transition-all duration-300",
                           isItemActive 
-                            ? "bg-primary text-white font-bold shadow-lg shadow-primary/20 scale-[1.02]" 
+                            ? "bg-primary/10 text-primary font-bold" 
                             : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
                         )}
                       >
                         <Link href={item.href!}>
-                          <item.icon className={cn("size-4.5 transition-transform duration-300", isItemActive ? "text-white" : "text-slate-400")} />
+                          <item.icon className={cn("size-4.5 transition-transform duration-300", isItemActive ? "text-primary" : "text-slate-400")} />
                           <span className="text-[13px]">{item.label}</span>
                         </Link>
                       </SidebarMenuButton>
