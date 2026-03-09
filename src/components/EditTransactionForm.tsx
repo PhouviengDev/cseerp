@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/select';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarIcon, ChevronsUpDown, Check } from 'lucide-react';
+import { Calendar as CalendarIcon, ChevronsUpDown, Check } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -65,12 +65,9 @@ const formSchema = z.object({
   received_quantity: z.coerce.number().optional(),
   total_price: z.coerce.number().optional(),
   total_price_lak: z.coerce.number().optional(),
-  exchange_input: z.coerce.number().optional(),
-  exchange_multiplier: z.coerce.number().optional(),
   received_by: z.string().optional(),
   receiving_type: z.string().optional(),
   receiving_datetime: z.date().optional(),
-  exchange_id: z.string().optional(),
   
   // Issue specific
   issued_quantity: z.coerce.number().optional(),
@@ -83,7 +80,6 @@ const formSchema = z.object({
   // Universal
   remaining_quantity: z.coerce.number().optional(),
 });
-
 
 type EditTransactionFormValues = z.infer<typeof formSchema>;
 
@@ -106,7 +102,7 @@ export function EditTransactionForm({ transaction, onTransactionUpdated }: EditT
         const transKey = key as keyof Transaction;
         const value = trans[transKey];
 
-        if ((key === 'issue_date' || key === 'approval_date' || key === 'receiving_datetime') && typeof value === 'string') {
+        if ((key === 'issue_date' || key === 'approval_date' || key === 'receiving_datetime' || key === 'checkout_date') && typeof value === 'string') {
           (values as any)[key] = new Date(value);
         } else if (value !== null && value !== undefined) {
           (values as any)[key] = value;
@@ -167,10 +163,9 @@ export function EditTransactionForm({ transaction, onTransactionUpdated }: EditT
     }
   }, [received_quantity, issued_quantity, unit_price, form, isReceive, isIssue]);
 
-
   useEffect(() => {
     form.reset(getDefaultValues(transaction));
-  }, [transaction, form]);
+  }, [transaction]);
 
   const handlePartSelect = (itemCode: string) => {
     const selectedPart = spareParts.find(p => p.item_code === itemCode);
@@ -197,7 +192,7 @@ export function EditTransactionForm({ transaction, onTransactionUpdated }: EditT
 
       const submissionValues = {
         ...values,
-        issue_date: values.issue_date?.toISOString().split('T')[0],
+        issue_date: values.issue_date?.toISOString(),
         receiving_datetime: values.receiving_datetime?.toISOString(),
         approval_date: values.approval_date?.toISOString(),
       };
@@ -223,13 +218,30 @@ export function EditTransactionForm({ transaction, onTransactionUpdated }: EditT
     }
   }
 
-    const renderReceiveFields = () => (
+  const renderReceiveFields = () => (
     <>
       <FormField control={form.control} name="received_quantity" render={({ field }) => (<FormItem><FormLabel>Received Quantity</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
       <FormField control={form.control} name="unit_of_measure" render={({ field }) => (<FormItem><FormLabel>Unit of Measure</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
       <FormField control={form.control} name="unit_price" render={({ field }) => (<FormItem><FormLabel>Unit Price</FormLabel><FormControl><Input type="number" step="0.01" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
       <FormField control={form.control} name="total_price" render={({ field }) => (<FormItem><FormLabel>Total Price</FormLabel><FormControl><Input type="number" step="0.01" readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-      <FormField control={form.control} name="currency" render={({ field }) => (<FormItem><FormLabel>Currency</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select currency" /></SelectTrigger></FormControl><SelectContent><SelectItem value="USD">USD</SelectItem><SelectItem value="LAK">LAK</SelectItem><SelectItem value="THB">THB</SelectItem></Select><FormMessage /></FormItem>)} />
+      <FormField control={form.control} name="currency" render={({ field }) => (
+        <FormItem>
+          <FormLabel>Currency</FormLabel>
+          <Select onValueChange={field.onChange} value={field.value ?? ''}>
+            <FormControl>
+              <SelectTrigger>
+                <SelectValue placeholder="Select currency" />
+              </SelectTrigger>
+            </FormControl>
+            <SelectContent>
+              <SelectItem value="USD">USD</SelectItem>
+              <SelectItem value="LAK">LAK</SelectItem>
+              <SelectItem value="THB">THB</SelectItem>
+            </SelectContent>
+          </Select>
+          <FormMessage />
+        </FormItem>
+      )} />
       <FormField control={form.control} name="total_price_lak" render={({ field }) => (<FormItem><FormLabel>Total Price (LAK)</FormLabel><FormControl><Input type="number" step="0.01" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
       <FormField control={form.control} name="pr_code" render={({ field }) => (<FormItem><FormLabel>Procurement Ref (PR)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
       <FormField control={form.control} name="requested_by" render={({ field }) => (<FormItem><FormLabel>Returned By / Source</FormLabel><FormControl><Input placeholder="Employee or Entity" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
@@ -244,7 +256,24 @@ export function EditTransactionForm({ transaction, onTransactionUpdated }: EditT
         <FormField control={form.control} name="unit_of_measure" render={({ field }) => (<FormItem><FormLabel>Unit of Measure</FormLabel><FormControl><Input readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
         <FormField control={form.control} name="unit_price" render={({ field }) => (<FormItem><FormLabel>Unit Price (USD)</FormLabel><FormControl><Input type="number" step="0.01" readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
         <FormField control={form.control} name="total_price_usd" render={({ field }) => (<FormItem><FormLabel>Total Price (USD)</FormLabel><FormControl><Input type="number" step="0.01" readOnly {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
-        <FormField control={form.control} name="currency" render={({ field }) => (<FormItem><FormLabel>Currency</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select currency" /></SelectTrigger></FormControl><SelectContent><SelectItem value="USD">USD</SelectItem><SelectItem value="LAK">LAK</SelectItem><SelectItem value="THB">THB</SelectItem></Select><FormMessage /></FormItem>)} />
+        <FormField control={form.control} name="currency" render={({ field }) => (
+          <FormItem>
+            <FormLabel>Currency</FormLabel>
+            <Select onValueChange={field.onChange} value={field.value ?? ''}>
+              <FormControl>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select currency" />
+                </SelectTrigger>
+              </FormControl>
+              <SelectContent>
+                <SelectItem value="USD">USD</SelectItem>
+                <SelectItem value="LAK">LAK</SelectItem>
+                <SelectItem value="THB">THB</SelectItem>
+              </SelectContent>
+            </Select>
+            <FormMessage />
+          </FormItem>
+        )} />
         <FormField control={form.control} name="condition" render={({ field }) => (<FormItem><FormLabel>Handover Condition</FormLabel><FormControl><Input placeholder="e.g. New" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
     </>
   )
@@ -351,12 +380,29 @@ export function EditTransactionForm({ transaction, onTransactionUpdated }: EditT
               ) : null }
               
               <>
-                  <FormField control={form.control} name="approval_status" render={({ field }) => (<FormItem><FormLabel>Approval Status</FormLabel><Select onValueChange={field.onChange} value={field.value ?? ''}><FormControl><SelectTrigger><SelectValue placeholder="Select status" /></SelectTrigger></FormControl><SelectContent><SelectItem value="Pending">Pending</SelectItem><SelectItem value="Approved">Approved</SelectItem><SelectItem value="Rejected">Rejected</SelectItem><SelectItem value="Completed">Completed</SelectItem></Select><FormMessage /></FormItem>)} />
+                  <FormField control={form.control} name="approval_status" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Approval Status</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value ?? ''}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select status" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="Pending">Pending</SelectItem>
+                          <SelectItem value="Approved">Approved</SelectItem>
+                          <SelectItem value="Rejected">Rejected</SelectItem>
+                          <SelectItem value="Completed">Completed</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
                   <FormField control={form.control} name="approver_email" render={({ field }) => (<FormItem><FormLabel>Approver Email</FormLabel><FormControl><Input type="email" placeholder="approver@example.com" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
                   <FormField control={form.control} name="approval_date" render={({ field }) => (<FormItem className="flex flex-col"><FormLabel>Approval Date</FormLabel><Popover><PopoverTrigger asChild><FormControl><Button variant={'outline'} className={cn('w-full pl-3 text-left font-normal',!field.value && 'text-muted-foreground')}><>{field.value ? (format(field.value, 'PPP')) : (<span>Pick a date</span>)}</> <CalendarIcon className="ml-auto h-4 w-4 opacity-50" /></Button></FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus /></PopoverContent></Popover><FormMessage /></FormItem>)} />
               </>
               
-              {isReceive && <FormField control={form.control} name="exchange_id" render={({ field }) => (<FormItem><FormLabel>Exchange ID</FormLabel><FormControl><Input placeholder="e.g. EX-54321" {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} /> }
               <FormField control={form.control} name="remarks" render={({ field }) => (<FormItem><FormLabel>Remarks / Notes</FormLabel><FormControl><Textarea placeholder="Any additional notes..." {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>)} />
             </div>
           </div>

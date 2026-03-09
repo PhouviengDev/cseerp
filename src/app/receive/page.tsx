@@ -218,7 +218,8 @@ export default function ReceivePage() {
       tx.item_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       tx.item_code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       tx.pr_code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      tx.received_by?.toLowerCase().includes(searchQuery.toLowerCase())
+      tx.received_by?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      tx.requested_by?.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [transactions, searchQuery]);
 
@@ -231,9 +232,9 @@ export default function ReceivePage() {
 
   const stats = useMemo(() => {
     const total = filteredTransactions.length;
-    const today = transactions.filter(tx => isToday(new Date(tx.created_at))).length;
+    const todayCount = transactions.filter(tx => isToday(new Date(tx.created_at))).length;
     const totalValue = filteredTransactions.reduce((acc, curr) => acc + (Number(curr.total_price) || 0), 0);
-    return { total, today, totalValue };
+    return { total, todayCount, totalValue };
   }, [filteredTransactions, transactions]);
 
   const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
@@ -263,7 +264,7 @@ export default function ReceivePage() {
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
             <Link href="/" className="hover:text-primary transition-colors">Transactions</Link>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-primary">Receive Inventory</span>
+            <span className="text-primary">Receive / Returns</span>
           </div>
           
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
@@ -272,11 +273,11 @@ export default function ReceivePage() {
                 <div className="size-10 bg-success/10 rounded-xl flex items-center justify-center">
                   <ArrowDownCircle className="h-6 w-6 text-success" />
                 </div>
-                Receiving / Returns
+                Receiving & Staff Returns
               </h1>
             </div>
             <Button onClick={() => setCreateDialogOpen(true)} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
-              <PlusCircle className="mr-2 h-4 w-4" /> Log Receipt
+              <PlusCircle className="mr-2 h-4 w-4" /> Log Handover
             </Button>
           </div>
         </div>
@@ -293,7 +294,7 @@ export default function ReceivePage() {
           <StatCard 
             icon={Package} 
             label="Onboarded Today" 
-            value={stats.today} 
+            value={stats.todayCount} 
             sublabel="Volume" 
             color="bg-success/5 text-success" 
           />
@@ -307,11 +308,11 @@ export default function ReceivePage() {
         </div>
 
         {/* Unified Search & Utility Bar */}
-        <div className="flex flex-col md:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
             <div className="relative flex-1 w-full lg:w-auto px-1 flex items-center">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input 
-                  placeholder="Search by code, name, PR, or handler..." 
+                  placeholder="Search by code, name, source, or handler..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
                   className="pl-10 pr-48 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px]" 
@@ -335,12 +336,12 @@ export default function ReceivePage() {
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader className="bg-slate-50/50 h-12">
-                  <TableRow className="hover:bg-transparent border-b border-slate-100">
-                    <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inventory Item</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Context (Date/PR)</TableHead>
+                  <TableRow className="hover:bg-transparent border-b border-slate-100 h-14">
+                    <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Onboarded Item</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Receipt Logic</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Volume</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Valuation</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Handler & Site</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">From (Custodian/Site)</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Condition</TableHead>
                     <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -356,7 +357,7 @@ export default function ReceivePage() {
                             <div className="flex flex-col gap-1">
                               <span className="text-sm font-bold text-slate-900 group-hover:text-primary transition-colors">{tx.item_name || 'N/A'}</span>
                               <div className="flex items-center gap-2">
-                                <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-tighter">TAG: {tx.item_code}</span>
+                                <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-tighter bg-slate-50 px-1.5 py-0.5 rounded border border-slate-100">TAG: {tx.item_code}</span>
                                 <Badge variant="outline" className="text-[8px] uppercase font-bold tracking-widest border-none bg-primary/5 text-primary py-0.5">{tx.part_type?.replace('_', ' ')}</Badge>
                               </div>
                             </div>
@@ -367,7 +368,7 @@ export default function ReceivePage() {
                             <span className="text-xs font-bold text-slate-700">{tx.receiving_datetime ? format(new Date(tx.receiving_datetime), 'PPP') : 'N/A'}</span>
                             <span className="text-[10px] text-slate-400 font-medium italic flex items-center gap-1">
                               <Hash className="h-3 w-3" />
-                              PR: {tx.pr_code || 'UNSPECIFIED'}
+                              Ref: {tx.pr_code || 'DIRECT'}
                             </span>
                           </div>
                         </TableCell>
@@ -378,32 +379,36 @@ export default function ReceivePage() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="flex flex-col gap-0.5 items-center">
-                            <span className="text-xs font-bold text-slate-900">{formatCurrency(tx.total_price, tx.currency)}</span>
-                            <span className="text-[9px] text-slate-400 font-medium">at {formatCurrency(tx.unit_price, tx.currency)}/ea</span>
-                          </div>
-                        </TableCell>
-                        <TableCell>
                           <div className="flex flex-col gap-1.5 items-center">
                             <div className="flex items-center gap-2">
-                              <div className="size-6 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 border border-slate-200">
-                                {tx.received_by?.substring(0, 1).toUpperCase()}
-                              </div>
-                              <span className="text-xs font-bold text-slate-900 truncate max-w-[120px]">{tx.received_by}</span>
+                              {tx.requested_by ? (
+                                <>
+                                  <div className="size-6 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 border border-slate-200">
+                                    {tx.requested_by.substring(0, 1).toUpperCase()}
+                                  </div>
+                                  <span className="text-xs font-bold text-slate-900 truncate max-w-[120px]">{tx.requested_by}</span>
+                                </>
+                              ) : (
+                                <span className="text-[10px] text-slate-300 italic uppercase">Procurement Arrival</span>
+                              )}
                             </div>
-                            {tx.requested_by && (
-                              <div className="flex items-center gap-1 text-[9px] font-bold text-primary uppercase">
-                                From: {tx.requested_by}
-                              </div>
-                            )}
                             <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                               <MapPin className="h-3 w-3 text-primary/40" />
                               {tx.location_name || 'Main Vault'}
                             </div>
                           </div>
                         </TableCell>
+                        <TableCell>
+                          <div className="flex justify-center">
+                            {tx.condition ? (
+                              <Badge variant="outline" className="text-[9px] uppercase font-bold tracking-widest px-2.5 py-0.5 border-slate-200">
+                                {tx.condition}
+                              </Badge>
+                            ) : <span className="text-slate-200">—</span>}
+                          </div>
+                        </TableCell>
                         <TableCell className="text-right pr-10">
-                          <div className="flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                          <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
                             <Button variant="ghost" size="icon" onClick={() => openEditDialog(tx)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
                             <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(tx)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
                           </div>
@@ -412,7 +417,7 @@ export default function ReceivePage() {
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={6} className="h-64 text-center text-muted-foreground italic">No receipt records found.</TableCell>
+                      <TableCell colSpan={6} className="h-64 text-center text-muted-foreground italic">No receipt or return records found.</TableCell>
                     </TableRow>
                   )}
                 </TableBody>
@@ -453,8 +458,8 @@ export default function ReceivePage() {
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
           <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
             <DialogHeader>
-              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Authorize Receipt</DialogTitle>
-              <DialogDescription className="text-slate-500 font-medium">Document incoming hardware or replenishment stock.</DialogDescription>
+              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Log Receipt / Return</DialogTitle>
+              <DialogDescription className="text-slate-500 font-medium">Document incoming hardware or staff equipment returns.</DialogDescription>
             </DialogHeader>
           </div>
           <div className="p-8 overflow-y-auto flex-1">

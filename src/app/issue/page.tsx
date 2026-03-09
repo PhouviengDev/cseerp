@@ -31,7 +31,8 @@ import {
   Banknote,
   ExternalLink,
   Loader2,
-  History
+  History,
+  MapPin
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -257,7 +258,7 @@ export default function IssuePage() {
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
             <Link href="/" className="hover:text-primary transition-colors">Transactions</Link>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-primary">Issue Inventory</span>
+            <span className="text-primary">Issue / Checkout</span>
           </div>
           
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
@@ -266,11 +267,11 @@ export default function IssuePage() {
                 <div className="size-10 bg-amber-50 rounded-xl flex items-center justify-center">
                   <ArrowUpRight className="h-6 w-6 text-amber-600" />
                 </div>
-                Issuance / Checkout
+                Field Deployment Log
               </h1>
             </div>
             <Button onClick={() => setCreateDialogOpen(true)} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
-              <PlusCircle className="mr-2 h-4 w-4" /> New Issuance
+              <PlusCircle className="mr-2 h-4 w-4" /> Log Deployment
             </Button>
           </div>
         </div>
@@ -331,10 +332,10 @@ export default function IssuePage() {
                 <TableHeader className="bg-slate-50/50 h-12">
                   <TableRow className="hover:bg-transparent border-b border-slate-100 h-14">
                     <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Deployed Item</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Handover Context</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Volume</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Valuation</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Possession Record</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Handover Date</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Issued To (Custodian)</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Condition</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Authorized By</TableHead>
                     <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -366,32 +367,32 @@ export default function IssuePage() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="flex flex-col items-center">
-                            <span className="text-sm font-bold text-slate-900">{tx.issued_quantity}</span>
-                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">{tx.unit_of_measure || 'Units'}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col gap-0.5 items-center">
-                            <span className="text-xs font-bold text-slate-900">{formatCurrency(tx.total_price_usd, 'USD')}</span>
-                            <span className="text-[9px] text-slate-400 font-medium">Equiv. Value</span>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col gap-1.5 items-center">
+                          <div className="flex flex-col items-center gap-1.5">
                             <div className="flex items-center gap-2">
                               <div className="size-6 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 border border-slate-200">
                                 {tx.requested_by?.substring(0, 1).toUpperCase()}
                               </div>
                               <span className="text-xs font-bold text-slate-900 truncate max-w-[120px]">{tx.requested_by}</span>
                             </div>
-                            {tx.condition && (
-                              <Badge variant="outline" className="text-[8px] uppercase font-bold tracking-tighter border-slate-200 py-0">{tx.condition}</Badge>
-                            )}
                             <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                              <User className="h-3 w-3 text-primary/40" />
-                              By : {tx.issued_by?.split('@')[0]}
+                              <MapPin className="h-3 w-3 text-primary/40" />
+                              {tx.location_name || 'In Transit'}
                             </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex justify-center">
+                            {tx.condition ? (
+                              <Badge variant="outline" className="text-[9px] uppercase font-bold tracking-widest px-2.5 py-0.5 border-slate-200">
+                                {tx.condition}
+                              </Badge>
+                            ) : <span className="text-slate-200">—</span>}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-col items-center gap-0.5">
+                            <span className="text-xs font-bold text-slate-900 truncate max-w-[120px]">{tx.issued_by?.split('@')[0]}</span>
+                            <span className="text-[9px] text-slate-400 uppercase font-bold tracking-tighter">System ID Verified</span>
                           </div>
                         </TableCell>
                         <TableCell className="text-right pr-10">
@@ -455,7 +456,7 @@ export default function IssuePage() {
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
           <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
             <DialogHeader>
-              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Authorize Issuance</DialogTitle>
+              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Authorize Deployment</DialogTitle>
               <DialogDescription className="text-slate-500 font-medium">Document equipment handover to staff or project sites.</DialogDescription>
             </DialogHeader>
           </div>
@@ -506,6 +507,6 @@ export default function IssuePage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </AppLayout>
   );
 }
