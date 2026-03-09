@@ -32,7 +32,8 @@ import {
   ExternalLink,
   Loader2,
   History,
-  MapPin
+  MapPin,
+  Building
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -334,6 +335,8 @@ export default function IssuePage() {
                     <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Deployed Item</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Handover Date</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Issued To (Custodian)</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Location</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Department</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Condition</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Authorized By</TableHead>
                     <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Actions</TableHead>
@@ -367,17 +370,23 @@ export default function IssuePage() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="flex flex-col items-center gap-1.5">
-                            <div className="flex items-center gap-2">
-                              <div className="size-6 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 border border-slate-200">
-                                {tx.requested_by?.substring(0, 1).toUpperCase()}
-                              </div>
-                              <span className="text-xs font-bold text-slate-900 truncate max-w-[120px]">{tx.requested_by}</span>
+                          <div className="flex items-center justify-center gap-2">
+                            <div className="size-6 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 border border-slate-200">
+                              {tx.requested_by?.substring(0, 1).toUpperCase()}
                             </div>
-                            <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                              <MapPin className="h-3 w-3 text-primary/40" />
-                              {tx.location_name || 'In Transit'}
-                            </div>
+                            <span className="text-xs font-bold text-slate-900 truncate max-w-[120px]">{tx.requested_by || 'N/A'}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-slate-600">
+                            <MapPin className="h-3.5 w-3.5 text-primary/40" />
+                            {tx.location_name || 'N/A'}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-slate-600">
+                            <Building className="h-3.5 w-3.5 text-primary/40" />
+                            {tx.department_name || 'N/A'}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -413,7 +422,7 @@ export default function IssuePage() {
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={6} className="h-64 text-center">
+                      <TableCell colSpan={8} className="h-64 text-center">
                         <div className="flex flex-col items-center justify-center gap-3">
                           <div className="size-16 bg-slate-50 rounded-3xl flex items-center justify-center">
                             <Package className="h-8 w-8 text-slate-200" />

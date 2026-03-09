@@ -35,7 +35,8 @@ import {
   Hash,
   Loader2,
   ExternalLink,
-  History
+  History,
+  Building
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -341,6 +342,8 @@ export default function ReceivePage() {
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Receipt Logic</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Volume</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">From (Custodian/Site)</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Location</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Department</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Condition</TableHead>
                     <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Actions</TableHead>
                   </TableRow>
@@ -379,23 +382,29 @@ export default function ReceivePage() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="flex flex-col gap-1.5 items-center">
-                            <div className="flex items-center gap-2">
-                              {tx.requested_by ? (
-                                <>
-                                  <div className="size-6 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 border border-slate-200">
-                                    {tx.requested_by.substring(0, 1).toUpperCase()}
-                                  </div>
-                                  <span className="text-xs font-bold text-slate-900 truncate max-w-[120px]">{tx.requested_by}</span>
-                                </>
-                              ) : (
-                                <span className="text-[10px] text-slate-300 italic uppercase">Procurement Arrival</span>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                              <MapPin className="h-3 w-3 text-primary/40" />
-                              {tx.location_name || 'Main Vault'}
-                            </div>
+                          <div className="flex items-center justify-center gap-2">
+                            {tx.requested_by ? (
+                              <>
+                                <div className="size-6 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 border border-slate-200">
+                                  {tx.requested_by.substring(0, 1).toUpperCase()}
+                                </div>
+                                <span className="text-xs font-bold text-slate-900 truncate max-w-[120px]">{tx.requested_by}</span>
+                              </>
+                            ) : (
+                              <span className="text-[10px] text-slate-300 italic uppercase">Procurement Arrival</span>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-slate-600">
+                            <MapPin className="h-3.5 w-3.5 text-primary/40" />
+                            {tx.location_name || 'N/A'}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-slate-600">
+                            <Building className="h-3.5 w-3.5 text-primary/40" />
+                            {tx.department_name || 'N/A'}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -425,7 +434,7 @@ export default function ReceivePage() {
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={6} className="h-64 text-center text-muted-foreground italic">No receipt or return records found.</TableCell>
+                      <TableCell colSpan={8} className="h-64 text-center text-muted-foreground italic">No receipt or return records found.</TableCell>
                     </TableRow>
                   )}
                 </TableBody>
