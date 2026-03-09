@@ -294,20 +294,20 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                             </SidebarMenuButton>
                           </CollapsibleTrigger>
                           <CollapsibleContent>
-                            <SidebarMenuSub className="border-l border-slate-200 ml-6 pl-4 space-y-1 mt-1 animate-in slide-in-from-left-2 duration-300">
+                            <SidebarMenuSub className="border-l border-slate-100 ml-[25px] pl-4 space-y-0.5 mt-1 animate-in slide-in-from-left-2 duration-300">
                               {item.subItems.map((subItem) => {
                                 const isSubActive = isActive(subItem.href, (subItem as any).exact);
                                 return (
                                   <SidebarMenuSubItem key={subItem.href}>
                                     <SidebarMenuSubButton asChild isActive={isSubActive} className={cn(
-                                      "h-9 rounded-xl transition-all duration-300 relative px-3",
+                                      "h-8 rounded-lg transition-all duration-300 relative px-3",
                                       isSubActive 
                                         ? "text-primary font-bold bg-primary/5" 
                                         : "text-slate-400 hover:text-slate-900 hover:bg-slate-50"
                                     )}>
                                       <Link href={subItem.href}>
                                         {isSubActive && (
-                                          <div className="absolute -left-[17px] top-1/2 -translate-y-1/2 size-1.5 bg-primary rounded-full shadow-[0_0_8px_rgba(59,130,246,0.5)] z-10" />
+                                          <div className="absolute -left-[16.5px] top-1/2 -translate-y-1/2 size-1 bg-primary rounded-full shadow-[0_0_8px_rgba(59,130,246,0.8)] z-10" />
                                         )}
                                         <span className="text-[12px] tracking-tight">{subItem.label}</span>
                                       </Link>
