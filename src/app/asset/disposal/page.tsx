@@ -31,7 +31,6 @@ import {
   X,
   ChevronDown,
   Loader2,
-  History,
   Archive,
   Recycle,
   Banknote,
@@ -393,7 +392,6 @@ export default function DisposalPage() {
               <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-4">
                 Retired Inventory
               </h1>
-              <p className="text-slate-500 text-sm pl-1">Comprehensive trail of assets that have been decommissioned or disposed.</p>
             </div>
           </div>
         </div>
