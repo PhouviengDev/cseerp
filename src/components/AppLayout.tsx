@@ -1,3 +1,4 @@
+
 'use client';
 
 import { AuthSession } from '@supabase/supabase-js';
@@ -102,7 +103,7 @@ const navGroups = [
           { href: '/order', label: 'Purchase Orders', exact: true },
         ],
       },
-      { href: '/movement', icon: History, label: 'Audit Trail' },
+      { href: '/movement', icon: History, label: 'Movement Log' },
       { href: '/transfer', icon: Compass, label: 'Site Transfer' },
     ]
   },

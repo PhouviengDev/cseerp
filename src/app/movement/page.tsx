@@ -144,7 +144,7 @@ export default function MovementPage() {
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
         <div className="flex justify-between items-center mb-4">
-          <h1 className="text-2xl font-bold">Inventory Movement History</h1>
+          <h1 className="text-2xl font-bold">Movement Log</h1>
         </div>
         <div className="rounded-md border">
           <div className="relative w-full overflow-auto">
