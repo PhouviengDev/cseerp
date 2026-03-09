@@ -16,7 +16,7 @@ import {
   Upload, PlusCircle, DownloadCloud, Loader2, 
   Archive, Info, Cpu, Car, MessageSquare, Hash, 
   Layers, Clock, ArrowUpRight, ArrowDownLeft, 
-  History, Image as ImageIcon, ShieldCheck, 
+  History, ImageIcon, ShieldCheck, 
   Calendar as CalendarIcon, ChevronRight, Maximize, 
   Settings, Monitor, Gauge, Briefcase, ArrowLeft
 } from 'lucide-react';
@@ -604,12 +604,12 @@ export default function AssetDetailPage() {
           {/* Details Column */}
           <div className="lg:col-span-2 lg:order-1">
             <Tabs defaultValue="about" className="w-full">
-              <TabsList className="bg-slate-200/50 p-1 w-full justify-start overflow-x-auto rounded-xl">
-                <TabsTrigger value="about" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><Info className="h-3.5 w-3.5" /> Identity</TabsTrigger>
-                <TabsTrigger value="checkout" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><History className="h-3.5 w-3.5" /> Timeline</TabsTrigger>
-                <TabsTrigger value="changelog" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><Layers className="h-3.5 w-3.5" /> System Log</TabsTrigger>
-                <TabsTrigger value="attachments" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><PlusCircle className="h-3.5 w-3.5" /> Evidence ({attachments.length})</TabsTrigger>
-                <TabsTrigger value="maintenances" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><Settings className="h-3.5 w-3.5" /> Maintenance</TabsTrigger>
+              <TabsList className="bg-slate-200/50 p-1.5 w-full justify-start overflow-x-auto rounded-2xl h-14">
+                <TabsTrigger value="about" className="h-full gap-2 px-6 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><Info className="h-3.5 w-3.5" /> Identity</TabsTrigger>
+                <TabsTrigger value="checkout" className="h-full gap-2 px-6 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><History className="h-3.5 w-3.5" /> Timeline</TabsTrigger>
+                <TabsTrigger value="changelog" className="h-full gap-2 px-6 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><Layers className="h-3.5 w-3.5" /> System Log</TabsTrigger>
+                <TabsTrigger value="attachments" className="h-full gap-2 px-6 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><PlusCircle className="h-3.5 w-3.5" /> Evidence ({attachments.length})</TabsTrigger>
+                <TabsTrigger value="maintenances" className="h-full gap-2 px-6 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><Settings className="h-3.5 w-3.5" /> Maintenance</TabsTrigger>
               </TabsList>
               
               <TabsContent value="about" className="mt-6">
