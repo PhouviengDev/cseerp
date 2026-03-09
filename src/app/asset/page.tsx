@@ -158,7 +158,7 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
                   <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
                 </button>
             ) : (
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{label}</span>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 text-center">{label}</span>
             )}
         </div>
     </TableHead>
@@ -314,7 +314,7 @@ export default function AssetPage() {
         setViewMode(savedViewMode);
       }
     } catch (e) {
-      console.error("Failed to load configs from localStorage", e);
+      console.error("Failed to load columns config from localStorage", e);
     }
     setIsInitialLoad(false);
   }, []);
@@ -1395,7 +1395,7 @@ export default function AssetPage() {
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory</span>
-              <span className="font-bold text-slate-900">{filteredAndSortedParts.length} Records</span>
+              <span className="font-bold text-slate-900">{filteredAndSortedLicenses.length} Records</span>
             </div>
             <div className="h-4 w-px bg-slate-300 hidden sm:block" />
             <div className="flex items-center gap-3">
@@ -1421,6 +1421,10 @@ export default function AssetPage() {
       {/* Multi-Scan Dialog */}
       <Dialog open={isMultiScannerOpen} onOpenChange={stopMultiScan}>
         <DialogContent className="max-w-3xl rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden bg-slate-950">
+            <DialogHeader className="sr-only">
+                <DialogTitle>Multi-Asset QR Scanner</DialogTitle>
+                <DialogDescription>Scan multiple asset QR codes to process them in bulk.</DialogDescription>
+            </DialogHeader>
             <div className="relative aspect-video w-full">
                 <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
                 
