@@ -32,6 +32,7 @@ import {
   Compass,
   Cpu,
   Ticket,
+  ChevronRight,
 } from 'lucide-react';
 import { Header } from './Header';
 import { usePathname, useRouter } from 'next/navigation';
@@ -177,7 +178,6 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
     };
   }, []);
 
-  // Automatic Sidebar Dismissal on Navigation (Mobile)
   useEffect(() => {
     if (mounted) {
       setOpenMobile(false);
@@ -207,7 +207,6 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
     return pathname.startsWith(path);
   }, [pathname]);
 
-  // Auto-expand active sections
   useEffect(() => {
     if (!mounted) return;
     const currentOpen = new Set<string>();
@@ -230,22 +229,11 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
     });
   };
 
-  if (!mounted) {
-    return (
-      <div className="flex min-h-screen w-full bg-white" suppressHydrationWarning>
-        <div className="flex-1 flex flex-col bg-white">
-          <div className="flex-1 min-h-0 bg-[#F8FAFC] rounded-tl-[2.5rem] border-t border-l">
-            {children}
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (!mounted) return null;
 
   return (
     <div className="flex min-h-screen w-full bg-white" suppressHydrationWarning>
       <Sidebar collapsible="icon" className="border-none bg-white" suppressHydrationWarning>
-        <SidebarRail />
         <SidebarHeader className="h-24 flex items-center justify-center border-b border-slate-50 mb-2">
           <Link href="/" className="flex items-center gap-3 group">
             <div className="size-10 rounded-2xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
@@ -288,12 +276,12 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                               className={cn(
                                 "h-10 px-4 rounded-xl transition-all duration-300",
                                 isItemActive 
-                                  ? "bg-primary/5 text-primary font-bold shadow-[inset_0_0_0_1px_rgba(59,130,246,0.1)]" 
-                                  : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                                  ? "text-slate-900 font-bold" 
+                                  : "text-slate-500 hover:text-slate-900"
                               )}
                             >
-                              <item.icon className={cn("size-4.5 transition-transform duration-300", isItemActive ? "text-primary" : "text-slate-400 group-hover/collapsible:scale-110")} />
-                              <span className="text-[13px]">{item.label}</span>
+                              <item.icon className={cn("size-5 transition-transform duration-300", isItemActive ? "text-primary" : "text-slate-400 group-hover/collapsible:scale-110")} />
+                              <span className="text-[14px]">{item.label}</span>
                               <ChevronDown className={cn(
                                 "ml-auto h-3.5 w-3.5 shrink-0 opacity-40 transition-transform duration-300",
                                 isOpen && "rotate-180"
@@ -301,25 +289,22 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                             </SidebarMenuButton>
                           </CollapsibleTrigger>
                           <CollapsibleContent>
-                            <SidebarMenuSub className="border-l border-slate-100 ml-[25px] pl-4 space-y-0.5 mt-1 animate-in slide-in-from-left-2 duration-300">
+                            <SidebarMenuSub className="ml-[23px] pl-0 border-l border-slate-200 space-y-1 mt-1 relative">
                               {item.subItems.map((subItem) => {
                                 const isSubActive = isActive(subItem.href, (subItem as any).exact);
                                 return (
-                                  <SidebarMenuSubItem key={subItem.href}>
+                                  <SidebarMenuSubItem key={subItem.href} className="relative pl-6 py-0.5">
+                                    {/* Curved Branch Line */}
+                                    <div className="absolute left-0 top-[-8px] bottom-1/2 w-4 border-l border-b border-slate-200 rounded-bl-xl" />
+                                    
                                     <SidebarMenuSubButton asChild isActive={isSubActive} className={cn(
-                                      "h-8 rounded-lg transition-all duration-300 relative px-3",
+                                      "h-9 rounded-xl transition-all duration-300 relative px-4 w-full justify-start",
                                       isSubActive 
-                                        ? "text-primary font-bold bg-primary/5" 
-                                        : "text-slate-400 hover:text-slate-900 hover:bg-slate-50"
+                                        ? "text-slate-900 font-bold bg-white shadow-[0_4px_12px_rgba(0,0,0,0.05)] border border-slate-100" 
+                                        : "text-slate-400 hover:text-slate-900"
                                     )}>
-                                      <Link href={subItem.href}>
-                                        {isSubActive && (
-                                          <>
-                                            <div className="absolute -left-[16.5px] top-1/2 -translate-y-1/2 w-[16.5px] h-[1.5px] bg-primary/30 z-0" />
-                                            <div className="absolute -left-[16.5px] top-1/2 -translate-y-1/2 size-1 bg-primary rounded-full shadow-[0_0_8px_rgba(59,130,246,0.8)] z-10" />
-                                          </>
-                                        )}
-                                        <span className="text-[12px] tracking-tight">{subItem.label}</span>
+                                      <Link href={subItem.href} onClick={() => setOpenMobile(false)}>
+                                        <span className="text-[13px] tracking-tight">{subItem.label}</span>
                                       </Link>
                                     </SidebarMenuSubButton>
                                   </SidebarMenuSubItem>
@@ -341,13 +326,13 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                         className={cn(
                           "h-10 px-4 rounded-xl transition-all duration-300",
                           isItemActive 
-                            ? "bg-primary/5 text-primary font-bold shadow-[inset_0_0_0_1px_rgba(59,130,246,0.1)]" 
-                            : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                            ? "text-slate-900 font-bold" 
+                            : "text-slate-500 hover:text-slate-900"
                         )}
                       >
-                        <Link href={item.href!}>
-                          <item.icon className={cn("size-4.5 transition-transform duration-300", isItemActive ? "text-primary" : "text-slate-400")} />
-                          <span className="text-[13px]">{item.label}</span>
+                        <Link href={item.href!} onClick={() => setOpenMobile(false)}>
+                          <item.icon className={cn("size-5 transition-transform duration-300", isItemActive ? "text-primary" : "text-slate-400")} />
+                          <span className="text-[14px]">{item.label}</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -357,13 +342,12 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
             </SidebarGroup>
           ))}
         </SidebarContent>
-        
         <div className="mt-auto p-4 border-t border-slate-50 group-data-[collapsible=icon]:hidden">
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild className="h-10 px-4 text-slate-400 hover:text-slate-900 hover:bg-slate-50 rounded-xl transition-all duration-200">
-                <Link href="#">
-                  <HelpCircle className="size-4.5" />
+              <SidebarMenuButton asChild className="h-10 px-4 text-slate-400 hover:text-slate-900 transition-all duration-200">
+                <Link href="#" onClick={() => setOpenMobile(false)}>
+                  <HelpCircle className="size-5" />
                   <span className="text-[13px] font-medium">Support Center</span>
                 </Link>
               </SidebarMenuButton>
