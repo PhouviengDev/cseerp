@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
@@ -151,7 +152,7 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
                   onClick={() => onSort(id)} 
                   className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
                 >
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
                   <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
                 </button>
             ) : (
@@ -1005,16 +1006,16 @@ export default function AssetPage() {
                           <ChevronDown className="h-3 w-3 text-slate-400 group-data-[state=open]:rotate-180 transition-transform ml-2 mb-2" />
                         </CollapsibleTrigger>
                         <CollapsibleContent>
-                          <div className="grid gap-3 pt-2">
+                          <div className="flex flex-wrap gap-x-4 gap-y-2 pt-2">
                             {filterOptions.projects.map((opt) => (
-                              <div key={opt.value} className="flex items-center space-x-3 group">
+                              <div key={opt.value} className="flex items-center space-x-2 group">
                                 <Checkbox 
                                   id={`project-${opt.value}`} 
                                   checked={selectedProjects.includes(opt.value)}
                                   onCheckedChange={(checked) => {
                                     setSelectedProjects(prev => checked ? [...prev, opt.value] : prev.filter(v => v !== opt.value));
                                   }}
-                                  className="size-4.5 rounded-md border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all"
+                                  className="size-4 rounded border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all"
                                 />
                                 <label htmlFor={`project-${opt.value}`} className="text-xs font-bold text-slate-600 group-hover:text-slate-900 cursor-pointer transition-colors select-none">
                                   {opt.label}
@@ -1187,6 +1188,10 @@ export default function AssetPage() {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+
+              <Button variant="outline" className="h-12 w-12 p-0 rounded-2xl bg-white border-none shadow-sm">
+                <FilterIcon className="h-4 w-4 text-slate-400" />
+              </Button>
             </div>
         </div>
 
