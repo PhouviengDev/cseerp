@@ -783,7 +783,7 @@ export default function AssetPage() {
       case 'category_name': return <span className="text-xs font-medium text-muted-foreground block text-center">{part.groups?.categories?.name || 'N/A'}</span>;
       case 'group_name': return <span className="text-xs font-medium text-muted-foreground block text-center">{part.groups?.name || 'N/A'}</span>;
       case 'type_name': return <div className="flex justify-center"><Badge variant="outline" className="text-[10px] uppercase font-bold tracking-tight bg-muted/30">{part.types?.name || 'N/A'}</Badge></div>;
-      case 'color_id': return <span className="text-xs block text-center">{ part.colors?.name || 'N/A' }</span>;
+      case 'color_id': return <span className="text-xs block text-center">{ (part as any).colors?.name || 'N/A' }</span>;
       case 'department_id': return <span className="text-xs block text-center">{part.departments?.name || 'N/A'}</span>;
       case 'owner': return <span className="text-xs font-medium text-primary block text-center">{part.owner || 'N/A'}</span>;
       case 'location_details': return <span className="text-xs italic text-muted-foreground max-w-[120px] truncate block text-center mx-auto">{part.location_details || 'N/A'}</span>;
@@ -889,7 +889,11 @@ export default function AssetPage() {
                         if (prev.has(code)) return prev;
                         const next = new Set(prev);
                         next.add(code);
-                        toast({ title: 'Code Captured', description: code });
+                        // Using setTimeout to defer the toast call ensures we are not triggering a state update
+                        // during the render cycle of another component, resolving the React warning.
+                        setTimeout(() => {
+                            toast({ title: 'Code Captured', description: code });
+                        }, 0);
                         return next;
                     });
                 }

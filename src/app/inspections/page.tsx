@@ -374,7 +374,10 @@ function InspectionsContent() {
             if (prev.has(scannedCode)) return prev;
             const next = new Set(prev);
             next.add(scannedCode);
-            toast({ title: 'Item Scanned', description: scannedCode });
+            // Defers the side-effect to avoid the React warning about state updates during rendering.
+            setTimeout(() => {
+                toast({ title: 'Item Scanned', description: scannedCode });
+            }, 0);
             return next;
         });
     };
