@@ -31,7 +31,9 @@ import {
   ExternalLink,
   ScanLine,
   Layers,
-  History
+  History,
+  ImageIcon,
+  Upload
 } from 'lucide-react';
 import Link from 'next/link';
 import type { SparePart, PartType, Location, Department, Project, Employee, Floor, Status } from '@/types';
@@ -85,6 +87,8 @@ function BulkProcessContent() {
     const [destDepartment, setDestDepartment] = useState('');
     const [destFloor, setDestFloor] = useState('');
     const [checkoutNotes, setCheckoutNotes] = useState('');
+    const [checkoutFile, setCheckoutFile] = useState<File | null>(null);
+    const checkoutFileRef = useRef<HTMLInputElement>(null);
     
     // Form State for Bulk Check-in
     const [checkinDate, setCheckinDate] = useState<Date>(new Date());
@@ -94,6 +98,8 @@ function BulkProcessContent() {
     const [returnDepartment, setReturnDepartment] = useState('');
     const [returnFloor, setReturnFloor] = useState('');
     const [checkinNotes, setCheckinNotes] = useState('');
+    const [checkinFile, setCheckinFile] = useState<File | null>(null);
+    const checkinFileRef = useRef<HTMLInputElement>(null);
 
     const [employeeOpen, setEmployeeOpen] = useState(false);
     const [checkoutDateOpen, setCheckoutDateOpen] = useState(false);
@@ -201,6 +207,15 @@ function BulkProcessContent() {
             const { data: { user } } = await supabase.auth.getUser();
             if (!user) throw new Error("Authentication required.");
 
+            let photoUrl = '';
+            if (checkoutFile) {
+                const fileName = `${user.id}-${Date.now()}-${checkoutFile.name.replace(/[^\w.-]/g, '_')}`;
+                const filePath = `transaction-attachments/${fileName}`;
+                await supabase.storage.from('images').upload(filePath, checkoutFile);
+                const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(filePath);
+                photoUrl = publicUrl;
+            }
+
             const updates = checkoutQueue.map(async (asset) => {
                 const updateData: any = {
                     owner: ownerName,
@@ -241,6 +256,7 @@ function BulkProcessContent() {
                     location_name: locations.find(l => l.id === (destLocation || asset.location_id))?.name,
                     department_name: departments.find(d => d.id === (destDepartment || asset.department_id))?.name,
                     floor_name: floors.find(f => f.id === (destFloor || asset.floor_id))?.name,
+                    photo_url: photoUrl || null,
                 });
 
                 if (txError) throw txError;
@@ -264,6 +280,15 @@ function BulkProcessContent() {
         try {
             const { data: { user } } = await supabase.auth.getUser();
             if (!user) throw new Error("Authentication required.");
+
+            let photoUrl = '';
+            if (checkinFile) {
+                const fileName = `${user.id}-${Date.now()}-${checkinFile.name.replace(/[^\w.-]/g, '_')}`;
+                const filePath = `transaction-attachments/${fileName}`;
+                await supabase.storage.from('images').upload(filePath, checkinFile);
+                const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(filePath);
+                photoUrl = publicUrl;
+            }
 
             const updates = checkinQueue.map(async (asset) => {
                 const updateData: any = {
@@ -302,6 +327,7 @@ function BulkProcessContent() {
                     location_name: locations.find(l => l.id === (returnLocation || asset.location_id))?.name,
                     department_name: departments.find(d => d.id === (returnDepartment || asset.department_id))?.name,
                     floor_name: floors.find(f => f.id === (returnFloor || asset.floor_id))?.name,
+                    photo_url: photoUrl || null,
                 });
 
                 if (txError) throw txError;
@@ -494,7 +520,7 @@ function BulkProcessContent() {
                                                         </SelectContent>
                                                     </Select>
                                                 </div>
-                                                <div className="grid grid-cols-2 gap-4">
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                                                     <div className="space-y-2">
                                                         <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Unit</Label>
                                                         <Select value={destDepartment} onValueChange={setDestDepartment}>
@@ -516,6 +542,16 @@ function BulkProcessContent() {
                                                                 {floors.map(f => <SelectItem key={f.id} value={f.id} className="text-xs py-3">{f.name}</SelectItem>)}
                                                             </SelectContent>
                                                         </Select>
+                                                    </div>
+                                                    <div className="space-y-2">
+                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Evidence</Label>
+                                                        <div className="flex items-center gap-2">
+                                                            <input type="file" ref={checkoutFileRef} className="hidden" onChange={(e) => setCheckoutFile(e.target.files?.[0] || null)} accept="image/*" />
+                                                            <Button variant="outline" type="button" onClick={() => checkoutFileRef.current?.click()} className="w-full h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs justify-start border-dashed hover:border-solid hover:bg-white transition-all">
+                                                                <ImageIcon className="mr-2 h-4 w-4 opacity-40 text-primary" />
+                                                                <span className="truncate">{checkoutFile ? checkoutFile.name : "Capture Photo"}</span>
+                                                            </Button>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
@@ -676,7 +712,7 @@ function BulkProcessContent() {
                                                         </SelectContent>
                                                     </Select>
                                                 </div>
-                                                <div className="grid grid-cols-2 gap-4">
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                                                     <div className="space-y-2">
                                                         <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Unit</Label>
                                                         <Select value={returnDepartment} onValueChange={setReturnDepartment}>
@@ -698,6 +734,16 @@ function BulkProcessContent() {
                                                                 {floors.map(f => <SelectItem key={f.id} value={f.id} className="text-xs py-3">{f.name}</SelectItem>)}
                                                             </SelectContent>
                                                         </Select>
+                                                    </div>
+                                                    <div className="space-y-2">
+                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Evidence</Label>
+                                                        <div className="flex items-center gap-2">
+                                                            <input type="file" ref={checkinFileRef} className="hidden" onChange={(e) => setCheckinFile(e.target.files?.[0] || null)} accept="image/*" />
+                                                            <Button variant="outline" type="button" onClick={() => checkinFileRef.current?.click()} className="w-full h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs justify-start border-dashed hover:border-solid hover:bg-white transition-all">
+                                                                <ImageIcon className="mr-2 h-4 w-4 opacity-40 text-primary" />
+                                                                <span className="truncate">{checkinFile ? checkinFile.name : "Capture Photo"}</span>
+                                                            </Button>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
