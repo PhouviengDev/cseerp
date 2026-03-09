@@ -242,8 +242,8 @@ export default function ScanBarcodePage() {
         {/* Quick Stats Grid */}
         <div className="no-print grid grid-cols-1 md:grid-cols-2 gap-2">
           <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
-            <CardContent className="py-2.5 px-4 flex items-center gap-3">
-              <div className="size-9 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
+            <CardContent className="py-1 px-3 flex items-center gap-2.5">
+              <div className="size-7 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
                 <Archive className="h-4.5 w-4.5 text-primary" />
               </div>
               <div className="space-y-0 flex-1 min-w-0">
@@ -253,8 +253,8 @@ export default function ScanBarcodePage() {
             </CardContent>
           </Card>
           <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
-            <CardContent className="py-2.5 px-4 flex items-center gap-3">
-              <div className="size-9 bg-success/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-success/10 shadow-inner">
+            <CardContent className="py-1 px-3 flex items-center gap-2.5">
+              <div className="size-7 bg-success/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-success/10 shadow-inner">
                 <CheckCircle2 className="h-4.5 w-4.5 text-success" />
               </div>
               <div className="space-y-0 flex-1 min-w-0">

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -242,11 +241,11 @@ export function MaintenanceManagement() {
 
   const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
     <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-      <CardContent className="py-2 px-3 flex items-center gap-3">
-        <div className={cn("size-8 rounded-lg flex items-center justify-center transition-colors shadow-inner", color)}>
+      <CardContent className="py-1 px-3 flex items-center gap-2.5">
+        <div className={cn("size-7 rounded-xl flex items-center justify-center transition-colors shadow-inner", color)}>
           <Icon className="h-4 w-4" />
         </div>
-        <div className="space-y-0 flex-1 min-w-0">
+        <div className="space-y-0.5 flex-1 min-w-0">
           <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
           <div className="flex items-baseline gap-2">
             <h3 className="text-base font-bold text-slate-900 truncate">{value}</h3>

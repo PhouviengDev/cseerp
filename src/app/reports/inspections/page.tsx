@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -190,14 +189,14 @@ export default function InspectionReportPage() {
 
   const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
     <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-      <CardContent className="p-2.5 flex items-center gap-2.5">
-        <div className={cn("size-9 rounded-xl flex items-center justify-center transition-colors shadow-inner", color)}>
-          <Icon className="h-4.5 w-4.5" />
+      <CardContent className="py-1 px-3 flex items-center gap-2.5">
+        <div className={cn("size-7 rounded-xl flex items-center justify-center transition-colors shadow-inner", color)}>
+          <Icon className="h-4 w-4" />
         </div>
         <div className="space-y-0.5">
           <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
           <div className="flex items-baseline gap-2">
-            <h3 className="text-xl font-bold text-slate-900">{value}</h3>
+            <h3 className="text-xl font-bold text-slate-900 leading-tight">{value}</h3>
             {sublabel && <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{sublabel}</span>}
           </div>
         </div>
@@ -229,7 +228,7 @@ export default function InspectionReportPage() {
         </div>
 
         {/* Analytical Stats Bar */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5">
           <StatCard 
             icon={Package} 
             label="Total Inspections" 

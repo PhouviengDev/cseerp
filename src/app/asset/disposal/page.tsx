@@ -401,24 +401,24 @@ export default function DisposalPage() {
         {/* Quick Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5">
           <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="py-2.5 px-4 flex items-center gap-2.5">
+            <CardContent className="py-1 px-3 flex items-center gap-2.5">
               <div className="size-7 bg-destructive/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-destructive/10 shadow-inner">
                 <Trash2 className="h-4 w-4 text-destructive" />
               </div>
               <div className="space-y-0 min-w-0 flex-1">
                 <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Retired Assets</p>
-                <h3 className="text-base font-bold text-slate-900 leading-tight">{totalRetired}</h3>
+                <h3 className="text-base font-bold text-slate-900">{totalRetired}</h3>
               </div>
             </CardContent>
           </Card>
           <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="py-2.5 px-4 flex items-center gap-2.5">
+            <CardContent className="py-1 px-3 flex items-center gap-2.5">
               <div className="size-7 bg-amber-500/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-amber-500/10 shadow-inner">
                 <Banknote className="h-4 w-4 text-amber-600" />
               </div>
               <div className="space-y-0 min-w-0 flex-1">
                 <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Total Value</p>
-                <h3 className="text-base font-bold text-slate-900 leading-tight">{formatCurrency(totalValueRetired, 'USD')}</h3>
+                <h3 className="text-base font-bold text-slate-900">{formatCurrency(totalValueRetired, 'USD')}</h3>
               </div>
             </CardContent>
           </Card>
@@ -429,7 +429,7 @@ export default function DisposalPage() {
               </div>
               <div className="space-y-0 min-w-0 flex-1">
                 <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Last 30 Days</p>
-                <h3 className="text-base font-bold text-primary leading-tight">{recentRetired}</h3>
+                <h3 className="text-base font-bold text-primary">{recentRetired}</h3>
               </div>
             </CardContent>
           </Card>

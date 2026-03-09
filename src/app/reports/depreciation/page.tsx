@@ -561,8 +561,8 @@ export default function DepreciationReportPage() {
 
   const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
     <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-      <CardContent className="p-2.5 flex items-center gap-2.5">
-        <div className={cn("size-9 rounded-xl flex items-center justify-center transition-colors shadow-inner", color)}>
+      <CardContent className="py-1 px-3 flex items-center gap-2.5">
+        <div className={cn("size-7 rounded-xl flex items-center justify-center transition-colors shadow-inner", color)}>
           <Icon className="h-4.5 w-4.5" />
         </div>
         <div className="space-y-0.5 min-w-0 flex-1">

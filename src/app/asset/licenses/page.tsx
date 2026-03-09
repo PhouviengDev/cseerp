@@ -102,6 +102,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import Papa from 'papaparse';
 
 type LicenseWithRelations = License & {
   categories: Category | null;
@@ -643,40 +644,40 @@ function LicensesPageContent() {
         </div>
 
         {/* Analytical Stats Bar */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5">
           <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="p-4 flex items-center gap-4">
-              <div className="size-10 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10">
-                <Ticket className="h-5 w-5 text-primary" />
+            <CardContent className="py-1 px-3 flex items-center gap-2.5">
+              <div className="size-7 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
+                <Ticket className="h-4.5 w-4.5 text-primary" />
               </div>
               <div className="space-y-0.5">
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Licenses</p>
-                <h3 className="text-xl font-bold text-slate-900">{totalAssetsCount}</h3>
+                <h3 className="text-xl font-bold text-slate-900 leading-tight">{totalAssetsCount}</h3>
               </div>
             </CardContent>
           </Card>
           <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="p-4 flex items-center gap-4">
-              <div className="size-10 bg-success/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-success/10">
-                <Users className="h-5 w-5 text-success" />
+            <CardContent className="py-1 px-3 flex items-center gap-2.5">
+              <div className="size-7 bg-success/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-success/10 shadow-inner">
+                <Users className="h-4.5 w-4.5 text-success" />
               </div>
               <div className="space-y-0.5">
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Active Seats</p>
-                <h3 className="text-xl font-bold text-success">{assignedSeatsTotal} <span className="text-sm font-bold text-slate-300">/ {totalSeatsCount}</span></h3>
+                <h3 className="text-xl font-bold text-success leading-tight">{assignedSeatsTotal} <span className="text-sm font-bold text-slate-300">/ {totalSeatsCount}</span></h3>
               </div>
             </CardContent>
           </Card>
           <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="p-4 flex items-center gap-4">
+            <CardContent className="py-1 px-3 flex items-center gap-2.5">
               <div className={cn(
-                "size-10 rounded-xl flex items-center justify-center transition-colors",
+                "size-7 rounded-xl flex items-center justify-center transition-colors shadow-inner",
                 alertCount > 0 ? "bg-destructive/5 group-hover:bg-destructive/10" : "bg-slate-50"
               )}>
-                <ShieldAlert className={cn("h-5 w-5", alertCount > 0 ? "text-destructive" : "text-slate-200")} />
+                <ShieldAlert className={cn("h-4.5 w-4.5", alertCount > 0 ? "text-destructive" : "text-slate-200")} />
               </div>
               <div className="space-y-0.5">
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Expiry Alerts</p>
-                <h3 className={cn("text-xl font-bold", alertCount > 0 ? "text-destructive" : "text-slate-900")}>{alertCount}</h3>
+                <h3 className={cn("text-xl font-bold leading-tight", alertCount > 0 ? "text-destructive" : "text-slate-900")}>{alertCount}</h3>
               </div>
             </CardContent>
           </Card>
@@ -809,8 +810,8 @@ function LicensesPageContent() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {paginatedAndSortedLicenses.length > 0 ? (
-                      paginatedAndSortedLicenses.map((license) => (
+                    {filteredAndSortedLicenses.length > 0 ? (
+                      paginatedLicenses.map((license) => (
                         <TableRow key={license.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">
                           {visibleColumns.map(column => (
                             <TableCell key={column.id} className="py-5 h-24 px-4 text-center">
@@ -847,8 +848,8 @@ function LicensesPageContent() {
           </Card>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {paginatedAndSortedLicenses.length > 0 ? (
-              paginatedAndSortedLicenses.map((license) => {
+            {paginatedLicenses.length > 0 ? (
+              paginatedLicenses.map((license) => {
                 const assignments = license.assignments || [];
                 const assigned = assignments.length;
                 const available = license.total_seats - assigned;
