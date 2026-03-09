@@ -396,7 +396,7 @@ export function MaintenanceManagement() {
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
         <div className="flex items-center gap-2 px-2">
           <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Archive Scope</span>
-          <span className="font-bold text-slate-900">{filteredMaintenances.length} Total Logs</span>
+          <span className="font-bold text-slate-900">{sortedMaintenances.length} Total Logs</span>
         </div>
         <div className="flex flex-wrap items-center gap-6">
           <div className="flex items-center gap-3">
