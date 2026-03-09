@@ -131,7 +131,7 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
                   onClick={() => onSort(id)} 
                   className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
                 >
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
                   <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
                 </button>
             ) : (
@@ -245,7 +245,14 @@ export default function DisposalPage() {
         .select(`
           *,
           image_url,
-          groups (name, category_id, categories (id, name)),
+          groups (
+            name,
+            category_id,
+            categories (
+              id,
+              name
+            )
+          ),
           locations (name),
           types (name),
           departments (name)
@@ -384,37 +391,37 @@ export default function DisposalPage() {
         </div>
 
         {/* Quick Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
           <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
-            <CardContent className="p-6 flex items-center gap-4">
-              <div className="size-12 bg-destructive/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-destructive/10">
-                <Trash2 className="h-6 w-6 text-destructive" />
+            <CardContent className="py-2.5 px-4 flex items-center gap-3">
+              <div className="size-9 bg-destructive/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-destructive/10 shadow-inner">
+                <Trash2 className="h-4.5 w-4.5 text-destructive" />
               </div>
-              <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Retired Assets</p>
-                <h3 className="text-2xl font-bold">{totalRetired}</h3>
+              <div className="space-y-0 flex-1 min-w-0">
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">Retired Assets</p>
+                <h3 className="text-lg font-bold text-slate-900 leading-tight">{totalRetired}</h3>
               </div>
             </CardContent>
           </Card>
           <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
-            <CardContent className="p-6 flex items-center gap-4">
-              <div className="size-12 bg-amber-500/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-amber-500/10">
-                <Banknote className="h-6 w-6 text-amber-600" />
+            <CardContent className="py-2.5 px-4 flex items-center gap-3">
+              <div className="size-9 bg-amber-500/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-amber-500/10 shadow-inner">
+                <Banknote className="h-4.5 w-4.5 text-amber-600" />
               </div>
-              <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total Retired Value</p>
-                <h3 className="text-2xl font-bold">{formatCurrency(totalValueRetired, 'USD')}</h3>
+              <div className="space-y-0 flex-1 min-w-0">
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">Total Value</p>
+                <h3 className="text-lg font-bold text-slate-900 leading-tight">{formatCurrency(totalValueRetired, 'USD')}</h3>
               </div>
             </CardContent>
           </Card>
           <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
-            <CardContent className="p-6 flex items-center gap-4">
-              <div className="size-12 bg-primary/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-primary/10">
-                <CalendarIcon className="h-6 w-6 text-primary" />
+            <CardContent className="py-2.5 px-4 flex items-center gap-3">
+              <div className="size-9 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
+                <CalendarIcon className="h-4.5 w-4.5 text-primary" />
               </div>
-              <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Last 30 Days</p>
-                <h3 className="text-2xl font-bold text-primary">{recentRetired}</h3>
+              <div className="space-y-0 flex-1 min-w-0">
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">Last 30 Days</p>
+                <h3 className="text-lg font-bold text-primary leading-tight">{recentRetired}</h3>
               </div>
             </CardContent>
           </Card>
@@ -428,7 +435,7 @@ export default function DisposalPage() {
                   placeholder="Search by ID, name, or serial..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="w-full pl-11 pr-4 h-12 bg-white border-none shadow-sm rounded-2xl focus:ring-2 focus:ring-primary/20 outline-none text-sm" 
+                  className="w-full pl-11 pr-4 h-12 bg-white border-none shadow-sm rounded-2xl focus-ring-2 focus:ring-primary/20 outline-none text-sm" 
                 />
             </div>
             <div className="flex items-center gap-2 w-full md:w-auto px-2">

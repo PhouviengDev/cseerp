@@ -27,7 +27,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import Link from 'next/link';
@@ -240,26 +240,26 @@ export default function ScanBarcodePage() {
         </div>
 
         {/* Quick Stats Grid */}
-        <div className="no-print grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="no-print grid grid-cols-1 md:grid-cols-2 gap-2">
           <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
-            <CardContent className="p-6 flex items-center gap-4">
-              <div className="size-12 bg-primary/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-primary/10">
-                <Archive className="h-6 w-6 text-primary" />
+            <CardContent className="py-2.5 px-4 flex items-center gap-3">
+              <div className="size-9 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
+                <Archive className="h-4.5 w-4.5 text-primary" />
               </div>
-              <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Total Inventory</p>
-                <h3 className="text-2xl font-bold">{assets.length}</h3>
+              <div className="space-y-0 flex-1 min-w-0">
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">Total Inventory</p>
+                <h3 className="text-lg font-bold text-slate-900 leading-tight">{assets.length}</h3>
               </div>
             </CardContent>
           </Card>
           <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
-            <CardContent className="p-6 flex items-center gap-4">
-              <div className="size-12 bg-success/5 rounded-2xl flex items-center justify-center transition-colors group-hover:bg-success/10">
-                <CheckCircle2 className="h-6 w-6 text-success" />
+            <CardContent className="py-2.5 px-4 flex items-center gap-3">
+              <div className="size-9 bg-success/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-success/10 shadow-inner">
+                <CheckCircle2 className="h-4.5 w-4.5 text-success" />
               </div>
-              <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Ready for Printing</p>
-                <h3 className="text-2xl font-bold text-success">{assetsWithCodes}</h3>
+              <div className="space-y-0 flex-1 min-w-0">
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">Ready for Printing</p>
+                <h3 className="text-lg font-bold text-success leading-tight">{assetsWithCodes}</h3>
               </div>
             </CardContent>
           </Card>
