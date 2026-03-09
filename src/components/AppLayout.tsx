@@ -1,4 +1,3 @@
-
 'use client';
 
 import { AuthSession } from '@supabase/supabase-js';
@@ -143,7 +142,7 @@ const navGroups = [
           { href: '/reports/inspections', label: 'Inspection Report', exact: true },
         ],
       },
-      { href: '/inspections', icon: ClipboardCheck, label: 'Field Audits' },
+      { href: '/inspections', icon: ClipboardCheck, label: 'Inspections' },
     ]
   }
 ];
