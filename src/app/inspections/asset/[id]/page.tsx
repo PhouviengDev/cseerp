@@ -48,7 +48,7 @@ const generateBatches = () => {
   const endYear = 2030;
   for (let y = startYear; y <= endYear; y++) {
     batches.push({
-      id: `batch-audit-${y}`,
+      id: `00000000-0000-0000-0000-00000000${y}`, // Stable UUID for each year to satisfy DB schema
       name: `Annual Physical Inspection ${y}`
     });
   }
@@ -91,9 +91,9 @@ function InspectionFormComponent() {
 
     useEffect(() => {
         const getSessionAndData = async () => {
-            const { data: { session } } = await supabase.auth.getSession();
-            setSession(session);
-            if (!session) {
+            const { data: { session: currentSession } } = await supabase.auth.getSession();
+            setSession(currentSession);
+            if (!currentSession) {
                 router.push('/login');
                 return;
             }

@@ -61,7 +61,7 @@ const generateBatches = () => {
   const endYear = 2030;
   for (let y = startYear; y <= endYear; y++) {
     batches.push({
-      id: `batch-audit-${y}`,
+      id: `00000000-0000-0000-0000-00000000${y}`, // Stable UUID for each year to satisfy DB schema
       name: `Annual Physical Inspection ${y}`
     });
   }
@@ -672,9 +672,9 @@ function InspectionsContent() {
                                     <MapPin className="h-3.5 w-3.5 text-primary/40" /> {asset.locations?.name || 'Unassigned Site'}
                                 </div>
                                 <div className="flex items-center gap-2 text-[10px] text-slate-400 font-medium justify-center">
-                                    <Building className="h-3 w-3 opacity-50" /> {asset.departments?.name || 'N/A'}
+                                    <Building className="h-3.5 w-3.5 opacity-50" /> {asset.departments?.name || 'N/A'}
                                     <span className="mx-1">•</span>
-                                    <Layers className="h-3 w-3 opacity-50" /> {asset.floors?.name || 'N/A'}
+                                    <Layers className="h-3.5 w-3.5 opacity-50" /> {asset.floors?.name || 'N/A'}
                                 </div>
                               </div>
                             </TableCell>
