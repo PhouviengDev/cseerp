@@ -256,7 +256,7 @@ export default function IssuePage() {
                   placeholder="Search by code, name, recipient, or issuer..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
+                  className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-xs font-medium placeholder:text-[10px]" 
                 />
             </div>
             <div className="flex items-center gap-2 w-full md:w-auto px-2">
@@ -354,9 +354,8 @@ export default function IssuePage() {
                             <p className="text-xs text-slate-400">Deploy your first item to populate this log.</p>
                           </div>
                         </div>
-                      </TableCell>
-                    </TableRow>
-                  )}
+                      </TableRow>
+                    )}
                 </TableBody>
               </Table>
             </div>

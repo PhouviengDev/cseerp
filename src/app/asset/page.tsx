@@ -194,7 +194,7 @@ const initialColumns = [
     { id: 'manufacturer', label: 'Manufacturer', visible: true, sortable: true },
     { id: 'asset_po_number', label: 'Asset PO Number', visible: true, sortable: true },
     { id: 'receive_date', label: 'Receive Date', visible: true, sortable: true },
-    { id: 'color_name', label: 'Color', visible: true, sortable: true },
+    { id: 'color_id', label: 'Color', visible: true, sortable: true },
     { id: 'size', label: 'Size', visible: true, sortable: true },
     { id: 'license_plate', label: 'License Plate', visible: true, sortable: true },
     { id: 'engine_no', label: 'Engine No', visible: true, sortable: true },
@@ -560,8 +560,8 @@ export default function AssetPage() {
             case 'category_name': value = part.groups?.categories?.name; break;
             case 'group_name': value = part.groups?.name; break;
             case 'type_name': value = part.types?.name; break;
-            case 'color_name': value = (part as any).colors?.name; break;
-            case 'department_name': value = part.departments?.name; break;
+            case 'color_id': value = (part as any).colors?.name; break;
+            case 'department_id': value = part.departments?.name; break;
             case 'location_name': value = part.locations?.name; break;
             case 'stock_name': value = part.stocks ? `${part.stocks.name} (${part.stocks.code})` : ''; break;
             case 'project_name': value = part.projects?.name; break;
@@ -703,8 +703,8 @@ export default function AssetPage() {
             case 'stock_name': return part.stocks ? `${part.stocks.name} (${part.stocks.code})` : 'N/A';
             case 'type_name': return part.types?.name;
             case 'uom_name': return part.uom?.name;
-            case 'color_name': return (part as any).colors?.name;
-            case 'department_name': return part.departments?.name;
+            case 'color_id': return (part as any).colors?.name;
+            case 'department_id': return part.departments?.name;
             case 'project_name': return part.projects?.name;
             case 'floor_name': return part.floors?.name;
             case 'status': return getPartStatus(part);
@@ -772,7 +772,7 @@ export default function AssetPage() {
       case 'category_name': return <span className="text-xs font-medium text-muted-foreground block text-center">{part.groups?.categories?.name || 'N/A'}</span>;
       case 'group_name': return <span className="text-xs font-medium text-muted-foreground block text-center">{part.groups?.name || 'N/A'}</span>;
       case 'type_name': return <div className="flex justify-center"><Badge variant="outline" className="text-[10px] uppercase font-bold tracking-tight bg-muted/30">{part.types?.name || 'N/A'}</Badge></div>;
-      case 'color_name': return <span className="text-xs block text-center">{ (part as any).colors?.name || 'N/A' }</span>;
+      case 'color_id': return <span className="text-xs block text-center">{ part.colors?.name || 'N/A' }</span>;
       case 'department_id': return <span className="text-xs block text-center">{part.departments?.name || 'N/A'}</span>;
       case 'owner': return <span className="text-xs font-medium text-primary block text-center">{part.owner || 'N/A'}</span>;
       case 'location_details': return <span className="text-xs italic text-muted-foreground max-w-[120px] truncate block text-center mx-auto">{part.location_details || 'N/A'}</span>;
@@ -933,7 +933,7 @@ export default function AssetPage() {
                   placeholder="Search by tag, name, serial or locations..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full" 
+                  className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px]" 
                   suppressHydrationWarning
                 />
                 
@@ -1172,7 +1172,7 @@ export default function AssetPage() {
                   </TableHeader>
                   <TableBody>
                     {loading ? (
-                      <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center py-8"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary/40"/></TableCell></TableRow>
+                      <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center py-8"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary/40"/></TableCell></TableRow>
                     ) : paginatedParts.length > 0 ? (
                       paginatedParts.map((part) => (
                         <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">

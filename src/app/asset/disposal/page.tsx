@@ -390,7 +390,7 @@ export default function DisposalPage() {
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <div className="space-y-1">
               <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-4">
-                Retired Inventory
+                Asset Disposal
               </h1>
             </div>
           </div>
@@ -441,7 +441,7 @@ export default function DisposalPage() {
                   placeholder="Search by tag ID, name, or serial..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-10 pr-48 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full" 
+                  className="pl-10 pr-48 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px]" 
                 />
                 <div className="absolute right-2 flex items-center gap-1">
                   <Button 
@@ -455,7 +455,7 @@ export default function DisposalPage() {
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600 flex-1 lg:flex-none">
-                        <Columns className="mr-1.5 h-3 w-3 text-primary" />
+                        <Columns className="mr-1 h-3 w-3 text-primary" />
                         Layout
                       </Button>
                     </DropdownMenuTrigger>

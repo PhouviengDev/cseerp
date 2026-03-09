@@ -146,7 +146,7 @@ export default function ScanBarcodePage() {
     setScannerOpen(false);
   };
   
-  const filteredAssets = useMemo(() => {
+  const assets = useMemo(() => {
     return allAssets.filter(asset => {
       const query = searchQuery.toLowerCase();
       return (
@@ -161,7 +161,7 @@ export default function ScanBarcodePage() {
     const doc = new jsPDF();
     doc.text("Asset QR Codes", 14, 15);
 
-    const body = filteredAssets.map(asset => ({
+    const body = assets.map(asset => ({
         id: asset.id,
         name: asset.asset_name || asset.item_name,
         serial: asset.serial_number || '',
@@ -256,7 +256,7 @@ export default function ScanBarcodePage() {
                   placeholder="Filter by name, serial, or code..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-sm font-medium w-full" 
+                  className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px]" 
                 />
                 
                 <div className="absolute right-2 flex items-center gap-1">
@@ -292,8 +292,8 @@ export default function ScanBarcodePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pt-4 pb-12">
           {loading ? (
             <BarcodeSkeleton />
-          ) : filteredAssets.length > 0 ? (
-            filteredAssets.map(asset => (
+          ) : assets.length > 0 ? (
+            assets.map(asset => (
               <Card key={asset.id} className="group bg-white border-none shadow-sm rounded-2xl overflow-hidden hover:shadow-lg transition-all break-inside-avoid-page">
                   <CardHeader className="pb-2 border-b border-slate-50">
                       <div className="flex justify-between items-start">
