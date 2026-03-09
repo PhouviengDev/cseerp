@@ -155,7 +155,7 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
                   <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
                 </button>
             ) : (
-                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 text-center">{label}</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{label}</span>
             )}
         </div>
     </TableHead>
@@ -884,9 +884,6 @@ export default function AssetPage() {
               <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200" suppressHydrationWarning>
                 <Upload className="h-4 w-4" />
               </Button>
-              <Button variant="outline" onClick={handleExport} className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200" suppressHydrationWarning>
-                <Download className="h-4 w-4" />
-              </Button>
             </div>
           </div>
         </div>
@@ -936,11 +933,19 @@ export default function AssetPage() {
                   placeholder="Search by tag, name, serial or locations..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-10 pr-48 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full" 
+                  className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full" 
                   suppressHydrationWarning
                 />
                 
                 <div className="absolute right-2 flex items-center gap-1">
+                  <Button 
+                    variant="outline" 
+                    onClick={handleExport} 
+                    className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600"
+                  >
+                    <Download className="mr-1.5 h-3 w-3 text-primary" />
+                    Export
+                  </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>

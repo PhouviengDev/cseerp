@@ -395,11 +395,6 @@ export default function DisposalPage() {
               </h1>
               <p className="text-slate-500 text-sm pl-1">Comprehensive trail of assets that have been decommissioned or disposed.</p>
             </div>
-            <div className="flex items-center gap-2 w-full lg:w-auto">
-              <Button variant="outline" onClick={handleExport} className="flex-1 lg:flex-none bg-white shadow-sm rounded-xl h-12 px-6 border-slate-200 font-bold text-xs uppercase tracking-widest text-slate-600">
-                <Download className="mr-2 h-4 w-4" />Export Archive
-              </Button>
-            </div>
           </div>
         </div>
 
@@ -448,12 +443,20 @@ export default function DisposalPage() {
                   placeholder="Search by tag ID, name, or serial..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-10 pr-24 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full" 
+                  className="pl-10 pr-48 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full" 
                 />
-                <div className="absolute right-2 flex items-center">
+                <div className="absolute right-2 flex items-center gap-1">
+                  <Button 
+                    variant="outline" 
+                    onClick={handleExport} 
+                    className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600"
+                  >
+                    <Download className="mr-1.5 h-3 w-3 text-primary" />
+                    Export
+                  </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600 flex-1 lg:flex-none">
+                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600 flex-1 lg:flex-none">
                         <Columns className="mr-1.5 h-3 w-3 text-primary" />
                         Layout
                       </Button>

@@ -584,6 +584,38 @@ function LicensesPageContent() {
 
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
+  const handleExport = () => {
+    if (filteredAndSortedLicenses.length === 0) {
+      toast({ title: 'No data to export' });
+      return;
+    }
+
+    const dataToExport = filteredAndSortedLicenses.map(license => ({
+      'License ID': license.id,
+      'Name': license.name,
+      'Product': license.product,
+      'Vendor': license.manufacturer,
+      'Total Seats': license.total_seats,
+      'Assigned Seats': license.assignments?.length || 0,
+      'Available Seats': license.total_seats - (license.assignments?.length || 0),
+      'Expiration Date': license.expiration_date ? format(new Date(license.expiration_date), 'yyyy-MM-dd') : 'Indefinite',
+      'Cost': license.purchase_cost,
+      'Currency': license.purchase_currency,
+      'Auto Renewal': license.auto_renewal_enabled ? 'Yes' : 'No'
+    }));
+
+    const csv = Papa.unparse(dataToExport);
+    const bom = '\uFEFF';
+    const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.setAttribute('href', URL.createObjectURL(blob));
+    link.setAttribute('download', `software_licenses_${format(new Date(), 'yyyyMMdd')}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Export Successful' });
+  };
+
   if (loading || !session) return <LicensesSkeleton />;
 
   return (
@@ -605,9 +637,6 @@ function LicensesPageContent() {
             <div className="flex items-center gap-3 w-full lg:w-auto">
               <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none shadow-md rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest">
                 <PlusCircle className="mr-2 h-4 w-4" /> Register
-              </Button>
-              <Button variant="outline" onClick={() => {}} className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200">
-                <Download className="h-4 w-4" />
               </Button>
             </div>
           </div>
@@ -661,10 +690,18 @@ function LicensesPageContent() {
                   placeholder="Search license name, vendor or ID..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-10 pr-48 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full" 
+                  className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full" 
                 />
                 
                 <div className="absolute right-2 flex items-center gap-1">
+                  <Button 
+                    variant="outline" 
+                    onClick={handleExport} 
+                    className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600"
+                  >
+                    <Download className="mr-1.5 h-3 w-3 text-primary" />
+                    Export
+                  </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600">
@@ -772,8 +809,8 @@ function LicensesPageContent() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {paginatedLicenses.length > 0 ? (
-                      paginatedLicenses.map((license) => (
+                    {paginatedAndSortedLicenses.length > 0 ? (
+                      paginatedAndSortedLicenses.map((license) => (
                         <TableRow key={license.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">
                           {visibleColumns.map(column => (
                             <TableCell key={column.id} className="py-5 h-24 px-4 text-center">
@@ -810,8 +847,8 @@ function LicensesPageContent() {
           </Card>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {paginatedLicenses.length > 0 ? (
-              paginatedLicenses.map((license) => {
+            {paginatedAndSortedLicenses.length > 0 ? (
+              paginatedAndSortedLicenses.map((license) => {
                 const assignments = license.assignments || [];
                 const assigned = assignments.length;
                 const available = license.total_seats - assigned;
