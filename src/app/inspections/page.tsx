@@ -374,7 +374,6 @@ function InspectionsContent() {
             if (prev.has(scannedCode)) return prev;
             const next = new Set(prev);
             next.add(scannedCode);
-            // Defers the side-effect to avoid the React warning about state updates during rendering.
             setTimeout(() => {
                 toast({ title: 'Item Scanned', description: scannedCode });
             }, 0);
@@ -389,27 +388,10 @@ function InspectionsContent() {
             return;
         }
         
-        const codes = Array.from(scannedCodes);
-        // Find the first code that has a match in projectAssets
-        const foundAsset = projectAssets.find(a => 
-            codes.includes(a.item_code || '') || codes.includes(a.serial_number || '')
-        );
-
+        const codes = Array.from(scannedCodes).join(',');
         stopScanner();
         
-        if (foundAsset) {
-            // Direct to the record inspection form
-            router.push(`/inspections/asset/${foundAsset.id}?batchId=${batchId}&projectId=${projectId}`);
-        } else {
-            // If none matched exactly, just go back to list with the first code as search query
-            setSearchQuery(codes[0]);
-            setActiveTab('list');
-            toast({ 
-                title: 'No Matching Asset', 
-                description: `The scanned items do not belong to the current project scope.`, 
-                variant: 'destructive' 
-            });
-        }
+        router.push(`/inspections/bulk-record?codes=${codes}&batchId=${batchId}&projectId=${projectId}`);
     };
 
     const handleResetInspection = async (assetId: string) => {
@@ -686,7 +668,7 @@ function InspectionsContent() {
                         <Tabs defaultValue="list" value={activeTab} onValueChange={setActiveTab} className="w-full">
                             <TabsList className="bg-slate-200/50 p-1.5 w-full grid grid-cols-2 gap-1 rounded-2xl mb-2 h-auto sm:h-12">
                                 <TabsTrigger value="list" className="gap-2 px-6 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all h-full"><ClipboardList className="h-3.5 w-3.5" /> Asset Register</TabsTrigger>
-                                <TabsTrigger value="scanner" className="gap-2 px-6 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all h-full"><ScanLine className="h-3.5 w-3.5" /> Direct Scanner</TabsTrigger>
+                                <TabsTrigger value="scanner" className="gap-2 px-6 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all h-full"><ScanLine className="h-3.5 w-3.5" /> Multiple Scan</TabsTrigger>
                             </TabsList>
 
                             <TabsContent value="list" className="space-y-3">
@@ -773,19 +755,17 @@ function InspectionsContent() {
                                             </div>
                                         </div>
                                         
-                                        {/* Done button bottom left */}
                                         <div className="absolute bottom-6 left-6 z-30">
                                             <Button 
                                                 onClick={handleDoneScanning} 
                                                 disabled={scannedCodes.size === 0}
                                                 size="lg" 
-                                                className="rounded-2xl px-8 shadow-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest active:scale-95 transition-all"
+                                                className="rounded-2xl px-8 shadow-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest active:scale-95 transition-all h-14"
                                             >
                                                 Done
                                             </Button>
                                         </div>
                                         
-                                        {/* Counter bottom right */}
                                         <div className="absolute bottom-6 right-6 z-30">
                                             <div 
                                                 className="size-14 rounded-full bg-primary text-white flex items-center justify-center text-xl font-bold shadow-2xl border-4 border-white animate-in zoom-in duration-300"
