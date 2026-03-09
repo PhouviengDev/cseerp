@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useRef, Suspense, useCallback, useMemo } from 'react';
@@ -9,10 +10,8 @@ import {
     ChevronRight,
     ClipboardCheck,
     ArrowRight,
-    History,
     PlusCircle,
     Settings2,
-    ShieldCheck,
     ScanLine,
     ClipboardList,
     Search,
@@ -24,8 +23,6 @@ import {
     Package,
     CheckCircle2,
     Clock,
-    LayoutGrid,
-    Info,
     MapPin,
     Loader2,
     Building,
@@ -54,14 +51,13 @@ import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
 import { format } from 'date-fns';
 
-// Dynamic Campaign Generator
 const generateBatches = () => {
     const batches = [];
     const startYear = 2024;
     const endYear = 2030;
     for (let y = startYear; y <= endYear; y++) {
         batches.push({
-            id: `00000000-0000-0000-0000-00000000${y}`, // Stable UUID for each year to satisfy DB schema
+            id: `00000000-0000-0000-0000-00000000${y}`,
             name: `Annual Physical Inspection ${y}`
         });
     }
@@ -222,13 +218,14 @@ function InspectionsContent() {
     const codeReader = useRef(new BrowserMultiFormatReader());
     const controlsRef = useRef<IScannerControls | null>(null);
     const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+    
+    // Multi-scan state
+    const [scannedCodes, setScannedCodes] = useState<Set<string>>(new Set());
 
     useEffect(() => {
         if (mounted && !batchId && !projectId) {
             const savedBatch = localStorage.getItem('last_audit_batch');
             const savedProject = localStorage.getItem('last_audit_project');
-
-            // Safety: Only restore if valid UUID format
             const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
             if (savedBatch && uuidRegex.test(savedBatch) && inspectionBatches.some(b => b.id === savedBatch)) {
@@ -275,18 +272,15 @@ function InspectionsContent() {
             setProjects(projectsData || []);
 
             if (projectId && batchId) {
-                // Validation: Ensure identifiers are valid UUIDs before querying
                 const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
                 if (!uuidRegex.test(batchId)) {
-                    console.warn('Invalid batchId format detected. Ignoring invalid scope identifier.');
                     setProjectAssets([]);
                     setInspections([]);
                     return;
                 }
 
                 if (!uuidRegex.test(projectId)) {
-                    console.warn('Invalid projectId format detected. Ignoring invalid scope identifier.');
                     setProjectAssets([]);
                     setInspections([]);
                     return;
@@ -375,21 +369,21 @@ function InspectionsContent() {
         }
     }, [activeTab, mounted, projectId, batchId]);
 
-    const handleScanSuccess = async (scannedCode: string) => {
-        const { data: foundAsset } = await supabase
-            .from('asset_parts')
-            .select('id')
-            .or(`item_code.eq."${scannedCode}",serial_number.eq."${scannedCode}"`)
-            .limit(1)
-            .single();
+    const handleScanSuccess = (scannedCode: string) => {
+        setScannedCodes(prev => {
+            if (prev.has(scannedCode)) return prev;
+            const next = new Set(prev);
+            next.add(scannedCode);
+            toast({ title: 'Item Scanned', description: scannedCode });
+            return next;
+        });
+    };
 
-        if (!foundAsset) {
-            toast({ title: 'Asset Found!', description: `No asset matches: ${scannedCode}`, variant: 'destructive' });
-            return;
-        }
-
+    const handleDoneScanning = () => {
+        if (scannedCodes.size === 0) return;
+        const codes = Array.from(scannedCodes).join(',');
         stopScanner();
-        router.push(`/inspections/asset/${foundAsset.id}?batchId=${batchId}&projectId=${projectId}`);
+        router.push(`/asset/bulk-process?codes=${codes}`);
     };
 
     const handleResetInspection = async (assetId: string) => {
@@ -739,7 +733,7 @@ function InspectionsContent() {
                             </TabsContent>
 
                             <TabsContent value="scanner">
-                                <Card className="max-w-3xl mx-auto rounded-[1.5rem] sm:rounded-[2.5rem] border-none shadow-2xl bg-white overflow-hidden p-4 sm:p-8 space-y-6 sm:space-y-8">
+                                <Card className="max-w-3xl mx-auto rounded-[1.5rem] sm:rounded-[2.5rem] border-none shadow-2xl bg-white overflow-hidden p-4 sm:p-8 space-y-6 sm:space-y-8 relative">
                                     <div className="text-center space-y-2">
                                         <div className="size-16 rounded-[2rem] bg-primary/10 flex items-center justify-center mx-auto mb-4 text-primary animate-pulse"><ScanLine className="h-8 w-8" /></div>
                                         <CardTitle className="text-2xl font-serif font-bold text-slate-900">High-Precision Scanner</CardTitle>
@@ -750,6 +744,28 @@ function InspectionsContent() {
                                         <div className="absolute inset-0 pointer-events-none p-6 sm:p-12 border-4 border-primary/20 rounded-[1.5rem] sm:rounded-[2rem]">
                                             <div className="w-full h-full relative border-2 border-white/10 rounded-2xl overflow-hidden">
                                                 <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-primary/40 animate-bounce shadow-[0_0_20px_rgba(var(--primary),0.5)]" />
+                                            </div>
+                                        </div>
+                                        
+                                        {/* Done button bottom left */}
+                                        <div className="absolute bottom-6 left-6 z-30">
+                                            <Button 
+                                                onClick={handleDoneScanning} 
+                                                disabled={scannedCodes.size === 0}
+                                                size="lg" 
+                                                className="rounded-2xl px-8 shadow-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest active:scale-95 transition-all"
+                                            >
+                                                Done
+                                            </Button>
+                                        </div>
+                                        
+                                        {/* Counter bottom right */}
+                                        <div className="absolute bottom-6 right-6 z-30">
+                                            <div 
+                                                className="size-14 rounded-full bg-primary text-white flex items-center justify-center text-xl font-bold shadow-2xl border-4 border-white animate-in zoom-in duration-300"
+                                                key={scannedCodes.size}
+                                            >
+                                                {scannedCodes.size}
                                             </div>
                                         </div>
                                     </div>

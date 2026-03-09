@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
@@ -48,10 +49,11 @@ import {
   ArrowDownLeft,
   Check,
   ChevronsUpDown,
-  Circle,
   Hash,
   FilterX,
-  ExternalLink
+  ExternalLink,
+  ScanLine,
+  RotateCcw
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -116,6 +118,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
+import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
 
 function AssetSkeleton() {
   return (
@@ -264,6 +267,14 @@ export default function AssetPage() {
   const [isSaveTemplateDialogOpen, setSaveTemplateDialogOpen] = useState(false);
   const [newTemplateName, setNewTemplateName] = useState('');
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('default');
+
+  // Multi-scan state
+  const [isMultiScannerOpen, setIsMultiScannerOpen] = useState(false);
+  const [scannedCodes, setScannedCodes] = useState<Set<string>>(new Set());
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const codeReader = useRef(new BrowserMultiFormatReader());
+  const controlsRef = useRef<IScannerControls | null>(null);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
 
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
@@ -859,6 +870,56 @@ export default function AssetPage() {
     return { total, available, deployed };
   }, [filteredAndSortedParts]);
 
+  // Multi-scanner logic
+  const startMultiScan = async () => {
+    setIsMultiScannerOpen(true);
+    setScannedCodes(new Set());
+    setHasCameraPermission(null);
+    
+    // Tiny delay to ensure video element is mounted if inside a dialog
+    setTimeout(async () => {
+        if (!videoRef.current) return;
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+            setHasCameraPermission(true);
+            const controls = await codeReader.current.decodeFromStream(stream, videoRef.current!, (result) => {
+                if (result) {
+                    const code = result.getText();
+                    setScannedCodes(prev => {
+                        if (prev.has(code)) return prev;
+                        const next = new Set(prev);
+                        next.add(code);
+                        toast({ title: 'Code Captured', description: code });
+                        return next;
+                    });
+                }
+            });
+            controlsRef.current = controls;
+        } catch (err) {
+            console.error("Camera access error:", err);
+            setHasCameraPermission(false);
+        }
+    }, 150);
+  };
+
+  const stopMultiScan = () => {
+    if (controlsRef.current && typeof (controlsRef.current as any).stop === 'function') {
+        (controlsRef.current as any).stop();
+        controlsRef.current = null;
+    }
+    setIsMultiScannerOpen(false);
+  };
+
+  const handleDoneScanning = () => {
+    if (scannedCodes.size === 0) {
+        stopMultiScan();
+        return;
+    }
+    const codesStr = Array.from(scannedCodes).join(',');
+    stopMultiScan();
+    router.push(`/asset/bulk-process?codes=${codesStr}`);
+  };
+
   if (loading || !session || !mounted) return <AssetSkeleton />;
 
   return (
@@ -878,6 +939,9 @@ export default function AssetPage() {
               </h1>
             </div>
             <div className="flex items-center gap-3 w-full lg:w-auto">
+              <Button onClick={startMultiScan} variant="outline" className="flex-1 lg:flex-none shadow-sm rounded-xl h-12 px-8 border-slate-200 bg-white text-slate-600 font-bold text-xs uppercase tracking-widest hover:bg-slate-50 hover:text-primary transition-all">
+                <ScanLine className="mr-2 h-4 w-4 text-primary" /> Multi-Scan
+              </Button>
               <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none shadow-md rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest" suppressHydrationWarning>
                 <PlusCircle className="mr-2 h-4 w-4" /> Register
               </Button>
@@ -1079,7 +1143,6 @@ export default function AssetPage() {
 
                   <ScrollArea className="h-[400px]">
                     <div className="p-4 space-y-4">
-                      {/* Project Section */}
                       <div className="space-y-2 pb-1">
                         <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-1 flex-1 text-left">Active Projects</h4>
                         <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
@@ -1101,7 +1164,6 @@ export default function AssetPage() {
                         </div>
                       </div>
 
-                      {/* Classification Taxonomy */}
                       <div className="space-y-2">
                         <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-1 flex-1 text-left">Classification Taxonomy</h4>
                         <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
@@ -1356,32 +1418,69 @@ export default function AssetPage() {
         </div>
       </div>
 
-      {/* Dialogs */}
-      <Dialog open={isSaveTemplateDialogOpen} onOpenChange={setSaveTemplateDialogOpen}>
-        <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8">
-          <DialogHeader>
-            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Column Template</DialogTitle>
-            <DialogDescription className="font-medium text-slate-500">Save the current column visibility and order as a reusable preset view.</DialogDescription>
-          </DialogHeader>
-          <div className="py-6 space-y-2">
-            <Label htmlFor="templateName" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Template Name</Label>
-            <Input 
-              id="templateName" 
-              placeholder="e.g. IT Audit View" 
-              value={newTemplateName} 
-              onChange={(e) => setNewTemplateName(e.target.value)} 
-              className="h-12 rounded-xl bg-slate-50 border-slate-100"
-              suppressHydrationWarning
-            />
-          </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="ghost" onClick={() => setSaveTemplateDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest" suppressHydrationWarning>Cancel</Button>
-            <Button onClick={handleSaveTemplate} disabled={!newTemplateName.trim()} className="rounded-xl px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest" suppressHydrationWarning>Save View</Button>
-          </DialogFooter>
+      {/* Multi-Scan Dialog */}
+      <Dialog open={isMultiScannerOpen} onOpenChange={stopMultiScan}>
+        <DialogContent className="max-w-3xl rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden bg-slate-950">
+            <div className="relative aspect-video w-full">
+                <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
+                
+                {/* Visual Scanner Overlay */}
+                <div className="absolute inset-0 pointer-events-none p-12">
+                    <div className="w-full h-full border-2 border-white/20 rounded-[2rem] relative overflow-hidden">
+                        <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-primary/40 animate-bounce shadow-[0_0_20px_rgba(var(--primary),0.5)]" />
+                    </div>
+                </div>
+
+                {/* UI Overlay */}
+                <div className="absolute top-6 left-6 z-20">
+                    <Badge className="bg-slate-900/80 backdrop-blur-md text-white border-white/10 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest flex items-center gap-2 shadow-2xl">
+                        <ScanLine className="h-3 w-3 text-primary animate-pulse" />
+                        Multi-Scan Active
+                    </Badge>
+                </div>
+
+                {/* Done button bottom left */}
+                <div className="absolute bottom-6 left-6 z-30">
+                    <Button 
+                        onClick={handleDoneScanning} 
+                        disabled={scannedCodes.size === 0}
+                        size="lg" 
+                        className="rounded-2xl px-10 shadow-xl bg-white text-slate-900 hover:bg-slate-100 font-bold text-xs uppercase tracking-[0.2em] active:scale-95 transition-all h-14"
+                    >
+                        Done
+                    </Button>
+                </div>
+                
+                {/* Counter bottom right */}
+                <div className="absolute bottom-6 right-6 z-30">
+                    <div 
+                        className="size-16 rounded-full bg-primary text-white flex items-center justify-center text-2xl font-bold shadow-2xl border-4 border-white animate-in zoom-in duration-300"
+                        key={scannedCodes.size}
+                    >
+                        {scannedCodes.size}
+                    </div>
+                </div>
+
+                <div className="absolute top-6 right-6 z-20">
+                    <Button variant="ghost" size="icon" onClick={stopMultiScan} className="h-10 w-10 rounded-full bg-black/20 hover:bg-black/40 text-white border border-white/10">
+                        <X className="h-5 w-5" />
+                    </Button>
+                </div>
+            </div>
+            
+            {!hasCameraPermission && hasCameraPermission !== null && (
+                <div className="p-8 text-center text-white space-y-4">
+                    <p className="text-sm font-medium opacity-80">Camera access is required for scanning.</p>
+                    <Button variant="outline" onClick={startMultiScan} className="rounded-xl border-white/20 text-white">
+                        <RotateCcw className="mr-2 h-4 w-4" /> Retry Permission
+                    </Button>
+                </div>
+            )}
         </DialogContent>
       </Dialog>
 
-       <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
+      {/* Other Dialogs */}
+      <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
           <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
             <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
               <DialogHeader>
