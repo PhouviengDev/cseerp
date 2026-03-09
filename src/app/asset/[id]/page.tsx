@@ -18,7 +18,8 @@ import {
   Layers, Clock, ArrowUpRight, ArrowDownLeft, 
   History, ImageIcon, ShieldCheck, 
   Calendar as CalendarIcon, ChevronRight, Maximize, 
-  Settings, Monitor, Gauge, Briefcase, ArrowLeft
+  Settings, Monitor, Gauge, Briefcase, ArrowLeft,
+  TrendingUp, Banknote
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -443,7 +444,7 @@ export default function AssetDetailPage() {
               </div>
             </div>
             
-            <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto">
               <Button variant="outline" onClick={() => setDisposeDialogOpen(true)} disabled={isDisposed} className="bg-white rounded-xl shadow-sm h-11 px-5 border-slate-200 font-bold text-xs uppercase tracking-widest text-slate-600">
                 <Archive className="mr-2 h-4 w-4" /> Dispose
               </Button>
@@ -566,34 +567,55 @@ export default function AssetDetailPage() {
              </Card>
              
              {financialCalculations && (
-                <Card className="rounded-[2rem] border-none shadow-xl bg-white overflow-hidden">
-                  <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-3">
-                    <CardTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Financial Summary</CardTitle>
+                <Card className="rounded-[2.5rem] border-none shadow-2xl bg-white overflow-hidden group hover:shadow-primary/5 transition-all duration-500">
+                  <CardHeader className="bg-slate-900 pb-8 pt-6 px-6 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -mr-16 -mt-16" />
+                    <div className="absolute bottom-0 left-0 w-24 h-24 bg-primary/10 rounded-full blur-2xl -ml-12 -mb-12" />
+                    <CardTitle className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary-foreground/60 relative z-10">Valuation Metrics</CardTitle>
+                    <div className="mt-4 space-y-1 relative z-10">
+                      <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest">Current Net Book Value</p>
+                      <p className="text-4xl font-bold text-white tracking-tighter tabular-nums drop-shadow-sm">
+                        {formatCurrency(financialCalculations.currentValue, 'USD')}
+                      </p>
+                    </div>
                   </CardHeader>
-                  <CardContent className="p-5 space-y-4">
-                    <div className="flex flex-col items-center justify-center text-center space-y-1">
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Net Book Value (USD)</p>
-                      <p className="text-4xl font-bold text-primary tracking-tighter">{formatCurrency(financialCalculations.currentValue, 'USD')}</p>
+                  <CardContent className="p-6 -mt-4 bg-white rounded-t-[2rem] relative z-20 space-y-6 shadow-[0_-8px_30px_rgb(0,0,0,0.04)]">
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-end">
+                        <div className="space-y-0.5">
+                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Asset Depreciation</p>
+                          <p className="text-sm font-bold text-slate-900">{financialCalculations.deprPercent.toFixed(1)}% <span className="text-[10px] font-medium text-slate-400 uppercase ml-1">Allocated</span></p>
+                        </div>
+                        <div className="size-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary border border-primary/10 shadow-inner">
+                          <TrendingUp className="h-4 w-4" />
+                        </div>
+                      </div>
+                      <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden shadow-inner p-0.5">
+                        <div 
+                          className="h-full bg-gradient-to-r from-primary to-blue-400 rounded-full transition-all duration-1000 shadow-lg" 
+                          style={{ width: `${financialCalculations.deprPercent}%` }} 
+                        />
+                      </div>
                     </div>
                     
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                        <span>Cost Recognition</span>
-                        <span className="text-primary">{financialCalculations.deprPercent.toFixed(1)}%</span>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1 group/item hover:bg-white hover:border-primary/20 transition-all duration-300 shadow-sm">
+                        <div className="flex items-center gap-2 mb-1">
+                          <div className="size-6 rounded-md bg-white shadow-sm flex items-center justify-center text-slate-400 group-hover/item:text-primary transition-colors">
+                            <Banknote className="h-3.5 w-3.5" />
+                          </div>
+                          <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Cost Basis</span>
+                        </div>
+                        <p className="text-sm font-bold text-slate-900 tabular-nums">{formatCurrency(financialCalculations.usdCost, 'USD')}</p>
                       </div>
-                      <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden shadow-inner">
-                        <div className="h-full bg-primary transition-all duration-700 shadow-sm" style={{ width: `${financialCalculations.deprPercent}%` }} />
-                      </div>
-                    </div>
-                    
-                    <div className="grid grid-cols-2 gap-6 pt-2 border-t border-slate-50 mt-2">
-                      <div className="space-y-0.5">
-                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Acquisition Cost</p>
-                        <p className="text-sm font-bold text-slate-900">{formatCurrency(financialCalculations.usdCost, 'USD')}</p>
-                      </div>
-                      <div className="space-y-0.5">
-                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Service Life</p>
-                        <p className="text-sm font-bold text-slate-900">{financialCalculations.usefulLifeYears} Years</p>
+                      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-1 group/item hover:bg-white hover:border-primary/20 transition-all duration-300 shadow-sm">
+                        <div className="flex items-center gap-2 mb-1">
+                          <div className="size-6 rounded-md bg-white shadow-sm flex items-center justify-center text-slate-400 group-hover/item:text-primary transition-colors">
+                            <Clock className="h-3.5 w-3.5" />
+                          </div>
+                          <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Svc Life</span>
+                        </div>
+                        <p className="text-sm font-bold text-slate-900 tabular-nums">{financialCalculations.usefulLifeYears} <span className="text-[10px] font-medium text-slate-400 uppercase">Yrs</span></p>
                       </div>
                     </div>
                   </CardContent>
