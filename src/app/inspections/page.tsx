@@ -266,11 +266,11 @@ function InspectionsContent() {
                 .from('asset_parts')
                 .select(`
                     *,
-                    locations (name),
-                    projects (id, name),
-                    departments (name),
-                    floors (name),
-                    groups (name)
+                    locations(name),
+                    projects(id, name),
+                    departments(name),
+                    floors(name),
+                    groups(name)
                 `)
                 .eq('project_id', projectId);
 
@@ -290,7 +290,7 @@ function InspectionsContent() {
             setInspections(batchInspections || []);
         }
     } catch (error: any) {
-         console.error('Error fetching data:', error);
+         console.error('Error fetching data:', error.message || error);
         toast({ 
           title: 'Error', 
           description: error.message || 'Failed to load assets for inspection.', 
