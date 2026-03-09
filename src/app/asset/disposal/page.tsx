@@ -36,7 +36,9 @@ import {
   Recycle,
   Banknote,
   Calendar as CalendarIcon,
-  Filter
+  Filter,
+  ChevronRight,
+  ExternalLink
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -96,15 +98,12 @@ import { cn } from '@/lib/utils';
 
 function AssetSkeleton() {
   return (
-    <div className="p-4 sm:p-8 space-y-6">
-      <div className="flex justify-between items-center">
-        <Skeleton className="h-10 w-48" />
-        <Skeleton className="h-10 w-32" />
+    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
+      <Skeleton className="h-4 w-48 rounded-md" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full" />)}
-      </div>
-      <Skeleton className="h-96 w-full rounded-xl" />
+      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
     </div>
   );
 }
@@ -121,10 +120,10 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
   };
 
   return (
-    <TableHead ref={setNodeRef} style={style} {...attributes} className="h-14 px-4 bg-slate-50/50">
+    <TableHead ref={setNodeRef} style={style} {...attributes} className="h-14 px-2 bg-slate-50/50">
         <div className="relative flex items-center justify-center h-full w-full group">
             <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                <GripVertical className="h-4 w-4 text-muted-foreground/40" />
+                <GripVertical className="h-3.5 w-3.5 text-slate-400" />
             </span>
             {sortable ? (
                 <button 
@@ -135,7 +134,7 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
                   <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
                 </button>
             ) : (
-                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 px-2 mx-auto text-center">{label}</span>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 text-center">{label}</span>
             )}
         </div>
     </TableHead>
@@ -173,7 +172,7 @@ const initialColumns = [
     { id: 'notes', label: 'NOTES', visible: true, sortable: true },
   ];
 
-const COLUMN_STORAGE_KEY = 'disposalColumnsOrder_v2';
+const COLUMN_STORAGE_KEY = 'disposalColumnsOrder_v3';
 
 export default function DisposalPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -198,10 +197,18 @@ export default function DisposalPage() {
         const savedColumns = JSON.parse(savedCols);
         if (Array.isArray(savedColumns) && savedColumns.length > 0) {
             const defaultColumnMap = new Map(initialColumns.map(c => [c.id, c]));
+            const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
+            
             const newColumns = savedColumns.map((savedCol: any) => {
                 const defaultCol = defaultColumnMap.get(savedCol.id);
                 return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
             }).filter(Boolean);
+
+            initialColumns.forEach(initialCol => {
+                if (!savedColumnIds.has(initialCol.id)) {
+                    newColumns.push(initialCol);
+                }
+            });
             setColumns(newColumns as typeof initialColumns);
         }
       }
@@ -335,8 +342,9 @@ export default function DisposalPage() {
 
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
-      case 'image_url': return <Link href={`/asset/${part.id}`} className="flex justify-center"><div className="size-12 rounded-xl border bg-muted/20 flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm"><img src={part.image_url || 'https://placehold.co/100'} className="h-full w-full object-cover" /></div></Link>;
+      case 'image_url': return <Link href={`/asset/${part.id}`} className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm"><img src={part.image_url || 'https://placehold.co/100'} className="h-full w-full object-cover" /></div></Link>;
       case 'item_code': return <Link href={`/asset/${part.id}`} className="font-bold text-foreground hover:text-primary transition-colors font-mono text-xs block text-center">{part.item_code}</Link>;
+      case 'item_name': return <span className="font-semibold text-sm block text-center">{part.item_name || 'N/A'}</span>;
       case 'status': return (
         <div className="flex justify-center">
           <Badge variant="outline" className="border-destructive/20 bg-destructive/5 text-destructive text-[10px] font-bold uppercase rounded-md py-0.5 w-fit">
@@ -348,16 +356,16 @@ export default function DisposalPage() {
       case 'dispose_date': return <span className="text-xs text-muted-foreground block text-center">{part.dispose_date ? format(new Date(part.dispose_date), 'MMM d, yyyy') : 'N/A'}</span>;
       case 'disposed_by': return (
         <div className="flex items-center justify-center gap-2">
-          <div className="size-6 rounded-full bg-muted flex items-center justify-center text-[10px] font-bold">
+          <div className="size-6 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 border border-slate-200">
             {part.disposed_by?.substring(0, 1).toUpperCase()}
           </div>
-          <span className="text-xs font-medium">{part.disposed_by || 'System'}</span>
+          <span className="text-xs font-medium text-slate-600">{part.disposed_by || 'System'}</span>
         </div>
       );
       case 'category_name': return <span className="text-xs font-medium text-muted-foreground block text-center">{part.groups?.categories?.name}</span>;
       case 'group_name': return <span className="text-xs font-medium text-muted-foreground block text-center">{part.groups?.name}</span>;
       case 'type_name': return <div className="flex justify-center"><Badge variant="outline" className="text-[10px] uppercase font-bold tracking-tight bg-muted/30"> {part.types?.name}</Badge></div>;
-      case 'location_name': return <span className="text-xs font-medium flex items-center justify-center gap-1"><MapPin className="h-3 w-3 text-muted-foreground" /> {part.locations?.name}</span>;
+      case 'location_name': return <span className="text-xs font-medium flex items-center justify-center gap-1"><MapPin className="h-3 w-3 text-primary/40" /> {part.locations?.name}</span>;
       case 'department_name': return <span className="text-xs block text-center">{part.departments?.name}</span>;
       case 'purchase_value': return <span className="font-mono text-xs block text-center">{formatCurrency(part.purchase_value, part.original_currency)}</span>;
       case 'equivalent_in_usd': return <span className="font-mono text-xs font-bold text-foreground block text-center">{formatCurrency(part.equivalent_in_usd, 'USD')}</span>;
@@ -367,95 +375,101 @@ export default function DisposalPage() {
     }
   };
 
-  if (loading || !session) return <AppLayout session={session}><AssetSkeleton /></AppLayout>;
+  if (loading || !session) return <AssetSkeleton />;
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+      <div className="p-4 sm:p-8 space-y-1.5 bg-[#F5F2ED] min-h-full">
         {/* Header Section */}
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
-          <div className="space-y-1">
-            <h1 className="text-3xl font-serif font-bold text-slate-900 flex items-center gap-3">
-              <div className="size-10 bg-destructive/10 rounded-xl flex items-center justify-center">
-                <Recycle className="h-6 w-6 text-destructive" />
-              </div>
-              Retired Inventory
-            </h1>
-            <p className="text-slate-500 text-sm pl-1">Comprehensive trail of assets that have been decommissioned or disposed.</p>
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
+            <span>Assets</span>
+            <ChevronRight className="h-3 w-3" />
+            <span className="text-primary">Disposal</span>
           </div>
-          <div className="flex items-center gap-2 w-full lg:w-auto">
-            <Button variant="outline" onClick={handleExport} className="bg-white lg:flex-none shadow-sm rounded-xl h-11 px-4 border-slate-200">
-              <Download className="mr-2 h-4 w-4" />Export Archive
-            </Button>
+          
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div className="space-y-1">
+              <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-4">
+                Retired Inventory
+              </h1>
+              <p className="text-slate-500 text-sm pl-1">Comprehensive trail of assets that have been decommissioned or disposed.</p>
+            </div>
+            <div className="flex items-center gap-2 w-full lg:w-auto">
+              <Button variant="outline" onClick={handleExport} className="flex-1 lg:flex-none bg-white shadow-sm rounded-xl h-12 px-6 border-slate-200 font-bold text-xs uppercase tracking-widest text-slate-600">
+                <Download className="mr-2 h-4 w-4" />Export Archive
+              </Button>
+            </div>
           </div>
         </div>
 
         {/* Quick Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-          <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
-            <CardContent className="py-2.5 px-4 flex items-center gap-3">
-              <div className="size-9 bg-destructive/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-destructive/10 shadow-inner">
-                <Trash2 className="h-4.5 w-4.5 text-destructive" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5">
+          <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+            <CardContent className="py-1 px-3 flex items-center gap-2.5">
+              <div className="size-7 bg-destructive/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-destructive/10 shadow-inner">
+                <Trash2 className="h-4 w-4 text-destructive" />
               </div>
-              <div className="space-y-0 flex-1 min-w-0">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">Retired Assets</p>
-                <h3 className="text-lg font-bold text-slate-900 leading-tight">{totalRetired}</h3>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
-            <CardContent className="py-2.5 px-4 flex items-center gap-3">
-              <div className="size-9 bg-amber-500/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-amber-500/10 shadow-inner">
-                <Banknote className="h-4.5 w-4.5 text-amber-600" />
-              </div>
-              <div className="space-y-0 flex-1 min-w-0">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">Total Value</p>
-                <h3 className="text-lg font-bold text-slate-900 leading-tight">{formatCurrency(totalValueRetired, 'USD')}</h3>
+              <div className="space-y-0 min-w-0 flex-1">
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Retired Assets</p>
+                <h3 className="text-base font-bold text-slate-900 leading-tight">{totalRetired}</h3>
               </div>
             </CardContent>
           </Card>
-          <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
-            <CardContent className="py-2.5 px-4 flex items-center gap-3">
-              <div className="size-9 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
-                <CalendarIcon className="h-4.5 w-4.5 text-primary" />
+          <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+            <CardContent className="py-1 px-3 flex items-center gap-2.5">
+              <div className="size-7 bg-amber-500/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-amber-500/10 shadow-inner">
+                <Banknote className="h-4 w-4 text-amber-600" />
               </div>
-              <div className="space-y-0 flex-1 min-w-0">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">Last 30 Days</p>
-                <h3 className="text-lg font-bold text-primary leading-tight">{recentRetired}</h3>
+              <div className="space-y-0 min-w-0 flex-1">
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Total Value</p>
+                <h3 className="text-base font-bold text-slate-900 leading-tight">{formatCurrency(totalValueRetired, 'USD')}</h3>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+            <CardContent className="py-1 px-3 flex items-center gap-2.5">
+              <div className="size-7 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
+                <CalendarIcon className="h-4 w-4 text-primary" />
+              </div>
+              <div className="space-y-0 min-w-0 flex-1">
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Last 30 Days</p>
+                <h3 className="text-base font-bold text-primary leading-tight">{recentRetired}</h3>
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Action & Filter Bar */}
-        <div className="flex flex-col md:flex-row items-center gap-4">
-            <div className="relative flex-1 w-full">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
-                <input 
-                  placeholder="Search by ID, name, or serial..." 
+        {/* Unified Search & Utility Bar */}
+        <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+            <div className="relative flex-1 w-full lg:w-auto px-1">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                <Input 
+                  placeholder="Search by tag ID, name, or serial..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="w-full pl-11 pr-4 h-12 bg-white border-none shadow-sm rounded-2xl focus-ring-2 focus:ring-primary/20 outline-none text-sm" 
+                  className="pl-10 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full" 
                 />
             </div>
-            <div className="flex items-center gap-2 w-full md:w-auto px-2">
+            
+            <div className="flex items-center gap-2 w-full lg:w-auto px-2">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="h-12 px-4 rounded-2xl bg-white border-none shadow-sm text-xs font-semibold">
-                    <Columns className="mr-2 h-4 w-4 opacity-60" />
-                    Columns
+                  <Button variant="outline" className="h-8 px-3 rounded-xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600 flex-1 lg:flex-none">
+                    <Columns className="mr-1.5 h-3.5 w-3.5 text-primary" />
+                    Layout
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="h-96 w-56 p-2 rounded-2xl shadow-xl">
+                <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none">
                   <ScrollArea className="h-full">
-                    <div className="px-2 py-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Toggle View</div>
+                    <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>
                     {columns.map(col => (
                       <DropdownMenuCheckboxItem 
                         key={col.id} 
                         checked={col.visible} 
                         onCheckedChange={(v) => setColumns(prev => prev.map(c => c.id === col.id ? { ...c, visible: v } : c))} 
                         onSelect={(e) => e.preventDefault()}
-                        className="rounded-lg text-xs"
+                        className="rounded-xl text-xs font-medium py-2.5"
                       >
                         {col.label}
                       </DropdownMenuCheckboxItem>
@@ -467,32 +481,32 @@ export default function DisposalPage() {
         </div>
 
         {/* Main Table Card */}
-        <Card className="rounded-[2.5rem] border-none shadow-sm bg-white/80 backdrop-blur-xl overflow-hidden">
+        <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
             <div className="overflow-x-auto">
               <Table>
-                <TableHeader className="bg-slate-50/50">
+                <TableHeader className="bg-slate-50/50 h-12">
                   <TableRow className="hover:bg-transparent border-b border-slate-100">
                     <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
                       {visibleColumns.map((column) => (
                         <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
                       ))}
                     </SortableContext>
-                    <TableHead className="text-right pr-8 text-[10px] font-bold tracking-widest text-muted-foreground uppercase">Action</TableHead>
+                    <TableHead className="text-right pr-10 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {paginatedParts.length > 0 ? (
                     paginatedParts.map((part) => (
-                      <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
+                      <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">
                         {visibleColumns.map(column => (
-                          <TableCell key={column.id} className="py-4 h-20 text-center">
+                          <TableCell key={column.id} className="py-5 h-24 px-4 text-center">
                             {renderCellContent(part, column.id)}
                           </TableCell>
                         ))}
-                        <TableCell className="text-right pr-8 py-4">
+                        <TableCell className="text-right pr-10 py-5">
                           <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                            <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm"><Edit className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -507,21 +521,29 @@ export default function DisposalPage() {
         </Card>
 
         {/* Pagination Footer */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground bg-white/40 p-6 rounded-[2rem] border border-white/60 shadow-sm">
-          <div className="flex items-center gap-6">
-            <span className="font-medium text-slate-600">Total: {filteredAndSortedParts.length} Retired Assets</span>
-            <div className="flex items-center gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-widest opacity-60">Rows:</span>
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
+          <div className="flex items-center gap-8">
+            <div className="flex items-center gap-2 px-2">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Archive Scope</span>
+              <span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span>
+            </div>
+            <div className="h-4 w-px bg-slate-300 hidden sm:block" />
+            <div className="flex items-center gap-3">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span>
                 <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
-                    <SelectTrigger className="w-20 h-9 bg-white border-none shadow-sm rounded-xl"><SelectValue /></SelectTrigger>
-                    <SelectContent className="rounded-xl"><SelectItem value="10">10</SelectItem><SelectItem value="25">25</SelectItem><SelectItem value="50">50</SelectItem><SelectItem value="100">100</SelectItem></SelectContent>
+                    <SelectTrigger className="w-[70px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs"><SelectValue /></SelectTrigger>
+                    <SelectContent className="rounded-xl border-none shadow-2xl">
+                      {[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}
+                    </SelectContent>
                 </Select>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-9 px-4 rounded-xl bg-white border-none shadow-sm">Previous</Button>
-            <div className="h-9 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs">{page} / {totalPages || 1}</div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-9 px-4 rounded-xl bg-white border-none shadow-sm">Next</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Previous</Button>
+            <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">
+              Page {page} of {totalPages || 1}
+            </div>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Next</Button>
           </div>
         </div>
       </div>
@@ -534,16 +556,20 @@ export default function DisposalPage() {
             if (!open) setSelectedPart(null);
           }}
         >
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl border-none shadow-2xl">
-            <DialogHeader>
-              <DialogTitle className="text-2xl font-serif font-bold">Review Retired Asset: {selectedPart.item_name}</DialogTitle>
-              <DialogDescription>Update archival metadata or technical details for this retired record.</DialogDescription>
-            </DialogHeader>
-            <EditPartForm
-              part={selectedPart}
-              onPartUpdated={handlePartUpdated}
-              tableName="asset_parts"
-            />
+          <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
+            <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
+              <DialogHeader>
+                <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Review Retired Asset</DialogTitle>
+                <DialogDescription className="text-slate-500 font-medium pl-1">Reviewing meta-data for: <span className="text-primary font-bold">{selectedPart.item_name}</span></DialogDescription>
+              </DialogHeader>
+            </div>
+            <div className="p-8 overflow-y-auto flex-1">
+              <EditPartForm
+                part={selectedPart}
+                onPartUpdated={handlePartUpdated}
+                tableName="asset_parts"
+              />
+            </div>
           </DialogContent>
         </Dialog>
       )}
