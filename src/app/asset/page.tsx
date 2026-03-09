@@ -1026,72 +1026,39 @@ export default function AssetPage() {
                         </CollapsibleContent>
                       </Collapsible>
 
-                      {/* Category & Group Section */}
+                      {/* Classification Taxonomy */}
                       <Collapsible className="space-y-4" defaultOpen={false}>
                         <CollapsibleTrigger className="flex items-center justify-between w-full group">
                           <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-2 flex-1 text-left">Classification Taxonomy</h4>
                           <ChevronDown className="h-3 w-3 text-slate-400 group-data-[state=open]:rotate-180 transition-transform ml-2 mb-2" />
                         </CollapsibleTrigger>
                         <CollapsibleContent>
-                          <div className="space-y-4 pt-2">
+                          <div className="flex flex-wrap gap-x-4 gap-y-2 pt-2">
                             {filterOptions.categories.map((cat) => {
                               const groupOptions = filterOptions.groups.filter(g => g.category_id === cat.value);
                               const groupIds = groupOptions.map(g => g.value);
                               const isAllGroupsSelected = groupIds.length > 0 && groupIds.every(id => selectedGroups.includes(id));
 
                               return (
-                                <Collapsible key={cat.value} className="space-y-2">
-                                  <div className="flex items-center justify-between group/cat">
-                                    <div className="flex items-center space-x-3">
-                                      <Checkbox 
-                                        id={`cat-${cat.value}`} 
-                                        checked={selectedCategories.includes(cat.value) || isAllGroupsSelected}
-                                        onCheckedChange={(checked) => {
-                                          if (checked) {
-                                            setSelectedCategories(prev => Array.from(new Set([...prev, cat.value])));
-                                            setSelectedGroups(prev => Array.from(new Set([...prev, ...groupIds])));
-                                          } else {
-                                            setSelectedCategories(prev => prev.filter(v => v !== cat.value));
-                                            setSelectedGroups(prev => prev.filter(v => !groupIds.includes(v)));
-                                          }
-                                        }}
-                                        className="size-4.5 rounded-md border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all"
-                                      />
-                                      <label htmlFor={`cat-${cat.value}`} className="text-xs font-bold text-slate-900 group-hover:text-primary cursor-pointer transition-colors select-none uppercase tracking-tight truncate max-w-[180px]">
-                                        {cat.label}
-                                      </label>
-                                    </div>
-                                    {groupOptions.length > 0 && (
-                                      <CollapsibleTrigger asChild>
-                                        <Button variant="ghost" size="icon" className="h-6 w-6 rounded-md hover:bg-slate-100">
-                                          <ChevronRight className="h-3 w-3 text-slate-400 group-data-[state=open]/collapsible:rotate-90 transition-transform" />
-                                        </Button>
-                                      </CollapsibleTrigger>
-                                    )}
-                                  </div>
-                                  
-                                  {groupOptions.length > 0 && (
-                                    <CollapsibleContent>
-                                      <div className="pl-7 space-y-3 border-l-2 border-slate-100 ml-2 mt-2">
-                                        {groupOptions.map((group) => (
-                                          <div key={group.value} className="flex items-center space-x-3 group relative before:absolute before:-left-7 before:top-1/2 before:h-px before:w-4 before:bg-slate-100">
-                                            <Checkbox 
-                                              id={`group-${group.value}`} 
-                                              checked={selectedGroups.includes(group.value)}
-                                              onCheckedChange={(checked) => {
-                                                setSelectedGroups(prev => checked ? [...prev, group.value] : prev.filter(v => v !== group.value));
-                                              }}
-                                              className="size-4 rounded border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all shadow-none"
-                                            />
-                                            <label htmlFor={`group-${group.value}`} className="text-[11px] font-semibold text-slate-500 group-hover:text-slate-900 cursor-pointer transition-colors select-none truncate max-w-[160px]">
-                                              {group.label}
-                                            </label>
-                                          </div>
-                                        ))}
-                                      </div>
-                                    </CollapsibleContent>
-                                  )}
-                                </Collapsible>
+                                <div key={cat.value} className="flex items-center space-x-2 group">
+                                  <Checkbox 
+                                    id={`cat-${cat.value}`} 
+                                    checked={selectedCategories.includes(cat.value) || isAllGroupsSelected}
+                                    onCheckedChange={(checked) => {
+                                      if (checked) {
+                                        setSelectedCategories(prev => Array.from(new Set([...prev, cat.value])));
+                                        setSelectedGroups(prev => Array.from(new Set([...prev, ...groupIds])));
+                                      } else {
+                                        setSelectedCategories(prev => prev.filter(v => v !== cat.value));
+                                        setSelectedGroups(prev => prev.filter(v => !groupIds.includes(v)));
+                                      }
+                                    }}
+                                    className="size-4 rounded border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all"
+                                  />
+                                  <label htmlFor={`cat-${cat.value}`} className="text-xs font-bold text-slate-600 group-hover:text-slate-900 cursor-pointer transition-colors select-none uppercase tracking-tight">
+                                    {cat.label}
+                                  </label>
+                                </div>
                               );
                             })}
                           </div>
