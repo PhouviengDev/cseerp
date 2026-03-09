@@ -14,10 +14,11 @@ import {
   Search, 
   Archive, 
   CheckCircle2, 
-  ExternalLink,
-  Loader2,
-  FileDown,
-  ChevronRight
+  ExternalLink, 
+  Loader2, 
+  FileDown, 
+  ChevronRight,
+  Hash
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -57,7 +58,7 @@ function BarcodeSkeleton() {
 export default function ScanBarcodePage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
-  const [assets, setAllAssets] = useState<SparePart[]>([]);
+  const [allAssets, setAllAssets] = useState<SparePart[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const router = useRouter();
   const { toast } = useToast();
@@ -95,7 +96,7 @@ export default function ScanBarcodePage() {
   
   const handleScanSuccess = (scannedCode: string) => {
     stopScan();
-    const foundAsset = assets.find(asset => asset.item_code === scannedCode || asset.serial_number === scannedCode);
+    const foundAsset = allAssets.find(asset => asset.item_code === scannedCode || asset.serial_number === scannedCode);
     if(foundAsset) {
         toast({ title: 'Asset Found!', description: `Redirecting to asset: ${foundAsset.asset_name || foundAsset.item_name}` });
         router.push(`/asset/${foundAsset.id}`);
@@ -145,10 +146,8 @@ export default function ScanBarcodePage() {
     setScannerOpen(false);
   };
   
-  const assets = useMemo(() => assets, [assets]);
-
   const filteredAssets = useMemo(() => {
-    return assets.filter(asset => {
+    return allAssets.filter(asset => {
       const query = searchQuery.toLowerCase();
       return (
         (asset.asset_name || asset.item_name || '').toLowerCase().includes(query) ||
@@ -156,7 +155,7 @@ export default function ScanBarcodePage() {
         (asset.serial_number || '').toLowerCase().includes(query)
       );
     });
-  }, [assets, searchQuery]);
+  }, [allAssets, searchQuery]);
 
   const handleDownloadPdf = () => {
     const doc = new jsPDF();
@@ -201,22 +200,7 @@ export default function ScanBarcodePage() {
     window.print();
   };
 
-  if (loading || !session) {
-    return (
-        <AppLayout session={session}>
-            <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
-                <Skeleton className="h-10 w-48" />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <Skeleton className="h-24 w-full rounded-2xl" />
-                  <Skeleton className="h-24 w-full rounded-2xl" />
-                </div>
-                <BarcodeSkeleton />
-            </div>
-        </AppLayout>
-    );
-  }
-
-  const assetsWithCodes = assets.filter(a => !!a.item_code).length;
+  const assetsWithCodes = allAssets.filter(a => !!a.item_code).length;
 
   return (
     <AppLayout session={session}>
@@ -247,7 +231,7 @@ export default function ScanBarcodePage() {
               </div>
               <div className="space-y-0 flex-1 min-w-0">
                 <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">Total Inventory</p>
-                <h3 className="text-base font-bold text-slate-900 leading-tight">{assets.length}</h3>
+                <h3 className="text-base font-bold text-slate-900 leading-tight">{allAssets.length}</h3>
               </div>
             </CardContent>
           </Card>
@@ -306,7 +290,9 @@ export default function ScanBarcodePage() {
 
         {/* QR Code Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pt-4 pb-12">
-          {filteredAssets.length > 0 ? (
+          {loading ? (
+            <BarcodeSkeleton />
+          ) : filteredAssets.length > 0 ? (
             filteredAssets.map(asset => (
               <Card key={asset.id} className="group bg-white border-none shadow-sm rounded-2xl overflow-hidden hover:shadow-lg transition-all break-inside-avoid-page">
                   <CardHeader className="pb-2 border-b border-slate-50">
@@ -314,7 +300,7 @@ export default function ScanBarcodePage() {
                         <div className="space-y-1">
                           <CardTitle className="text-sm font-bold truncate max-w-[180px]">{asset.asset_name || asset.item_name}</CardTitle>
                           <div className="flex flex-col gap-0.5">
-                            <span className="text-[9px] font-mono font-bold text-slate-400 leading-none">TAG: {asset.item_code}</span>
+                            <span className="text-[10px] font-mono font-bold text-slate-400 leading-none">TAG: {asset.item_code}</span>
                             <CardDescription className="text-[10px] font-mono uppercase tracking-tighter">{asset.serial_number || 'No Serial'}</CardDescription>
                           </div>
                         </div>
