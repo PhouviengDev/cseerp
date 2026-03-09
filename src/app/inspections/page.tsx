@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useRef, Suspense, useCallback, useMemo } from 'react';
@@ -141,7 +142,7 @@ function MultiSelectFilter({ title, options, selectedValues, onChange }: MultiSe
         <Command>
           <CommandInput placeholder={title} className="h-10" />
           <CommandList>
-            <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No results found.</CommandEmpty>
+            <CommandEmpty>No results found.</CommandEmpty>
             <CommandGroup>
               {options.map((option) => {
                 const isSelected = selectedValues.includes(option);
@@ -658,95 +659,97 @@ function InspectionsContent() {
             </div>
 
             <Tabs defaultValue="list" value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="bg-slate-200/50 p-1 w-fit rounded-xl mb-1">
-                <TabsTrigger value="list" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><ClipboardList className="h-3.5 w-3.5" /> Asset Register</TabsTrigger>
-                <TabsTrigger value="scanner" className="gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><ScanLine className="h-3.5 w-3.5" /> Direct Scanner</TabsTrigger>
+              <TabsList className="bg-slate-200/50 p-1 w-full sm:w-fit rounded-xl mb-1">
+                <TabsTrigger value="list" className="flex-1 sm:flex-none gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><ClipboardList className="h-3.5 w-3.5" /> Asset Register</TabsTrigger>
+                <TabsTrigger value="scanner" className="flex-1 sm:flex-none gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><ScanLine className="h-3.5 w-3.5" /> Direct Scanner</TabsTrigger>
               </TabsList>
 
               <TabsContent value="list" className="space-y-3">
-                <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
-                  <Table>
-                    <TableHeader className="bg-slate-50/50 h-12">
-                      <TableRow className="hover:bg-transparent border-b border-slate-100">
-                        <TableHead className="px-8 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Inspection Status</TableHead>
-                        <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Identity</TableHead>
-                        <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Placement Context</TableHead>
-                        <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Execution</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {paginatedAssets.length > 0 ? paginatedAssets.map(asset => {
-                        const isDone = inspectedIds.has(asset.id);
-                        return (
-                          <TableRow key={asset.id} className={cn("group h-20 border-b border-slate-50 last:border-0 hover:bg-slate-50/80 transition-colors", isDone && "bg-success/[0.02]")}>
-                            <TableCell className="px-8">
-                              <div className="flex justify-center">
-                                <Badge variant={isDone ? "success" : "outline"} className="text-[9px] uppercase font-bold tracking-widest px-3 py-1 rounded-md border-none shadow-sm">
-                                  {isDone ? <Check className="h-3 w-3 mr-1.5" /> : null}{isDone ? "Inspected" : "Pending"}
-                                </Badge>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex flex-col gap-0.5 items-center">
-                                <span className="text-sm font-bold text-slate-900 group-hover:text-primary transition-colors text-center">{asset.asset_name || asset.item_name}</span>
-                                <div className="flex items-center gap-2 justify-center">
-                                    <span className="text-[10px] font-mono font-bold text-slate-400">TAG: {asset.item_code}</span>
-                                    <span className="text-slate-200">|</span>
-                                    <span className="text-[9px] text-slate-400 uppercase font-bold tracking-tight">{asset.groups?.name || 'Asset'}</span>
+                <Card className="rounded-[1.5rem] sm:rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader className="bg-slate-50/50 h-12">
+                        <TableRow className="hover:bg-transparent border-b border-slate-100">
+                          <TableHead className="px-4 sm:px-8 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Inspection Status</TableHead>
+                          <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Identity</TableHead>
+                          <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Placement Context</TableHead>
+                          <TableHead className="text-right pr-4 sm:pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Execution</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {paginatedAssets.length > 0 ? paginatedAssets.map(asset => {
+                          const isDone = inspectedIds.has(asset.id);
+                          return (
+                            <TableRow key={asset.id} className={cn("group h-20 border-b border-slate-50 last:border-0 hover:bg-slate-50/80 transition-colors", isDone && "bg-success/[0.02]")}>
+                              <TableCell className="px-4 sm:px-8">
+                                <div className="flex justify-center">
+                                  <Badge variant={isDone ? "success" : "outline"} className="text-[9px] uppercase font-bold tracking-widest px-3 py-1 rounded-md border-none shadow-sm">
+                                    {isDone ? <Check className="h-3 w-3 mr-1.5" /> : null}{isDone ? "Inspected" : "Pending"}
+                                  </Badge>
                                 </div>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <div className="space-y-1 text-center">
-                                <div className="flex items-center gap-2.5 text-xs font-bold text-slate-600 justify-center">
-                                    <MapPin className="h-3.5 w-3.5 text-primary/40" /> {asset.locations?.name || 'Unassigned Site'}
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex flex-col gap-0.5 items-center">
+                                  <span className="text-sm font-bold text-slate-900 group-hover:text-primary transition-colors text-center">{asset.asset_name || asset.item_name}</span>
+                                  <div className="flex items-center gap-2 justify-center">
+                                      <span className="text-[10px] font-mono font-bold text-slate-400">TAG: {asset.item_code}</span>
+                                      <span className="hidden sm:inline text-slate-200">|</span>
+                                      <span className="hidden sm:inline text-[9px] text-slate-400 uppercase font-bold tracking-tight">{asset.groups?.name || 'Asset'}</span>
+                                  </div>
                                 </div>
-                                <div className="flex items-center gap-2 text-[10px] text-slate-400 font-medium justify-center">
-                                    <Building className="h-3.5 w-3.5 opacity-50" /> {asset.departments?.name || 'N/A'}
-                                    <span className="mx-1">•</span>
-                                    <Layers className="h-3.5 w-3.5 opacity-50" /> {asset.floors?.name || 'N/A'}
+                              </TableCell>
+                              <TableCell>
+                                <div className="space-y-1 text-center">
+                                  <div className="flex items-center gap-2.5 text-xs font-bold text-slate-600 justify-center">
+                                      <MapPin className="h-3.5 w-3.5 text-primary/40" /> {asset.locations?.name || 'Unassigned Site'}
+                                  </div>
+                                  <div className="hidden sm:flex items-center gap-2 text-[10px] text-slate-400 font-medium justify-center">
+                                      <Building className="h-3.5 w-3.5 opacity-50" /> {asset.departments?.name || 'N/A'}
+                                      <span className="mx-1">•</span>
+                                      <Layers className="h-3.5 w-3.5 opacity-50" /> {asset.floors?.name || 'N/A'}
+                                  </div>
                                 </div>
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-right pr-10">
-                              <div className="flex items-center justify-center gap-2">
-                                <Button asChild variant={isDone ? "outline" : "default"} size="sm" className="rounded-xl h-9 px-5 font-bold text-[10px] uppercase tracking-widest shadow-lg">
-                                  <Link href={`/inspections/asset/${asset.id}?batchId=${batchId}&projectId=${projectId}`}>
-                                    {isDone ? "Review" : "Inspect"} <ArrowRight className="ml-2 h-3 w-3" />
-                                  </Link>
-                                </Button>
-                                {isDone && (
-                                  <Button variant="ghost" size="icon" onClick={() => handleResetInspection(asset.id)} className="h-9 w-9 text-destructive hover:bg-destructive/5"><RotateCcw className="h-3.5 w-3.5" /></Button>
-                                )}
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        )
-                      }) : (
-                        <TableRow><TableCell colSpan={4} className="h-64 text-center text-muted-foreground italic">No assets found in scope.</TableCell></TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
+                              </TableCell>
+                              <TableCell className="text-right pr-4 sm:pr-10">
+                                <div className="flex items-center justify-center gap-2">
+                                  <Button asChild variant={isDone ? "outline" : "default"} size="sm" className="rounded-xl h-9 px-4 sm:px-5 font-bold text-[10px] uppercase tracking-widest shadow-lg">
+                                    <Link href={`/inspections/asset/${asset.id}?batchId=${batchId}&projectId=${projectId}`}>
+                                      <span className="hidden sm:inline">{isDone ? "Review" : "Inspect"} </span><ArrowRight className="ml-0 sm:ml-2 h-3 w-3" />
+                                    </Link>
+                                  </Button>
+                                  {isDone && (
+                                    <Button variant="ghost" size="icon" onClick={() => handleResetInspection(asset.id)} className="h-9 w-9 text-destructive hover:bg-destructive/5"><RotateCcw className="h-3.5 w-3.5" /></Button>
+                                  )}
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          )
+                        }) : (
+                          <TableRow><TableCell colSpan={4} className="h-64 text-center text-muted-foreground italic">No assets found in scope.</TableCell></TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
                 </Card>
               </TabsContent>
 
               <TabsContent value="scanner">
-                <Card className="max-w-3xl mx-auto rounded-[2.5rem] border-none shadow-2xl bg-white overflow-hidden p-8 space-y-8">
+                <Card className="max-w-3xl mx-auto rounded-[1.5rem] sm:rounded-[2.5rem] border-none shadow-2xl bg-white overflow-hidden p-4 sm:p-8 space-y-6 sm:space-y-8">
                   <div className="text-center space-y-2">
                     <div className="size-16 rounded-[2rem] bg-primary/10 flex items-center justify-center mx-auto mb-4 text-primary animate-pulse"><ScanLine className="h-8 w-8" /></div>
                     <CardTitle className="text-2xl font-serif font-bold text-slate-900">High-Precision Scanner</CardTitle>
-                    <CardDescription className="max-w-xs mx-auto">Position an asset barcode or serial within the frame.</CardDescription>
+                    <CardDescription className="max-w-xs mx-auto text-xs sm:text-sm">Position an asset barcode or serial within the frame.</CardDescription>
                   </div>
-                  <div className="relative aspect-video rounded-[2.5rem] overflow-hidden bg-slate-900 border-8 border-slate-50 shadow-2xl">
+                  <div className="relative aspect-video rounded-[1.5rem] sm:rounded-[2.5rem] overflow-hidden bg-slate-900 border-4 sm:border-8 border-slate-50 shadow-2xl">
                     <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
-                    <div className="absolute inset-0 pointer-events-none p-12 border-4 border-primary/20 rounded-[2rem]">
+                    <div className="absolute inset-0 pointer-events-none p-6 sm:p-12 border-4 border-primary/20 rounded-[1.5rem] sm:rounded-[2rem]">
                       <div className="w-full h-full relative border-2 border-white/10 rounded-2xl overflow-hidden">
                         <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-primary/40 animate-bounce shadow-[0_0_20px_rgba(var(--primary),0.5)]" />
                       </div>
                     </div>
                   </div>
-                  <div className="flex justify-center pt-4">
-                    <Button variant="outline" size="lg" onClick={startScanner} className="rounded-2xl h-14 px-10 border-slate-200 font-bold text-xs uppercase tracking-widest shadow-lg"><RotateCcw className="mr-3 h-4 w-4" /> Re-Initialize Lens</Button>
+                  <div className="flex justify-center pt-2 sm:pt-4">
+                    <Button variant="outline" size="lg" onClick={startScanner} className="rounded-2xl h-12 sm:h-14 px-6 sm:px-10 border-slate-200 font-bold text-xs uppercase tracking-widest shadow-lg"><RotateCcw className="mr-3 h-4 w-4" /> Re-Initialize Lens</Button>
                   </div>
                 </Card>
               </TabsContent>
