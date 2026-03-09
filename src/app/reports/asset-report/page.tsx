@@ -30,7 +30,16 @@ import {
   Calendar as CalendarIcon,
   Search,
   Loader2,
-  ArrowRight
+  ArrowRight,
+  Tag,
+  Banknote,
+  ShieldCheck,
+  MapPin,
+  Cpu,
+  Car,
+  Hash,
+  XCircle,
+  MousePointer2
 } from 'lucide-react';
 import type { Location, Department, Supplier, Category, Status } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -58,28 +67,62 @@ import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 
-// Define the structure for column selection
+// Unified column registry synced with All Assets page
 const initialColumns = {
-  asset_id: true,
+  // Core Identity
+  item_code: true,
+  item_name: true,
   asset_name: true,
-  purchase_date: true,
-  purchase_cost: true,
-  currency: true,
-  order_number: true,
   serial_number: true,
-  warranty_expiration: true,
-  notes: true,
-  created_at: true,
-  product_data: true,
-  category_data: true,
-  manufacturer_data: true,
-  status_data: true,
-  supplier_data: true,
-  location_data: true,
-  department_data: true,
-  depreciation_data: true,
-  checked_out_to: true,
+  status: true,
+  condition: true,
+  owner: true,
+  // Procurement & Finance
+  purchase_date: true,
+  purchase_value: true,
+  original_currency: true,
+  exchange_rate: true,
+  equivalent_in_usd: true,
+  receive_date: true,
+  asset_po_number: true,
+  order_number: true,
+  manufacturer: true,
+  supplier: true,
+  // Governance & Timeline
+  category_name: true,
+  group_name: true,
+  type_name: true,
+  project_name: true,
+  useful_life: true,
+  warranty_period: true,
+  warranty_expiry: true,
   end_of_life_date: true,
+  // Placement Context
+  location_name: true,
+  location_details: true,
+  department_name: true,
+  floor_name: true,
+  color_name: true,
+  // Technical Specs (IT)
+  cpu: false,
+  gpu: false,
+  ram: false,
+  storage_size: false,
+  screen_size: false,
+  operating_system: false,
+  size: false,
+  // Fleet Details (Vehicle)
+  brand: false,
+  vehicle_model: false,
+  license_plate: false,
+  engine_no: false,
+  vin: false,
+  year: false,
+  mileage: false,
+  // System Metadata
+  id: true,
+  created_at: true,
+  notes: true,
 };
 
 type ColumnKeys = keyof typeof initialColumns;
@@ -137,9 +180,9 @@ export default function AssetReportPage() {
 
   useEffect(() => {
     const getSessionAndData = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      setSession(session);
-      if (!session) {
+      const { data: { session: currentSession } } = await supabase.auth.getSession();
+      setSession(currentSession);
+      if (!currentSession) {
         router.push('/login');
         setLoading(false);
         return;
@@ -197,6 +240,23 @@ export default function AssetReportPage() {
     setColumns(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
+  const toggleGroup = (keys: ColumnKeys[], targetValue?: boolean) => {
+    setColumns(prev => {
+      const next = { ...prev };
+      const newValue = targetValue !== undefined ? targetValue : !keys.every(k => prev[k]);
+      keys.forEach(k => { next[k] = newValue; });
+      return next;
+    });
+  };
+
+  const toggleAll = (value: boolean) => {
+    setColumns(prev => {
+      const next = { ...prev };
+      (Object.keys(next) as ColumnKeys[]).forEach(k => { next[k] = value; });
+      return next;
+    });
+  };
+
   const handleDownloadReport = async (reportConfig?: any) => {
     toast({ title: "Generating Report...", description: "Please wait while we prepare your data."});
     
@@ -214,17 +274,14 @@ export default function AssetReportPage() {
 
     try {
         let query = supabase.from('asset_parts').select(`
-            id, asset_name, purchase_date, purchase_value, original_currency, order_number, serial_number, warranty_expiry, notes, created_at,
-            item_name,
-            groups(categories(name)),
-            manufacturer,
-            status,
-            supplier,
+            *,
+            groups(useful_life, categories(name)),
             locations(name),
             departments(name),
-            depreciation,
-            owner,
-            end_of_life_date
+            projects(name),
+            floors(name),
+            types(name),
+            colors(name)
         `);
 
         if (currentFilters.location !== 'all') query = query.eq('location_id', currentFilters.location);
@@ -249,26 +306,53 @@ export default function AssetReportPage() {
         
         const reportData = data.map((row: any) => {
             const rowData: {[key: string]: any} = {};
-            if (currentColumns.asset_id) rowData['Asset ID'] = row.id;
+            if (currentColumns.item_code) rowData['Tag ID'] = row.item_code;
+            if (currentColumns.item_name) rowData['Product Name'] = row.item_name;
             if (currentColumns.asset_name) rowData['Asset Name'] = row.asset_name;
-            if (currentColumns.purchase_date) rowData['Purchase Date'] = row.purchase_date;
-            if (currentColumns.purchase_cost) rowData['Purchase Cost'] = row.purchase_value;
-            if (currentColumns.currency) rowData['Currency'] = row.original_currency;
-            if (currentColumns.order_number) rowData['Order Number'] = row.order_number;
             if (currentColumns.serial_number) rowData['Serial Number'] = row.serial_number;
-            if (currentColumns.warranty_expiration) rowData['Warranty Expiration Date'] = row.warranty_expiry;
+            if (currentColumns.status) rowData['Status'] = row.status;
+            if (currentColumns.condition) rowData['Condition'] = row.condition;
+            if (currentColumns.owner) rowData['Custodian'] = row.owner;
+            if (currentColumns.purchase_date) rowData['Acquisition Date'] = row.purchase_date;
+            if (currentColumns.purchase_value) rowData['Purchase Cost'] = row.purchase_value;
+            if (currentColumns.original_currency) rowData['Currency'] = row.original_currency;
+            if (currentColumns.exchange_rate) rowData['Exchange Rate'] = row.exchange_rate;
+            if (currentColumns.equivalent_in_usd) rowData['Cost USD'] = row.equivalent_in_usd;
+            if (currentColumns.receive_date) rowData['Receive Date'] = row.receive_date;
+            if (currentColumns.asset_po_number) rowData['Asset PO Number'] = row.asset_po_number;
+            if (currentColumns.order_number) rowData['Order Number'] = row.order_number;
+            if (currentColumns.manufacturer) rowData['Manufacturer'] = row.manufacturer;
+            if (currentColumns.supplier) rowData['Supplier'] = row.supplier;
+            if (currentColumns.category_name) rowData['Category'] = row.groups?.categories?.name;
+            if (currentColumns.group_name) rowData['Group'] = row.groups?.name;
+            if (currentColumns.type_name) rowData['Type'] = row.types?.name;
+            if (currentColumns.project_name) rowData['Project'] = row.projects?.name;
+            if (currentColumns.useful_life) rowData['Service Life'] = row.useful_life || row.groups?.useful_life;
+            if (currentColumns.warranty_period) rowData['Warranty Months'] = row.warranty_period;
+            if (currentColumns.warranty_expiry) rowData['Warranty Expiry'] = row.warranty_expiry;
+            if (currentColumns.end_of_life_date) rowData['End of Life'] = row.end_of_life_date;
+            if (currentColumns.location_name) rowData['Site Location'] = row.locations?.name;
+            if (currentColumns.location_details) rowData['Room / Details'] = row.location_details;
+            if (currentColumns.department_name) rowData['Department'] = row.departments?.name;
+            if (currentColumns.floor_name) rowData['Floor Level'] = row.floors?.name;
+            if (currentColumns.color_name) rowData['Color Identity'] = row.colors?.name;
+            if (currentColumns.cpu) rowData['CPU'] = row.cpu;
+            if (currentColumns.gpu) rowData['GPU'] = row.gpu;
+            if (currentColumns.ram) rowData['RAM'] = row.ram;
+            if (currentColumns.storage_size) rowData['Storage'] = row.storage_size;
+            if (currentColumns.screen_size) rowData['Display'] = row.screen_size;
+            if (currentColumns.operating_system) rowData['OS Environment'] = row.operating_system;
+            if (currentColumns.size) rowData['Physical Size'] = row.size;
+            if (currentColumns.brand) rowData['Vehicle Brand'] = row.brand;
+            if (currentColumns.vehicle_model) rowData['Vehicle Model'] = row.vehicle_model;
+            if (currentColumns.license_plate) rowData['License Plate'] = row.license_plate;
+            if (currentColumns.engine_no) rowData['Engine No'] = row.engine_no;
+            if (currentColumns.vin) rowData['VIN'] = row.vin;
+            if (currentColumns.year) rowData['Mfg Year'] = row.year;
+            if (currentColumns.mileage) rowData['Mileage'] = row.mileage;
             if (currentColumns.notes) rowData['Notes'] = row.notes;
-            if (currentColumns.created_at) rowData['Created At'] = row.created_at;
-            if (currentColumns.product_data) rowData['Product'] = row.item_name;
-            if (currentColumns.category_data) rowData['Category'] = row.groups?.categories?.name;
-            if (currentColumns.manufacturer_data) rowData['Manufacturer'] = row.manufacturer;
-            if (currentColumns.status_data) rowData['Status'] = row.status;
-            if (currentColumns.supplier_data) rowData['Supplier'] = row.supplier;
-            if (currentColumns.location_data) rowData['Location'] = row.locations?.name;
-            if (currentColumns.department_data) rowData['Department'] = row.departments?.name;
-            if (currentColumns.depreciation_data) rowData['Depreciation'] = row.depreciation;
-            if (currentColumns.checked_out_to) rowData['Checked Out To'] = row.owner;
-            if (currentColumns.end_of_life_date) rowData['End of Life Date'] = row.end_of_life_date;
+            if (currentColumns.id) rowData['Database ID'] = row.id;
+            if (currentColumns.created_at) rowData['System Created'] = row.created_at;
             return rowData;
         });
 
@@ -283,7 +367,7 @@ export default function AssetReportPage() {
         const link = document.createElement('a');
         const url = URL.createObjectURL(blob);
         link.setAttribute('href', url);
-        link.setAttribute('download', 'asset_report.csv');
+        link.setAttribute('download', `asset_report_${format(new Date(), 'yyyyMMdd')}.csv`);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -310,11 +394,9 @@ export default function AssetReportPage() {
     };
 
     if (reportToEdit) {
-      // Update existing report
       setSavedReports(prev => prev.map(r => r.id === reportToEdit.id ? { ...reportToEdit, ...reportData } : r));
       toast({ title: "Report Updated", description: `"${values.report_name}" has been updated.` });
     } else {
-      // Create new report
       const newReport = { ...reportData, id: crypto.randomUUID() };
       setSavedReports(prev => [...prev, newReport]);
       toast({ title: "Report Saved", description: `"${values.report_name}" has been saved.` });
@@ -333,8 +415,7 @@ export default function AssetReportPage() {
   
   const handleEditReport = (report: any) => {
     setReportToEdit(report);
-    // Restore filters and columns from saved report
-    const { filters, columns } = report;
+    const { filters, columns: savedCols } = report;
     setSelectedLocation(filters.location);
     setSelectedDepartment(filters.department);
     setSelectedSupplier(filters.supplier);
@@ -342,8 +423,7 @@ export default function AssetReportPage() {
     setSelectedManufacturer(filters.manufacturer);
     setSelectedCategory(filters.category);
     setSelectedStatus(filters.status);
-    setColumns(columns);
-    
+    setColumns(savedCols);
     setIsScheduleDialogOpen(true);
   };
 
@@ -359,30 +439,96 @@ export default function AssetReportPage() {
     }
   };
 
-  const columnList1: { key: ColumnKeys, label: string }[] = [
-    { key: 'asset_id', label: 'Asset ID' },
-    { key: 'asset_name', label: 'Asset Name' },
-    { key: 'purchase_date', label: 'Purchase Date' },
-    { key: 'purchase_cost', label: 'Purchase Cost' },
-    { key: 'currency', label: 'Currency' },
-    { key: 'order_number', label: 'Order Number' },
-    { key: 'serial_number', label: 'Serial Number' },
-    { key: 'warranty_expiration', label: 'Warranty Expiry' },
-    { key: 'notes', label: 'Notes' },
-    { key: 'created_at', label: 'Created At' },
-  ];
-  
-  const columnList2: { key: ColumnKeys, label: string }[] = [
-    { key: 'product_data', label: 'Product' },
-    { key: 'category_data', label: 'Category' },
-    { key: 'manufacturer_data', label: 'Manufacturer' },
-    { key: 'status_data', label: 'Status' },
-    { key: 'supplier_data', label: 'Supplier' },
-    { key: 'location_data', label: 'Location' },
-    { key: 'department_data', label: 'Department' },
-    { key: 'depreciation_data', label: 'Depreciation' },
-    { key: 'checked_out_to', label: 'Custodian' },
-    { key: 'end_of_life_date', label: 'End of Life' },
+  const columnGroups = [
+    {
+      title: 'Core Identity',
+      icon: Tag,
+      columns: [
+        { key: 'item_code' as ColumnKeys, label: 'Tag ID' },
+        { key: 'item_name' as ColumnKeys, label: 'Product Name' },
+        { key: 'asset_name' as ColumnKeys, label: 'Asset Name' },
+        { key: 'serial_number' as ColumnKeys, label: 'Serial Number' },
+        { key: 'status' as ColumnKeys, label: 'Current Status' },
+        { key: 'condition' as ColumnKeys, label: 'Condition' },
+        { key: 'owner' as ColumnKeys, label: 'Custodian' },
+      ]
+    },
+    {
+      title: 'Procurement & Finance',
+      icon: Banknote,
+      columns: [
+        { key: 'purchase_date' as ColumnKeys, label: 'Acquisition Date' },
+        { key: 'purchase_value' as ColumnKeys, label: 'Purchase Cost' },
+        { key: 'original_currency' as ColumnKeys, label: 'Currency' },
+        { key: 'exchange_rate' as ColumnKeys, label: 'Exchange Rate' },
+        { key: 'equivalent_in_usd' as ColumnKeys, label: 'Cost USD' },
+        { key: 'receive_date' as ColumnKeys, label: 'Receive Date' },
+        { key: 'asset_po_number' as ColumnKeys, label: 'Asset PO Number' },
+        { key: 'order_number' as ColumnKeys, label: 'Order Number' },
+        { key: 'manufacturer' as ColumnKeys, label: 'Manufacturer' },
+        { key: 'supplier' as ColumnKeys, label: 'Supplier' },
+      ]
+    },
+    {
+      title: 'Governance & Timeline',
+      icon: ShieldCheck,
+      columns: [
+        { key: 'category_name' as ColumnKeys, label: 'Category' },
+        { key: 'group_name' as ColumnKeys, label: 'Group' },
+        { key: 'type_name' as ColumnKeys, label: 'Type' },
+        { key: 'project_name' as ColumnKeys, label: 'Project' },
+        { key: 'useful_life' as ColumnKeys, label: 'Service Life' },
+        { key: 'warranty_period' as ColumnKeys, label: 'Warranty Period' },
+        { key: 'warranty_expiry' as ColumnKeys, label: 'Warranty Expiry' },
+        { key: 'end_of_life_date' as ColumnKeys, label: 'End of Life' },
+      ]
+    },
+    {
+      title: 'Placement Context',
+      icon: MapPin,
+      columns: [
+        { key: 'location_name' as ColumnKeys, label: 'Site Location' },
+        { key: 'location_details' as ColumnKeys, label: 'Room / Details' },
+        { key: 'department_name' as ColumnKeys, label: 'Department' },
+        { key: 'floor_name' as ColumnKeys, label: 'Floor Level' },
+        { key: 'color_name' as ColumnKeys, label: 'Color Identity' },
+      ]
+    },
+    {
+      title: 'Technical Specs (IT)',
+      icon: Cpu,
+      columns: [
+        { key: 'cpu' as ColumnKeys, label: 'Processor' },
+        { key: 'gpu' as ColumnKeys, label: 'Graphics' },
+        { key: 'ram' as ColumnKeys, label: 'Memory' },
+        { key: 'storage_size' as ColumnKeys, label: 'Storage' },
+        { key: 'screen_size' as ColumnKeys, label: 'Display' },
+        { key: 'operating_system' as ColumnKeys, label: 'OS Environment' },
+        { key: 'size' as ColumnKeys, label: 'Physical Size' },
+      ]
+    },
+    {
+      title: 'Fleet Details (Vehicle)',
+      icon: Car,
+      columns: [
+        { key: 'brand' as ColumnKeys, label: 'Brand' },
+        { key: 'vehicle_model' as ColumnKeys, label: 'Model' },
+        { key: 'license_plate' as ColumnKeys, label: 'License Plate' },
+        { key: 'engine_no' as ColumnKeys, label: 'Engine Number' },
+        { key: 'vin' as ColumnKeys, label: 'Chassis / VIN' },
+        { key: 'year' as ColumnKeys, label: 'Mfg. Year' },
+        { key: 'mileage' as ColumnKeys, label: 'Odometer' },
+      ]
+    },
+    {
+      title: 'System Metadata',
+      icon: Hash,
+      columns: [
+        { key: 'id' as ColumnKeys, label: 'Database ID' },
+        { key: 'created_at' as ColumnKeys, label: 'System Created' },
+        { key: 'notes' as ColumnKeys, label: 'Administrative Notes' },
+      ]
+    }
   ];
 
   if (loading || !session) {
@@ -516,7 +662,7 @@ export default function AssetReportPage() {
         </Card>
 
         {/* Builder Hub */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-1.5">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-1.5 pb-12">
           {/* Filter Configurator */}
           <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden flex flex-col h-fit">
             <CardHeader className="bg-slate-900 py-6 px-8 relative overflow-hidden">
@@ -562,51 +708,75 @@ export default function AssetReportPage() {
 
           {/* Column Architect */}
           <Card className="lg:col-span-2 rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden flex flex-col">
-            <CardHeader className="bg-slate-50/50 py-6 px-8 border-b border-slate-100">
+            <CardHeader className="bg-slate-50/50 py-6 px-8 border-b border-slate-100 flex flex-row items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center">
                   <LayoutGrid className="h-5 w-5 text-primary" />
                 </div>
                 <div className="space-y-0.5">
-                  <CardTitle className="text-xl font-serif font-bold text-slate-900 tracking-tight">Column Architecture</CardTitle>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Select relevant datapoints for the output</p>
+                  <CardTitle className="text-xl font-serif font-bold text-slate-900 tracking-tight">Column Architect</CardTitle>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Construct your dataset structure</p>
                 </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button variant="ghost" size="sm" onClick={() => toggleAll(true)} className="h-8 px-3 rounded-xl font-bold text-[9px] uppercase tracking-widest text-primary hover:bg-primary/5">
+                  Select All
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => toggleAll(false)} className="h-8 px-3 rounded-xl font-bold text-[9px] uppercase tracking-widest text-slate-400 hover:bg-slate-50">
+                  Clear All
+                </Button>
               </div>
             </CardHeader>
             <CardContent className="p-8">
-              <ScrollArea className="h-[500px] pr-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-4">
-                    <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary bg-primary/5 px-3 py-1 rounded-md w-fit">Primary Attributes</h4>
-                    <div className="space-y-1.5">
-                      {columnList1.map(col => (
-                        <div key={col.key} className="flex items-center justify-between p-3 rounded-2xl bg-slate-50/50 border border-slate-100 hover:border-primary/20 hover:bg-white transition-all group">
-                          <Label htmlFor={col.key} className="text-xs font-bold text-slate-600 group-hover:text-slate-900 cursor-pointer">{col.label}</Label>
-                          <Checkbox id={col.key} checked={columns[col.key as ColumnKeys]} onCheckedChange={() => handleColumnChange(col.key as ColumnKeys)} className="rounded-lg size-5" />
+              <ScrollArea className="h-[600px] pr-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10 pb-8">
+                  {columnGroups.map((group) => {
+                    const groupKeys = group.columns.map(c => c.key);
+                    const isAllSelected = groupKeys.every(k => columns[k]);
+                    
+                    return (
+                      <div key={group.title} className="space-y-4">
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                          <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                            <group.icon className="h-3.5 w-3.5" />
+                            {group.title}
+                          </h4>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="h-6 px-2 text-[8px] uppercase font-bold text-slate-400 hover:text-primary transition-colors"
+                            onClick={() => toggleGroup(groupKeys)}
+                          >
+                            {isAllSelected ? 'Uncheck All' : 'Select Group'}
+                          </Button>
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="space-y-4">
-                    <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary bg-primary/5 px-3 py-1 rounded-md w-fit">Relational Context</h4>
-                    <div className="space-y-1.5">
-                      {columnList2.map(col => (
-                        <div key={col.key} className="flex items-center justify-between p-3 rounded-2xl bg-slate-50/50 border border-slate-100 hover:border-primary/20 hover:bg-white transition-all group">
-                          <Label htmlFor={col.key} className="text-xs font-bold text-slate-600 group-hover:text-slate-900 cursor-pointer">{col.label}</Label>
-                          <Checkbox id={col.key} checked={columns[col.key as ColumnKeys]} onCheckedChange={() => handleColumnChange(col.key as ColumnKeys)} className="rounded-lg size-5" />
+                        <div className="space-y-1.5">
+                          {group.columns.map(col => (
+                            <div key={col.key} className="flex items-center justify-between p-3 rounded-2xl bg-slate-50/50 border border-slate-100 hover:border-primary/20 hover:bg-white transition-all group/item">
+                              <Label htmlFor={col.key} className="text-xs font-bold text-slate-600 group-hover/item:text-slate-900 cursor-pointer flex-1">
+                                {col.label}
+                              </Label>
+                              <Checkbox 
+                                id={col.key} 
+                                checked={columns[col.key]} 
+                                onCheckedChange={() => handleColumnChange(col.key)} 
+                                className="rounded-lg size-5 data-[state=checked]:bg-primary data-[state=checked]:border-primary" 
+                              />
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
-                  </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </ScrollArea>
 
-              <div className="mt-8 pt-8 border-t border-slate-50 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Button onClick={() => handleDownloadReport()} size="lg" className="h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 transition-all font-bold text-xs uppercase tracking-widest shadow-xl shadow-slate-900/20 active:scale-[0.98]">
+              <div className="mt-8 pt-8 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Button onClick={() => handleDownloadReport()} size="lg" className="h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 transition-all font-bold text-xs uppercase tracking-[0.2em] shadow-xl shadow-slate-900/20 active:scale-[0.98]">
                   <Download className="mr-3 h-5 w-5" /> Download Snapshot
                 </Button>
-                <Button variant="secondary" onClick={() => { setReportToEdit(null); setIsScheduleDialogOpen(true) }} size="lg" className="h-14 rounded-2xl bg-white border border-slate-200 font-bold text-xs uppercase tracking-widest shadow-sm hover:bg-slate-50 active:scale-[0.98]">
-                  <Save className="mr-3 h-5 w-5" /> Save & Schedule
+                <Button variant="secondary" onClick={() => { setReportToEdit(null); setIsScheduleDialogOpen(true) }} size="lg" className="h-14 rounded-2xl bg-white border border-slate-200 font-bold text-xs uppercase tracking-[0.2em] shadow-sm hover:bg-slate-50 active:scale-[0.98]">
+                  <Save className="mr-3 h-5 w-5" /> Save Template
                 </Button>
               </div>
             </CardContent>
