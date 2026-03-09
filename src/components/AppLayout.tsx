@@ -48,8 +48,8 @@ const navItems = [
     href: '/',
     subItems: [
       { href: '/', label: 'D-I', exact: true },
-      { href: '/dashboard/d-s', label: 'D-S' },
-      { href: '/asset/dashboard-a', label: 'D-A' },
+      { href: '/dashboard/d-s', label: 'D-S', exact: true },
+      { href: '/asset/dashboard-a', label: 'D-A', exact: true },
     ],
   },
   { href: '/catalog', icon: Boxes, label: 'Spare Part' },
@@ -59,10 +59,10 @@ const navItems = [
     icon: Archive,
     href: '/asset',
     subItems: [
-      { href: '/asset', label: 'All Assets' },
-      { href: '/asset/licenses', label: 'Licenses' },
-      { href: '/asset/disposal', label: 'Disposal' },
-      { href: '/asset/scan-barcode', label: 'Labeling Hub (QR)' },
+      { href: '/asset', label: 'All Assets', exact: true },
+      { href: '/asset/licenses', label: 'Licenses', exact: true },
+      { href: '/asset/disposal', label: 'Disposal', exact: true },
+      { href: '/asset/scan-barcode', label: 'Labeling Hub (QR)', exact: true },
     ],
   },
   {
@@ -70,8 +70,8 @@ const navItems = [
     icon: Replace,
     href: '/receive',
     subItems: [
-      { href: '/receive', label: 'Receive' },
-      { href: '/issue', label: 'Issue' },
+      { href: '/receive', label: 'Receive', exact: true },
+      { href: '/issue', label: 'Issue', exact: true },
     ],
   },
   {
@@ -79,8 +79,8 @@ const navItems = [
     icon: ShoppingCart,
     href: '/requests',
     subItems: [
-      { href: '/requests', label: 'Purchase Requests' },
-      { href: '/order', label: 'Purchase Orders' },
+      { href: '/requests', label: 'Purchase Requests', exact: true },
+      { href: '/order', label: 'Purchase Orders', exact: true },
     ],
   },
   { href: '/movement', icon: History, label: 'Movement' },
@@ -112,10 +112,10 @@ const navItems = [
     icon: FileText,
     href: '/reports/activity',
     subItems: [
-      { href: '/reports/activity', label: 'Activity Report' },
-      { href: '/reports/asset-report', label: 'Asset Report' },
-      { href: '/reports/depreciation', label: 'Depreciation' },
-      { href: '/reports/inspections', label: 'Inspection Report' },
+      { href: '/reports/activity', label: 'Activity Report', exact: true },
+      { href: '/reports/asset-report', label: 'Asset Report', exact: true },
+      { href: '/reports/depreciation', label: 'Depreciation', exact: true },
+      { href: '/reports/inspections', label: 'Inspection Report', exact: true },
     ],
   },
   { href: '/inspections', icon: ClipboardCheck, label: 'Inspections' },
@@ -252,9 +252,9 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                         <SidebarMenuSub className="border-l-0 ml-4 pl-4 space-y-1 mt-1">
                           {item.subItems.map((subItem) => (
                             <SidebarMenuSubItem key={subItem.href}>
-                              <SidebarMenuSubButton asChild isActive={isActive(subItem.href, subItem.exact)} className={cn(
+                              <SidebarMenuSubButton asChild isActive={isActive(subItem.href, (subItem as any).exact)} className={cn(
                                 "h-9 rounded-lg transition-all",
-                                isActive(subItem.href, subItem.exact) ? "text-primary font-semibold" : "text-slate-400 hover:text-slate-600"
+                                isActive(subItem.href, (subItem as any).exact) ? "text-primary font-semibold" : "text-slate-400 hover:text-slate-600"
                               )}>
                                 <Link href={subItem.href}>
                                   <span className="text-[13px] truncate">{subItem.label}</span>
