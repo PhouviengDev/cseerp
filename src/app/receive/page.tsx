@@ -33,7 +33,9 @@ import {
   LayoutGrid,
   FileDown,
   Hash,
-  Loader2
+  Loader2,
+  ExternalLink,
+  History
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -58,10 +60,10 @@ import { CreateTransactionForm } from '@/components/CreateTransactionForm';
 import { EditTransactionForm } from '@/components/EditTransactionForm';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { format } from 'date-fns';
+import { format, isToday } from 'date-fns';
 
 function ReceiveSkeleton() {
   return (
@@ -70,6 +72,9 @@ function ReceiveSkeleton() {
       <div className="flex justify-between items-center">
         <Skeleton className="h-10 w-64 rounded-xl" />
         <Skeleton className="h-12 w-48 rounded-xl" />
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
       </div>
       <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
     </div>
@@ -224,11 +229,35 @@ export default function ReceivePage() {
 
   const totalPages = Math.ceil(filteredTransactions.length / rowsPerPage);
 
+  const stats = useMemo(() => {
+    const total = filteredTransactions.length;
+    const today = transactions.filter(tx => isToday(new Date(tx.created_at))).length;
+    const totalValue = filteredTransactions.reduce((acc, curr) => acc + (Number(curr.total_price) || 0), 0);
+    return { total, today, totalValue };
+  }, [filteredTransactions, transactions]);
+
+  const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
+    <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+      <CardContent className="py-1 px-3 flex items-center gap-2.5">
+        <div className={cn("size-7 rounded-xl flex items-center justify-center transition-colors shadow-inner", color)}>
+          <Icon className="h-4 w-4" />
+        </div>
+        <div className="space-y-0 min-w-0 flex-1">
+          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
+          <div className="flex items-baseline gap-2 min-w-0">
+            <h3 className="text-base font-bold text-slate-900 leading-tight truncate">{value}</h3>
+            {sublabel && <span className="text-[8px] font-bold text-slate-300 uppercase tracking-tighter shrink-0">{sublabel}</span>}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
   if (loading || !session) return <AppLayout session={session}><ReceiveSkeleton /></AppLayout>;
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+      <div className="p-4 sm:p-8 space-y-1.5 bg-[#F5F2ED] min-h-full">
         {/* Header Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
@@ -245,7 +274,6 @@ export default function ReceivePage() {
                 </div>
                 Receiving Log
               </h1>
-              <p className="text-slate-500 text-sm font-medium pl-1">Comprehensive record of stock onboarding and procurement fulfillment.</p>
             </div>
             <Button onClick={() => setCreateDialogOpen(true)} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
               <PlusCircle className="mr-2 h-4 w-4" /> Log Receipt
@@ -253,21 +281,51 @@ export default function ReceivePage() {
           </div>
         </div>
 
+        {/* Analytical Hub */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5">
+          <StatCard 
+            icon={History} 
+            label="Total Entries" 
+            value={stats.total} 
+            sublabel="Archive" 
+            color="bg-primary/5 text-primary" 
+          />
+          <StatCard 
+            icon={Package} 
+            label="Onboarded Today" 
+            value={stats.today} 
+            sublabel="Volume" 
+            color="bg-success/5 text-success" 
+          />
+          <StatCard 
+            icon={Banknote} 
+            label="Valuation" 
+            value={formatCurrency(stats.totalValue, 'USD')} 
+            sublabel="Total Cost" 
+            color="bg-amber-50 text-amber-600" 
+          />
+        </div>
+
         {/* Unified Search & Utility Bar */}
-        <div className="flex flex-col md:flex-row items-center gap-4 bg-white/40 p-2 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
-            <div className="relative flex-1 w-full">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+        <div className="flex flex-col md:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+            <div className="relative flex-1 w-full lg:w-auto px-1 flex items-center">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input 
                   placeholder="Search by code, name, PR, or handler..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-xs font-medium placeholder:text-[10px]" 
+                  className="pl-10 pr-48 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px]" 
                 />
-            </div>
-            <div className="flex items-center gap-2 w-full md:w-auto px-2">
-              <Button variant="outline" disabled className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600">
-                <Download className="mr-2 h-4 w-4 text-primary" /> Export
-              </Button>
+                
+                <div className="absolute right-2 flex items-center gap-1">
+                  <Button 
+                    variant="outline" 
+                    className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600"
+                  >
+                    <Download className="mr-1.5 h-3 w-3 text-primary" />
+                    Export
+                  </Button>
+                </div>
             </div>
         </div>
 
@@ -276,19 +334,19 @@ export default function ReceivePage() {
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <Table>
-                <TableHeader className="bg-slate-50/50">
-                  <TableRow className="hover:bg-transparent border-b border-slate-100 h-14">
-                    <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory Item</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Context (Date/PR)</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Volume</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Valuation</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Handler & Site</TableHead>
-                    <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Actions</TableHead>
+                <TableHeader className="bg-slate-50/50 h-12">
+                  <TableRow className="hover:bg-transparent border-b border-slate-100">
+                    <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inventory Item</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Context (Date/PR)</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Volume</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Valuation</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Handler & Site</TableHead>
+                    <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredTransactions.length > 0 ? (
-                    filteredTransactions.map((tx) => (
+                  {paginatedTransactions.length > 0 ? (
+                    paginatedTransactions.map((tx) => (
                       <TableRow key={tx.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">
                         <TableCell className="px-8">
                           <div className="flex items-center gap-4">
@@ -298,14 +356,14 @@ export default function ReceivePage() {
                             <div className="flex flex-col gap-1">
                               <span className="text-sm font-bold text-slate-900 group-hover:text-primary transition-colors">{tx.item_name || 'N/A'}</span>
                               <div className="flex items-center gap-2">
-                                <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-tighter bg-slate-50 px-1.5 py-0.5 rounded border border-slate-100">TAG: {tx.item_code}</span>
+                                <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-tighter">TAG: {tx.item_code}</span>
                                 <Badge variant="outline" className="text-[8px] uppercase font-bold tracking-widest border-none bg-primary/5 text-primary py-0.5">{tx.part_type?.replace('_', ' ')}</Badge>
                               </div>
                             </div>
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="flex flex-col gap-1">
+                          <div className="flex flex-col gap-1 items-center">
                             <span className="text-xs font-bold text-slate-700">{tx.receiving_datetime ? format(new Date(tx.receiving_datetime), 'PPP') : 'N/A'}</span>
                             <span className="text-[10px] text-slate-400 font-medium italic flex items-center gap-1">
                               <Hash className="h-3 w-3" />
@@ -314,19 +372,19 @@ export default function ReceivePage() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="flex flex-col items-center w-fit">
+                          <div className="flex flex-col items-center">
                             <span className="text-sm font-bold text-slate-900">+{tx.received_quantity}</span>
                             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">{tx.unit_of_measure || 'Units'}</span>
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="flex flex-col gap-0.5">
+                          <div className="flex flex-col gap-0.5 items-center">
                             <span className="text-xs font-bold text-slate-900">{formatCurrency(tx.total_price, tx.currency)}</span>
                             <span className="text-[9px] text-slate-400 font-medium">at {formatCurrency(tx.unit_price, tx.currency)}/ea</span>
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="flex flex-col gap-1.5">
+                          <div className="flex flex-col gap-1.5 items-center">
                             <div className="flex items-center gap-2">
                               <div className="size-6 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 border border-slate-200">
                                 {tx.received_by?.substring(0, 1).toUpperCase()}
@@ -340,7 +398,7 @@ export default function ReceivePage() {
                           </div>
                         </TableCell>
                         <TableCell className="text-right pr-10">
-                          <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                          <div className="flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
                             <Button variant="ghost" size="icon" onClick={() => openEditDialog(tx)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
                             <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(tx)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
                           </div>
@@ -349,17 +407,7 @@ export default function ReceivePage() {
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={6} className="h-64 text-center">
-                        <div className="flex flex-col items-center justify-center gap-3">
-                          <div className="size-16 bg-slate-50 rounded-3xl flex items-center justify-center">
-                            <Package className="h-8 w-8 text-slate-200" />
-                          </div>
-                          <div className="space-y-1">
-                            <p className="font-bold text-slate-900">No records found</p>
-                            <p className="text-xs text-slate-400">Log your first received item to populate this log.</p>
-                          </div>
-                        </div>
-                      </TableCell>
+                      <TableCell colSpan={6} className="h-64 text-center text-muted-foreground italic">No receipt records found.</TableCell>
                     </TableRow>
                   )}
                 </TableBody>
@@ -371,17 +419,17 @@ export default function ReceivePage() {
         {/* Clean Pagination Footer */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8">
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Archive Scope</span>
-              <span className="font-bold text-slate-900">{filteredTransactions.length} Records</span>
+            <div className="flex items-center gap-2 px-2">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Archive Scope</span>
+              <span className="font-bold text-slate-900 text-center">{filteredTransactions.length} Records</span>
             </div>
             <div className="h-4 w-px bg-slate-300 hidden sm:block" />
             <div className="flex items-center gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Page Size:</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span>
                 <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
                     <SelectTrigger className="w-[70px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs"><SelectValue /></SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl">
-                      {[10, 20, 50].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}
+                      {[10, 20, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}
                     </SelectContent>
                 </Select>
             </div>
@@ -389,7 +437,7 @@ export default function ReceivePage() {
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Previous</Button>
             <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">
-              Page {page} / {totalPages || 1}
+              Page {page} of {totalPages || 1}
             </div>
             <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Next</Button>
           </div>
