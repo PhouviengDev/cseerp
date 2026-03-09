@@ -436,8 +436,8 @@ export default function AssetDetailPage() {
               <div className="space-y-1">
                 <h1 className="text-3xl font-serif font-bold text-slate-900 tracking-tight">{asset.item_name}</h1>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline" className="font-mono text-[9px] bg-white border-slate-200 shadow-sm text-slate-500 font-bold tracking-tighter">ID: {asset.id.substring(0, 8).toUpperCase()}</Badge>
-                  <Badge variant="outline" className="font-mono text-[9px] bg-white border-slate-200 shadow-sm text-slate-500 font-bold tracking-tighter uppercase">TAG: {asset.item_code || 'N/A'}</Badge>
+                  <Badge variant="outline" className="font-mono text-[9px] font-bold bg-white border-slate-200 shadow-sm text-slate-500 tracking-tighter">ID: {asset.id.substring(0, 8).toUpperCase()}</Badge>
+                  <Badge variant="outline" className="font-mono text-[9px] font-bold bg-white border-slate-200 shadow-sm text-slate-500 tracking-tighter uppercase">TAG: {asset.item_code || 'N/A'}</Badge>
                   {asset.asset_name && <span className="text-sm text-slate-400 font-medium italic">| {asset.asset_name}</span>}
                 </div>
               </div>
@@ -462,14 +462,14 @@ export default function AssetDetailPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start pb-12">
           {/* Status Column */}
-          <div className="lg:order-2 space-y-6">
+          <div className="lg:order-2 space-y-4">
              <Card className="rounded-[2rem] border-none shadow-xl bg-white overflow-hidden">
-                <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
+                <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-3">
                   <CardTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Current Possession</CardTitle>
                 </CardHeader>
-                <CardContent className="pt-8 space-y-8">
+                <CardContent className="p-5 space-y-4">
                     {isDeployed ? (
-                        <div className="space-y-8">
+                        <div className="space-y-4">
                           <div className="flex flex-col items-center justify-center text-center space-y-2">
                             <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-[10px] font-bold text-primary border border-primary/5 shadow-sm">
                               <span className="h-2 w-2 shrink-0 rounded-full bg-primary animate-pulse" />
@@ -477,7 +477,7 @@ export default function AssetDetailPage() {
                             </div>
                           </div>
                           
-                          <div className="space-y-5">
+                          <div className="space-y-3">
                             <div className="flex items-start gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100/50 group hover:border-primary/20 transition-colors">
                               <div className="size-12 rounded-xl bg-white shadow-sm flex items-center justify-center border border-slate-100 shrink-0">
                                 {isLocationOwner ? <MapPin className="h-6 w-6 text-primary/60" /> : <User className="h-6 w-6 text-primary/60" />}
@@ -509,7 +509,7 @@ export default function AssetDetailPage() {
                           </Button>
                         </div>
                     ) : asset.status === 'Disposed' ? (
-                        <div className="space-y-8">
+                        <div className="space-y-4">
                             <div className="flex flex-col items-center justify-center text-center space-y-2">
                               <div className="inline-flex items-center gap-2 rounded-full bg-destructive/10 px-4 py-1.5 text-[10px] font-bold text-destructive border border-destructive/5 shadow-sm">
                                 <span className="h-2 w-2 shrink-0 rounded-full bg-destructive" />
@@ -547,7 +547,7 @@ export default function AssetDetailPage() {
                             )}
                         </div>
                     ) : (
-                        <div className="space-y-8">
+                        <div className="space-y-4">
                           <div className="flex flex-col items-center justify-center text-center space-y-2">
                             <div className="inline-flex items-center gap-2 rounded-full bg-success/10 px-4 py-1.5 text-[10px] font-bold text-success border border-success/5 shadow-sm">
                               <span className="h-2 w-2 shrink-0 rounded-full bg-success" />
@@ -567,16 +567,16 @@ export default function AssetDetailPage() {
              
              {financialCalculations && (
                 <Card className="rounded-[2rem] border-none shadow-xl bg-white overflow-hidden">
-                  <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
+                  <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-3">
                     <CardTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Financial Summary</CardTitle>
                   </CardHeader>
-                  <CardContent className="pt-8 space-y-8">
+                  <CardContent className="p-5 space-y-4">
                     <div className="flex flex-col items-center justify-center text-center space-y-1">
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Net Book Value (USD)</p>
                       <p className="text-4xl font-bold text-primary tracking-tighter">{formatCurrency(financialCalculations.currentValue, 'USD')}</p>
                     </div>
                     
-                    <div className="space-y-3">
+                    <div className="space-y-2">
                       <div className="flex justify-between text-[10px] font-bold text-slate-400 uppercase tracking-widest">
                         <span>Cost Recognition</span>
                         <span className="text-primary">{financialCalculations.deprPercent.toFixed(1)}%</span>
@@ -586,7 +586,7 @@ export default function AssetDetailPage() {
                       </div>
                     </div>
                     
-                    <div className="grid grid-cols-2 gap-6 pt-2 border-t border-slate-50 mt-4">
+                    <div className="grid grid-cols-2 gap-6 pt-2 border-t border-slate-50 mt-2">
                       <div className="space-y-0.5">
                         <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Acquisition Cost</p>
                         <p className="text-sm font-bold text-slate-900">{formatCurrency(financialCalculations.usdCost, 'USD')}</p>
@@ -1069,7 +1069,7 @@ export default function AssetDetailPage() {
             <div className="space-y-2">
               <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Decommission Certificate / Evidence</Label>
               <div className="flex items-center gap-3">
-                <Input type="file" onChange={(e) => setDisposalFile(e.target.files ? e.target.files[0] : null)} className="rounded-xl bg-slate-50 border-slate-100 cursor-pointer h-12 file:bg-slate-900 file:text-white file:font-bold file:text-xs file:uppercase file:tracking-widest file:rounded-lg file:mr-4 file:px-4 file:h-8 file:border-none" />
+                <input type="file" onChange={(e) => setDisposalFile(e.target.files ? e.target.files[0] : null)} className="rounded-xl bg-slate-50 border-slate-100 cursor-pointer h-12 file:bg-slate-900 file:text-white file:font-bold file:text-xs file:uppercase file:tracking-widest file:rounded-lg file:mr-4 file:px-4 file:h-8 file:border-none" />
               </div>
             </div>
           </div>
@@ -1094,7 +1094,7 @@ export default function AssetDetailPage() {
           <div className="p-8 space-y-6">
             <div className="space-y-2">
               <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Select File</Label>
-              <Input type="file" onChange={(e) => setFileToUpload(e.target.files ? e.target.files[0] : null)} className="rounded-xl bg-slate-50 border-slate-100 h-12 file:bg-slate-900 file:text-white file:font-bold file:text-xs file:rounded-lg file:mr-4 file:px-4 file:h-8 file:border-none" />
+              <input type="file" onChange={(e) => setFileToUpload(e.target.files ? e.target.files[0] : null)} className="rounded-xl bg-slate-50 border-slate-100 h-12 file:bg-slate-900 file:text-white file:font-bold file:text-xs file:rounded-lg file:mr-4 file:px-4 file:h-8 file:border-none" />
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Document Description</Label>
