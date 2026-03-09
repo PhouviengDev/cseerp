@@ -16,7 +16,8 @@ import {
   CheckCircle2, 
   ExternalLink,
   Loader2,
-  FileDown
+  FileDown,
+  ChevronRight
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -217,30 +218,26 @@ export default function ScanBarcodePage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+      <div className="p-4 sm:p-8 space-y-1.5 bg-[#F5F2ED] min-h-full">
         {/* Header Section */}
-        <div className="no-print flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
-          <div className="space-y-1">
-            <h1 className="text-3xl font-serif font-bold text-slate-900 flex items-center gap-3">
-              <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
-                <QrCodeIcon className="h-6 w-6 text-primary" />
-              </div>
-              Labeling Hub (QR)
-            </h1>
-            <p className="text-slate-500 text-sm pl-1">Generate and print modern QR codes for your equipment inventory.</p>
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
+            <Link href="/asset" className="hover:text-primary transition-colors">Assets</Link>
+            <ChevronRight className="h-3 w-3" />
+            <span className="text-primary">Labeling Hub (QR)</span>
           </div>
-          <div className="flex items-center gap-2 w-full lg:w-auto">
-            <Button onClick={handlePrint} className="flex-1 lg:flex-none shadow-sm rounded-xl h-11 px-6 bg-slate-900 hover:bg-slate-800 text-white">
-              <Printer className="mr-2 h-4 w-4" />Print Labels
-            </Button>
-            <Button variant="outline" onClick={handleDownloadPdf} className="bg-white lg:flex-none shadow-sm rounded-xl h-11 px-4 border-slate-200">
-              <FileDown className="mr-2 h-4 w-4" />Download PDF
-            </Button>
+          
+          <div className="no-print flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div className="space-y-1">
+              <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-4">
+                Labeling Hub (QR)
+              </h1>
+            </div>
           </div>
         </div>
 
         {/* Quick Stats Grid */}
-        <div className="no-print grid grid-cols-1 md:grid-cols-2 gap-2">
+        <div className="no-print grid grid-cols-1 md:grid-cols-2 gap-1.5">
           <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
             <CardContent className="py-1 px-3 flex items-center gap-2.5">
               <div className="size-7 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
@@ -248,7 +245,7 @@ export default function ScanBarcodePage() {
               </div>
               <div className="space-y-0 flex-1 min-w-0">
                 <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">Total Inventory</p>
-                <h3 className="text-lg font-bold text-slate-900 leading-tight">{assets.length}</h3>
+                <h3 className="text-base font-bold text-slate-900 leading-tight">{assets.length}</h3>
               </div>
             </CardContent>
           </Card>
@@ -259,31 +256,54 @@ export default function ScanBarcodePage() {
               </div>
               <div className="space-y-0 flex-1 min-w-0">
                 <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">Ready for Printing</p>
-                <h3 className="text-lg font-bold text-success leading-tight">{assetsWithCodes}</h3>
+                <h3 className="text-base font-bold text-success leading-tight">{assetsWithCodes}</h3>
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Action & Filter Bar */}
-        <div className="no-print flex flex-col md:flex-row items-center gap-4">
-            <div className="relative flex-1 w-full">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
+        {/* Action & Filter Bar (Glass-morphism style) */}
+        <div className="flex flex-col md:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm no-print">
+            <div className="relative flex-1 w-full flex items-center px-1">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input 
                   placeholder="Filter by name, serial, or code..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20" 
+                  className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full" 
                 />
+                
+                <div className="absolute right-2 flex items-center gap-1">
+                  <Button 
+                    variant="outline" 
+                    onClick={handlePrint} 
+                    className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600"
+                  >
+                    <Printer className="mr-1.5 h-3 w-3 text-primary" />
+                    Print
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    onClick={handleDownloadPdf} 
+                    className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600"
+                  >
+                    <FileDown className="mr-1.5 h-3 w-3 text-primary" />
+                    PDF
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    onClick={startScan} 
+                    className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600"
+                  >
+                    <ScanLine className="mr-1.5 h-3 w-3 text-primary" />
+                    Scan
+                  </Button>
+                </div>
             </div>
-            <Button variant="outline" onClick={startScan} className="h-12 px-6 rounded-2xl bg-white border-none shadow-sm font-semibold text-xs text-primary hover:bg-primary/5">
-              <ScanLine className="mr-2 h-4 w-4" />
-              Quick Scan Search
-            </Button>
         </div>
 
         {/* QR Code Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pb-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pt-4 pb-12">
           {filteredAssets.length > 0 ? (
             filteredAssets.map(asset => (
               <Card key={asset.id} className="group bg-white border-none shadow-sm rounded-2xl overflow-hidden hover:shadow-lg transition-all break-inside-avoid-page">
