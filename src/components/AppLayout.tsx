@@ -233,7 +233,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
 
   return (
     <div className="flex min-h-screen w-full bg-white" suppressHydrationWarning>
-      <Sidebar collapsible="icon" className="border-none bg-white" suppressHydrationWarning>
+      <Sidebar collapsible="icon" className="border-none bg-slate-50/50" suppressHydrationWarning>
         <SidebarHeader className="h-24 flex items-center justify-center border-b border-slate-50 mb-2">
           <Link href="/" className="flex items-center gap-3 group">
             <div className="size-10 rounded-2xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
@@ -276,7 +276,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                               className={cn(
                                 "h-10 px-4 rounded-xl transition-all duration-300",
                                 isItemActive 
-                                  ? "text-slate-900 font-bold" 
+                                  ? "text-slate-900 font-bold bg-primary/5 shadow-sm" 
                                   : "text-slate-500 hover:text-slate-900"
                               )}
                             >
@@ -289,19 +289,25 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                             </SidebarMenuButton>
                           </CollapsibleTrigger>
                           <CollapsibleContent>
-                            <SidebarMenuSub className="ml-[23px] pl-0 border-l border-slate-200 space-y-1 mt-1 relative">
-                              {item.subItems.map((subItem) => {
+                            <SidebarMenuSub className="ml-[18px] pl-0 border-none space-y-1 mt-1 relative gap-0">
+                              {item.subItems.map((subItem, subIndex) => {
                                 const isSubActive = isActive(subItem.href, (subItem as any).exact);
+                                const isLast = subIndex === item.subItems!.length - 1;
                                 return (
                                   <SidebarMenuSubItem key={subItem.href} className="relative pl-6 py-0.5">
-                                    {/* Curved Branch Line */}
-                                    <div className="absolute left-0 top-[-8px] bottom-1/2 w-4 border-l border-b border-slate-200 rounded-bl-xl" />
+                                    {/* Curved Branch Line System */}
+                                    <div className="absolute left-0 top-0 w-4 h-[18px] border-l border-b border-slate-200 rounded-bl-xl" />
+                                    
+                                    {/* Vertical line continuation for next items */}
+                                    {!isLast && (
+                                      <div className="absolute left-0 top-[18px] bottom-[-4px] w-px bg-slate-200" />
+                                    )}
                                     
                                     <SidebarMenuSubButton asChild isActive={isSubActive} className={cn(
                                       "h-9 rounded-xl transition-all duration-300 relative px-4 w-full justify-start",
                                       isSubActive 
-                                        ? "text-slate-900 font-bold bg-white shadow-[0_4px_12px_rgba(0,0,0,0.05)] border border-slate-100" 
-                                        : "text-slate-400 hover:text-slate-900"
+                                        ? "text-slate-900 font-bold bg-white shadow-[0_2px_10px_rgba(0,0,0,0.06)] border border-slate-100" 
+                                        : "text-slate-400 hover:text-slate-900 hover:bg-slate-100/50"
                                     )}>
                                       <Link href={subItem.href} onClick={() => setOpenMobile(false)}>
                                         <span className="text-[13px] tracking-tight">{subItem.label}</span>
@@ -326,7 +332,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                         className={cn(
                           "h-10 px-4 rounded-xl transition-all duration-300",
                           isItemActive 
-                            ? "text-slate-900 font-bold" 
+                            ? "text-slate-900 font-bold bg-primary/5 shadow-sm" 
                             : "text-slate-500 hover:text-slate-900"
                         )}
                       >
