@@ -383,10 +383,33 @@ function InspectionsContent() {
     };
 
     const handleDoneScanning = () => {
-        if (scannedCodes.size === 0) return;
-        const codes = Array.from(scannedCodes).join(',');
+        if (scannedCodes.size === 0) {
+            setActiveTab('list');
+            stopScanner();
+            return;
+        }
+        
+        const codes = Array.from(scannedCodes);
+        // Find the first code that has a match in projectAssets
+        const foundAsset = projectAssets.find(a => 
+            codes.includes(a.item_code || '') || codes.includes(a.serial_number || '')
+        );
+
         stopScanner();
-        router.push(`/asset/bulk-process?codes=${codes}`);
+        
+        if (foundAsset) {
+            // Direct to the record inspection form
+            router.push(`/inspections/asset/${foundAsset.id}?batchId=${batchId}&projectId=${projectId}`);
+        } else {
+            // If none matched exactly, just go back to list with the first code as search query
+            setSearchQuery(codes[0]);
+            setActiveTab('list');
+            toast({ 
+                title: 'No Matching Asset', 
+                description: `The scanned items do not belong to the current project scope.`, 
+                variant: 'destructive' 
+            });
+        }
     };
 
     const handleResetInspection = async (assetId: string) => {
