@@ -659,9 +659,9 @@ function InspectionsContent() {
             </div>
 
             <Tabs defaultValue="list" value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="bg-slate-200/50 p-1.5 w-full sm:w-fit grid grid-cols-2 sm:flex gap-1 rounded-2xl mb-2 h-auto sm:h-12">
-                <TabsTrigger value="list" className="gap-2 px-6 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><ClipboardList className="h-3.5 w-3.5" /> Asset Register</TabsTrigger>
-                <TabsTrigger value="scanner" className="gap-2 px-6 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><ScanLine className="h-3.5 w-3.5" /> Direct Scanner</TabsTrigger>
+              <TabsList className="bg-slate-200/50 p-1 w-full rounded-xl mb-2">
+                <TabsTrigger value="list" className="flex-1 gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><ClipboardList className="h-3.5 w-3.5" /> Asset Register</TabsTrigger>
+                <TabsTrigger value="scanner" className="flex-1 gap-2 px-6 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><ScanLine className="h-3.5 w-3.5" /> Direct Scanner</TabsTrigger>
               </TabsList>
 
               <TabsContent value="list" className="space-y-3">
