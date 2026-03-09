@@ -217,6 +217,7 @@ function BulkProcessContent() {
             }
 
             const updates = checkoutQueue.map(async (asset) => {
+                // Update Asset Record
                 const updateData: any = {
                     owner: ownerName,
                     status: null,
@@ -291,6 +292,7 @@ function BulkProcessContent() {
             }
 
             const updates = checkinQueue.map(async (asset) => {
+                // Update Asset Record with Form Values
                 const updateData: any = {
                     owner: null,
                     status: checkinStatus,
@@ -342,7 +344,7 @@ function BulkProcessContent() {
         } finally {
             setIsSubmitting(false);
         }
-    }
+    };
 
     if (loading) {
         return (
