@@ -114,7 +114,7 @@ const navGroups = [
         icon: Database,
         href: '/data-manage',
         subItems: [
-          { href: '/data-manage/types', label: 'Types' },
+          { href: '/data-manage/types/a-types', label: 'Types' },
           { href: '/data-manage/categories', label: 'Categories' },
           { href: '/data-manage/groups', label: 'Groups' },
           { href: '/data-manage/locations', label: 'Locations' },
