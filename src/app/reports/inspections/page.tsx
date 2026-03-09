@@ -42,13 +42,29 @@ import Papa from 'papaparse';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
+// Dynamic Campaign Generator helper (matches inspections/page.tsx)
+const generateBatches = () => {
+  const batches = [];
+  const startYear = 2024;
+  const endYear = 2030;
+  for (let y = startYear; y <= endYear; y++) {
+    batches.push({
+      id: `00000000-0000-0000-0000-00000000${y}`, // Stable UUID for each year to satisfy DB schema
+      name: `Annual Physical Inspection ${y}`
+    });
+  }
+  return batches;
+};
+
+const inspectionBatches = generateBatches();
+
 export default function InspectionReportPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [inspections, setInspections] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedYear, setSelectedYear] = useState<string>('all');
+  const [selectedBatchId, setSelectedBatchId] = useState<string>('all');
   const router = useRouter();
   const { toast } = useToast();
 
@@ -91,16 +107,6 @@ export default function InspectionReportPage() {
     getSessionAndData();
   }, [router, toast]);
 
-  const availableYears = useMemo(() => {
-    const years = new Set<string>();
-    inspections.forEach(item => {
-      if (item.created_at) {
-        years.add(getYear(new Date(item.created_at)).toString());
-      }
-    });
-    return Array.from(years).sort((a, b) => b.localeCompare(a));
-  }, [inspections]);
-
   const filteredInspections = useMemo(() => {
     return inspections.filter(item => {
       const search = searchQuery.toLowerCase();
@@ -111,12 +117,11 @@ export default function InspectionReportPage() {
         item.notes?.toLowerCase().includes(search)
       );
 
-      const itemYear = item.created_at ? getYear(new Date(item.created_at)).toString() : null;
-      const matchesYear = selectedYear === 'all' || itemYear === selectedYear;
+      const matchesBatch = selectedBatchId === 'all' || item.batch_id === selectedBatchId;
 
-      return matchesSearch && matchesYear;
+      return matchesSearch && matchesBatch;
     });
-  }, [inspections, searchQuery, selectedYear]);
+  }, [inspections, searchQuery, selectedBatchId]);
 
   const summaryStats = useMemo(() => {
     const total = filteredInspections.length;
@@ -134,6 +139,7 @@ export default function InspectionReportPage() {
 
     const exportData = filteredInspections.map(item => ({
       'Date': format(new Date(item.created_at), 'yyyy-MM-dd HH:mm'),
+      'Campaign': inspectionBatches.find(b => b.id === item.batch_id)?.name || 'N/A',
       'Asset Code': item.asset_parts?.item_code || '',
       'Asset Name': item.asset_parts?.item_name || '',
       'Status': item.status,
@@ -267,14 +273,14 @@ export default function InspectionReportPage() {
             
             <div className="flex items-center gap-2 bg-white rounded-xl shadow-sm border border-slate-100 h-10 px-3 shrink-0">
               <CalendarIcon className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-              <Select value={selectedYear} onValueChange={setSelectedYear}>
+              <Select value={selectedBatchId} onValueChange={setSelectedBatchId}>
                 <SelectTrigger className="h-9 border-none shadow-none bg-transparent font-bold text-[10px] uppercase tracking-widest text-slate-600 min-w-[120px] focus:ring-0 p-0">
-                  <SelectValue placeholder="Campaign Year" />
+                  <SelectValue placeholder="Audit Campaign" />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">
                   <SelectItem value="all" className="text-xs">All Campaigns</SelectItem>
-                  {availableYears.map(year => (
-                    <SelectItem key={year} value={year} className="text-xs">Inspection {year}</SelectItem>
+                  {inspectionBatches.map(batch => (
+                    <SelectItem key={batch.id} value={batch.id} className="text-xs">{batch.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -405,7 +411,7 @@ export default function InspectionReportPage() {
                           </div>
                           <div className="space-y-1">
                             <p className="font-bold text-slate-900">No inspection records found</p>
-                            <p className="text-xs text-slate-400 max-w-[240px] mx-auto">Complete an asset audit or adjust your year filter to populate this report log.</p>
+                            <p className="text-xs text-slate-400 max-w-[240px] mx-auto">Complete an asset audit or adjust your campaign filter to populate this report log.</p>
                           </div>
                         </div>
                       </TableCell>
