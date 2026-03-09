@@ -116,7 +116,6 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 function AssetSkeleton() {
   return (
@@ -1000,70 +999,60 @@ export default function AssetPage() {
                   <ScrollArea className="h-[400px]">
                     <div className="p-6 space-y-8">
                       {/* Project Section */}
-                      <Collapsible className="space-y-4 pb-2" defaultOpen={false}>
-                        <CollapsibleTrigger className="flex items-center justify-between w-full group">
-                          <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-2 flex-1 text-left">Active Projects</h4>
-                          <ChevronDown className="h-3 w-3 text-slate-400 group-data-[state=open]:rotate-180 transition-transform ml-2 mb-2" />
-                        </CollapsibleTrigger>
-                        <CollapsibleContent>
-                          <div className="flex flex-wrap gap-x-4 gap-y-2 pt-2">
-                            {filterOptions.projects.map((opt) => (
-                              <div key={opt.value} className="flex items-center space-x-2 group">
+                      <div className="space-y-4 pb-2">
+                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-2 flex-1 text-left">Active Projects</h4>
+                        <div className="flex flex-wrap gap-x-4 gap-y-2 pt-2">
+                          {filterOptions.projects.map((opt) => (
+                            <div key={opt.value} className="flex items-center space-x-2 group">
+                              <Checkbox 
+                                id={`project-${opt.value}`} 
+                                checked={selectedProjects.includes(opt.value)}
+                                onCheckedChange={(checked) => {
+                                  setSelectedProjects(prev => checked ? [...prev, opt.value] : prev.filter(v => v !== opt.value));
+                                }}
+                                className="size-4 rounded border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all"
+                              />
+                              <label htmlFor={`project-${opt.value}`} className="text-xs font-bold text-slate-600 group-hover:text-slate-900 cursor-pointer transition-colors select-none">
+                                {opt.label}
+                              </label>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Classification Taxonomy */}
+                      <div className="space-y-4">
+                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-2 flex-1 text-left">Classification Taxonomy</h4>
+                        <div className="flex flex-wrap gap-x-4 gap-y-2 pt-2">
+                          {filterOptions.categories.map((cat) => {
+                            const groupOptions = filterOptions.groups.filter(g => g.category_id === cat.value);
+                            const groupIds = groupOptions.map(g => g.value);
+                            const isAllGroupsSelected = groupIds.length > 0 && groupIds.every(id => selectedGroups.includes(id));
+
+                            return (
+                              <div key={cat.value} className="flex items-center space-x-2 group">
                                 <Checkbox 
-                                  id={`project-${opt.value}`} 
-                                  checked={selectedProjects.includes(opt.value)}
+                                  id={`cat-${cat.value}`} 
+                                  checked={selectedCategories.includes(cat.value) || isAllGroupsSelected}
                                   onCheckedChange={(checked) => {
-                                    setSelectedProjects(prev => checked ? [...prev, opt.value] : prev.filter(v => v !== opt.value));
+                                    if (checked) {
+                                      setSelectedCategories(prev => Array.from(new Set([...prev, cat.value])));
+                                      setSelectedGroups(prev => Array.from(new Set([...prev, ...groupIds])));
+                                    } else {
+                                      setSelectedCategories(prev => prev.filter(v => v !== cat.value));
+                                      setSelectedGroups(prev => prev.filter(v => !groupIds.includes(v)));
+                                    }
                                   }}
                                   className="size-4 rounded border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all"
                                 />
-                                <label htmlFor={`project-${opt.value}`} className="text-xs font-bold text-slate-600 group-hover:text-slate-900 cursor-pointer transition-colors select-none">
-                                  {opt.label}
+                                <label htmlFor={`cat-${cat.value}`} className="text-xs font-bold text-slate-600 group-hover:text-slate-900 cursor-pointer transition-colors select-none uppercase tracking-tight">
+                                  {cat.label}
                                 </label>
                               </div>
-                            ))}
-                          </div>
-                        </CollapsibleContent>
-                      </Collapsible>
-
-                      {/* Classification Taxonomy */}
-                      <Collapsible className="space-y-4" defaultOpen={false}>
-                        <CollapsibleTrigger className="flex items-center justify-between w-full group">
-                          <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-2 flex-1 text-left">Classification Taxonomy</h4>
-                          <ChevronDown className="h-3 w-3 text-slate-400 group-data-[state=open]:rotate-180 transition-transform ml-2 mb-2" />
-                        </CollapsibleTrigger>
-                        <CollapsibleContent>
-                          <div className="flex flex-wrap gap-x-4 gap-y-2 pt-2">
-                            {filterOptions.categories.map((cat) => {
-                              const groupOptions = filterOptions.groups.filter(g => g.category_id === cat.value);
-                              const groupIds = groupOptions.map(g => g.value);
-                              const isAllGroupsSelected = groupIds.length > 0 && groupIds.every(id => selectedGroups.includes(id));
-
-                              return (
-                                <div key={cat.value} className="flex items-center space-x-2 group">
-                                  <Checkbox 
-                                    id={`cat-${cat.value}`} 
-                                    checked={selectedCategories.includes(cat.value) || isAllGroupsSelected}
-                                    onCheckedChange={(checked) => {
-                                      if (checked) {
-                                        setSelectedCategories(prev => Array.from(new Set([...prev, cat.value])));
-                                        setSelectedGroups(prev => Array.from(new Set([...prev, ...groupIds])));
-                                      } else {
-                                        setSelectedCategories(prev => prev.filter(v => v !== cat.value));
-                                        setSelectedGroups(prev => prev.filter(v => !groupIds.includes(v)));
-                                      }
-                                    }}
-                                    className="size-4 rounded border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-all"
-                                  />
-                                  <label htmlFor={`cat-${cat.value}`} className="text-xs font-bold text-slate-600 group-hover:text-slate-900 cursor-pointer transition-colors select-none uppercase tracking-tight">
-                                    {cat.label}
-                                  </label>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </CollapsibleContent>
-                      </Collapsible>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
                   </ScrollArea>
                 </PopoverContent>
@@ -1341,7 +1330,7 @@ export default function AssetPage() {
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory</span>
-              <span className="font-bold text-slate-900">{filteredAndSortedParts.length} Records</span>
+              <span className="font-bold text-slate-900">{filteredAndSortedLicenses.length} Records</span>
             </div>
             <div className="h-4 w-px bg-slate-300 hidden sm:block" />
             <div className="flex items-center gap-3">
