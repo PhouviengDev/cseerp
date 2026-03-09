@@ -13,6 +13,8 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   SidebarRail,
+  SidebarGroup,
+  SidebarGroupLabel,
 } from '@/components/ui/sidebar';
 import {
   LayoutDashboard,
@@ -27,6 +29,10 @@ import {
   ClipboardCheck,
   FileText,
   HelpCircle,
+  Zap,
+  ShieldCheck,
+  Compass,
+  Cpu
 } from 'lucide-react';
 import { Header } from './Header';
 import { usePathname, useRouter } from 'next/navigation';
@@ -41,91 +47,111 @@ interface AppLayoutProps {
   children: React.ReactNode;
 }
 
-const navItems = [
+const navGroups = [
   {
-    label: 'Dashboard',
-    icon: LayoutDashboard,
-    href: '/',
-    subItems: [
-      { href: '/', label: 'D-I', exact: true },
-      { href: '/dashboard/d-s', label: 'D-S', exact: true },
-      { href: '/asset/dashboard-a', label: 'D-A', exact: true },
-    ],
-  },
-  { href: '/catalog', icon: Boxes, label: 'Spare Part' },
-  { href: '/inventory', icon: FlaskConical, label: 'Inventory' },
-  {
-    label: 'Asset',
-    icon: Archive,
-    href: '/asset',
-    subItems: [
-      { href: '/asset', label: 'All Assets', exact: true },
-      { href: '/asset/licenses', label: 'Licenses', exact: true },
-      { href: '/asset/disposal', label: 'Disposal', exact: true },
-      { href: '/asset/scan-barcode', label: 'Labeling Hub (QR)', exact: true },
-    ],
+    group: "Intelligence",
+    items: [
+      {
+        label: 'Dashboards',
+        icon: LayoutDashboard,
+        href: '/',
+        subItems: [
+          { href: '/', label: 'Overview (D-I)', exact: true },
+          { href: '/dashboard/d-s', label: 'Spares (D-S)', exact: true },
+          { href: '/asset/dashboard-a', label: 'Assets (D-A)', exact: true },
+        ],
+      },
+    ]
   },
   {
-    label: 'Transactions',
-    icon: Replace,
-    href: '/receive',
-    subItems: [
-      { href: '/receive', label: 'Receive / Returns', exact: true },
-      { href: '/issue', label: 'Issue / Checkout', exact: true },
-    ],
+    group: "Primary Registry",
+    items: [
+      { href: '/catalog', icon: Boxes, label: 'Spare Parts' },
+      { href: '/inventory', icon: FlaskConical, label: 'Inventory' },
+      {
+        label: 'Fixed Assets',
+        icon: Archive,
+        href: '/asset',
+        subItems: [
+          { href: '/asset', label: 'All Assets', exact: true },
+          { href: '/asset/licenses', label: 'Licenses', exact: true },
+          { href: '/asset/disposal', label: 'Disposal', exact: true },
+          { href: '/asset/scan-barcode', label: 'Labeling Hub (QR)', exact: true },
+        ],
+      },
+    ]
   },
   {
-    label: 'Purchasing',
-    icon: ShoppingCart,
-    href: '/requests',
-    subItems: [
-      { href: '/requests', label: 'Purchase Requests', exact: true },
-      { href: '/order', label: 'Purchase Orders', exact: true },
-    ],
-  },
-  { href: '/movement', icon: History, label: 'Movement' },
-  { href: '/transfer', icon: Replace, label: 'Transfer' },
-  {
-    label: 'Data Manage',
-    icon: Database,
-    href: '/data-manage',
-    subItems: [
-      { href: '/data-manage/types', label: 'Types' },
-      { href: '/data-manage/categories', label: 'Categories' },
-      { href: '/data-manage/groups', label: 'Groups' },
-      { href: '/data-manage/locations', label: 'Locations' },
-      { href: '/data-manage/departments', label: 'Departments' },
-      { href: '/data-manage/projects', label: 'Projects' },
-      { href: '/data-manage/floors', label: 'Floors' },
-      { href: '/data-manage/employees', label: 'Employees' },
-      { href: '/data-manage/suppliers', label: 'Suppliers' },
-      { href: '/data-manage/manufacturers', label: 'Manufacturers' },
-      { href: '/data-manage/colors', label: 'Colors' },
-      { href: '/data-manage/statuses', label: 'Statuses' },
-      { href: '/data-manage/kits', label: 'Kits' },
-      { href: '/data-manage/picklist-checkout', label: 'Picklist Checkout' },
-      { href: '/data-manage/recycle-bin', label: 'Recycle Bin' },
-    ],
+    group: "Operational Flow",
+    items: [
+      {
+        label: 'Transactions',
+        icon: Replace,
+        href: '/receive',
+        subItems: [
+          { href: '/receive', label: 'Receive / Returns', exact: true },
+          { href: '/issue', label: 'Issue / Checkout', exact: true },
+        ],
+      },
+      {
+        label: 'Purchasing',
+        icon: ShoppingCart,
+        href: '/requests',
+        subItems: [
+          { href: '/requests', label: 'Purchase Requests', exact: true },
+          { href: '/order', label: 'Purchase Orders', exact: true },
+        ],
+      },
+      { href: '/movement', icon: History, label: 'Audit Trail' },
+      { href: '/transfer', icon: Compass, label: 'Site Transfer' },
+    ]
   },
   {
-    label: 'Reports',
-    icon: FileText,
-    href: '/reports/activity',
-    subItems: [
-      { href: '/reports/activity', label: 'Activity Report', exact: true },
-      { href: '/reports/asset-report', label: 'Asset Report', exact: true },
-      { href: '/reports/depreciation', label: 'Depreciation', exact: true },
-      { href: '/reports/inspections', label: 'Inspection Report', exact: true },
-    ],
-  },
-  { href: '/inspections', icon: ClipboardCheck, label: 'Inspections' },
+    group: "System Governance",
+    items: [
+      {
+        label: 'Data Manage',
+        icon: Database,
+        href: '/data-manage',
+        subItems: [
+          { href: '/data-manage/types', label: 'Types' },
+          { href: '/data-manage/categories', label: 'Categories' },
+          { href: '/data-manage/groups', label: 'Groups' },
+          { href: '/data-manage/locations', label: 'Locations' },
+          { href: '/data-manage/departments', label: 'Departments' },
+          { href: '/data-manage/projects', label: 'Projects' },
+          { href: '/data-manage/floors', label: 'Floors' },
+          { href: '/data-manage/employees', label: 'Employees' },
+          { href: '/data-manage/suppliers', label: 'Suppliers' },
+          { href: '/data-manage/manufacturers', label: 'Manufacturers' },
+          { href: '/data-manage/colors', label: 'Colors' },
+          { href: '/data-manage/statuses', label: 'Statuses' },
+          { href: '/data-manage/kits', label: 'Kits' },
+          { href: '/data-manage/picklist-checkout', label: 'Picklist Checkout' },
+          { href: '/data-manage/recycle-bin', label: 'Recycle Bin' },
+        ],
+      },
+      {
+        label: 'Reports Hub',
+        icon: FileText,
+        href: '/reports/activity',
+        subItems: [
+          { href: '/reports/activity', label: 'Activity Report', exact: true },
+          { href: '/reports/asset-report', label: 'Asset Report', exact: true },
+          { href: '/reports/depreciation', label: 'Depreciation', exact: true },
+          { href: '/reports/inspections', label: 'Inspection Report', exact: true },
+        ],
+      },
+      { href: '/inspections', icon: ClipboardCheck, label: 'Field Audits' },
+    ]
+  }
 ];
 
 export function AppLayout({ session: initialSession, children }: AppLayoutProps) {
   const pathname = usePathname();
   const [session, setSession] = useState<AuthSession | null>(initialSession);
   const sessionRef = useRef<AuthSession | null>(initialSession);
-  const [openSection, setOpenSection] = useState<string | null>(null);
+  const [openSections, setOpenSections] = useState<Set<string>>(new Set());
   const [mounted, setMounted] = useState(false);
   
   useEffect(() => {
@@ -159,7 +185,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
     }
     
     if (path === '/asset') {
-      return pathname === '/asset' || (pathname.startsWith('/asset/') && !pathname.startsWith('/asset/licenses') && !pathname.startsWith('/asset/scan-barcode') && !pathname.startsWith('/asset/dashboard-a'));
+      return pathname === '/asset' || (pathname.startsWith('/asset/') && !pathname.startsWith('/asset/licenses') && !pathname.startsWith('/asset/scan-barcode') && !pathname.startsWith('/asset/dashboard-a') && !pathname.startsWith('/asset/disposal'));
     }
     
     if (path === '/inspections') {
@@ -174,20 +200,28 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
     return pathname.startsWith(path);
   }, [pathname]);
 
+  // Auto-expand active sections
   useEffect(() => {
     if (!mounted) return;
-    const activeSection = navItems.find(item => 
-      item.subItems && (
-        isActive(item.href!) || 
-        item.subItems.some(sub => isActive(sub.href, (sub as any).exact))
-      )
-    );
-    if (activeSection) {
-      setOpenSection(activeSection.label);
-    } else {
-      setOpenSection(null);
-    }
+    const currentOpen = new Set<string>();
+    navGroups.forEach(group => {
+      group.items.forEach(item => {
+        if (item.subItems && (isActive(item.href!) || item.subItems.some(sub => isActive(sub.href, (sub as any).exact)))) {
+          currentOpen.add(item.label);
+        }
+      });
+    });
+    setOpenSections(currentOpen);
   }, [pathname, isActive, mounted]);
+
+  const toggleSection = (label: string) => {
+    setOpenSections(prev => {
+      const next = new Set(prev);
+      if (next.has(label)) next.delete(label);
+      else next.add(label);
+      return next;
+    });
+  };
 
   if (!mounted) {
     return (
@@ -205,105 +239,124 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
     <div className="flex min-h-screen w-full bg-white" suppressHydrationWarning>
       <Sidebar collapsible="icon" className="border-none bg-white" suppressHydrationWarning>
         <SidebarRail />
-        <SidebarHeader className="h-20 flex items-center justify-center">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="size-8 rounded-lg bg-primary flex items-center justify-center">
-              <Boxes className="h-5 w-5 text-white" />
+        <SidebarHeader className="h-24 flex items-center justify-center border-b border-slate-50 mb-2">
+          <Link href="/" className="flex items-center gap-3 group">
+            <div className="size-10 rounded-2xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
+              <Cpu className="h-6 w-6 text-white animate-in zoom-in duration-700" />
             </div>
-            <span className="group-data-[collapsible=icon]:hidden text-lg font-bold text-slate-900 tracking-tight">ISA SYSTEM</span>
+            <div className="flex flex-col group-data-[collapsible=icon]:hidden">
+              <span className="text-sm font-black text-slate-900 tracking-tighter leading-none">ISA SYSTEM</span>
+              <span className="text-[10px] font-bold text-primary uppercase tracking-[0.2em] mt-1">Enterprise</span>
+            </div>
           </Link>
         </SidebarHeader>
-        <SidebarContent className="px-4 pb-4">
-          <SidebarMenu className="gap-2">
-            {navItems.map((item) => {
-              const hasSubItems = !!item.subItems;
-              const isSectionActive = hasSubItems 
-                ? (isActive(item.href!) || item.subItems!.some(sub => isActive(sub.href, (sub as any).exact)))
-                : isActive(item.href!);
-              
-              if (item.subItems) {
-                return (
-                  <Collapsible
-                    key={item.label}
-                    asChild
-                    open={openSection === item.label}
-                    onOpenChange={(isOpen) => {
-                      if (isOpen) setOpenSection(item.label);
-                      else setOpenSection(null);
-                    }}
-                    className="group/collapsible"
-                  >
-                    <SidebarMenuItem>
-                      <CollapsibleTrigger asChild>
-                        <SidebarMenuButton 
-                          tooltip={item.label} 
-                          isActive={isSectionActive}
-                          className={cn(
-                            "h-11 px-4 rounded-xl transition-all duration-200",
-                            isSectionActive ? "bg-primary/10 text-primary font-bold shadow-sm" : "text-slate-400 hover:bg-slate-50 hover:text-slate-600"
-                          )}
-                        >
-                          <item.icon className={cn("size-5", isSectionActive ? "text-primary" : "text-slate-400")} />
-                          <span className="text-sm">{item.label}</span>
-                          <ChevronDown className="ml-auto h-4 w-4 shrink-0 opacity-50 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-180" />
-                        </SidebarMenuButton>
-                      </CollapsibleTrigger>
-                      <CollapsibleContent>
-                        <SidebarMenuSub className="border-l-0 ml-4 pl-4 space-y-1 mt-1">
-                          {item.subItems.map((subItem) => (
-                            <SidebarMenuSubItem key={subItem.href}>
-                              <SidebarMenuSubButton asChild isActive={isActive(subItem.href, (subItem as any).exact)} className={cn(
-                                "h-9 rounded-lg transition-all",
-                                isActive(subItem.href, (subItem as any).exact) ? "text-primary font-semibold" : "text-slate-400 hover:text-slate-600"
-                              )}>
-                                <Link href={subItem.href}>
-                                  <span className="text-[13px] truncate">{subItem.label}</span>
-                                </Link>
-                              </SidebarMenuSubButton>
-                            </SidebarMenuSubItem>
-                          ))}
-                        </SidebarMenuSub>
-                      </CollapsibleContent>
-                    </SidebarMenuItem>
-                  </Collapsible>
-                );
-              }
+        <SidebarContent className="px-3 pb-4">
+          {navGroups.map((group) => (
+            <SidebarGroup key={group.group} className="py-2">
+              <SidebarGroupLabel className="px-4 text-[9px] font-black uppercase tracking-[0.25em] text-slate-400 mb-2 group-data-[collapsible=icon]:hidden">
+                {group.group}
+              </SidebarGroupLabel>
+              <SidebarMenu className="gap-1">
+                {group.items.map((item) => {
+                  const hasSubItems = !!item.subItems;
+                  const isItemActive = hasSubItems 
+                    ? (isActive(item.href!) || item.subItems!.some(sub => isActive(sub.href, (sub as any).exact)))
+                    : isActive(item.href!);
+                  
+                  if (item.subItems) {
+                    const isOpen = openSections.has(item.label);
+                    return (
+                      <Collapsible
+                        key={item.label}
+                        asChild
+                        open={isOpen}
+                        onOpenChange={() => toggleSection(item.label)}
+                        className="group/collapsible"
+                      >
+                        <SidebarMenuItem>
+                          <CollapsibleTrigger asChild>
+                            <SidebarMenuButton 
+                              tooltip={item.label} 
+                              isActive={isItemActive}
+                              className={cn(
+                                "h-10 px-4 rounded-xl transition-all duration-300",
+                                isItemActive 
+                                  ? "bg-primary/5 text-primary font-bold" 
+                                  : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                              )}
+                            >
+                              <item.icon className={cn("size-4.5 transition-transform duration-300", isItemActive ? "text-primary" : "text-slate-400 group-hover/collapsible:scale-110")} />
+                              <span className="text-[13px]">{item.label}</span>
+                              <ChevronDown className={cn(
+                                "ml-auto h-3.5 w-3.5 shrink-0 opacity-40 transition-transform duration-300",
+                                isOpen && "rotate-180"
+                              )} />
+                            </SidebarMenuButton>
+                          </CollapsibleTrigger>
+                          <CollapsibleContent>
+                            <SidebarMenuSub className="border-l-2 border-slate-100 ml-6 pl-2 space-y-0.5 mt-1 animate-in slide-in-from-left-2 duration-300">
+                              {item.subItems.map((subItem) => (
+                                <SidebarMenuSubItem key={subItem.href}>
+                                  <SidebarMenuSubButton asChild isActive={isActive(subItem.href, (subItem as any).exact)} className={cn(
+                                    "h-8 rounded-lg transition-all duration-200",
+                                    isActive(subItem.href, (subItem as any).exact) 
+                                      ? "text-primary font-bold bg-primary/[0.03]" 
+                                      : "text-slate-400 hover:text-slate-700 hover:bg-slate-50"
+                                  )}>
+                                    <Link href={subItem.href}>
+                                      <span className="text-[12px] truncate">{subItem.label}</span>
+                                    </Link>
+                                  </SidebarMenuSubButton>
+                                </SidebarMenuSubItem>
+                              ))}
+                            </SidebarMenuSub>
+                          </CollapsibleContent>
+                        </SidebarMenuItem>
+                      </Collapsible>
+                    );
+                  }
 
-              return (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton 
-                    asChild 
-                    isActive={isSectionActive} 
-                    tooltip={item.label}
-                    className={cn(
-                      "h-11 px-4 rounded-xl transition-all duration-200",
-                      isSectionActive ? "bg-primary/10 text-primary font-bold shadow-sm" : "text-slate-400 hover:bg-slate-50 hover:text-slate-600"
-                    )}
-                  >
-                    <Link href={item.href!}>
-                      <item.icon className={cn("size-5", isSectionActive ? "text-primary" : "text-slate-400")} />
-                      <span className="text-sm">{item.label}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              );
-            })}
-            
-            <div className="pt-4 mt-4 border-t border-slate-50 group-data-[collapsible=icon]:hidden">
-              <SidebarMenuItem>
-                <SidebarMenuButton className="h-11 px-4 text-slate-400 hover:text-slate-600 rounded-xl">
-                  <HelpCircle className="size-5" />
-                  <span className="text-sm">Help / support</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </div>
-          </SidebarMenu>
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton 
+                        asChild 
+                        isActive={isItemActive} 
+                        tooltip={item.label}
+                        className={cn(
+                          "h-10 px-4 rounded-xl transition-all duration-300",
+                          isItemActive 
+                            ? "bg-primary text-white font-bold shadow-lg shadow-primary/20 scale-[1.02]" 
+                            : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                        )}
+                      >
+                        <Link href={item.href!}>
+                          <item.icon className={cn("size-4.5 transition-transform duration-300", isItemActive ? "text-white" : "text-slate-400")} />
+                          <span className="text-[13px]">{item.label}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroup>
+          ))}
         </SidebarContent>
+        
+        <div className="mt-auto p-4 border-t border-slate-50 group-data-[collapsible=icon]:hidden">
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton className="h-10 px-4 text-slate-400 hover:text-slate-900 hover:bg-slate-50 rounded-xl transition-all duration-200">
+                <HelpCircle className="size-4.5" />
+                <span className="text-[13px] font-medium">Support Center</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </div>
       </Sidebar>
 
       <div className="flex flex-1 flex-col overflow-hidden h-screen bg-white">
         <Header session={session} />
-        <SidebarInset className="flex-1 min-h-0 overflow-y-auto bg-[#F8FAFC] rounded-tl-[2.5rem] shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)] border-t border-l">
+        <SidebarInset className="flex-1 min-h-0 overflow-y-auto bg-[#F8FAFC] rounded-tl-[2.5rem] shadow-[inset_0_2px_10px_rgba(0,0,0,0.03)] border-t border-l border-slate-200/60">
           {children}
         </SidebarInset>
       </div>
