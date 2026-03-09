@@ -41,6 +41,7 @@ export function ColorManagement() {
   const [rowsPerPage, setRowsPerPage] = useState(20);
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
+  const [selectedRows, setSelectedRows] = useState(new Set<string>());
 
   const fetchColors = async () => {
     try {
@@ -171,6 +172,24 @@ export function ColorManagement() {
 
   const totalPages = Math.ceil(filteredColors.length / rowsPerPage);
 
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedRows(new Set(paginatedColors.map(c => c.id)));
+    } else {
+      setSelectedRows(new Set());
+    }
+  };
+
+  const handleSelectRow = (id: string, checked: boolean) => {
+    const newSelectedRows = new Set(selectedRows);
+    if (checked) {
+      newSelectedRows.add(id);
+    } else {
+      newSelectedRows.delete(id);
+    }
+    setSelectedRows(newSelectedRows);
+  };
+
   return (
     <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
       <div className="space-y-4">
@@ -207,8 +226,13 @@ export function ColorManagement() {
           <div className="overflow-x-auto">
             <Table>
               <TableHeader className="bg-slate-50/50">
-                <TableRow className="hover:bg-transparent border-b border-slate-100">
-                  <TableHead className="px-6 w-[50px]"><Checkbox disabled/></TableHead>
+                <TableRow className="hover:bg-transparent border-b border-slate-100 h-14">
+                  <TableHead className="px-6 w-[50px]">
+                    <Checkbox 
+                      checked={selectedRows.size > 0 && selectedRows.size === paginatedColors.length}
+                      onCheckedChange={(checked) => handleSelectAll(!!checked)}
+                    />
+                  </TableHead>
                   <TableHead className="h-14 text-[10px] font-bold uppercase tracking-widest text-slate-400">Abbreviation</TableHead>
                   <TableHead className="h-14 text-[10px] font-bold uppercase tracking-widest text-slate-400">Color name</TableHead>
                   <TableHead className="h-14 text-[10px] font-bold uppercase tracking-widest text-slate-400">Linked assets</TableHead>
@@ -223,7 +247,12 @@ export function ColorManagement() {
                 ) : paginatedColors.length > 0 ? (
                   paginatedColors.map((color) => (
                     <TableRow key={color.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
-                      <TableCell className="px-6"><Checkbox checked={selectedRows.has(color.id)}/></TableCell>
+                      <TableCell className="px-6">
+                        <Checkbox 
+                          checked={selectedRows.has(color.id)}
+                          onCheckedChange={(checked) => handleSelectRow(color.id, !!checked)}
+                        />
+                      </TableCell>
                       <TableCell className="font-mono text-[11px] font-bold text-slate-400">{color.code || '—'}</TableCell>
                       <TableCell className="font-bold text-slate-900 text-sm">{color.name}</TableCell>
                       <TableCell className="text-slate-500 text-xs font-bold bg-slate-50 w-fit px-3 py-1 rounded-full">{color.assets_count} items</TableCell>
