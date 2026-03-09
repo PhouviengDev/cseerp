@@ -33,7 +33,8 @@ import {
   Loader2,
   History,
   MapPin,
-  Building
+  Building,
+  Layers
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -337,6 +338,7 @@ export default function IssuePage() {
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Issued To (Custodian)</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Location</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Department</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Floor</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Condition</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Authorized By</TableHead>
                     <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Actions</TableHead>
@@ -390,6 +392,12 @@ export default function IssuePage() {
                           </div>
                         </TableCell>
                         <TableCell>
+                          <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-slate-600">
+                            <Layers className="h-3.5 w-3.5 text-primary/40" />
+                            {tx.floor_name || 'N/A'}
+                          </div>
+                        </TableCell>
+                        <TableCell>
                           <div className="flex justify-center">
                             {tx.condition ? (
                               <Badge variant="outline" className="text-[9px] uppercase font-bold tracking-widest px-2.5 py-0.5 border-slate-200">
@@ -422,7 +430,7 @@ export default function IssuePage() {
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={8} className="h-64 text-center">
+                      <TableCell colSpan={9} className="h-64 text-center">
                         <div className="flex flex-col items-center justify-center gap-3">
                           <div className="size-16 bg-slate-50 rounded-3xl flex items-center justify-center">
                             <Package className="h-8 w-8 text-slate-200" />

@@ -36,7 +36,8 @@ import {
   Loader2,
   ExternalLink,
   History,
-  Building
+  Building,
+  Layers
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -344,6 +345,7 @@ export default function ReceivePage() {
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">From (Custodian/Site)</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Location</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Department</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Floor</TableHead>
                     <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Condition</TableHead>
                     <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Actions</TableHead>
                   </TableRow>
@@ -408,6 +410,12 @@ export default function ReceivePage() {
                           </div>
                         </TableCell>
                         <TableCell>
+                          <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-slate-600">
+                            <Layers className="h-3.5 w-3.5 text-primary/40" />
+                            {tx.floor_name || 'N/A'}
+                          </div>
+                        </TableCell>
+                        <TableCell>
                           <div className="flex justify-center">
                             {tx.condition ? (
                               <Badge variant="outline" className="text-[9px] uppercase font-bold tracking-widest px-2.5 py-0.5 border-slate-200">
@@ -434,7 +442,7 @@ export default function ReceivePage() {
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={8} className="h-64 text-center text-muted-foreground italic">No receipt or return records found.</TableCell>
+                      <TableCell colSpan={9} className="h-64 text-center text-muted-foreground italic">No receipt or return records found.</TableCell>
                     </TableRow>
                   )}
                 </TableBody>
