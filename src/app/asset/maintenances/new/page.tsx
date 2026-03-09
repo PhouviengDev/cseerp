@@ -1,64 +1,102 @@
-
 'use client';
 
 import { AppLayout } from '@/components/AppLayout';
 import { MaintenanceForm } from '@/components/MaintenanceForm';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Card, CardContent } from '@/components/ui/card';
-import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { ChevronRight, ArrowLeft, Wrench, PlusCircle } from 'lucide-react';
 
 export default function NewMaintenancePage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const sessionRef = useRef<AuthSession | null>(null);
 
   useEffect(() => {
     const getSession = async () => {
       const {
-        data: { session },
+        data: { session: currentSession },
       } = await supabase.auth.getSession();
-      setSession(session);
-      if (!session) {
+      if (currentSession?.user.id !== sessionRef.current?.user.id) {
+        sessionRef.current = currentSession;
+        setSession(currentSession);
+      }
+      if (!currentSession) {
         router.push('/login');
       }
       setLoading(false);
     };
 
     getSession();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
-  }, []);
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      if (newSession?.user.id !== sessionRef.current?.user.id) {
+        sessionRef.current = newSession;
+        setSession(newSession);
+      }
+    });
+
+    return () => {
+      authListener?.subscription.unsubscribe();
+    };
+  }, [router]);
 
   const handleFormSubmitted = () => {
     router.push('/asset/maintenances');
   };
 
   if (loading || !session) {
-    return <AppLayout session={session}><div className="p-8">Loading...</div></AppLayout>;
+    return (
+      <AppLayout session={null}>
+        <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+          <div className="space-y-4">
+            <div className="h-4 w-48 bg-slate-200 animate-pulse rounded" />
+            <div className="h-10 w-64 bg-slate-200 animate-pulse rounded-xl" />
+          </div>
+          <div className="h-[600px] w-full bg-slate-200 animate-pulse rounded-[2.5rem]" />
+        </div>
+      </AppLayout>
+    );
   }
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-4">
-        <div className="flex justify-between items-center">
-            <div>
-                <div className="text-sm text-muted-foreground">
-                    <Link href="/asset/maintenances" className="hover:underline">Maintenances</Link>
-                    <span className="mx-2">/</span>
-                    <span>New Maintenance</span>
-                </div>
-                <h1 className="text-3xl font-bold">New Maintenance</h1>
+      <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
+        {/* Header & Breadcrumbs */}
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
+            <Link href="/asset/maintenances" className="hover:text-primary transition-colors">Maintenances</Link>
+            <ChevronRight className="h-3 w-3" />
+            <span className="text-primary">New Event</span>
+          </div>
+          
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div className="flex items-center gap-4">
+              <Button variant="outline" size="icon" className="bg-white rounded-xl h-10 w-10 shadow-sm border-slate-200" asChild>
+                <Link href="/asset/maintenances">
+                  <ArrowLeft className="h-4 w-4" />
+                </Link>
+              </Button>
+              <div className="space-y-0.5">
+                <h1 className="text-3xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-3">
+                  <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                    <Wrench className="h-5 w-5 text-primary" />
+                  </div>
+                  Authorize Service
+                </h1>
+                <p className="text-slate-500 text-xs font-medium pl-1">Initiating a new technical maintenance or repair record.</p>
+              </div>
             </div>
-            <Button variant="outline" disabled>Import</Button>
+          </div>
         </div>
-        <Card>
-            <CardContent className="pt-6">
-                <MaintenanceForm maintenance={null} onFormSubmitted={handleFormSubmitted} />
-            </CardContent>
-        </Card>
+
+        <div className="max-w-4xl mx-auto w-full pb-12">
+          <MaintenanceForm maintenance={null} onFormSubmitted={handleFormSubmitted} />
+        </div>
       </div>
     </AppLayout>
   );
