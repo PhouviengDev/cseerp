@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -13,7 +12,25 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Search, Edit, Trash2, Download, ArrowUpDown } from 'lucide-react';
+import { 
+  PlusCircle, 
+  Search, 
+  Edit, 
+  Trash2, 
+  Download, 
+  ArrowUpDown, 
+  ChevronRight, 
+  Settings, 
+  Wrench, 
+  Activity, 
+  Banknote, 
+  Clock, 
+  CheckCircle2,
+  Package,
+  Calendar as CalendarIcon,
+  Loader2,
+  ExternalLink
+} from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -36,38 +53,21 @@ import {
 import { Input } from '@/components/ui/input';
 import { MaintenanceForm } from '@/components/MaintenanceForm';
 import { Checkbox } from './ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Link from 'next/link';
 import { format } from 'date-fns';
+import { Card, CardContent } from './ui/card';
+import { cn } from '@/lib/utils';
+import { Badge } from './ui/badge';
 
 function MaintenancesSkeleton() {
   return (
-    <div className="p-4 sm:p-8">
-      <Skeleton className="h-8 w-48 mb-4" />
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {[...Array(11)].map((_, i) => (
-                <TableHead key={i}>
-                  <Skeleton className="h-5 w-24" />
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {[...Array(5)].map((_, i) => (
-              <TableRow key={i}>
-                {[...Array(11)].map((_, j) => (
-                  <TableCell key={j}>
-                    <Skeleton className="h-5 w-full" />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
+      <Skeleton className="h-4 w-48 rounded-md" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
       </div>
+      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
     </div>
   );
 }
@@ -96,7 +96,6 @@ export function MaintenanceManagement() {
   const [rowsPerPage, setRowsPerPage] = useState(20);
   const [sortColumn, setSortColumn] = useState<keyof AssetMaintenance>('start_date');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
-
 
   const fetchMaintenances = async () => {
     try {
@@ -180,6 +179,7 @@ export function MaintenanceManagement() {
     return [...maintenances]
       .filter(m => 
         m.asset_parts?.asset_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        m.asset_parts?.item_code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         m.title?.toLowerCase().includes(searchQuery.toLowerCase())
       )
       .sort((a, b) => {
@@ -206,140 +206,253 @@ export function MaintenanceManagement() {
 
   const totalPages = Math.ceil(sortedMaintenances.length / rowsPerPage);
 
+  const analytics = useMemo(() => {
+    const total = maintenances.length;
+    const ongoing = maintenances.filter(m => !m.completion_date).length;
+    const totalCost = maintenances.reduce((acc, curr) => acc + (Number(curr.cost) || 0), 0);
+    return { total, ongoing, totalCost };
+  }, [maintenances]);
+
   if (loading) {
     return <MaintenancesSkeleton />;
   }
 
+  const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
+    <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+      <CardContent className="p-2.5 flex items-center gap-2.5">
+        <div className={cn("size-9 rounded-xl flex items-center justify-center transition-colors shadow-inner", color)}>
+          <Icon className="h-4.5 w-4.5" />
+        </div>
+        <div className="space-y-0 flex-1 min-w-0">
+          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
+          <div className="flex items-baseline gap-2">
+            <h3 className="text-lg font-bold text-slate-900 truncate">{value}</h3>
+            {sublabel && <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{sublabel}</span>}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
   return (
-    <div className="p-4 sm:p-8">
-      <div className="flex flex-wrap justify-between items-center mb-4 gap-4">
-        <h1 className="text-2xl font-bold">Asset Maintenances ({sortedMaintenances.length})</h1>
-         <div className="flex items-center gap-2 flex-wrap">
-            <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                    placeholder="Search..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10 w-full sm:w-auto"
-                />
-            </div>
-            <Button variant="outline" disabled><Download className="mr-2 h-4 w-4"/>Export</Button>
-            <Button asChild>
+    <div className="p-4 sm:p-8 space-y-3 bg-[#F5F2ED] min-h-full">
+      {/* Header Section */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
+          <span>Assets</span>
+          <ChevronRight className="h-3 w-3" />
+          <span className="text-primary">Maintenances</span>
+        </div>
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <div className="space-y-1">
+            <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-4">
+              Asset Maintenance Log
+            </h1>
+          </div>
+          <div className="flex items-center gap-3 w-full lg:w-auto">
+            <Button asChild className="flex-1 lg:flex-none shadow-md rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest">
               <Link href="/asset/maintenances/new">
-                <PlusCircle className="mr-2 h-4 w-4"/>New
+                <PlusCircle className="mr-2 h-4 w-4" /> New Event
               </Link>
             </Button>
+            <Button variant="outline" className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200">
+              <Download className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Analytical Stats Bar */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        <StatCard 
+          icon={Wrench} 
+          label="Total Events" 
+          value={analytics.total} 
+          sublabel="Records" 
+          color="bg-primary/5 text-primary" 
+        />
+        <StatCard 
+          icon={Activity} 
+          label="Ongoing Repairs" 
+          value={analytics.ongoing} 
+          sublabel="Active" 
+          color="bg-amber-50 text-amber-600" 
+        />
+        <StatCard 
+          icon={Banknote} 
+          label="Total Investment" 
+          value={formatCurrency(analytics.totalCost, 'USD')} 
+          sublabel="Cost to date" 
+          color="bg-success/5 text-success" 
+        />
+      </div>
+
+      {/* Unified Search & Utility Bar */}
+      <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+          <div className="relative flex-1 w-full lg:w-auto px-1">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+              <Input 
+                placeholder="Search by asset tag, name or title..." 
+                value={searchQuery} 
+                onChange={(e) => setSearchQuery(e.target.value)} 
+                className="pl-10 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full" 
+              />
           </div>
       </div>
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="px-4 w-[50px]"><Checkbox /></TableHead>
-                <TableHead>ASSET</TableHead>
-                <TableHead>TYPE</TableHead>
-                <TableHead>NAME</TableHead>
-                <TableHead>START DATE</TableHead>
-                <TableHead>END DATE</TableHead>
-                <TableHead>COST</TableHead>
-                <TableHead>SUPPLIER</TableHead>
-                <TableHead>NOTES</TableHead>
-                <TableHead>ATTACHMENTS</TableHead>
-                <TableHead className="text-center">EDIT</TableHead>
-                <TableHead className="text-center">DELETE</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {paginatedMaintenances.length > 0 ? (
-                paginatedMaintenances.map((maintenance) => (
-                  <TableRow key={maintenance.id}>
-                    <TableCell className="px-4"><Checkbox /></TableCell>
-                    <TableCell>
-                      <Link href={`/asset/${maintenance.asset_id}`} className="font-medium text-primary hover:underline">
-                        {maintenance.asset_parts?.item_code} - {maintenance.asset_parts?.asset_name}
-                      </Link>
-                    </TableCell>
-                    <TableCell>{maintenance.maintenance_type}</TableCell>
-                    <TableCell>{maintenance.title}</TableCell>
-                    <TableCell>{maintenance.start_date ? format(new Date(maintenance.start_date), 'PPP') : '-'}</TableCell>
-                    <TableCell>{maintenance.completion_date ? format(new Date(maintenance.completion_date), 'PPP') : '-'}</TableCell>
-                    <TableCell>{maintenance.cost ? formatCurrency(maintenance.cost, maintenance.currency) : '-'}</TableCell>
-                    <TableCell>{maintenance.suppliers?.supplier_company_name || '-'}</TableCell>
-                    <TableCell>{maintenance.notes || '-'}</TableCell>
-                    <TableCell>{'-'}</TableCell>
-                    <TableCell className="text-center">
-                        <Button variant="ghost" size="icon" onClick={() => openEditDialog(maintenance)}>
-                            <Edit className="h-4 w-4" />
-                        </Button>
-                    </TableCell>
-                    <TableCell className="text-center">
-                         <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(maintenance)} className="text-destructive hover:text-destructive">
-                            <Trash2 className="h-4 w-4" />
-                        </Button>
+
+      {/* Main Table Card */}
+      <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader className="bg-slate-50/50 h-12">
+                <TableRow className="hover:bg-transparent border-b border-slate-100">
+                  <TableHead className="px-8 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Hardware Identity</TableHead>
+                  <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Event Profile</TableHead>
+                  <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Timeline</TableHead>
+                  <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Procurement</TableHead>
+                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {paginatedMaintenances.length > 0 ? (
+                  paginatedMaintenances.map((m) => (
+                    <TableRow key={m.id} className="group h-24 border-b border-slate-50 last:border-0 hover:bg-slate-50/80 transition-colors">
+                      <TableCell className="px-8">
+                        <div className="flex flex-col gap-1">
+                          <Link 
+                            href={`/asset/${m.asset_id}`} 
+                            className="text-sm font-bold text-slate-900 hover:text-primary transition-colors flex items-center gap-1 group/link"
+                          >
+                            {m.asset_parts?.asset_name || m.asset_parts?.item_name}
+                            <ExternalLink className="h-3 w-3 opacity-0 group-hover/link:opacity-100 transition-opacity" />
+                          </Link>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-tighter">TAG: {m.asset_parts?.item_code}</span>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-center px-4">
+                        <div className="flex flex-col gap-1 items-center">
+                          <Badge variant="outline" className="text-[9px] uppercase font-bold tracking-widest px-2 py-0.5 border-none bg-primary/5 text-primary">
+                            {m.maintenance_type}
+                          </Badge>
+                          <span className="text-xs font-bold text-slate-700 truncate max-w-[180px]">{m.title}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-center px-4">
+                        <div className="flex flex-col gap-1 items-center">
+                          <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-900">
+                            <CalendarIcon className="h-3 w-3 text-slate-300" />
+                            {m.start_date ? format(new Date(m.start_date), 'MMM dd, yyyy') : '—'}
+                          </div>
+                          {m.completion_date ? (
+                            <div className="flex items-center gap-1 text-[9px] font-bold text-success uppercase tracking-tighter">
+                              <CheckCircle2 className="h-2.5 w-2.5" /> Done
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-1 text-[9px] font-bold text-amber-500 uppercase tracking-tighter">
+                              <Clock className="h-2.5 w-2.5" /> Ongoing
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-center px-4">
+                        <div className="flex flex-col gap-1 items-center">
+                          <span className="text-xs font-mono font-bold text-slate-900">{m.cost ? formatCurrency(m.cost, m.currency) : '—'}</span>
+                          <span className="text-[10px] text-slate-400 font-medium truncate max-w-[140px] italic">{m.suppliers?.supplier_company_name || 'Internal'}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right pr-10">
+                        <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                          <Button variant="ghost" size="icon" onClick={() => openEditDialog(m)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
+                          <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(m)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={5} className="h-64 text-center">
+                      <div className="flex flex-col items-center justify-center gap-3">
+                        <div className="size-16 bg-slate-50 rounded-3xl flex items-center justify-center">
+                          <Wrench className="h-8 w-8 text-slate-200" />
+                        </div>
+                        <div className="space-y-1">
+                          <p className="font-bold text-slate-900">No maintenance records</p>
+                          <p className="text-xs text-slate-400">Log your first service event to populate this register.</p>
+                        </div>
+                      </div>
                     </TableCell>
                   </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={12} className="h-24 text-center">
-                    No maintenance records found.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
 
-        <div className="flex items-center justify-between mt-4">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span>Show</span>
-            <Select value={String(rowsPerPage)} onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}>
-              <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="10">10</SelectItem>
-                <SelectItem value="20">20</SelectItem>
-                <SelectItem value="50">50</SelectItem>
-                <SelectItem value="100">100</SelectItem>
+      {/* Pagination Footer */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        <div className="flex items-center gap-2 px-2">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Archive Scope</span>
+          <span className="font-bold text-slate-900">{filteredMaintenances.length} Total Logs</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-6">
+          <div className="flex items-center gap-3">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Page Size:</span>
+            <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
+              <SelectTrigger className="w-[70px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent className="rounded-xl border-none shadow-2xl">
+                {[10, 20, 50].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}
               </SelectContent>
             </Select>
-            <span>items per page</span>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>{'< Prev'}</Button>
-            <span>{page} of {totalPages || 1}</span>
-            <Button variant="outline" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>{'Next >'}</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Previous</Button>
+            <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">
+              Page {page} of {totalPages || 1}
+            </div>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Next</Button>
           </div>
         </div>
+      </div>
       
       <Dialog open={isFormOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>{selectedMaintenance ? 'Edit Maintenance' : 'Create New Maintenance'}</DialogTitle>
-            <DialogDescription>
-              {selectedMaintenance ? `Update the details for this maintenance record.` : 'Fill out the form below to add a new maintenance record.'}
-            </DialogDescription>
-          </DialogHeader>
-            <MaintenanceForm
-                maintenance={selectedMaintenance}
-                onFormSubmitted={handleFormSubmitted}
-            />
+        <DialogContent className="max-w-3xl rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col max-h-[90vh]">
+          <div className="bg-slate-50 p-6 border-b border-slate-100 shrink-0">
+            <DialogHeader>
+              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">{selectedMaintenance ? 'Edit Maintenance' : 'Create New Maintenance'}</DialogTitle>
+              <DialogDescription className="font-medium text-slate-500 pl-1">Document technical service or repair events for equipment.</DialogDescription>
+            </DialogHeader>
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            <div className="p-8">
+              <MaintenanceForm
+                  maintenance={selectedMaintenance}
+                  onFormSubmitted={handleFormSubmitted}
+              />
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete this maintenance record.
-            </AlertDialogDescription>
+        <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10">
+          <AlertDialogHeader className="space-y-4">
+            <div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0">
+              <Trash2 className="h-8 w-8 text-destructive" />
+            </div>
+            <div className="space-y-2">
+              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Record?</AlertDialogTitle>
+              <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
+                This will permanently remove the maintenance history for this asset. This action is final and cannot be reversed.
+              </AlertDialogDescription>
+            </div>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm}>
-              Continue
-            </AlertDialogAction>
+          <AlertDialogFooter className="mt-10 gap-3">
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Purge Record</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
