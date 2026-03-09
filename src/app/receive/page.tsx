@@ -272,7 +272,7 @@ export default function ReceivePage() {
                 <div className="size-10 bg-success/10 rounded-xl flex items-center justify-center">
                   <ArrowDownCircle className="h-6 w-6 text-success" />
                 </div>
-                Receiving Log
+                Receiving / Returns
               </h1>
             </div>
             <Button onClick={() => setCreateDialogOpen(true)} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
@@ -391,6 +391,11 @@ export default function ReceivePage() {
                               </div>
                               <span className="text-xs font-bold text-slate-900 truncate max-w-[120px]">{tx.received_by}</span>
                             </div>
+                            {tx.requested_by && (
+                              <div className="flex items-center gap-1 text-[9px] font-bold text-primary uppercase">
+                                From: {tx.requested_by}
+                              </div>
+                            )}
                             <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                               <MapPin className="h-3 w-3 text-primary/40" />
                               {tx.location_name || 'Main Vault'}

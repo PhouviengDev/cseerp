@@ -70,8 +70,8 @@ const navItems = [
     icon: Replace,
     href: '/receive',
     subItems: [
-      { href: '/receive', label: 'Receive', exact: true },
-      { href: '/issue', label: 'Issue', exact: true },
+      { href: '/receive', label: 'Receive / Returns', exact: true },
+      { href: '/issue', label: 'Issue / Checkout', exact: true },
     ],
   },
   {

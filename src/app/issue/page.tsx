@@ -266,7 +266,7 @@ export default function IssuePage() {
                 <div className="size-10 bg-amber-50 rounded-xl flex items-center justify-center">
                   <ArrowUpRight className="h-6 w-6 text-amber-600" />
                 </div>
-                Issuance Log
+                Issuance / Checkout
               </h1>
             </div>
             <Button onClick={() => setCreateDialogOpen(true)} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
@@ -385,6 +385,9 @@ export default function IssuePage() {
                               </div>
                               <span className="text-xs font-bold text-slate-900 truncate max-w-[120px]">{tx.requested_by}</span>
                             </div>
+                            {tx.condition && (
+                              <Badge variant="outline" className="text-[8px] uppercase font-bold tracking-tighter border-slate-200 py-0">{tx.condition}</Badge>
+                            )}
                             <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                               <User className="h-3 w-3 text-primary/40" />
                               By : {tx.issued_by?.split('@')[0]}
@@ -503,6 +506,6 @@ export default function IssuePage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </AppLayout>
+    </div>
   );
 }
