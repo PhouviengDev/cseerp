@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -83,21 +84,20 @@ const SortableHeader = ({
 }) => {
   return (
     <TableHead className="h-14 px-4 bg-slate-50/50">
-        <div className="flex items-center justify-center gap-1.5 group relative">
+        <div className="relative flex items-center justify-center h-full w-full group">
             <span className="absolute left-0 p-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-default">
                 <GripVertical className="h-3.5 w-3.5 text-slate-400" />
             </span>
             {sortable ? (
-                <Button 
-                  variant="ghost" 
+                <button 
                   onClick={() => onSort?.(id)} 
-                  className="h-8 px-2 text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900 transition-colors mx-auto"
+                  className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
                 >
-                  {label}
-                  <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
-                </Button>
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
+                  <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
+                </button>
             ) : (
-                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 px-2 mx-auto">{label}</span>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 text-center">{label}</span>
             )}
         </div>
     </TableHead>

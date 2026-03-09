@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -57,7 +58,7 @@ export default function InspectionReportPage() {
     const getSessionAndData = async () => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       setSession(currentSession);
-      if (!session) {
+      if (!currentSession) {
         router.push('/login');
         return;
       }
@@ -296,15 +297,15 @@ export default function InspectionReportPage() {
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <Table>
-                <TableHeader className="bg-slate-50/50">
+                <TableHeader className="bg-slate-50/50 h-12">
                   <TableRow className="hover:bg-transparent border-b border-slate-100 h-14">
-                    <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Date & Time</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Asset Identity</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inspection Status</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Condition Rating</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Site Verification</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inspector</TableHead>
-                    <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Evidence</TableHead>
+                    <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Date & Time</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Asset Identity</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inspection Status</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Condition Rating</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Site Verification</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inspector</TableHead>
+                    <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Evidence</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -312,13 +313,13 @@ export default function InspectionReportPage() {
                     filteredInspections.map((item) => (
                       <TableRow key={item.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">
                         <TableCell className="px-8">
-                          <div className="flex flex-col gap-0.5">
+                          <div className="flex flex-col gap-0.5 items-center">
                             <span className="text-xs font-bold text-slate-900">{format(new Date(item.created_at), 'MMM dd, yyyy')}</span>
                             <span className="text-[10px] text-slate-400 font-medium">{format(new Date(item.created_at), 'p')}</span>
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="flex flex-col gap-1">
+                          <div className="flex flex-col gap-1 items-center">
                             <Link 
                                 href={`/asset/${item.asset_id}`} 
                                 className="font-bold text-sm text-slate-900 hover:text-primary transition-colors flex items-center gap-1 group/link"
@@ -334,23 +335,27 @@ export default function InspectionReportPage() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant={item.status === 'Found' ? 'success' : 'destructive'} className="text-[9px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-md border-none shadow-sm">
-                            {item.status === 'Found' ? <CheckCircle2 className="h-3 w-3 mr-1.5" /> : <XCircle className="h-3 w-3 mr-1.5" />}
-                            {item.status}
-                          </Badge>
+                          <div className="flex justify-center">
+                            <Badge variant={item.status === 'Found' ? 'success' : 'destructive'} className="text-[9px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-md border-none shadow-sm">
+                              {item.status === 'Found' ? <CheckCircle2 className="h-3 w-3 mr-1.5" /> : <XCircle className="h-3 w-3 mr-1.5" />}
+                              {item.status}
+                            </Badge>
+                          </div>
                         </TableCell>
                         <TableCell>
-                          {item.status === 'Found' ? (
-                            <div className="flex flex-col gap-1.5">
-                                <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">{item.condition}</span>
-                                <Badge variant="outline" className={cn("text-[8px] h-5 font-bold tracking-tighter border-none shadow-inner", getRatingColor(item.condition_rating))}>
-                                    {item.condition_rating?.toUpperCase()}
-                                </Badge>
-                            </div>
-                          ) : <span className="text-slate-200">—</span>}
+                          <div className="flex justify-center">
+                            {item.status === 'Found' ? (
+                              <div className="flex flex-col gap-1.5 items-center">
+                                  <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">{item.condition}</span>
+                                  <Badge variant="outline" className={cn("text-[8px] h-5 font-bold tracking-tighter border-none shadow-inner", getRatingColor(item.condition_rating))}>
+                                      {item.condition_rating?.toUpperCase()}
+                                  </Badge>
+                              </div>
+                            ) : <span className="text-slate-200">—</span>}
+                          </div>
                         </TableCell>
                         <TableCell>
-                          <div className="flex flex-col gap-1">
+                          <div className="flex flex-col gap-1 items-center">
                             <div className="flex items-center gap-1.5">
                                 {item.location_correct ? (
                                     <div className="size-1.5 rounded-full bg-success shadow-[0_0_8px_rgba(var(--success),0.5)]" />
@@ -368,7 +373,7 @@ export default function InspectionReportPage() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center justify-center gap-2">
                             <div className="size-7 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 border border-slate-200">
                                 {item.inspector_email?.substring(0, 1).toUpperCase()}
                             </div>
@@ -378,7 +383,7 @@ export default function InspectionReportPage() {
                           </div>
                         </TableCell>
                         <TableCell className="text-right pr-10">
-                          <div className="flex items-center justify-end gap-2">
+                          <div className="flex items-center justify-center gap-2">
                             {item.photo_url ? (
                               <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-primary/5 hover:text-primary transition-all shadow-sm group/btn" asChild title="View Evidence">
                                   <a href={item.photo_url} target="_blank" rel="noopener noreferrer">
@@ -417,13 +422,13 @@ export default function InspectionReportPage() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Report Scope</span>
-              <span className="font-bold text-slate-900">{filteredInspections.length} Total Logs</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Report Scope</span>
+              <span className="font-bold text-slate-900 text-center">{filteredInspections.length} Total Logs</span>
             </div>
             <div className="h-4 w-px bg-slate-300 hidden sm:block" />
             <div className="flex items-center gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Critical Issues:</span>
-                <span className={cn("font-bold", summaryStats.critical > 0 ? "text-destructive" : "text-slate-900")}>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Critical Issues:</span>
+                <span className={cn("font-bold text-center", summaryStats.critical > 0 ? "text-destructive" : "text-slate-900")}>
                   {summaryStats.critical}
                 </span>
             </div>

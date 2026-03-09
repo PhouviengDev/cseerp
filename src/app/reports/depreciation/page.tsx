@@ -71,21 +71,20 @@ const SortableReportHeader = ({
 
   return (
     <TableHead ref={setNodeRef} style={style} {...attributes} className={cn("px-4 py-4 h-12 bg-slate-50/50", className)}>
-      <div className="flex items-center gap-1 group">
-        <span {...listeners} className="cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="relative flex items-center justify-center h-full w-full group">
+        <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
           <GripVertical className="h-3.5 w-3.5 text-slate-400" />
         </span>
         {sortable ? (
-          <Button
-            variant="ghost"
+          <button
             onClick={() => onSort?.(id)}
-            className="h-auto p-0 hover:bg-transparent hover:text-slate-900 flex items-center gap-1.5"
+            className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
           >
-            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{label}</span>
-            <ArrowUpDown className="h-3 w-3 opacity-50" />
-          </Button>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
+            <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
+          </button>
         ) : (
-          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{label}</span>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{label}</span>
         )}
       </div>
     </TableHead>
@@ -485,18 +484,18 @@ export default function DepreciationReportPage() {
 
   const renderGroupCell = (row: any, columnId: string) => {
     switch (columnId) {
-      case 'name': return <TableCell key={columnId} className="px-4 text-xs font-semibold text-foreground">{row.name}</TableCell>;
-      case 'lakTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-medium text-muted-foreground">{formatLAK(row.lakTotal)}</TableCell>;
-      case 'thbTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-medium text-muted-foreground">{formatTHB(row.thbTotal)}</TableCell>;
-      case 'usdOrigTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-medium text-muted-foreground">{formatUSD(row.usdOrigTotal)}</TableCell>;
-      case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(row.usdCost)}</TableCell>;
-      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.prevAccum)}</TableCell>;
-      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.cyAccum)}</TableCell>;
-      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.dailyDepr)}</TableCell>;
-      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.cmAccum)}</TableCell>;
-      case 'yearlyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.yearlyDepr)}</TableCell>;
-      case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell>;
-      case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell>;
+      case 'name': return <TableCell key={columnId} className="px-4 text-xs font-semibold text-foreground text-center">{row.name}</TableCell>;
+      case 'lakTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-medium text-muted-foreground text-center">{formatLAK(row.lakTotal)}</TableCell>;
+      case 'thbTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-medium text-muted-foreground text-center">{formatTHB(row.thbTotal)}</TableCell>;
+      case 'usdOrigTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-medium text-muted-foreground text-center">{formatUSD(row.usdOrigTotal)}</TableCell>;
+      case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-center">{formatUSD(row.usdCost)}</TableCell>;
+      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium text-center">{formatUSD(row.prevAccum)}</TableCell>;
+      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium text-center">{formatUSD(row.cyAccum)}</TableCell>;
+      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium text-center">{formatUSD(row.dailyDepr)}</TableCell>;
+      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium text-center">{formatUSD(row.cmAccum)}</TableCell>;
+      case 'yearlyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium text-center">{formatUSD(row.yearlyDepr)}</TableCell>;
+      case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-center">{formatUSD(row.accumulated)}</TableCell>;
+      case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary text-center">{formatUSD(row.nbv)}</TableCell>;
       case 'percent': return <TableCell key={columnId} className="px-4 text-center text-[10px] font-bold">{row.percent.toFixed(1)}%</TableCell>;
       default: return null;
     }
@@ -504,23 +503,23 @@ export default function DepreciationReportPage() {
 
   const renderDetailCell = (row: any, columnId: string) => {
     switch (columnId) {
-      case 'item_code': return <TableCell key={columnId} className="px-4 text-[11px] font-medium text-muted-foreground"><Link href={`/asset/${row.id}`} className="hover:underline text-primary">{row.item_code}</Link></TableCell>;
-      case 'asset_name': return <TableCell key={columnId} className="px-4 text-xs font-semibold">{row.asset_name || row.item_name}</TableCell>;
-      case 'purchase_value': return <TableCell key={columnId} className="px-4 text-right text-xs">{row.purchase_value?.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '-'}</TableCell>;
-      case 'lak': return <TableCell key={columnId} className="px-4 text-right text-[10px] text-muted-foreground">{row.original_currency === 'LAK' ? row.purchase_value?.toLocaleString() : '-'}</TableCell>;
-      case 'thb': return <TableCell key={columnId} className="px-4 text-right text-[10px] text-muted-foreground">{row.original_currency === 'THB' ? row.purchase_value?.toLocaleString() : '-'}</TableCell>;
-      case 'usd': return <TableCell key={columnId} className="px-4 text-right text-[10px] text-muted-foreground">{row.original_currency === 'USD' ? row.purchase_value?.toLocaleString() : '-'}</TableCell>;
-      case 'original_currency': return <TableCell key={columnId} className="px-4 text-[10px] font-bold text-muted-foreground uppercase">{row.original_currency || 'USD'}</TableCell>;
-      case 'receive_date': return <TableCell key={columnId} className="px-4 text-[11px] font-medium text-muted-foreground">{row.receive_date ? format(new Date(row.receive_date), 'dd/MM/yyyy') : '-'}</TableCell>;
-      case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs">{formatUSD(row.usdCost)}</TableCell>;
-      case 'usefulLifeDisplay': return <TableCell key={columnId} className="px-4 text-right text-xs">{row.usefulLifeDisplay}</TableCell>;
-      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.prevAccum)}</TableCell>;
-      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.cyAccum)}</TableCell>;
-      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.dailyDepr)}</TableCell>;
-      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.cmAccum)}</TableCell>;
-      case 'yearlyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium">{formatUSD(row.yearlyDepr)}</TableCell>;
-      case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(row.accumulated)}</TableCell>;
-      case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary">{formatUSD(row.nbv)}</TableCell>;
+      case 'item_code': return <TableCell key={columnId} className="px-4 text-[11px] font-medium text-muted-foreground text-center"><Link href={`/asset/${row.id}`} className="hover:underline text-primary">{row.item_code}</Link></TableCell>;
+      case 'asset_name': return <TableCell key={columnId} className="px-4 text-xs font-semibold text-center">{row.asset_name || row.item_name}</TableCell>;
+      case 'purchase_value': return <TableCell key={columnId} className="px-4 text-right text-xs text-center">{row.purchase_value?.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '-'}</TableCell>;
+      case 'lak': return <TableCell key={columnId} className="px-4 text-right text-[10px] text-muted-foreground text-center">{row.original_currency === 'LAK' ? row.purchase_value?.toLocaleString() : '-'}</TableCell>;
+      case 'thb': return <TableCell key={columnId} className="px-4 text-right text-[10px] text-muted-foreground text-center">{row.original_currency === 'THB' ? row.purchase_value?.toLocaleString() : '-'}</TableCell>;
+      case 'usd': return <TableCell key={columnId} className="px-4 text-right text-[10px] text-muted-foreground text-center">{row.original_currency === 'USD' ? row.purchase_value?.toLocaleString() : '-'}</TableCell>;
+      case 'original_currency': return <TableCell key={columnId} className="px-4 text-[10px] font-bold text-muted-foreground uppercase text-center">{row.original_currency || 'USD'}</TableCell>;
+      case 'receive_date': return <TableCell key={columnId} className="px-4 text-[11px] font-medium text-muted-foreground text-center">{row.receive_date ? format(new Date(row.receive_date), 'dd/MM/yyyy') : '-'}</TableCell>;
+      case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs text-center">{formatUSD(row.usdCost)}</TableCell>;
+      case 'usefulLifeDisplay': return <TableCell key={columnId} className="px-4 text-right text-xs text-center">{row.usefulLifeDisplay}</TableCell>;
+      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium text-center">{formatUSD(row.prevAccum)}</TableCell>;
+      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium text-center">{formatUSD(row.cyAccum)}</TableCell>;
+      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium text-center">{formatUSD(row.dailyDepr)}</TableCell>;
+      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium text-center">{formatUSD(row.cmAccum)}</TableCell>;
+      case 'yearlyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-medium text-center">{formatUSD(row.yearlyDepr)}</TableCell>;
+      case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-center">{formatUSD(row.accumulated)}</TableCell>;
+      case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary text-center">{formatUSD(row.nbv)}</TableCell>;
       case 'percentDepr': return <TableCell key={columnId} className="px-4 text-center text-[10px] font-bold">{row.percentDepr.toFixed(1)}%</TableCell>;
       default: return null;
     }
@@ -528,18 +527,18 @@ export default function DepreciationReportPage() {
 
   const renderGroupFooterCell = (columnId: string) => {
     switch (columnId) {
-      case 'name': return <TableCell key={columnId} className="px-4 h-12 text-[10px] font-bold uppercase tracking-widest text-slate-400">GRAND TOTAL</TableCell>;
-      case 'lakTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-bold">{formatLAK(totals.lakTotal)}</TableCell>;
-      case 'thbTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-bold">{formatTHB(totals.thbTotal)}</TableCell>;
-      case 'usdOrigTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-bold">{formatUSD(totals.usdOrigTotal)}</TableCell>;
-      case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(totals.usdCost)}</TableCell>;
-      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.prevAccum)}</TableCell>;
-      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.cyAccum)}</TableCell>;
-      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.dailyDepr)}</TableCell>;
-      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.cmAccum)}</TableCell>;
-      case 'yearlyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.yearlyDepr)}</TableCell>;
-      case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(totals.accumulated)}</TableCell>;
-      case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary">{formatUSD(totals.nbv)}</TableCell>;
+      case 'name': return <TableCell key={columnId} className="px-4 h-12 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">GRAND TOTAL</TableCell>;
+      case 'lakTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-bold text-center">{formatLAK(totals.lakTotal)}</TableCell>;
+      case 'thbTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-bold text-center">{formatTHB(totals.thbTotal)}</TableCell>;
+      case 'usdOrigTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-bold text-center">{formatUSD(totals.usdOrigTotal)}</TableCell>;
+      case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-center">{formatUSD(totals.usdCost)}</TableCell>;
+      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold text-center">{formatUSD(totals.prevAccum)}</TableCell>;
+      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold text-center">{formatUSD(totals.cyAccum)}</TableCell>;
+      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold text-center">{formatUSD(totals.dailyDepr)}</TableCell>;
+      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold text-center">{formatUSD(totals.cmAccum)}</TableCell>;
+      case 'yearlyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold text-center">{formatUSD(totals.yearlyDepr)}</TableCell>;
+      case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-center">{formatUSD(totals.accumulated)}</TableCell>;
+      case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary text-center">{formatUSD(totals.nbv)}</TableCell>;
       case 'percent': return <TableCell key={columnId} className="px-4 text-center text-xs font-bold">{totals.usdCost > 0 ? (totals.accumulated / totals.usdCost * 100).toFixed(1) : 0}%</TableCell>;
       default: return <TableCell key={columnId} />;
     }
@@ -547,15 +546,15 @@ export default function DepreciationReportPage() {
 
   const renderDetailFooterCell = (columnId: string) => {
     switch (columnId) {
-      case 'item_code': return <TableCell key={columnId} className="px-4 h-12 text-[10px] font-bold uppercase tracking-widest text-slate-400 whitespace-nowrap">GRAND TOTAL (ALL PAGES)</TableCell>;
-      case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(totals.usdCost)}</TableCell>;
-      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.prevAccum)}</TableCell>;
-      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.cyAccum)}</TableCell>;
-      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.dailyDepr)}</TableCell>;
-      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.cmAccum)}</TableCell>;
-      case 'yearlyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold">{formatUSD(totals.yearlyDepr)}</TableCell>;
-      case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold">{formatUSD(totals.accumulated)}</TableCell>;
-      case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary">{formatUSD(totals.nbv)}</TableCell>;
+      case 'item_code': return <TableCell key={columnId} className="px-4 h-12 text-[10px] font-bold uppercase tracking-widest text-slate-400 whitespace-nowrap text-center">GRAND TOTAL (ALL PAGES)</TableCell>;
+      case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-center">{formatUSD(totals.usdCost)}</TableCell>;
+      case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold text-center">{formatUSD(totals.prevAccum)}</TableCell>;
+      case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold text-center">{formatUSD(totals.cyAccum)}</TableCell>;
+      case 'dailyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold text-center">{formatUSD(totals.dailyDepr)}</TableCell>;
+      case 'cmAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold text-center">{formatUSD(totals.cmAccum)}</TableCell>;
+      case 'yearlyDepr': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold text-center">{formatUSD(totals.yearlyDepr)}</TableCell>;
+      case 'accumulated': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-center">{formatUSD(totals.accumulated)}</TableCell>;
+      case 'nbv': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-primary text-center">{formatUSD(totals.nbv)}</TableCell>;
       default: return <TableCell key={columnId} />;
     }
   };
@@ -780,8 +779,8 @@ export default function DepreciationReportPage() {
 
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
               <div className="flex items-center gap-2 px-2">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory Range</span>
-                <span className="font-bold text-slate-900">{assetSummaries.length} Records</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inventory Range</span>
+                <span className="font-bold text-slate-900 text-center">{assetSummaries.length} Records</span>
               </div>
               <div className="flex flex-wrap items-center gap-6">
                 <div className="flex items-center gap-3">

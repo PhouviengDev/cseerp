@@ -121,18 +121,21 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
   };
 
   return (
-    <TableHead ref={setNodeRef} style={style} {...attributes} className="h-14 px-4">
-        <div className="flex items-center justify-center gap-1.5 group relative">
+    <TableHead ref={setNodeRef} style={style} {...attributes} className="h-14 px-4 bg-slate-50/50">
+        <div className="relative flex items-center justify-center h-full w-full group">
             <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
                 <GripVertical className="h-4 w-4 text-muted-foreground/40" />
             </span>
             {sortable ? (
-                <Button variant="ghost" onClick={() => onSort(id)} className="h-8 px-2 text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900 transition-colors mx-auto">
-                {label}
-                <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
-                </Button>
+                <button 
+                  onClick={() => onSort(id)} 
+                  className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
+                >
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
+                  <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
+                </button>
             ) : (
-                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 px-2 mx-auto">{label}</span>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 px-2 mx-auto text-center">{label}</span>
             )}
         </div>
     </TableHead>
@@ -326,14 +329,16 @@ export default function DisposalPage() {
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
       case 'image_url': return <Link href={`/asset/${part.id}`} className="flex justify-center"><div className="size-12 rounded-xl border bg-muted/20 flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm"><img src={part.image_url || 'https://placehold.co/100'} className="h-full w-full object-cover" /></div></Link>;
-      case 'item_code': return <Link href={`/asset/${part.id}`} className="font-bold text-foreground hover:text-primary transition-colors font-mono text-xs">{part.item_code}</Link>;
+      case 'item_code': return <Link href={`/asset/${part.id}`} className="font-bold text-foreground hover:text-primary transition-colors font-mono text-xs block text-center">{part.item_code}</Link>;
       case 'status': return (
-        <Badge variant="outline" className="border-destructive/20 bg-destructive/5 text-destructive text-[10px] font-bold uppercase rounded-md py-0.5 mx-auto w-fit">
-          <Trash2 className="mr-1 h-2.5 w-2.5" />
-          Disposed
-        </Badge>
+        <div className="flex justify-center">
+          <Badge variant="outline" className="border-destructive/20 bg-destructive/5 text-destructive text-[10px] font-bold uppercase rounded-md py-0.5 w-fit">
+            <Trash2 className="mr-1 h-2.5 w-2.5" />
+            Disposed
+          </Badge>
+        </div>
       );
-      case 'dispose_date': return <span className="text-xs text-muted-foreground">{part.dispose_date ? format(new Date(part.dispose_date), 'MMM d, yyyy') : 'N/A'}</span>;
+      case 'dispose_date': return <span className="text-xs text-muted-foreground block text-center">{part.dispose_date ? format(new Date(part.dispose_date), 'MMM d, yyyy') : 'N/A'}</span>;
       case 'disposed_by': return (
         <div className="flex items-center justify-center gap-2">
           <div className="size-6 rounded-full bg-muted flex items-center justify-center text-[10px] font-bold">
@@ -342,16 +347,16 @@ export default function DisposalPage() {
           <span className="text-xs font-medium">{part.disposed_by || 'System'}</span>
         </div>
       );
-      case 'category_name': return <span className="text-xs font-medium text-muted-foreground">{part.groups?.categories?.name}</span>;
-      case 'group_name': return <span className="text-xs font-medium text-muted-foreground">{part.groups?.name}</span>;
-      case 'type_name': return <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-tight bg-muted/30 mx-auto"> {part.types?.name}</Badge>;
+      case 'category_name': return <span className="text-xs font-medium text-muted-foreground block text-center">{part.groups?.categories?.name}</span>;
+      case 'group_name': return <span className="text-xs font-medium text-muted-foreground block text-center">{part.groups?.name}</span>;
+      case 'type_name': return <div className="flex justify-center"><Badge variant="outline" className="text-[10px] uppercase font-bold tracking-tight bg-muted/30"> {part.types?.name}</Badge></div>;
       case 'location_name': return <span className="text-xs font-medium flex items-center justify-center gap-1"><MapPin className="h-3 w-3 text-muted-foreground" /> {part.locations?.name}</span>;
-      case 'department_name': return <span className="text-xs">{part.departments?.name}</span>;
-      case 'purchase_value': return <span className="font-mono text-xs">{formatCurrency(part.purchase_value, part.original_currency)}</span>;
-      case 'equivalent_in_usd': return <span className="font-mono text-xs font-bold text-foreground">{formatCurrency(part.equivalent_in_usd, 'USD')}</span>;
-      case 'serial_number': return <span className="font-mono text-xs text-muted-foreground">{part.serial_number}</span>;
-      case 'notes': return <span className="text-xs italic text-muted-foreground max-w-[150px] truncate block mx-auto">{part.notes || '-'}</span>;
-      default: return <span className="text-xs">{(part as any)[columnId] || 'N/A'}</span>;
+      case 'department_name': return <span className="text-xs block text-center">{part.departments?.name}</span>;
+      case 'purchase_value': return <span className="font-mono text-xs block text-center">{formatCurrency(part.purchase_value, part.original_currency)}</span>;
+      case 'equivalent_in_usd': return <span className="font-mono text-xs font-bold text-foreground block text-center">{formatCurrency(part.equivalent_in_usd, 'USD')}</span>;
+      case 'serial_number': return <span className="font-mono text-xs text-muted-foreground block text-center">{part.serial_number}</span>;
+      case 'notes': return <span className="text-xs italic text-muted-foreground max-w-[150px] truncate block mx-auto text-center">{part.notes || '-'}</span>;
+      default: return <span className="text-xs block text-center">{(part as any)[columnId] || 'N/A'}</span>;
     }
   };
 
@@ -458,7 +463,7 @@ export default function DisposalPage() {
         </div>
 
         {/* Main Table Card */}
-        <Card className="rounded-[2rem] border-none shadow-sm bg-white/80 backdrop-blur-xl overflow-hidden">
+        <Card className="rounded-[2.5rem] border-none shadow-sm bg-white/80 backdrop-blur-xl overflow-hidden">
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
             <div className="overflow-x-auto">
               <Table>
@@ -475,7 +480,7 @@ export default function DisposalPage() {
                 <TableBody>
                   {paginatedParts.length > 0 ? (
                     paginatedParts.map((part) => (
-                      <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0">
+                      <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
                         {visibleColumns.map(column => (
                           <TableCell key={column.id} className="py-4 h-20 text-center">
                             {renderCellContent(part, column.id)}

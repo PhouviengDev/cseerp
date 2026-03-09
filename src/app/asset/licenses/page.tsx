@@ -142,17 +142,20 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
 
   return (
     <TableHead ref={setNodeRef} style={style} {...attributes} className="h-14 px-4 bg-slate-50/50">
-        <div className="flex items-center justify-center gap-1.5 group relative">
+        <div className="relative flex items-center justify-center h-full w-full group">
             <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
                 <GripVertical className="h-3.5 w-3.5 text-slate-400" />
             </span>
             {sortable ? (
-                <Button variant="ghost" onClick={() => onSort(id)} className="h-8 px-2 text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900 transition-colors mx-auto">
-                {label}
-                <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
-                </Button>
+                <button 
+                  onClick={() => onSort(id)} 
+                  className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
+                >
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
+                  <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
+                </button>
             ) : (
-                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 px-2 mx-auto">{label}</span>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 px-2 mx-auto text-center">{label}</span>
             )}
         </div>
     </TableHead>
@@ -169,7 +172,7 @@ function LicensesSkeleton() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-2xl" />)}
       </div>
-      <Skeleton className="h-[500px] w-full rounded-[2rem]" />
+      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
     </div>
   );
 }
@@ -459,7 +462,7 @@ function LicensesPageContent() {
         <div className="flex flex-col gap-1 min-w-0">
           <Link 
             href={`/asset/licenses/${license.id}`} 
-            className="text-sm font-bold text-slate-900 hover:text-primary transition-colors truncate block group-hover:translate-x-0.5 duration-200"
+            className="text-sm font-bold text-slate-900 hover:text-primary transition-colors truncate block group-hover:translate-x-0.5 duration-200 text-center"
           >
             {license.name}
           </Link>
@@ -475,11 +478,11 @@ function LicensesPageContent() {
           </div>
         </div>
       );
-      case 'product': return <span className="text-sm font-semibold text-slate-600">{license.product}</span>;
+      case 'product': return <span className="text-sm font-semibold text-slate-600 block text-center">{license.product}</span>;
       case 'checked_out_to': {
-        if (assignments.length === 0) return <span className="text-slate-300 text-[10px] font-bold uppercase tracking-widest italic">Inventory</span>;
+        if (assignments.length === 0) return <span className="text-slate-300 text-[10px] font-bold uppercase tracking-widest italic block text-center">Inventory</span>;
         return (
-          <div className="flex flex-wrap gap-1.5 max-w-[200px] justify-center">
+          <div className="flex flex-wrap gap-1.5 max-w-[200px] justify-center mx-auto">
             {assignments.slice(0, 2).map(a => (
               <div key={a.id} className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[9px] font-bold text-slate-700 border border-slate-200 shadow-sm transition-all hover:border-primary/30">
                 {a.employee_name ? <User className="h-3.5 w-3.5 text-primary/60" /> : <Monitor className="h-3.5 w-3.5 text-primary/60" />}
@@ -540,23 +543,25 @@ function LicensesPageContent() {
         const expired = expDate ? isPast(expDate) : false;
         const soon = expDate ? isBefore(expDate, addDays(new Date(), 30)) : false;
         
-        if (!expDate) return <span className="text-slate-300 text-[9px] uppercase font-bold tracking-[0.2em]">Indefinite</span>;
+        if (!expDate) return <span className="text-slate-300 text-[9px] uppercase font-bold tracking-[0.2em] block text-center">Indefinite</span>;
         
         return (
-          <div className={cn(
-            "inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-bold border shadow-sm mx-auto",
-            expired ? "bg-destructive/5 text-destructive border-destructive/10" : 
-            soon ? "bg-amber-50 text-amber-700 border-amber-100" : 
-            "bg-slate-50 text-slate-600 border-slate-100"
-          )}>
-            <CalendarIcon className="h-3 w-3 opacity-60" />
-            {format(expDate, 'MMM d, yyyy')}
+          <div className="flex justify-center">
+            <div className={cn(
+              "inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-bold border shadow-sm",
+              expired ? "bg-destructive/5 text-destructive border-destructive/10" : 
+              soon ? "bg-amber-50 text-amber-700 border-amber-100" : 
+              "bg-slate-50 text-slate-600 border-slate-100"
+            )}>
+              <CalendarIcon className="h-3 w-3 opacity-60" />
+              {format(expDate, 'MMM d, yyyy')}
+            </div>
           </div>
         );
       }
-      case 'manufacturer': return <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{license.manufacturer || '-'}</span>;
+      case 'manufacturer': return <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block text-center">{license.manufacturer || '-'}</span>;
       case 'purchase_cost': return (
-        <div className="flex flex-col items-center pr-4">
+        <div className="flex flex-col items-center">
           <span className="font-mono text-[11px] font-bold text-slate-900">
             {license.purchase_cost ? `$${license.purchase_cost.toLocaleString()}` : '-'}
           </span>
@@ -564,12 +569,14 @@ function LicensesPageContent() {
         </div>
       );
       case 'auto_renewal': return (
-        <Badge variant="outline" className={cn(
-          "text-[9px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-md border-none mx-auto",
-          license.auto_renewal_enabled ? "bg-primary/5 text-primary" : "bg-slate-100 text-slate-400"
-        )}>
-          {license.auto_renewal_enabled ? 'Auto' : 'Manual'}
-        </Badge>
+        <div className="flex justify-center">
+          <Badge variant="outline" className={cn(
+            "text-[9px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-md border-none",
+            license.auto_renewal_enabled ? "bg-primary/5 text-primary" : "bg-slate-100 text-slate-400"
+          )}>
+            {license.auto_renewal_enabled ? 'Auto' : 'Manual'}
+          </Badge>
+        </div>
       );
       default: return null;
     }
@@ -577,30 +584,32 @@ function LicensesPageContent() {
 
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
-  if (loading || !session) return <AppLayout session={session}><LicensesSkeleton /></AppLayout>;
+  if (loading || !session) return <LicensesSkeleton />;
 
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
         {/* Header Section */}
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
-              <span>Assets</span>
-              <ChevronRight className="h-3 w-3" />
-              <span className="text-primary">Licenses</span>
-            </div>
-            <h1 className="text-4xl font-serif font-bold text-slate-900 flex items-center gap-4">
-              Software Licenses
-            </h1>
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
+            <span>Assets</span>
+            <ChevronRight className="h-3 w-3" />
+            <span className="text-primary">Licenses</span>
           </div>
-          <div className="flex items-center gap-3 w-full lg:w-auto">
-            <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none shadow-md rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest">
-              <PlusCircle className="mr-2 h-4 w-4" /> Register
-            </Button>
-            <Button variant="outline" onClick={() => {}} className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200">
-              <Download className="h-4 w-4" />
-            </Button>
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div className="space-y-1">
+              <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-4">
+                Software Licenses
+              </h1>
+            </div>
+            <div className="flex items-center gap-3 w-full lg:w-auto">
+              <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none shadow-md rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest">
+                <PlusCircle className="mr-2 h-4 w-4" /> Register
+              </Button>
+              <Button variant="outline" onClick={() => {}} className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200">
+                <Download className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </div>
 
@@ -756,7 +765,7 @@ function LicensesPageContent() {
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
               <div className="overflow-x-auto">
                 <Table>
-                  <TableHeader className="bg-slate-50/50">
+                  <TableHeader className="bg-slate-50/50 h-12">
                     <TableRow className="hover:bg-transparent border-b border-slate-100">
                       <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
                         {visibleColumns.map((column) => (
@@ -846,8 +855,8 @@ function LicensesPageContent() {
                     
                     <CardContent className="p-4 space-y-4 flex-1 flex flex-col">
                       <div className="space-y-1">
-                        <h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1 text-sm">{license.name}</h3>
-                        <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">{license.manufacturer || 'Unknown Vendor'}</p>
+                        <h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1 text-sm text-center">{license.name}</h3>
+                        <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider text-center">{license.manufacturer || 'Unknown Vendor'}</p>
                       </div>
 
                       <div className="space-y-2 bg-slate-50/50 p-3 rounded-xl border border-slate-100/50">
@@ -863,12 +872,12 @@ function LicensesPageContent() {
                       </div>
 
                       <div className="grid grid-cols-2 gap-3 text-[9px] font-bold text-slate-400 uppercase tracking-widest">
-                        <div className="space-y-0.5">
-                          <p className="flex items-center gap-1"><CalendarIcon className="h-2.5 w-2.5 opacity-60" /> Expiry</p>
+                        <div className="space-y-0.5 text-center">
+                          <p className="flex items-center justify-center gap-1"><CalendarIcon className="h-2.5 w-2.5 opacity-60" /> Expiry</p>
                           <p className="text-slate-900 truncate">{expDate ? format(expDate, 'MMM d, yyyy') : 'Indefinite'}</p>
                         </div>
-                        <div className="space-y-0.5">
-                          <p className="flex items-center gap-1"><ShieldCheck className="h-2.5 w-2.5 opacity-60" /> Cost</p>
+                        <div className="space-y-0.5 text-center">
+                          <p className="flex items-center justify-center gap-1"><ShieldCheck className="h-2.5 w-2.5 opacity-60" /> Cost</p>
                           <p className="text-slate-900 truncate">{license.purchase_cost ? `$${license.purchase_cost.toLocaleString()}` : '-'}</p>
                         </div>
                       </div>
@@ -1003,7 +1012,7 @@ function LicensesPageContent() {
                       <Trash2 className="h-8 w-8 text-destructive" />
                     </div>
                     <div className="space-y-2">
-                      <AlertDialogTitle className="text-2xl font-bold">Permanently delete license?</AlertDialogTitle>
+                      <AlertDialogTitle className="text-2xl font-bold text-slate-900">Permanently delete license?</AlertDialogTitle>
                       <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
                         This will remove <strong>"{selectedLicense.name}"</strong> and all its associated seat assignment records. This action is final and cannot be reversed.
                       </AlertDialogDescription>

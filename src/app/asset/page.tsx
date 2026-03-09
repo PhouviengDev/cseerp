@@ -141,18 +141,21 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
   };
 
   return (
-    <TableHead ref={setNodeRef} style={style} {...attributes} className="h-14 px-4 bg-slate-50/50">
-        <div className="flex items-center justify-center gap-1.5 group relative">
+    <TableHead ref={setNodeRef} style={style} {...attributes} className="h-14 px-2 bg-slate-50/50">
+        <div className="relative flex items-center justify-center h-full w-full group">
             <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
                 <GripVertical className="h-3.5 w-3.5 text-slate-400" />
             </span>
             {sortable ? (
-                <Button variant="ghost" onClick={() => onSort(id)} className="h-8 px-2 text-[10px] uppercase font-bold tracking-wider text-slate-500 hover:bg-transparent hover:text-slate-900 transition-colors mx-auto" suppressHydrationWarning>
-                {label}
-                <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
-                </Button>
+                <button 
+                  onClick={() => onSort(id)} 
+                  className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
+                >
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
+                  <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
+                </button>
             ) : (
-                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 px-2 mx-auto">{label}</span>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 text-center">{label}</span>
             )}
         </div>
     </TableHead>
@@ -1193,7 +1196,7 @@ export default function AssetPage() {
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
               <div className="overflow-x-auto">
                 <Table>
-                  <TableHeader className="bg-slate-50/50">
+                  <TableHeader className="bg-slate-50/50 h-12">
                     <TableRow className="hover:bg-transparent border-b border-slate-100">
                       <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
                         {visibleColumns.map((column) => (
@@ -1284,11 +1287,11 @@ export default function AssetPage() {
                     </div>
                     
                     <CardContent className="p-4 space-y-4 flex-1 flex flex-col">
-                      <div className="space-y-1">
+                      <div className="space-y-1 text-center">
                         <Link href={`/asset/${part.id}`}>
                           <h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1 text-sm">{part.item_name}</h3>
                         </Link>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 justify-center">
                           <span className="text-[9px] font-mono font-bold text-slate-400 uppercase tracking-tighter">TAG: {part.item_code}</span>
                           <span className="text-[9px] text-slate-300">|</span>
                           <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">{part.groups?.categories?.name || 'Asset'}</span>
@@ -1319,12 +1322,12 @@ export default function AssetPage() {
                       </div>
 
                       <div className="grid grid-cols-2 gap-3 text-[9px] font-bold text-slate-400 uppercase tracking-widest">
-                        <div className="space-y-0.5">
-                          <p className="flex items-center gap-1"><ShieldCheck className="h-3 w-3 opacity-60" /> Serial</p>
+                        <div className="space-y-0.5 text-center">
+                          <p className="flex items-center gap-1 justify-center"><ShieldCheck className="h-3 w-3 opacity-60" /> Serial</p>
                           <p className="text-slate-900 truncate font-mono">{part.serial_number || 'N/A'}</p>
                         </div>
-                        <div className="space-y-0.5">
-                          <p className="flex items-center gap-1"><Briefcase className="h-3 w-3 opacity-60" /> Project</p>
+                        <div className="space-y-0.5 text-center">
+                          <p className="flex items-center gap-1 justify-center"><Briefcase className="h-3 w-3 opacity-60" /> Project</p>
                           <p className="text-slate-900 truncate">{part.projects?.name || 'General'}</p>
                         </div>
                       </div>
@@ -1397,7 +1400,7 @@ export default function AssetPage() {
             <DialogDescription className="font-medium text-slate-500">Save the current column visibility and order as a reusable preset view.</DialogDescription>
           </DialogHeader>
           <div className="py-6 space-y-2">
-            <Label htmlFor="templateName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Template Name</Label>
+            <Label htmlFor="templateName" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Template Name</Label>
             <Input 
               id="templateName" 
               placeholder="e.g. IT Audit View" 
