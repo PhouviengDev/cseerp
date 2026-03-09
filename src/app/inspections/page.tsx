@@ -31,7 +31,8 @@ import {
     Building,
     Layers,
     ChevronsUpDown,
-    Download
+    Download,
+    FilterX
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -256,7 +257,8 @@ function InspectionsContent() {
     if (!session) return;
     setLoading(true);
     try {
-        const { data: projectsData } = await supabase.from('projects').select('*').order('name');
+        const { data: projectsData, error: projectsError } = await supabase.from('projects').select('*').order('name');
+        if (projectsError) throw projectsError;
         setProjects(projectsData || []);
 
         if (projectId && batchId) {
@@ -287,9 +289,13 @@ function InspectionsContent() {
             if (inspectionsError) throw inspectionsError;
             setInspections(batchInspections || []);
         }
-    } catch (error) {
+    } catch (error: any) {
          console.error('Error fetching data:', error);
-        toast({ title: 'Error', description: 'Failed to load assets for inspection.', variant: 'destructive' });
+        toast({ 
+          title: 'Error', 
+          description: error.message || 'Failed to load assets for inspection.', 
+          variant: 'destructive' 
+        });
     } finally {
         setLoading(false);
     }
