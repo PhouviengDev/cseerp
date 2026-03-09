@@ -691,12 +691,12 @@ export default function DepreciationReportPage() {
         </div>
 
         <Tabs defaultValue="groups" className="w-full">
-          <TabsList className="bg-slate-200/50 p-1 w-full sm:w-fit rounded-xl mb-2">
-            <TabsTrigger value="groups" className="flex-1 sm:flex-none gap-2 px-4 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
+          <TabsList className="bg-slate-200/50 p-1 w-full rounded-xl mb-2">
+            <TabsTrigger value="groups" className="flex-1 gap-2 px-4 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
               <Layers className="h-3.5 w-3.5" /> Logical Groups
             </TabsTrigger>
-            <TabsTrigger value="details" className="flex-1 sm:flex-none gap-2 px-4 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
-              <List className="h-3.5 w-3.5" /> Depreciation Details ({assets.length})
+            <TabsTrigger value="details" className="flex-1 gap-2 px-4 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
+              <List className="h-3.5 w-3.5" /> Dep. Details ({assets.length})
             </TabsTrigger>
           </TabsList>
 
