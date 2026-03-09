@@ -19,7 +19,7 @@ import {
   History, ImageIcon, ShieldCheck, 
   Calendar as CalendarIcon, ChevronRight, Maximize, 
   Settings, Monitor, Gauge, Briefcase, ArrowLeft,
-  TrendingUp, Banknote
+  TrendingUp, Banknote, Package, CheckCircle2
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -464,40 +464,52 @@ export default function AssetDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start pb-12">
           {/* Status Column */}
           <div className="lg:order-2 space-y-4">
-             <Card className="rounded-[2rem] border-none shadow-xl bg-white overflow-hidden">
-                <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-3">
-                  <CardTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Current Possession</CardTitle>
+             <Card className="rounded-[2.5rem] border-none shadow-2xl bg-white overflow-hidden group hover:shadow-primary/5 transition-all duration-500">
+                <CardHeader className="bg-slate-900 pb-8 pt-6 px-6 relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -mr-16 -mt-16" />
+                  <CardTitle className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary-foreground/60 relative z-10">Current Possession</CardTitle>
+                  <div className="mt-4 flex items-center justify-between relative z-10">
+                    <div>
+                      <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest">Asset State</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className={cn(
+                          "h-2 w-2 rounded-full",
+                          isDeployed ? "bg-primary animate-pulse shadow-[0_0_10px_rgba(59,130,246,0.5)]" : 
+                          asset.status === 'Disposed' ? "bg-destructive shadow-[0_0_10px_rgba(239,68,68,0.5)]" : "bg-success shadow-[0_0_10px_rgba(34,197,94,0.5)]"
+                        )} />
+                        <p className="text-xl font-bold text-white tracking-tight">
+                          {isDeployed ? "ACTIVE DEPLOYMENT" : asset.status === 'Disposed' ? "DECOMMISSIONED" : "IN STORAGE"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="size-12 rounded-2xl bg-white/5 backdrop-blur-md flex items-center justify-center border border-white/10 shadow-inner">
+                      {isDeployed ? <Package className="h-6 w-6 text-primary" /> : asset.status === 'Disposed' ? <Archive className="h-6 w-6 text-destructive" /> : <ShieldCheck className="h-6 w-6 text-success" />}
+                    </div>
+                  </div>
                 </CardHeader>
-                <CardContent className="p-5 space-y-4">
+                <CardContent className="p-6 -mt-4 bg-white rounded-t-[2rem] relative z-20 space-y-6 shadow-[0_-8px_30px_rgb(0,0,0,0.04)]">
                     {isDeployed ? (
-                        <div className="space-y-4">
-                          <div className="flex flex-col items-center justify-center text-center space-y-2">
-                            <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-[10px] font-bold text-primary border border-primary/5 shadow-sm">
-                              <span className="h-2 w-2 shrink-0 rounded-full bg-primary animate-pulse" />
-                              <span>DEPLOYED & ACTIVE</span>
-                            </div>
-                          </div>
-                          
+                        <div className="space-y-6">
                           <div className="space-y-3">
-                            <div className="flex items-start gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100/50 group hover:border-primary/20 transition-colors">
-                              <div className="size-12 rounded-xl bg-white shadow-sm flex items-center justify-center border border-slate-100 shrink-0">
-                                {isLocationOwner ? <MapPin className="h-6 w-6 text-primary/60" /> : <User className="h-6 w-6 text-primary/60" />}
+                            <div className="flex items-start gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100 group/item hover:bg-white hover:border-primary/20 transition-all duration-300 shadow-sm">
+                              <div className="size-10 rounded-xl bg-white shadow-sm flex items-center justify-center border border-slate-100 shrink-0 text-slate-400 group-hover/item:text-primary transition-colors">
+                                {isLocationOwner ? <MapPin className="h-5 w-5" /> : <User className="h-5 w-5" />}
                               </div>
                               <div className="space-y-0.5 min-w-0">
-                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">In Custody of</p>
-                                <p className="font-bold text-slate-900 truncate">{asset.owner}</p>
+                                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">In Custody of</p>
+                                <p className="font-bold text-slate-900 truncate text-sm">{asset.owner}</p>
                               </div>
                             </div>
                             
-                            <div className="flex items-start gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100/50 group hover:border-primary/20 transition-colors">
-                              <div className="size-12 rounded-xl bg-white shadow-sm flex items-center justify-center border border-slate-100 shrink-0">
-                                <Clock className="h-6 w-6 text-primary/60" />
+                            <div className="flex items-start gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100 group/item hover:bg-white hover:border-primary/20 transition-all duration-300 shadow-sm">
+                              <div className="size-10 rounded-xl bg-white shadow-sm flex items-center justify-center border border-slate-100 shrink-0 text-slate-400 group-hover/item:text-primary transition-colors">
+                                <Clock className="h-5 w-5" />
                               </div>
                               <div className="space-y-0.5">
-                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Due for Return</p>
+                                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Due for Return</p>
                                 <div className="flex items-center gap-2">
-                                  <p className="font-bold text-slate-900">{asset.expected_return_date ? format(new Date(asset.expected_return_date), 'PPP') : 'Indefinite'}</p>
-                                  <Button variant="ghost" size="icon" className="h-6 w-6 rounded-md hover:bg-white hover:shadow-sm" onClick={() => { setNewReturnDate(asset.expected_return_date ? new Date(asset.expected_return_date) : undefined); setReturnDateDialogOpen(true); }}>
+                                  <p className="font-bold text-slate-900 text-sm">{asset.expected_return_date ? format(new Date(asset.expected_return_date), 'MMM d, yyyy') : 'Indefinite'}</p>
+                                  <Button variant="ghost" size="icon" className="h-6 w-6 rounded-lg hover:bg-slate-100" onClick={() => { setNewReturnDate(asset.expected_return_date ? new Date(asset.expected_return_date) : undefined); setReturnDateDialogOpen(true); }}>
                                     <Edit className="h-3 w-3 text-slate-400"/>
                                   </Button>
                                 </div>
@@ -505,58 +517,58 @@ export default function AssetDetailPage() {
                             </div>
                           </div>
                           
-                          <Button className="w-full rounded-xl h-12 font-bold shadow-lg bg-slate-900 hover:bg-slate-800 transition-all active:scale-95 text-xs uppercase tracking-widest" onClick={() => setCheckinOpen(true)} disabled={isDisposed}>
-                            <ArrowDownLeft className="mr-2 h-4 w-4" /> Return to Inventory
+                          <Button className="w-full rounded-2xl h-14 font-bold shadow-xl bg-slate-900 hover:bg-slate-800 transition-all active:scale-95 text-xs uppercase tracking-widest" onClick={() => setCheckinOpen(true)} disabled={isDisposed}>
+                            <ArrowDownLeft className="mr-2 h-4 w-4" /> Finalize Check-in
                           </Button>
                         </div>
                     ) : asset.status === 'Disposed' ? (
-                        <div className="space-y-4">
-                            <div className="flex flex-col items-center justify-center text-center space-y-2">
-                              <div className="inline-flex items-center gap-2 rounded-full bg-destructive/10 px-4 py-1.5 text-[10px] font-bold text-destructive border border-destructive/5 shadow-sm">
-                                <span className="h-2 w-2 shrink-0 rounded-full bg-destructive" />
-                                <span>RETIRED / DISPOSED</span>
-                              </div>
-                            </div>
-                            <div className="space-y-4 p-5 rounded-2xl bg-destructive/[0.02] border border-destructive/10">
+                        <div className="space-y-6">
+                            <div className="space-y-4 p-5 rounded-2xl bg-destructive/[0.02] border border-destructive/10 shadow-inner">
                               {asset.dispose_date && (
                                 <div className="space-y-0.5">
-                                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Decommission Date</p>
-                                  <p className="font-bold text-slate-900">{format(new Date(asset.dispose_date), 'PPP')}</p>
+                                  <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Decommission Date</p>
+                                  <p className="font-bold text-slate-900 text-sm">{format(new Date(asset.dispose_date), 'PPP')}</p>
                                 </div>
                               )}
                               {asset.disposed_by && (
                                 <div className="space-y-0.5 pt-2 border-t border-destructive/5">
-                                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Authorized By</p>
+                                  <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Authorized By</p>
                                   <p className="font-bold text-slate-900 text-xs truncate">{asset.disposed_by}</p>
                                 </div>
                               )}
                             </div>
                             
                             {disposalAttachments.length > 0 && (
-                                <div className="space-y-3 pt-4 border-t border-slate-100">
-                                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Archived Evidence</p>
-                                  {disposalAttachments.map(att => (
-                                      <div key={att.id} className="space-y-1">
-                                        <a href={att.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-xs font-bold text-primary hover:underline">
-                                          <DownloadCloud className="h-3.5 w-3.5" />
-                                          <span className="truncate">{att.file_name.replace('Disposal - ', '')}</span>
-                                        </a>
-                                        {att.notes && <p className="text-[11px] text-slate-400 italic pl-5 leading-relaxed">"{att.notes}"</p>}
-                                      </div>
-                                  ))}
+                                <div className="space-y-3 pt-2">
+                                  <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest px-1">Archived Evidence</p>
+                                  <div className="space-y-2">
+                                    {disposalAttachments.map(att => (
+                                        <div key={att.id} className="p-3 rounded-xl bg-slate-50 border border-slate-100 hover:border-primary/20 transition-all group/doc">
+                                          <a href={att.file_url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2 min-w-0">
+                                              <DownloadCloud className="h-3.5 w-3.5 text-primary/60" />
+                                              <span className="text-[11px] font-bold text-slate-700 truncate">{att.file_name.replace('Disposal - ', '')}</span>
+                                            </div>
+                                            <ChevronRight className="h-3 w-3 text-slate-300 group-hover/doc:translate-x-0.5 transition-transform" />
+                                          </a>
+                                        </div>
+                                    ))}
+                                  </div>
                                 </div>
                             )}
                         </div>
                     ) : (
-                        <div className="space-y-4">
-                          <div className="flex flex-col items-center justify-center text-center space-y-2">
-                            <div className="inline-flex items-center gap-2 rounded-full bg-success/10 px-4 py-1.5 text-[10px] font-bold text-success border border-success/5 shadow-sm">
-                              <span className="h-2 w-2 shrink-0 rounded-full bg-success" />
-                              <span>{asset.status?.toUpperCase() || 'READY TO DEPLOY'}</span>
+                        <div className="space-y-6 text-center">
+                          <div className="p-8 rounded-[2rem] bg-success/[0.02] border border-dashed border-success/20">
+                            <div className="size-16 rounded-full bg-success/10 flex items-center justify-center mx-auto mb-4">
+                              <CheckCircle2 className="h-8 w-8 text-success" />
                             </div>
+                            <p className="text-xs font-medium text-slate-500 leading-relaxed">
+                              This asset is currently in inventory and available for deployment.
+                            </p>
                           </div>
                           
-                          <Button className="w-full rounded-xl h-12 font-bold shadow-lg bg-primary hover:bg-primary/90 transition-all active:scale-95 text-xs uppercase tracking-widest" asChild>
+                          <Button className="w-full rounded-2xl h-14 font-bold shadow-xl bg-primary hover:bg-primary/90 transition-all active:scale-95 text-xs uppercase tracking-widest" asChild>
                             <Link href={`/asset/products/${asset.item_code}`}>
                               <ArrowUpRight className="mr-2 h-4 w-4" /> Initiate Deployment
                             </Link>
@@ -920,7 +932,7 @@ export default function AssetDetailPage() {
                 <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
                   <CardHeader className="flex flex-row items-center justify-between bg-slate-50/50 border-b border-slate-100 py-5 px-8">
                     <CardTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Supporting Evidence ({attachments.length})</CardTitle>
-                    <Button onClick={() => setUploadDialogOpen(true)} disabled={isDisposed} size="sm" className="rounded-xl h-10 bg-slate-900 hover:bg-slate-800 text-white shadow-lg font-bold text-[10px] uppercase tracking-[0.2em] px-6 transition-all active:scale-95">
+                    <Button onClick={() => setUploadDialogOpen(true)} disabled={isDisposed} size="sm" className="rounded-xl h-10 bg-slate-900 hover:bg-slate-800 text-white shadow-lg font-bold text-[10px] uppercase tracking-widest px-6 transition-all active:scale-95">
                       <Upload className="mr-2 h-3.5 w-3.5" /> Upload File
                     </Button>
                   </CardHeader>
@@ -966,7 +978,7 @@ export default function AssetDetailPage() {
                 <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
                   <CardHeader className="flex flex-row items-center justify-between bg-slate-50/50 border-b border-slate-100 py-5 px-8">
                     <CardTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Maintenance Events</CardTitle>
-                    <Button asChild disabled={isDisposed} size="sm" className="rounded-xl h-10 bg-slate-900 hover:bg-slate-800 text-white shadow-lg font-bold text-[10px] uppercase tracking-[0.2em] px-6 transition-all active:scale-95">
+                    <Button asChild disabled={isDisposed} size="sm" className="rounded-xl h-10 bg-slate-900 hover:bg-slate-800 text-white shadow-lg font-bold text-[10px] uppercase tracking-widest px-6 transition-all active:scale-95">
                       <Link href={`/asset/maintenances/new?assetId=${asset.id}`}>
                         <PlusCircle className="mr-2 h-3.5 w-3.5" /> New Event
                       </Link>
