@@ -1393,13 +1393,13 @@ export default function AssetPage() {
         {/* Clean Pagination Footer */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8">
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory</span>
-              <span className="font-bold text-slate-900">{filteredAndSortedLicenses.length} Records</span>
+            <div className="flex items-center gap-2 px-2">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inventory Scope</span>
+              <span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span>
             </div>
             <div className="h-4 w-px bg-slate-300 hidden sm:block" />
             <div className="flex items-center gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Rows:</span>
                 <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
                     <SelectTrigger className="w-[70px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs" suppressHydrationWarning><SelectValue /></SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -1560,10 +1560,10 @@ export default function AssetPage() {
               if (!open) setSelectedPart(null);
             }}
           >
-            <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
+            <DialogContent className="max-w-3xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
               <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
                 <DialogHeader>
-                  <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Return Asset</DialogTitle>
+                  <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Return to Inventory</DialogTitle>
                   <DialogDescription className="text-slate-500 font-medium">Check hardware back into inventory from <span className="text-primary font-bold">{selectedPart.owner}</span></DialogDescription>
                 </DialogHeader>
               </div>
