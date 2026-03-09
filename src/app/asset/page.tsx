@@ -798,6 +798,7 @@ export default function AssetPage() {
       case 'serial_number': return <span className="font-mono text-xs text-muted-foreground block text-center">{part.serial_number || 'N/A'}</span>;
       case 'warranty_expiry': return <span className="text-xs font-medium block text-center">{part.warranty_expiry ? format(new Date(part.warranty_expiry), 'MMM d, yyyy') : 'N/A'}</span>;
       case 'project_name': return <span className="text-xs font-bold text-muted-foreground uppercase block text-center">{part.projects?.name || 'N/A'}</span>;
+      case 'floor_name': return <span className="text-xs block text-center">{part.floors?.name || 'N/A'}</span>;
       case 'checkout_in': {
         if (part.owner) {
           return (
@@ -1145,7 +1146,7 @@ export default function AssetPage() {
                     </div>
                   </div>
 
-                  <ScrollArea className="h-[400px]">
+                  <ScrollArea className="h-[450px]">
                     <div className="p-4 space-y-4">
                       <div className="space-y-2 pb-1">
                         <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-1 flex-1 text-left">Active Projects</h4>
