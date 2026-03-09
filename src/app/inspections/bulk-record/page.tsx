@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useEffect, useState, Suspense, useRef, useMemo, useCallback } from 'react';
+import { useEffect, useState, Suspense, useRef, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -22,15 +21,10 @@ import {
   Loader2,
   ChevronRight,
   CheckCircle2,
-  Info,
-  Gauge,
-  ImageIcon,
+  Package,
   History,
   Building,
-  RotateCcw,
-  ExternalLink,
-  Package,
-  Layers
+  RotateCcw
 } from 'lucide-react';
 import Link from 'next/link';
 import type { SparePart } from '@/types';
@@ -66,8 +60,6 @@ function BulkInspectionContent() {
     const [session, setSession] = useState<AuthSession | null>(null);
     const [loading, setLoading] = useState(true);
     const [matchedAssets, setMatchedAssets] = useState<SparePart[]>([]);
-    const [batchInspections, setBatchInspections] = useState<any[]>([]);
-    const [isFetchingQueue, setIsFetchingQueue] = useState(false);
     const router = useRouter();
     const searchParams = useSearchParams();
     const { toast } = useToast();
@@ -95,38 +87,6 @@ function BulkInspectionContent() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const photoInputRef = useRef<HTMLInputElement>(null);
 
-    const fetchBatchQueue = useCallback(async () => {
-        if (!batchId) return;
-        setIsFetchingQueue(true);
-        try {
-            const { data, error } = await supabase
-                .from('asset_inspections')
-                .select(`
-                    *,
-                    asset_parts (
-                        id,
-                        item_name,
-                        item_code,
-                        serial_number,
-                        image_url,
-                        locations(name),
-                        departments(name),
-                        groups(name)
-                    )
-                `)
-                .eq('batch_id', batchId)
-                .order('created_at', { ascending: false });
-            
-            if (!error && data) {
-                setBatchInspections(data);
-            }
-        } catch (err) {
-            console.error('Error fetching inspection queue:', err);
-        } finally {
-            setIsFetchingQueue(false);
-        }
-    }, [batchId]);
-
     useEffect(() => {
         const getSessionAndData = async () => {
             const { data: { session: currentSession } } = await supabase.auth.getSession();
@@ -151,14 +111,10 @@ function BulkInspectionContent() {
                 }
             }
             
-            if (batchId) {
-                fetchBatchQueue();
-            }
-            
             setLoading(false);
         };
         getSessionAndData();
-    }, [router, codes, batchId, projectId, fetchBatchQueue]);
+    }, [router, codes, batchId, projectId]);
 
     const handlePhotoClick = () => {
         photoInputRef.current?.click();
@@ -167,21 +123,6 @@ function BulkInspectionContent() {
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         if (event.target.files && event.target.files[0]) {
             setPhoto(event.target.files[0]);
-        }
-    };
-
-    const handleResetInspection = async (id: string) => {
-        try {
-            const { error } = await supabase
-                .from('asset_inspections')
-                .delete()
-                .eq('id', id);
-            
-            if (error) throw error;
-            toast({ title: 'Inspection Reset', description: 'The record has been removed.' });
-            fetchBatchQueue();
-        } catch (error) {
-            toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
         }
     };
 
@@ -483,41 +424,6 @@ function BulkInspectionContent() {
                                                 </TableRow>
                                             )) : (
                                                 <TableRow><TableCell colSpan={3} className="h-48 text-center text-slate-300 italic font-medium">No matched assets in queue.</TableCell></TableRow>
-                                            )}
-                                        </TableBody>
-                                    </Table>
-                                </CardContent>
-                            </Card>
-                        </div>
-
-                        <div className="space-y-4">
-                            <div className="flex items-center gap-3">
-                                <div className="size-8 rounded-lg bg-success/10 text-success flex items-center justify-center shadow-inner"><History className="h-4 w-4" /></div>
-                                <div><h2 className="text-lg font-serif font-bold text-slate-900">Campaign History</h2><p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Recently audited assets</p></div>
-                            </div>
-                            <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
-                                <CardContent className="p-0">
-                                    <Table>
-                                        <TableHeader className="bg-slate-50/50 h-12">
-                                            <TableRow className="hover:bg-transparent border-b">
-                                                <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Identity</TableHead>
-                                                <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Audit Status</TableHead>
-                                                <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Action</TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {batchInspections.length > 0 ? batchInspections.map((ins) => (
-                                                <TableRow key={ins.id} className="group h-20 border-b border-slate-50 last:border-0 hover:bg-slate-50/80 transition-colors">
-                                                    <TableCell className="px-8 font-bold text-slate-900 text-sm">{ins.asset_parts?.asset_name || ins.asset_parts?.item_name}</TableCell>
-                                                    <TableCell>
-                                                        <Badge variant={ins.status === 'Found' ? 'success' : 'destructive'} className="text-[8px] uppercase font-bold py-0">{ins.status}</Badge>
-                                                    </TableCell>
-                                                    <TableCell className="text-right pr-10">
-                                                        <Button variant="ghost" size="icon" onClick={() => handleResetInspection(ins.id)} className="h-8 w-8 text-destructive hover:bg-destructive/5"><RotateCcw className="h-3.5 w-3.5" /></Button>
-                                                    </TableCell>
-                                                </TableRow>
-                                            )) : (
-                                                <TableRow><TableCell colSpan={3} className="h-32 text-center text-slate-300 italic font-medium">No history in this session.</TableCell></TableRow>
                                             )}
                                         </TableBody>
                                     </Table>
