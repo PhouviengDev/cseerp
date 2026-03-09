@@ -20,7 +20,6 @@ import {
   Download, 
   ArrowUpDown, 
   ChevronRight, 
-  Settings, 
   Wrench, 
   Activity, 
   Banknote, 
@@ -29,7 +28,8 @@ import {
   Package,
   Calendar as CalendarIcon,
   Loader2,
-  ExternalLink
+  ExternalLink,
+  GripVertical
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -52,25 +52,12 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { MaintenanceForm } from '@/components/MaintenanceForm';
-import { Checkbox } from './ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Link from 'next/link';
 import { format } from 'date-fns';
-import { Card, CardContent } from './ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { cn } from '@/lib/utils';
 import { Badge } from './ui/badge';
-
-function MaintenancesSkeleton() {
-  return (
-    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
-      <Skeleton className="h-4 w-48 rounded-md" />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
-      </div>
-      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
-    </div>
-  );
-}
 
 const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
     if (amount == null) amount = 0;
@@ -82,6 +69,40 @@ const formatCurrency = (amount: number | null | undefined, currency?: string | n
     }
     return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
+
+const SortableHeader = ({ 
+  id, 
+  label, 
+  onSort, 
+  sortable = true 
+}: { 
+  id: string, 
+  label: string, 
+  onSort?: (id: string) => void, 
+  sortable?: boolean 
+}) => {
+  return (
+    <TableHead className="h-14 px-4 bg-slate-50/50">
+        <div className="flex items-center justify-center gap-1.5 group relative">
+            <span className="absolute left-0 p-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-default">
+                <GripVertical className="h-3.5 w-3.5 text-slate-400" />
+            </span>
+            {sortable ? (
+                <Button 
+                  variant="ghost" 
+                  onClick={() => onSort?.(id)} 
+                  className="h-8 px-2 text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900 transition-colors mx-auto"
+                >
+                  {label}
+                  <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
+                </Button>
+            ) : (
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 px-2 mx-auto">{label}</span>
+            )}
+        </div>
+    </TableHead>
+  );
+};
 
 export function MaintenanceManagement() {
   const [loading, setLoading] = useState(true);
@@ -166,11 +187,12 @@ export function MaintenanceManagement() {
     }
   };
   
-  const handleSort = (column: keyof AssetMaintenance) => {
-    if (sortColumn === column) {
+  const handleSort = (column: string) => {
+    const col = column as keyof AssetMaintenance;
+    if (sortColumn === col) {
       setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
     } else {
-      setSortColumn(column);
+      setSortColumn(col);
       setSortDirection('asc');
     }
   }
@@ -183,8 +205,13 @@ export function MaintenanceManagement() {
         m.title?.toLowerCase().includes(searchQuery.toLowerCase())
       )
       .sort((a, b) => {
-        const aValue = a[sortColumn];
-        const bValue = b[sortColumn];
+        let aValue: any = a[sortColumn];
+        let bValue: any = b[sortColumn];
+
+        if (sortColumn === 'asset_parts') {
+            aValue = a.asset_parts?.asset_name || '';
+            bValue = b.asset_parts?.asset_name || '';
+        }
 
         if (aValue === bValue) return 0;
         if (aValue === null || aValue === undefined) return 1;
@@ -213,21 +240,17 @@ export function MaintenanceManagement() {
     return { total, ongoing, totalCost };
   }, [maintenances]);
 
-  if (loading) {
-    return <MaintenancesSkeleton />;
-  }
-
   const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
     <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-      <CardContent className="p-2.5 flex items-center gap-2.5">
-        <div className={cn("size-9 rounded-xl flex items-center justify-center transition-colors shadow-inner", color)}>
-          <Icon className="h-4.5 w-4.5" />
+      <CardContent className="py-2 px-3 flex items-center gap-3">
+        <div className={cn("size-8 rounded-lg flex items-center justify-center transition-colors shadow-inner", color)}>
+          <Icon className="h-4 w-4" />
         </div>
         <div className="space-y-0 flex-1 min-w-0">
           <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
           <div className="flex items-baseline gap-2">
-            <h3 className="text-lg font-bold text-slate-900 truncate">{value}</h3>
-            {sublabel && <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{sublabel}</span>}
+            <h3 className="text-base font-bold text-slate-900 truncate">{value}</h3>
+            {sublabel && <span className="text-[8px] font-bold text-slate-300 uppercase tracking-tighter">{sublabel}</span>}
           </div>
         </div>
       </CardContent>
@@ -235,7 +258,7 @@ export function MaintenanceManagement() {
   );
 
   return (
-    <div className="p-4 sm:p-8 space-y-3 bg-[#F5F2ED] min-h-full">
+    <div className="p-4 sm:p-8 space-y-2 bg-[#F5F2ED] min-h-full">
       {/* Header Section */}
       <div className="space-y-4">
         <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
@@ -263,7 +286,7 @@ export function MaintenanceManagement() {
       </div>
 
       {/* Analytical Stats Bar */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5">
         <StatCard 
           icon={Wrench} 
           label="Total Events" 
@@ -295,7 +318,7 @@ export function MaintenanceManagement() {
                 placeholder="Search by asset tag, name or title..." 
                 value={searchQuery} 
                 onChange={(e) => setSearchQuery(e.target.value)} 
-                className="pl-10 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full" 
+                className="pl-10 h-9 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full" 
               />
           </div>
       </div>
@@ -307,19 +330,21 @@ export function MaintenanceManagement() {
             <Table>
               <TableHeader className="bg-slate-50/50 h-12">
                 <TableRow className="hover:bg-transparent border-b border-slate-100">
-                  <TableHead className="px-8 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Hardware Identity</TableHead>
-                  <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Event Profile</TableHead>
-                  <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Timeline</TableHead>
-                  <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Procurement</TableHead>
-                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Actions</TableHead>
+                  <SortableHeader id="asset_parts" label="Hardware Identity" onSort={handleSort} />
+                  <SortableHeader id="title" label="Event Profile" onSort={handleSort} />
+                  <SortableHeader id="start_date" label="Timeline" onSort={handleSort} />
+                  <SortableHeader id="cost" label="Procurement" onSort={handleSort} />
+                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase bg-slate-50/50">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {paginatedMaintenances.length > 0 ? (
+                {loading ? (
+                  <TableRow><TableCell colSpan={5} className="h-64 text-center py-8"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary/40"/></TableCell></TableRow>
+                ) : paginatedMaintenances.length > 0 ? (
                   paginatedMaintenances.map((m) => (
                     <TableRow key={m.id} className="group h-24 border-b border-slate-50 last:border-0 hover:bg-slate-50/80 transition-colors">
-                      <TableCell className="px-8">
-                        <div className="flex flex-col gap-1">
+                      <TableCell className="px-8 text-center">
+                        <div className="flex flex-col gap-1 items-center">
                           <Link 
                             href={`/asset/${m.asset_id}`} 
                             className="text-sm font-bold text-slate-900 hover:text-primary transition-colors flex items-center gap-1 group/link"
@@ -363,7 +388,7 @@ export function MaintenanceManagement() {
                           <span className="text-[10px] text-slate-400 font-medium truncate max-w-[140px] italic">{m.suppliers?.supplier_company_name || 'Internal'}</span>
                         </div>
                       </TableCell>
-                      <TableCell className="text-right pr-10">
+                      <TableCell className="text-right pr-10 py-5">
                         <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
                           <Button variant="ghost" size="icon" onClick={() => openEditDialog(m)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
                           <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(m)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
@@ -404,7 +429,7 @@ export function MaintenanceManagement() {
             <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
               <SelectTrigger className="w-[70px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs"><SelectValue /></SelectTrigger>
               <SelectContent className="rounded-xl border-none shadow-2xl">
-                {[10, 20, 50].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}
+                {[10, 20, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
