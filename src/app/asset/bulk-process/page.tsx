@@ -389,7 +389,7 @@ function BulkProcessContent() {
 
     return (
         <AppLayout session={session}>
-            <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
+            <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
                 {/* Header */}
                 <div className="space-y-4">
                     <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
@@ -405,7 +405,7 @@ function BulkProcessContent() {
                             </Button>
                             <div>
                                 <h1 className="text-3xl font-serif font-bold text-slate-900 tracking-tight">Bulk Action Center</h1>
-                                <p className="text-slate-500 text-xs font-medium">Configure batch movements for {scannedAssets.length} scanned items.</p>
+                                <p className="text-slate-500 text-xs font-medium">Processing {scannedAssets.length} captured assets.</p>
                             </div>
                         </div>
                     </div>
@@ -413,52 +413,52 @@ function BulkProcessContent() {
 
                  {scannedAssets.length > 0 ? (
                     <Tabs defaultValue={checkoutQueue.length > 0 ? "checkout" : "checkin"} className="w-full">
-                        <TabsList className="bg-slate-200/50 p-1.5 w-full justify-start rounded-2xl h-14 mb-6">
-                            <TabsTrigger value="checkout" className="h-full gap-2 px-8 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
-                                <ArrowUpRight className="h-4 w-4" /> Deployment ({checkoutQueue.length})
+                        <TabsList className="bg-slate-200/50 p-1 w-full justify-start rounded-xl h-10 mb-4">
+                            <TabsTrigger value="checkout" className="h-full gap-2 px-6 rounded-lg text-[10px] font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
+                                <ArrowUpRight className="h-3.5 w-3.5" /> Deployment ({checkoutQueue.length})
                             </TabsTrigger>
-                            <TabsTrigger value="checkin" className="h-full gap-2 px-8 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
-                                <ArrowDownLeft className="h-4 w-4" /> Recovery ({checkinQueue.length})
+                            <TabsTrigger value="checkin" className="h-full gap-2 px-6 rounded-lg text-[10px] font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
+                                <ArrowDownLeft className="h-3.5 w-3.5" /> Recovery ({checkinQueue.length})
                             </TabsTrigger>
                         </TabsList>
 
                         {/* Checkout Tab */}
                         <TabsContent value="checkout" className="animate-in fade-in duration-500">
-                            <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 items-start">
+                            <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
                                 {/* Form */}
-                                <div className="space-y-6">
+                                <div className="space-y-5">
                                     <Card className="rounded-[2rem] border-none shadow-xl bg-white overflow-hidden border-l-4 border-l-success">
-                                        <CardHeader className="bg-slate-50/50 p-6 border-b border-slate-100">
-                                            <CardTitle className="text-lg font-serif font-bold text-slate-900 flex items-center gap-3">
-                                                <div className="size-10 rounded-xl bg-success/10 flex items-center justify-center text-success shadow-inner">
-                                                    <ArrowUpRight className="h-5 w-5" />
+                                        <CardHeader className="bg-slate-50/50 p-5 border-b border-slate-100">
+                                            <CardTitle className="text-sm font-serif font-bold text-slate-900 flex items-center gap-3">
+                                                <div className="size-8 rounded-xl bg-success/10 flex items-center justify-center text-success">
+                                                    <ArrowUpRight className="h-4 w-4" />
                                                 </div>
                                                 Checkout Logic
                                             </CardTitle>
                                         </CardHeader>
-                                        <CardContent className="p-6 space-y-6">
-                                            <div className="space-y-3">
+                                        <CardContent className="p-5 space-y-5">
+                                            <div className="space-y-2.5">
                                                 <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Target Participant</Label>
                                                 <RadioGroup value={checkoutTo} onValueChange={(v: any) => setCheckoutTo(v)} className="flex items-center gap-6">
                                                     <div className="flex items-center space-x-2">
                                                         <RadioGroupItem value="employee" id="c1" />
-                                                        <Label htmlFor="c1" className="text-xs font-bold text-slate-700 cursor-pointer flex items-center gap-2"><User className="h-3.5 w-3.5 opacity-60" /> Staff</Label>
+                                                        <Label htmlFor="c1" className="text-[11px] font-bold text-slate-700 cursor-pointer flex items-center gap-2"><User className="h-3.5 w-3.5 opacity-60" /> Staff</Label>
                                                     </div>
                                                     <div className="flex items-center space-x-2">
                                                         <RadioGroupItem value="project" id="c2" />
-                                                        <Label htmlFor="c2" className="text-xs font-bold text-slate-700 cursor-pointer flex items-center gap-2"><Briefcase className="h-3.5 w-3.5 opacity-60" /> Project</Label>
+                                                        <Label htmlFor="c2" className="text-[11px] font-bold text-slate-700 cursor-pointer flex items-center gap-2"><Briefcase className="h-3.5 w-3.5 opacity-60" /> Project</Label>
                                                     </div>
                                                 </RadioGroup>
                                             </div>
 
                                             {checkoutTo === 'employee' ? (
-                                                <div className="space-y-2">
+                                                <div className="space-y-1.5">
                                                     <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Recipient Employee</Label>
                                                     <Popover open={employeeOpen} onOpenChange={setEmployeeOpen}>
                                                         <PopoverTrigger asChild>
-                                                            <Button variant="outline" role="combobox" className={cn("w-full justify-between h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs", !selectedEmployee && "text-muted-foreground")}>
+                                                            <Button variant="outline" role="combobox" className={cn("w-full justify-between h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs shadow-sm", !selectedEmployee && "text-muted-foreground")}>
                                                                 {selectedEmployee || "Search staff..."}
-                                                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                                                <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                                                             </Button>
                                                         </PopoverTrigger>
                                                         <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden">
@@ -468,7 +468,7 @@ function BulkProcessContent() {
                                                                     <CommandEmpty>No staff found.</CommandEmpty>
                                                                     <CommandGroup>
                                                                         {employees.map(emp => (
-                                                                            <CommandItem key={emp.id} value={emp.name} onSelect={() => { setSelectedEmployee(emp.name); setEmployeeOpen(false); }} className="py-3 px-4 text-xs font-medium">
+                                                                            <CommandItem key={emp.id} value={emp.name} onSelect={() => { setSelectedEmployee(emp.name); setEmployeeOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                                                                 <Check className={cn("mr-2 h-4 w-4 text-primary", selectedEmployee === emp.name ? "opacity-100" : "opacity-0")} />
                                                                                 {emp.name}
                                                                             </CommandItem>
@@ -480,26 +480,26 @@ function BulkProcessContent() {
                                                     </Popover>
                                                 </div>
                                             ) : (
-                                                <div className="space-y-2">
+                                                <div className="space-y-1.5">
                                                     <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Allocated Project</Label>
                                                     <Select value={selectedProject} onValueChange={setSelectedProject}>
-                                                        <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                                                        <SelectTrigger className="h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs shadow-sm">
                                                             <SelectValue placeholder="Select active project" />
                                                         </SelectTrigger>
                                                         <SelectContent className="rounded-xl border-none shadow-2xl">
-                                                            {projects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs py-3">{p.name}</SelectItem>)}
+                                                            {projects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs py-2.5">{p.name}</SelectItem>)}
                                                         </SelectContent>
                                                     </Select>
                                                 </div>
                                             )}
 
-                                            <div className="grid grid-cols-2 gap-4">
-                                                <div className="space-y-2">
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <div className="space-y-1.5">
                                                     <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Deployment Date</Label>
                                                     <Popover open={checkoutDateOpen} onOpenChange={setCheckoutDateOpen}>
                                                         <PopoverTrigger asChild>
-                                                            <Button variant="outline" className="w-full h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold text-xs justify-start shadow-sm">
-                                                                <CalendarIcon className="mr-2 h-4 w-4 opacity-40 text-primary" />
+                                                            <Button variant="outline" className="w-full h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold text-[11px] justify-start shadow-sm">
+                                                                <CalendarIcon className="mr-2 h-3.5 w-3.5 opacity-40 text-primary" />
                                                                 {format(checkoutDate, "MMM d, yyyy")}
                                                             </Button>
                                                         </PopoverTrigger>
@@ -508,12 +508,12 @@ function BulkProcessContent() {
                                                         </PopoverContent>
                                                     </Popover>
                                                 </div>
-                                                <div className="space-y-2">
+                                                <div className="space-y-1.5">
                                                     <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Expected Return</Label>
                                                     <Popover open={returnDateOpen} onOpenChange={setReturnDateOpen}>
                                                         <PopoverTrigger asChild>
-                                                            <Button variant="outline" className={cn("w-full h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold text-xs justify-start shadow-sm", !expectedReturnDate && "text-muted-foreground")}>
-                                                                <Clock className="mr-2 h-4 w-4 opacity-40 text-primary" />
+                                                            <Button variant="outline" className={cn("w-full h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold text-[11px] justify-start shadow-sm", !expectedReturnDate && "text-muted-foreground")}>
+                                                                <Clock className="mr-2 h-3.5 w-3.5 opacity-40 text-primary" />
                                                                 {expectedReturnDate ? format(expectedReturnDate, "MMM d, yyyy") : "Indefinite"}
                                                             </Button>
                                                         </PopoverTrigger>
@@ -524,81 +524,79 @@ function BulkProcessContent() {
                                                 </div>
                                             </div>
 
-                                            <div className="space-y-2">
+                                            <div className="space-y-1.5">
                                                 <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Handover Condition</Label>
                                                 <Select value={checkoutCondition} onValueChange={setCheckoutCondition}>
-                                                    <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                                                    <SelectTrigger className="h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs shadow-sm">
                                                         <SelectValue />
                                                     </SelectTrigger>
                                                     <SelectContent className="rounded-xl border-none shadow-2xl">
-                                                        <SelectItem value="New" className="text-xs py-3">New — Mint</SelectItem>
-                                                        <SelectItem value="Good" className="text-xs py-3">Good — Normal Wear</SelectItem>
-                                                        <SelectItem value="Fair" className="text-xs py-3">Fair — Functional</SelectItem>
-                                                        <SelectItem value="Damaged" className="text-xs py-3">Damaged — Warning</SelectItem>
+                                                        <SelectItem value="New" className="text-xs py-2">New — Mint</SelectItem>
+                                                        <SelectItem value="Good" className="text-xs py-2">Good — Normal Wear</SelectItem>
+                                                        <SelectItem value="Fair" className="text-xs py-2">Fair — Functional</SelectItem>
+                                                        <SelectItem value="Damaged" className="text-xs py-2">Damaged — Warning</SelectItem>
                                                     </SelectContent>
                                                 </Select>
                                             </div>
 
-                                            <div className="space-y-4 pt-2 border-t border-slate-50">
-                                                <div className="space-y-2">
-                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Location *</Label>
+                                            <div className="space-y-3 pt-2 border-t border-slate-50">
+                                                <div className="space-y-1.5">
+                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Site Location *</Label>
                                                     <Select value={destLocation} onValueChange={setDestLocation}>
-                                                        <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
-                                                            <SelectValue placeholder="Select destination site..." />
+                                                        <SelectTrigger className="h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs shadow-sm">
+                                                            <SelectValue placeholder="Pick destination..." />
                                                         </SelectTrigger>
                                                         <SelectContent className="rounded-xl border-none shadow-2xl max-h-[200px]">
-                                                            {locations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs py-3">{l.name}</SelectItem>)}
+                                                            {locations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs py-2">{l.name}</SelectItem>)}
                                                         </SelectContent>
                                                     </Select>
                                                 </div>
-                                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                                                    <div className="space-y-2">
-                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Department *</Label>
+                                                <div className="grid grid-cols-2 gap-3">
+                                                    <div className="space-y-1.5">
+                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Dept. *</Label>
                                                         <Select value={destDepartment} onValueChange={setDestDepartment}>
-                                                            <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                                                            <SelectTrigger className="h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] shadow-sm">
                                                                 <SelectValue placeholder="Dept..." />
                                                             </SelectTrigger>
                                                             <SelectContent className="rounded-xl border-none shadow-2xl max-h-[200px]">
-                                                                {departments.map(d => <SelectItem key={d.id} value={d.id} className="text-xs py-3">{d.name}</SelectItem>)}
+                                                                {departments.map(d => <SelectItem key={d.id} value={d.id} className="text-xs py-2">{d.name}</SelectItem>)}
                                                             </SelectContent>
                                                         </Select>
                                                     </div>
-                                                    <div className="space-y-2">
+                                                    <div className="space-y-1.5">
                                                         <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Floor *</Label>
                                                         <Select value={destFloor} onValueChange={setDestFloor}>
-                                                            <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                                                            <SelectTrigger className="h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] shadow-sm">
                                                                 <SelectValue placeholder="Floor..." />
                                                             </SelectTrigger>
                                                             <SelectContent className="rounded-xl border-none shadow-2xl max-h-[200px]">
-                                                                {floors.map(f => <SelectItem key={f.id} value={f.id} className="text-xs py-3">{f.name}</SelectItem>)}
+                                                                {floors.map(f => <SelectItem key={f.id} value={f.id} className="text-xs py-2">{f.name}</SelectItem>)}
                                                             </SelectContent>
                                                         </Select>
                                                     </div>
-                                                    <div className="space-y-2">
-                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Evidence</Label>
-                                                        <div className="flex items-center gap-2">
-                                                            <input type="file" ref={checkoutFileRef} className="hidden" onChange={(e) => setCheckoutFile(e.target.files?.[0] || null)} accept="image/*" />
-                                                            <Button variant="outline" type="button" onClick={() => checkoutFileRef.current?.click()} className="w-full h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs justify-start border-dashed hover:border-solid hover:bg-white transition-all">
-                                                                <ImageIcon className="mr-2 h-4 w-4 opacity-40 text-primary" />
-                                                                <span className="truncate">{checkoutFile ? checkoutFile.name : "Capture Photo"}</span>
-                                                            </Button>
-                                                        </div>
-                                                    </div>
+                                                </div>
+                                                <div className="space-y-1.5">
+                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Visual Proof</Label>
+                                                    <input type="file" ref={checkoutFileRef} className="hidden" onChange={(e) => setCheckoutFile(e.target.files?.[0] || null)} accept="image/*" />
+                                                    <Button variant="outline" type="button" onClick={() => checkoutFileRef.current?.click()} className="w-full h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] justify-start border-dashed hover:border-solid hover:bg-white transition-all shadow-sm">
+                                                        <ImageIcon className="mr-2 h-3.5 w-3.5 opacity-40 text-primary" />
+                                                        <span className="truncate">{checkoutFile ? checkoutFile.name : "Capture Photo"}</span>
+                                                    </Button>
                                                 </div>
                                             </div>
 
-                                            <div className="space-y-2">
+                                            <div className="space-y-1.5">
                                                 <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Administrative Notes</Label>
                                                 <Textarea
-                                                    placeholder="Deployment context..."
-                                                    className="min-h-[100px] bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all text-xs resize-none p-4"
+                                                    placeholder="Reason for deployment..."
+                                                    className="min-h-[80px] bg-slate-50/50 border-slate-200 rounded-xl font-medium focus:bg-white transition-all text-xs resize-none p-3 shadow-inner"
                                                     value={checkoutNotes}
                                                     onChange={(e) => setCheckoutNotes(e.target.value)}
                                                 />
                                             </div>
 
-                                            <Button onClick={handleBulkCheckout} disabled={isSubmitting || checkoutQueue.length === 0} className="w-full h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-[0.2em] shadow-xl active:scale-95 transition-all mt-4">
-                                                {isSubmitting ? <Loader2 className="mr-3 h-5 w-5 animate-spin" /> : <Save className="mr-3 h-5 w-5" />}
+                                            <Button onClick={handleBulkCheckout} disabled={isSubmitting || checkoutQueue.length === 0} className="w-full h-12 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-[0.2em] shadow-xl active:scale-95 transition-all mt-2">
+                                                {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                                 Confirm {checkoutQueue.length} Checkouts
                                             </Button>
                                         </CardContent>
@@ -606,54 +604,47 @@ function BulkProcessContent() {
                                 </div>
 
                                 {/* Queue */}
-                                <div className="lg:col-span-2 space-y-6">
+                                <div className="lg:col-span-2 space-y-5">
                                     <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
-                                        <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-4 px-8 flex flex-row items-center justify-between">
+                                        <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-3 px-8 flex flex-row items-center justify-between">
                                             <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Deployment Queue ({checkoutQueue.length})</CardTitle>
-                                            {checkoutQueue.length === 0 && <Badge variant="outline" className="bg-amber-50 text-amber-600 border-none px-3 py-1 font-bold text-[9px] uppercase">No available items scanned</Badge>}
                                         </CardHeader>
                                         <CardContent className="p-0">
                                             <div className="overflow-x-auto">
                                                 <Table>
-                                                    <TableHeader className="bg-slate-50/50 h-12">
+                                                    <TableHeader className="bg-slate-50/50 h-10">
                                                         <TableRow className="hover:bg-transparent border-b border-slate-100">
-                                                            <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Identity</TableHead>
-                                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Current Site</TableHead>
-                                                            <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Remove</TableHead>
+                                                            <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Identity</TableHead>
+                                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Source site</TableHead>
+                                                            <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Execution</TableHead>
                                                         </TableRow>
                                                     </TableHeader>
                                                     <TableBody>
                                                         {checkoutQueue.map((asset) => (
-                                                            <TableRow key={asset.id} className="group h-24 border-b border-slate-50 last:border-0 hover:bg-slate-50/80 transition-colors">
+                                                            <TableRow key={asset.id} className="group h-16 border-b border-slate-50 last:border-0 hover:bg-slate-50/80 transition-colors">
                                                                 <TableCell className="px-8">
                                                                     <div className="flex items-center gap-4">
-                                                                        <div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden shadow-sm">
+                                                                        <div className="size-10 rounded-xl border bg-white flex items-center justify-center overflow-hidden shadow-sm">
                                                                             <img src={asset.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" />
                                                                         </div>
-                                                                        <div className="flex flex-col gap-0.5">
-                                                                            <span className="text-sm font-bold text-slate-900 group-hover:text-primary transition-colors">{asset.asset_name || asset.item_name}</span>
-                                                                            <div className="flex items-center gap-2">
-                                                                                <span className="text-[9px] font-mono font-bold text-slate-400 uppercase tracking-tighter">TAG: {asset.item_code}</span>
-                                                                                <Badge variant="outline" className="text-[8px] uppercase font-bold tracking-widest border-none bg-primary/5 text-primary py-0">{asset.part_type?.replace('_', ' ')}</Badge>
-                                                                            </div>
+                                                                        <div className="flex flex-col gap-0.5 min-w-0">
+                                                                            <span className="text-sm font-bold text-slate-900 group-hover:text-primary transition-colors truncate max-w-[240px]">{asset.asset_name || asset.item_name}</span>
+                                                                            <span className="text-[9px] font-mono font-bold text-slate-400 uppercase tracking-tighter">TAG: {asset.item_code}</span>
                                                                         </div>
                                                                     </div>
                                                                 </TableCell>
-                                                                <TableCell>
-                                                                    <div className="space-y-1">
-                                                                        <div className="flex items-center gap-2 text-[11px] font-bold text-slate-600">
-                                                                            <MapPin className="h-3.5 w-3.5 text-primary/40" />
-                                                                            {asset.locations?.name || 'Unassigned Site'}
+                                                                <TableCell className="text-center">
+                                                                    <div className="flex flex-col items-center">
+                                                                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
+                                                                            <MapPin className="h-3 w-3 text-primary/40" />
+                                                                            {asset.locations?.name || 'Unassigned'}
                                                                         </div>
-                                                                        <div className="flex items-center gap-2 text-[9px] text-slate-400 font-medium uppercase tracking-wider">
-                                                                            <Building className="h-3 w-3 opacity-50" />
-                                                                            {asset.departments?.name || 'Corporate'}
-                                                                        </div>
+                                                                        <span className="text-[9px] text-slate-400 font-medium uppercase tracking-wider">{asset.departments?.name || 'Inventory'}</span>
                                                                     </div>
                                                                 </TableCell>
                                                                 <TableCell className="text-right pr-10">
-                                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveFromList(asset.id)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm">
-                                                                        <Trash2 className="h-4 w-4" />
+                                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveFromList(asset.id)} className="h-8 w-8 rounded-lg text-destructive hover:bg-destructive/5">
+                                                                        <Trash2 className="h-3.5 w-3.5" />
                                                                     </Button>
                                                                 </TableCell>
                                                             </TableRow>
@@ -672,25 +663,25 @@ function BulkProcessContent() {
 
                         {/* Check-in Tab */}
                         <TabsContent value="checkin" className="animate-in fade-in duration-500">
-                            <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 items-start">
+                            <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
                                 {/* Form */}
-                                <div className="space-y-6">
+                                <div className="space-y-5">
                                     <Card className="rounded-[2rem] border-none shadow-xl bg-white overflow-hidden border-l-4 border-l-primary">
-                                        <CardHeader className="bg-slate-50/50 p-6 border-b border-slate-100">
-                                            <CardTitle className="text-lg font-serif font-bold text-slate-900 flex items-center gap-3">
-                                                <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-inner">
-                                                    <ArrowDownLeft className="h-5 w-5" />
+                                        <CardHeader className="bg-slate-50/50 p-5 border-b border-slate-100">
+                                            <CardTitle className="text-sm font-serif font-bold text-slate-900 flex items-center gap-3">
+                                                <div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                                                    <ArrowDownLeft className="h-4 w-4" />
                                                 </div>
                                                 Recovery Logic
                                             </CardTitle>
                                         </CardHeader>
-                                        <CardContent className="p-6 space-y-6">
-                                            <div className="space-y-2">
+                                        <CardContent className="p-5 space-y-5">
+                                            <div className="space-y-1.5">
                                                 <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Receipt Date</Label>
                                                 <Popover open={checkinDateOpen} onOpenChange={setCheckinDateOpen}>
                                                     <PopoverTrigger asChild>
-                                                        <Button variant="outline" className="w-full h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold text-xs justify-start shadow-sm">
-                                                            <CalendarIcon className="mr-2 h-4 w-4 opacity-40 text-primary" />
+                                                        <Button variant="outline" className="w-full h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold text-[11px] justify-start shadow-sm">
+                                                            <CalendarIcon className="mr-2 h-3.5 w-3.5 opacity-40 text-primary" />
                                                             {format(checkinDate, "MMM d, yyyy")}
                                                         </Button>
                                                     </PopoverTrigger>
@@ -700,97 +691,95 @@ function BulkProcessContent() {
                                                 </Popover>
                                             </div>
 
-                                            <div className="grid grid-cols-2 gap-4">
-                                                <div className="space-y-2">
-                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Inventory State</Label>
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <div className="space-y-1.5">
+                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Target Status</Label>
                                                     <Select value={checkinStatus} onValueChange={setCheckinStatus}>
-                                                        <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                                                        <SelectTrigger className="h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] shadow-sm">
                                                             <SelectValue />
                                                         </SelectTrigger>
                                                         <SelectContent className="rounded-xl border-none shadow-2xl">
-                                                            <SelectItem value="Ready to Deploy" className="text-xs py-3">Ready to Deploy</SelectItem>
-                                                            <SelectItem value="Being Repaired" className="text-xs py-3">Needs Repair</SelectItem>
-                                                            <SelectItem value="Broken" className="text-xs py-3">Broken / OOS</SelectItem>
-                                                            <SelectItem value="Missing" className="text-xs py-3">Missing</SelectItem>
+                                                            <SelectItem value="Ready to Deploy" className="text-xs py-2">Ready to Deploy</SelectItem>
+                                                            <SelectItem value="Being Repaired" className="text-xs py-2">Needs Repair</SelectItem>
+                                                            <SelectItem value="Broken" className="text-xs py-2">Broken / OOS</SelectItem>
+                                                            <SelectItem value="Missing" className="text-xs py-2">Missing</SelectItem>
                                                         </SelectContent>
                                                     </Select>
                                                 </div>
-                                                <div className="space-y-2">
-                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Return Condition</Label>
+                                                <div className="space-y-1.5">
+                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Return State</Label>
                                                     <Select value={checkinCondition} onValueChange={setCheckinCondition}>
-                                                        <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                                                        <SelectTrigger className="h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] shadow-sm">
                                                             <SelectValue />
                                                         </SelectTrigger>
                                                         <SelectContent className="rounded-xl border-none shadow-2xl">
-                                                            <SelectItem value="New" className="text-xs py-3">As New</SelectItem>
-                                                            <SelectItem value="Good" className="text-xs py-3">Good</SelectItem>
-                                                            <SelectItem value="Fair" className="text-xs py-3">Fair</SelectItem>
-                                                            <SelectItem value="Damaged" className="text-xs py-3">Damaged</SelectItem>
+                                                            <SelectItem value="New" className="text-xs py-2">As New</SelectItem>
+                                                            <SelectItem value="Good" className="text-xs py-2">Good</SelectItem>
+                                                            <SelectItem value="Fair" className="text-xs py-2">Fair</SelectItem>
+                                                            <SelectItem value="Damaged" className="text-xs py-2">Damaged</SelectItem>
                                                         </SelectContent>
                                                     </Select>
                                                 </div>
                                             </div>
 
-                                            <div className="space-y-4 pt-2 border-t border-slate-50">
-                                                <div className="space-y-2">
-                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Location *</Label>
+                                            <div className="space-y-3 pt-2 border-t border-slate-50">
+                                                <div className="space-y-1.5">
+                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Storage Site *</Label>
                                                     <Select value={returnLocation} onValueChange={setReturnLocation}>
-                                                        <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
-                                                            <SelectValue placeholder="Pick storage site..." />
+                                                        <SelectTrigger className="h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs shadow-sm">
+                                                            <SelectValue placeholder="Pick vault/site..." />
                                                         </SelectTrigger>
                                                         <SelectContent className="rounded-xl border-none shadow-2xl max-h-[200px]">
-                                                            {locations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs py-3">{l.name}</SelectItem>)}
+                                                            {locations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs py-2">{l.name}</SelectItem>)}
                                                         </SelectContent>
                                                     </Select>
                                                 </div>
-                                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                                                    <div className="space-y-2">
-                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Department *</Label>
+                                                <div className="grid grid-cols-2 gap-3">
+                                                    <div className="space-y-1.5">
+                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Dept. *</Label>
                                                         <Select value={returnDepartment} onValueChange={setReturnDepartment}>
-                                                            <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                                                            <SelectTrigger className="h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] shadow-sm">
                                                                 <SelectValue placeholder="Dept..." />
                                                             </SelectTrigger>
                                                             <SelectContent className="rounded-xl border-none shadow-2xl max-h-[200px]">
-                                                                {departments.map(d => <SelectItem key={d.id} value={d.id} className="text-xs py-3">{d.name}</SelectItem>)}
+                                                                {departments.map(d => <SelectItem key={d.id} value={d.id} className="text-xs py-2">{d.name}</SelectItem>)}
                                                             </SelectContent>
                                                         </Select>
                                                     </div>
-                                                    <div className="space-y-2">
+                                                    <div className="space-y-1.5">
                                                         <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Floor *</Label>
                                                         <Select value={returnFloor} onValueChange={setReturnFloor}>
-                                                            <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                                                            <SelectTrigger className="h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] shadow-sm">
                                                                 <SelectValue placeholder="Floor..." />
                                                             </SelectTrigger>
                                                             <SelectContent className="rounded-xl border-none shadow-2xl max-h-[200px]">
-                                                                {floors.map(f => <SelectItem key={f.id} value={f.id} className="text-xs py-3">{f.name}</SelectItem>)}
+                                                                {floors.map(f => <SelectItem key={f.id} value={f.id} className="text-xs py-2">{f.name}</SelectItem>)}
                                                             </SelectContent>
                                                         </Select>
                                                     </div>
-                                                    <div className="space-y-2">
-                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Evidence</Label>
-                                                        <div className="flex items-center gap-2">
-                                                            <input type="file" ref={checkinFileRef} className="hidden" onChange={(e) => setCheckinFile(e.target.files?.[0] || null)} accept="image/*" />
-                                                            <Button variant="outline" type="button" onClick={() => checkinFileRef.current?.click()} className="w-full h-11 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs justify-start border-dashed hover:border-solid hover:bg-white transition-all">
-                                                                <ImageIcon className="mr-2 h-4 w-4 opacity-40 text-primary" />
-                                                                <span className="truncate">{checkinFile ? checkinFile.name : "Capture Photo"}</span>
-                                                            </Button>
-                                                        </div>
-                                                    </div>
+                                                </div>
+                                                <div className="space-y-1.5">
+                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Evidence Capture</Label>
+                                                    <input type="file" ref={checkinFileRef} className="hidden" onChange={(e) => setCheckinFile(e.target.files?.[0] || null)} accept="image/*" />
+                                                    <Button variant="outline" type="button" onClick={() => checkinFileRef.current?.click()} className="w-full h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] justify-start border-dashed hover:border-solid hover:bg-white transition-all shadow-sm">
+                                                        <ImageIcon className="mr-2 h-3.5 w-3.5 opacity-40 text-primary" />
+                                                        <span className="truncate">{checkinFile ? checkinFile.name : "Log Condition Photo"}</span>
+                                                    </Button>
                                                 </div>
                                             </div>
 
-                                            <div className="space-y-2">
-                                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Administrative Remarks</Label>
+                                            <div className="space-y-1.5">
+                                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Recovery Remarks</Label>
                                                 <Textarea
-                                                    placeholder="Reason for return..."
-                                                    className="min-h-[100px] bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all text-xs resize-none p-4"
+                                                    placeholder="Context for return..."
+                                                    className="min-h-[80px] bg-slate-50/50 border-slate-200 rounded-xl font-medium focus:bg-white transition-all text-xs resize-none p-3 shadow-inner"
                                                     value={checkinNotes}
                                                     onChange={(e) => setCheckinNotes(e.target.value)}
                                                 />
                                             </div>
 
-                                            <Button onClick={handleBulkCheckin} disabled={isSubmitting || checkinQueue.length === 0} className="w-full h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-[0.2em] shadow-xl active:scale-95 transition-all mt-4">
-                                                {isSubmitting ? <Loader2 className="mr-3 h-5 w-5 animate-spin" /> : <Save className="mr-3 h-5 w-5" />}
+                                            <Button onClick={handleBulkCheckin} disabled={isSubmitting || checkinQueue.length === 0} className="w-full h-12 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-[0.2em] shadow-xl active:scale-95 transition-all mt-2">
+                                                {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                                 Confirm {checkinQueue.length} Returns
                                             </Button>
                                         </CardContent>
@@ -798,50 +787,46 @@ function BulkProcessContent() {
                                 </div>
 
                                 {/* Queue */}
-                                <div className="lg:col-span-2 space-y-6">
+                                <div className="lg:col-span-2 space-y-5">
                                     <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
-                                        <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-4 px-8 flex flex-row items-center justify-between">
+                                        <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-3 px-8 flex flex-row items-center justify-between">
                                             <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Recovery Queue ({checkinQueue.length})</CardTitle>
-                                            {checkinQueue.length === 0 && <Badge variant="outline" className="bg-amber-50 text-amber-600 border-none px-3 py-1 font-bold text-[9px] uppercase">No deployed items scanned</Badge>}
                                         </CardHeader>
                                         <CardContent className="p-0">
                                             <div className="overflow-x-auto">
                                                 <Table>
-                                                    <TableHeader className="bg-slate-50/50 h-12">
+                                                    <TableHeader className="bg-slate-50/50 h-10">
                                                         <TableRow className="hover:bg-transparent border-b border-slate-100">
-                                                            <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Identity</TableHead>
-                                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Custodian</TableHead>
-                                                            <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Remove</TableHead>
+                                                            <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Identity</TableHead>
+                                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Current Custodian</TableHead>
+                                                            <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Execution</TableHead>
                                                         </TableRow>
                                                     </TableHeader>
                                                     <TableBody>
                                                         {checkinQueue.map((asset) => (
-                                                            <TableRow key={asset.id} className="group h-24 border-b border-slate-50 last:border-0 hover:bg-slate-50/80 transition-colors">
+                                                            <TableRow key={asset.id} className="group h-16 border-b border-slate-50 last:border-0 hover:bg-slate-50/80 transition-colors">
                                                                 <TableCell className="px-8">
                                                                     <div className="flex items-center gap-4">
-                                                                        <div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden shadow-sm">
+                                                                        <div className="size-10 rounded-xl border bg-white flex items-center justify-center overflow-hidden shadow-sm">
                                                                             <img src={asset.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" />
                                                                         </div>
-                                                                        <div className="flex flex-col gap-0.5">
-                                                                            <span className="text-sm font-bold text-slate-900 group-hover:text-primary transition-colors">{asset.asset_name || asset.item_name}</span>
-                                                                            <div className="flex items-center gap-2">
-                                                                                <span className="text-[9px] font-mono font-bold text-slate-400 uppercase tracking-tighter">TAG: {asset.item_code}</span>
-                                                                                <Badge variant="outline" className="text-[8px] uppercase font-bold tracking-widest border-none bg-primary/5 text-primary py-0">{asset.part_type?.replace('_', ' ')}</Badge>
-                                                                            </div>
+                                                                        <div className="flex flex-col gap-0.5 min-w-0">
+                                                                            <span className="text-sm font-bold text-slate-900 group-hover:text-primary transition-colors truncate max-w-[240px]">{asset.asset_name || asset.item_name}</span>
+                                                                            <span className="text-[9px] font-mono font-bold text-slate-400 uppercase tracking-tighter">TAG: {asset.item_code}</span>
                                                                         </div>
                                                                     </div>
                                                                 </TableCell>
-                                                                <TableCell>
+                                                                <TableCell className="text-center">
                                                                     <div className="flex justify-center">
-                                                                        <Badge variant="default" className="bg-primary/10 text-primary border-none shadow-none text-[9px] font-bold uppercase tracking-widest px-3 py-1">
+                                                                        <Badge variant="default" className="bg-primary/5 text-primary border-none shadow-none text-[9px] font-bold uppercase tracking-widest px-3 py-1">
                                                                             <User className="mr-1.5 h-3 w-3" />
                                                                             {asset.owner}
                                                                         </Badge>
                                                                     </div>
                                                                 </TableCell>
                                                                 <TableCell className="text-right pr-10">
-                                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveFromList(asset.id)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm">
-                                                                        <Trash2 className="h-4 w-4" />
+                                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveFromList(asset.id)} className="h-8 w-8 rounded-lg text-destructive hover:bg-destructive/5">
+                                                                        <Trash2 className="h-3.5 w-3.5" />
                                                                     </Button>
                                                                 </TableCell>
                                                             </TableRow>
