@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'react';
@@ -116,7 +115,7 @@ import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
@@ -734,8 +733,10 @@ function AssetPageContent() {
 
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
+  if (loading || !session) return <AppLayout session={session}><AssetSkeleton /></AppLayout>;
+
   return (
-    <>
+    <AppLayout session={session}>
       <div className="p-4 sm:p-8 space-y-1.5 bg-[#F5F2ED] min-h-full">
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
@@ -1221,7 +1222,7 @@ function AssetPageContent() {
           </AlertDialog>
         </>
       )}
-    </>
+    </AppLayout>
   );
 }
 
