@@ -69,15 +69,15 @@ function AssetDetailSkeleton() {
       <Skeleton className="h-4 w-48 rounded-md" />
       <div className="flex justify-between items-center">
         <div className="flex items-center gap-6">
-          <Skeleton className="size-20 rounded-2xl" />
+          <Skeleton className="size-16 rounded-2xl" />
           <div className="space-y-2">
             <Skeleton className="h-8 w-64" />
             <Skeleton className="h-4 w-40" />
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Skeleton className="h-10 w-24 rounded-xl" />
-          <Skeleton className="h-10 w-24 rounded-xl" />
+          <Skeleton className="h-8 w-24 rounded-xl" />
+          <Skeleton className="h-8 w-24 rounded-xl" />
         </div>
       </div>
       <div className="grid grid-cols-1 gap-8">
@@ -405,7 +405,7 @@ export default function AssetDetailPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+      <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
         {/* Breadcrumb & Title Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
@@ -416,31 +416,31 @@ export default function AssetDetailPage() {
           
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
             <div className="flex items-center gap-6">
-              <div className="size-20 rounded-2xl border bg-white shadow-xl flex items-center justify-center overflow-hidden shrink-0 border-white">
+              <div className="size-16 rounded-2xl border bg-white shadow-xl flex items-center justify-center overflow-hidden shrink-0 border-white">
                 <img src={asset.image_url || 'https://placehold.co/100'} alt={asset.item_name || 'Asset'} className="h-full w-full object-cover" />
               </div>
               <div className="space-y-1">
-                <h1 className="text-3xl font-serif font-bold text-slate-900 tracking-tight">{asset.item_name}</h1>
+                <h1 className="text-2xl font-serif font-bold text-slate-900 tracking-tight">{asset.item_name}</h1>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline" className="font-mono text-[9px] font-bold bg-white border-slate-200 shadow-sm text-slate-500 tracking-tighter">ID: {asset.id.substring(0, 8).toUpperCase()}</Badge>
                   <Badge variant="outline" className="font-mono text-[9px] font-bold bg-white border-slate-200 shadow-sm text-slate-500 tracking-tighter uppercase">TAG: {asset.item_code || 'N/A'}</Badge>
-                  {asset.asset_name && <span className="text-sm text-slate-400 font-medium italic">| {asset.asset_name}</span>}
+                  {asset.asset_name && <span className="text-xs text-slate-400 font-medium italic">| {asset.asset_name}</span>}
                 </div>
               </div>
             </div>
             
             <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto">
-              <Button variant="outline" onClick={() => setDisposeDialogOpen(true)} disabled={isDisposed} className="bg-white rounded-xl shadow-sm h-11 px-5 border-slate-200 font-bold text-xs uppercase tracking-widest text-slate-600">
-                <Archive className="mr-2 h-4 w-4" /> Dispose
+              <Button variant="outline" onClick={() => setDisposeDialogOpen(true)} disabled={isDisposed} className="bg-white rounded-xl shadow-sm h-8 px-3 border-slate-200 font-bold text-[10px] uppercase tracking-widest text-slate-600">
+                <Archive className="mr-2 h-3.5 w-3.5" /> Dispose
               </Button>
-              <Button variant="outline" onClick={() => setCloneDialogOpen(true)} disabled={isDisposed} className="bg-white rounded-xl shadow-sm h-11 px-5 border-slate-200 font-bold text-xs uppercase tracking-widest text-slate-600">
-                <Copy className="mr-2 h-4 w-4" /> Clone
+              <Button variant="outline" onClick={() => setCloneDialogOpen(true)} disabled={isDisposed} className="bg-white rounded-xl shadow-sm h-8 px-3 border-slate-200 font-bold text-[10px] uppercase tracking-widest text-slate-600">
+                <Copy className="mr-2 h-3.5 w-3.5" /> Clone
               </Button>
-              <Button variant="outline" onClick={() => setEditDialogOpen(true)} disabled={isDisposed} className="bg-white rounded-xl shadow-sm h-11 px-5 border-slate-200 font-bold text-xs uppercase tracking-widest text-slate-600">
-                <Edit className="mr-2 h-4 w-4" /> Edit
+              <Button variant="outline" onClick={() => setEditDialogOpen(true)} disabled={isDisposed} className="bg-white rounded-xl shadow-sm h-8 px-3 border-slate-200 font-bold text-[10px] uppercase tracking-widest text-slate-600">
+                <Edit className="mr-2 h-3.5 w-3.5" /> Edit
               </Button>
-              <Button variant="destructive" onClick={() => setDeleteDialogOpen(true)} disabled={isDisposed} className="rounded-xl shadow-lg h-11 px-5 font-bold text-xs uppercase tracking-widest active:scale-95 transition-all">
-                <Trash2 className="mr-2 h-4 w-4" /> Delete
+              <Button variant="destructive" onClick={() => setDeleteDialogOpen(true)} disabled={isDisposed} className="rounded-xl shadow-lg h-8 px-3 font-bold text-[10px] uppercase tracking-widest active:scale-95 transition-all">
+                <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete
               </Button>
             </div>
           </div>
@@ -450,17 +450,17 @@ export default function AssetDetailPage() {
           {/* Details Column */}
           <div className="lg:col-span-3">
             <Tabs defaultValue="about" className="w-full">
-              <TabsList className="bg-slate-200/50 p-1.5 w-full justify-start overflow-x-auto rounded-2xl h-14">
-                <TabsTrigger value="about" className="h-full gap-2 px-6 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><Info className="h-3.5 w-3.5" /> Identity</TabsTrigger>
-                <TabsTrigger value="checkout" className="h-full gap-2 px-6 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><History className="h-3.5 w-3.5" /> Timeline</TabsTrigger>
-                <TabsTrigger value="changelog" className="h-full gap-2 px-6 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><Layers className="h-3.5 w-3.5" /> System Log</TabsTrigger>
-                <TabsTrigger value="attachments" className="h-full gap-2 px-6 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><PlusCircle className="h-3.5 w-3.5" /> Evidence ({attachments.length})</TabsTrigger>
-                <TabsTrigger value="maintenances" className="h-full gap-2 px-6 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><Settings className="h-3.5 w-3.5" /> Maintenance</TabsTrigger>
+              <TabsList className="bg-slate-200/50 p-1 w-full justify-start overflow-x-auto rounded-2xl h-10">
+                <TabsTrigger value="about" className="h-full gap-2 px-4 rounded-xl text-[10px] font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><Info className="h-3.5 w-3.5" /> Identity</TabsTrigger>
+                <TabsTrigger value="checkout" className="h-full gap-2 px-4 rounded-xl text-[10px] font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><History className="h-3.5 w-3.5" /> Timeline</TabsTrigger>
+                <TabsTrigger value="changelog" className="h-full gap-2 px-4 rounded-xl text-[10px] font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><Layers className="h-3.5 w-3.5" /> System Log</TabsTrigger>
+                <TabsTrigger value="attachments" className="h-full gap-2 px-4 rounded-xl text-[10px] font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><PlusCircle className="h-3.5 w-3.5" /> Evidence ({attachments.length})</TabsTrigger>
+                <TabsTrigger value="maintenances" className="h-full gap-2 px-4 rounded-xl text-[10px] font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all"><Settings className="h-3.5 w-3.5" /> Maintenance</TabsTrigger>
               </TabsList>
               
-              <TabsContent value="about" className="mt-6">
+              <TabsContent value="about" className="mt-4">
                 <Card className="rounded-[2rem] border-none shadow-xl bg-white overflow-hidden">
-                  <CardContent className="p-8">
+                  <CardContent className="p-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-8">
                         <div>
                             <h4 className="font-bold text-[10px] uppercase tracking-[0.2em] text-primary mb-6 flex items-center gap-2">
@@ -586,7 +586,7 @@ export default function AssetDetailPage() {
                 </Card>
               </TabsContent>
               
-              <TabsContent value="checkout" className="mt-6">
+              <TabsContent value="checkout" className="mt-4">
                 <Card className="border-none shadow-none bg-transparent">
                   <CardContent className="p-0">
                     {history.length > 0 ? (
@@ -699,7 +699,7 @@ export default function AssetDetailPage() {
                 </Card>
               </TabsContent>
               
-              <TabsContent value="changelog" className="mt-6">
+              <TabsContent value="changelog" className="mt-4">
                 <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
                   <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
                     <CardTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Full Audit Log</CardTitle>
@@ -740,7 +740,7 @@ export default function AssetDetailPage() {
                 </Card>
               </TabsContent>
               
-              <TabsContent value="attachments" className="mt-6">
+              <TabsContent value="attachments" className="mt-4">
                 <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
                   <CardHeader className="flex flex-row items-center justify-between bg-slate-50/50 border-b border-slate-100 py-5 px-8">
                     <CardTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Supporting Evidence ({attachments.length})</CardTitle>
@@ -786,7 +786,7 @@ export default function AssetDetailPage() {
                 </Card>
               </TabsContent>
               
-              <TabsContent value="maintenances" className="mt-6">
+              <TabsContent value="maintenances" className="mt-4">
                 <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
                   <CardHeader className="flex flex-row items-center justify-between bg-slate-50/50 border-b border-slate-100 py-5 px-8">
                     <CardTitle className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Maintenance Events</CardTitle>
