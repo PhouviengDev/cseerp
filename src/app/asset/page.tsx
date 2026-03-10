@@ -283,7 +283,7 @@ type ColumnTemplate = {
   widths: Record<string, number>;
 };
 
-export default function AssetPageContent() {
+function AssetPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
@@ -966,7 +966,7 @@ export default function AssetPageContent() {
                           ))}
                           <TableCell className="text-right pr-10 py-4 align-middle">
                             <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                              <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
+                              <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
                               <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/10 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
                             </div>
                           </TableCell>
@@ -1130,7 +1130,7 @@ export default function AssetPageContent() {
         <DialogContent className="max-w-3xl rounded-[2.5rem] border-none shadow-2xl p-8 space-y-8">
           <div className="text-center space-y-2">
             <div className="size-16 rounded-[2rem] bg-primary/10 flex items-center justify-center mx-auto mb-4 text-primary animate-pulse"><ScanLine className="h-8 w-8" /></div>
-            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Multi-Asset Scanner</DialogTitle>
+            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">High-Precision Scanner</DialogTitle>
           </div>
           <div className="relative aspect-video rounded-[2.5rem] overflow-hidden bg-slate-900 border-8 border-slate-50 shadow-2xl">
             <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
@@ -1217,5 +1217,5 @@ export default function AssetPage() {
         <Suspense fallback={<AssetSkeleton />}>
             <AssetPageContent />
         </Suspense>
-    )
+    );
 }
