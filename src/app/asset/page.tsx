@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
 import type { SparePart, Location, Project, Category, Group, Type, Color, Floor, Department, PartType } from '@/types';
 import { TransactionType } from '@/types';
@@ -271,10 +271,10 @@ const initialColumnsList = [
     { id: 'owner', label: 'Owner', visible: true, sortable: true },
   ];
 
-const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v4';
-const COLUMN_WIDTHS_KEY = 'assetColumnWidths_v2';
-const COLUMN_TEMPLATES_KEY = 'assetColumnTemplates_v3';
-const VIEW_MODE_KEY = 'assetViewMode_v2';
+const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v5';
+const COLUMN_WIDTHS_KEY = 'assetColumnWidths_v3';
+const COLUMN_TEMPLATES_KEY = 'assetColumnTemplates_v4';
+const VIEW_MODE_KEY = 'assetViewMode_v3';
 
 type ColumnTemplate = {
   id: string;
@@ -283,7 +283,7 @@ type ColumnTemplate = {
   widths: Record<string, number>;
 };
 
-function AssetPageContent() {
+export default function AssetPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
@@ -317,51 +317,17 @@ function AssetPageContent() {
   const [columns, setColumns] = useState(initialColumnsList);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => {
     return {
-      image_url: 80,
-      item_code: 120,
-      item_name: 200,
-      status: 160,
-      checkout_in: 120,
-      useful_life: 100,
-      project_name: 150,
-      serial_number: 150,
-      purchase_date: 150,
-      purchase_value: 120,
-      exchange_rate: 100,
-      equivalent_in_usd: 120,
-      warranty_period: 150,
-      warranty_expiry: 150,
-      type_name: 150,
-      category_name: 150,
-      group_name: 150,
-      manufacturer: 150,
-      asset_po_number: 150,
-      receive_date: 150,
-      color_name: 100,
-      size: 100,
-      license_plate: 120,
-      engine_no: 150,
-      vin: 150,
-      brand: 120,
-      vehicle_model: 120,
-      year: 100,
-      mileage: 120,
-      location_name: 150,
-      location_details: 200,
-      notes: 250,
-      model_number: 150,
-      cpu: 150,
-      gpu: 150,
-      operating_system: 150,
-      ram: 120,
-      screen_size: 120,
-      storage_size: 120,
-      floor_name: 120,
-      department_name: 150,
-      condition: 120,
-      owner: 150,
-      id: 100,
-      created_at: 150,
+      image_url: 80, item_code: 120, item_name: 200, status: 160, checkout_in: 120,
+      useful_life: 100, project_name: 150, serial_number: 150, purchase_date: 150,
+      purchase_value: 120, exchange_rate: 100, equivalent_in_usd: 120,
+      warranty_period: 150, warranty_expiry: 150, type_name: 150, category_name: 150,
+      group_name: 150, manufacturer: 150, asset_po_number: 150, receive_date: 150,
+      color_name: 100, size: 100, license_plate: 120, engine_no: 150, vin: 150,
+      brand: 120, vehicle_model: 120, year: 100, mileage: 120, location_name: 150,
+      location_details: 200, notes: 250, model_number: 150, cpu: 150, gpu: 150,
+      operating_system: 150, ram: 120, screen_size: 120, storage_size: 120,
+      floor_name: 120, department_name: 150, condition: 120, owner: 150,
+      id: 100, created_at: 150,
     };
   });
 
@@ -760,6 +726,8 @@ function AssetPageContent() {
     }
   };
 
+  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
+
   if (loading || !session || !mounted) return <AssetSkeleton />;
 
   return (
@@ -833,7 +801,7 @@ function AssetPageContent() {
                         ))}
                       </ScrollArea>
                     </DropdownMenuContent>
-                  </Menu>
+                  </DropdownMenu>
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -882,7 +850,7 @@ function AssetPageContent() {
                         <Save className="h-4 w-4 mr-2" /> Save Current View
                       </DropdownMenuItem>
                     </DropdownMenuContent>
-                  </Menubar>
+                  </DropdownMenu>
                 </div>
             </div>
             
