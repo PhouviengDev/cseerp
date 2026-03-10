@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import { 
@@ -105,12 +106,6 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
   const [isSubmitting, setIsSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [isNewLocation, setIsNewLocation] = useState(false);
-  const [newLocationName, setNewLocationName] = useState('');
-  const [newLocationCode, setNewLocationCode] = useState('');
-  const [isNewDepartment, setIsNewDepartment] = useState(false);
-  const [newDepartmentName, setNewDepartmentName] = useState('');
-  const [newDepartmentCode, setNewDepartmentCode] = useState('');
   const [employeeOpen, setEmployeeOpen] = useState(false);
   const [checkoutDateOpen, setCheckoutDateOpen] = useState(false);
   const [returnDateOpen, setReturnDateOpen] = useState(false);
@@ -148,67 +143,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         setProjects(projectsData || []);
     }
     fetchData();
-  }, []);
-  
-  const handleLocationChange = (locationId: string) => {
-    if (locationId === 'new') {
-      setIsNewLocation(true);
-      form.setValue('asset_location_id', 'new');
-    } else {
-      setIsNewLocation(false);
-      form.setValue('asset_location_id', locationId);
-    }
-  };
-
-  const handleAddNewLocation = async () => {
-    if (!newLocationCode || !newLocationName) {
-        toast({title: "Validation Error", description: "Enter code and name.", variant: "destructive"});
-        return;
-    }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    
-    const {data: newLocation, error} = await supabase.from('locations').insert({code: newLocationCode, name: newLocationName, user_id: user.id}).select().single();
-    if (error) {
-        toast({title: "Error", description: error.message, variant: "destructive"});
-        return;
-    }
-    setLocations(prev => [...prev, newLocation]);
-    setIsNewLocation(false);
-    setNewLocationCode('');
-    setNewLocationName('');
-    form.setValue('asset_location_id', newLocation.id);
-  };
-
-  const handleDepartmentChange = (departmentId: string) => {
-    if (departmentId === 'new') {
-      setIsNewDepartment(true);
-      form.setValue('asset_department_id', 'new');
-    } else {
-      setIsNewDepartment(false);
-      form.setValue('asset_department_id', departmentId);
-    }
-  };
-
-  const handleAddNewDepartment = async () => {
-    if (!newDepartmentCode || !newDepartmentName) {
-        toast({title: "Validation Error", description: "Enter code and name.", variant: "destructive"});
-        return;
-    }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    
-    const {data: newDepartment, error} = await supabase.from('departments').insert({code: newDepartmentCode, name: newDepartmentName, user_id: user.id}).select().single();
-    if (error) {
-        toast({title: "Error", description: error.message, variant: "destructive"});
-        return;
-    }
-    setDepartments(prev => [...prev, newDepartment]);
-    setIsNewDepartment(false);
-    setNewDepartmentCode('');
-    setNewDepartmentName('');
-    form.setValue('asset_department_id', newDepartment.id);
-  };
+  }, [toast]);
 
   async function onSubmit(values: CheckoutFormValues) {
     setIsSubmitting(true);
@@ -306,7 +241,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
     setNewEmployeeDialogOpen(false);
   }
 
-  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-xl overflow-hidden";
+  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl overflow-hidden";
 
   return (
     <>
@@ -555,7 +490,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                 render={({ field }) => (
                   <FormItem className="space-y-1.5">
                     <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 ml-1">Destination Location</FormLabel>
-                    <Select onValueChange={handleLocationChange} value={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger className="h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] shadow-sm">
                             <SelectValue placeholder="Select site" />
@@ -563,7 +498,6 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                         </FormControl>
                         <SelectContent className="rounded-xl border-none shadow-2xl">
                           {locations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs py-2.5">{l.name}</SelectItem>)}
-                          <SelectItem value="new" className="text-xs py-2.5 text-primary font-bold">+ New Location</SelectItem>
                         </SelectContent>
                     </Select>
                   </FormItem>
@@ -575,7 +509,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                 render={({ field }) => (
                   <FormItem className="space-y-1.5">
                     <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 ml-1">Assigned Department</FormLabel>
-                    <Select onValueChange={handleDepartmentChange} value={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger className="h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] shadow-sm">
                             <SelectValue placeholder="Select business unit" />
@@ -583,7 +517,6 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                         </FormControl>
                         <SelectContent className="rounded-xl border-none shadow-2xl">
                             {departments.map(d => <SelectItem key={d.id} value={d.id} className="text-xs py-2.5">{d.name}</SelectItem>)}
-                            <SelectItem value="new" className="text-xs py-2.5 text-primary font-bold">+ New Department</SelectItem>
                         </SelectContent>
                     </Select>
                   </FormItem>
@@ -610,37 +543,6 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                 </FormItem>
               )}
             />
-
-            {(isNewLocation || isNewDepartment) && (
-              <div className="space-y-3 pt-2 border-t border-slate-100">
-                {isNewLocation && (
-                  <div className='p-3 bg-primary/5 border border-primary/10 rounded-xl space-y-2 animate-in slide-in-from-top-2'>
-                      <h3 className='font-bold text-[9px] flex items-center gap-2 text-primary uppercase tracking-widest'><MapPin className="h-3.5 w-3.5" /> Register New Site</h3>
-                      <div className="grid grid-cols-2 gap-2">
-                          <Input placeholder='Code' value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} className="bg-white rounded-lg h-8 border-slate-200 text-[11px] font-bold" />
-                          <Input placeholder='Site Name' value={newLocationName} onChange={e => setNewLocationName(e.target.value)} className="bg-white rounded-lg h-8 border-slate-200 text-[11px] font-bold" />
-                      </div>
-                      <div className="flex justify-end gap-2">
-                          <Button type='button' variant="ghost" size="sm" onClick={() => {setIsNewLocation(false); form.setValue('asset_location_id', '')}} className="rounded-lg h-7 text-[9px] uppercase font-bold">Cancel</Button>
-                          <Button type='button' size="sm" onClick={handleAddNewLocation} className="rounded-lg h-7 px-4 text-[9px] shadow-sm uppercase font-bold">Register</Button>
-                      </div>
-                  </div>
-                )}
-                {isNewDepartment && (
-                  <div className='p-3 bg-primary/5 border border-primary/10 rounded-xl space-y-2 animate-in slide-in-from-top-2'>
-                      <h3 className='font-bold text-[9px] flex items-center gap-2 text-primary uppercase tracking-widest'><Building className="h-3.5 w-3.5" /> Register New Department</h3>
-                      <div className="grid grid-cols-2 gap-2">
-                          <Input placeholder='Code' value={newDepartmentCode} onChange={e => setNewDepartmentCode(e.target.value)} className="bg-white rounded-lg h-8 border-slate-200 text-[11px] font-bold" />
-                          <Input placeholder='Dept Name' value={newDepartmentName} onChange={e => setNewDepartmentName(e.target.value)} className="bg-white rounded-lg h-8 border-slate-200 text-[11px] font-bold" />
-                      </div>
-                      <div className="flex justify-end gap-2">
-                          <Button type='button' variant="ghost" size="sm" onClick={() => {setIsNewDepartment(false); form.setValue('asset_department_id', '')}} className="rounded-lg h-7 text-[9px] uppercase font-bold">Cancel</Button>
-                          <Button type='button' size="sm" onClick={handleAddNewDepartment} className="rounded-lg h-7 px-4 text-[9px] shadow-sm uppercase font-bold">Register</Button>
-                      </div>
-                  </div>
-                )}
-              </div>
-            )}
           </CardContent>
         </Card>
 
