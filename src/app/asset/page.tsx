@@ -53,7 +53,8 @@ import {
   RotateCcw,
   FileDown,
   ArrowUpDown,
-  GripVertical
+  GripVertical,
+  Columns
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -397,6 +398,7 @@ export default function AssetPage() {
           if (Array.isArray(savedColumns) && savedColumns.length > 0) {
               const defaultColumnMap = new Map(initialColumns.map(c => [c.id, c]));
               const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
+              
               const newColumns = savedColumns.map((savedCol: any) => {
                   const defaultCol = defaultColumnMap.get(savedCol.id);
                   return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
@@ -776,14 +778,14 @@ export default function AssetPage() {
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Physical Assets</h1>
             <div className="flex items-center gap-2 w-full lg:w-auto">
-              <Button onClick={startMultiScan} variant="outline" className="flex-1 lg:flex-none h-10 px-4 rounded-xl border-slate-200 bg-white text-slate-600 font-bold text-[10px] uppercase tracking-widest transition-all">
+              <Button onClick={startMultiScan} variant="outline" className="flex-1 lg:flex-none h-8 px-4 rounded-xl border-slate-200 bg-white text-slate-600 font-bold text-[10px] uppercase tracking-widest transition-all">
                 <ScanLine className="mr-2 h-3.5 w-3.5 text-primary" /> Scan
               </Button>
-              <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none h-10 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] uppercase tracking-widest">
+              <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none h-8 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] uppercase tracking-widest">
                 <PlusCircle className="mr-2 h-3.5 w-3.5" /> New
               </Button>
-              <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-10 px-3 rounded-xl border-slate-200"><Upload className="h-3.5 w-3.5 text-slate-400" /></Button>
-              <Button variant="outline" onClick={handleExport} className="bg-white h-10 px-3 rounded-xl border-slate-200"><Download className="h-3.5 w-3.5 text-slate-400" /></Button>
+              <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-8 px-3 rounded-xl border-slate-200"><Upload className="h-3.5 w-3.5 text-slate-400" /></Button>
+              <Button variant="outline" onClick={handleExport} className="bg-white h-8 px-3 rounded-xl border-slate-200"><Download className="h-3.5 w-3.5 text-slate-400" /></Button>
             </div>
           </div>
         </div>
@@ -971,9 +973,9 @@ export default function AssetPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Previous</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Previous</Button>
             <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-widest shadow-inner">Page {page} of {totalPages || 1}</div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Next</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Next</Button>
           </div>
         </div>
       </div>
