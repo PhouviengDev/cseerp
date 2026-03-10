@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
@@ -953,6 +952,14 @@ export default function AssetPage() {
               <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white lg:flex-none shadow-sm rounded-xl h-8 px-3 border-slate-200" suppressHydrationWarning>
                 <Upload className="h-3.5 w-3.5 text-slate-400" />
               </Button>
+              <Button 
+                variant="outline" 
+                onClick={handleExport} 
+                className="lg:flex-none h-8 px-4 rounded-xl bg-white border-slate-200 shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 hover:bg-slate-50 hover:text-primary transition-all"
+              >
+                <Download className="mr-2 h-3.5 w-3.5 text-primary" />
+                Export
+              </Button>
             </div>
           </div>
         </div>
@@ -1002,19 +1009,11 @@ export default function AssetPage() {
                   placeholder="Search by tag, name, serial or locations..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-[10px] w-full" 
+                  className="pl-10 pr-24 h-8 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-[10px] w-full" 
                   suppressHydrationWarning
                 />
                 
                 <div className="absolute right-2 flex items-center gap-1">
-                  <Button 
-                    variant="outline" 
-                    onClick={handleExport} 
-                    className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600"
-                  >
-                    <Download className="mr-1.5 h-3 w-3 text-primary" />
-                    Export
-                  </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary" suppressHydrationWarning>
@@ -1573,7 +1572,7 @@ export default function AssetPage() {
                 </DialogHeader>
               </div>
               <div className="p-8 overflow-y-auto flex-1">
-                <CheckinForm part={selectedAsset} onCheckin={handleCheckin} tableName="asset_parts" />
+                <CheckinForm part={selectedPart} onCheckin={handleCheckin} tableName="asset_parts" />
               </div>
             </DialogContent>
           </Dialog>
