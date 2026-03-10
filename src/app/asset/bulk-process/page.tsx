@@ -389,10 +389,10 @@ function BulkProcessContent() {
 
     return (
         <AppLayout session={session}>
-            <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
+            <div className="p-4 sm:p-8 space-y-3 bg-[#F5F2ED] min-h-full">
                 {/* Header */}
-                <div className="space-y-4">
-                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
+                <div className="space-y-2">
+                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1">
                         <Link href="/asset" className="hover:text-primary transition-colors">Inventory</Link>
                         <ChevronRight className="h-3 w-3" />
                         <span className="text-primary">Bulk Action Center</span>
@@ -413,7 +413,7 @@ function BulkProcessContent() {
 
                  {scannedAssets.length > 0 ? (
                     <Tabs defaultValue={checkoutQueue.length > 0 ? "checkout" : "checkin"} className="w-full">
-                        <TabsList className="bg-slate-200/50 p-1 w-full justify-start rounded-xl h-10 mb-4">
+                        <TabsList className="bg-slate-200/50 p-1 w-full justify-start rounded-xl h-9 mb-2">
                             <TabsTrigger value="checkout" className="h-full gap-2 px-6 rounded-lg text-[10px] font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
                                 <ArrowUpRight className="h-3.5 w-3.5" /> Deployment ({checkoutQueue.length})
                             </TabsTrigger>
