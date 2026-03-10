@@ -1027,8 +1027,8 @@ function AssetPageContent() {
                           <span className="text-slate-900 font-mono">{part.item_code}</span>
                         </div>
                         <div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400">
-                          <span className="flex items-center gap-1"><MapPin className="h-2.5 w-2.5" /> Site</span>
-                          <span className="text-slate-900 truncate max-w-[100px]">{part.locations?.name || 'Unassigned'}</span>
+                          <span className="flex items-center gap-1"><User className="h-2.5 w-2.5" /> Owner</span>
+                          <span className="text-slate-900 truncate max-w-[100px]">{part.owner || '—'}</span>
                         </div>
                       </div>
 
