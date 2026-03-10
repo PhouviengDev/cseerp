@@ -702,7 +702,7 @@ export default function AssetPage() {
   };
 
   const openCheckinDialog = (part: SparePart) => {
-    setSelectedPart(part);
+    setSelectedAsset(part);
     setCheckinOpen(true);
   };
 
@@ -840,15 +840,15 @@ export default function AssetPage() {
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
       case 'image_url': return <Link href={`/asset/${part.id}`} className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm"><img src={part.image_url || 'https://placehold.co/100'} alt={part.item_name} className="h-full w-full object-cover" /></div></Link>;
-      case 'item_code': return <Link href={`/asset/${part.id}`} className="font-bold text-foreground hover:text-primary transition-colors font-mono text-xs block text-center">{part.item_code || 'N/A'}</Link>;
-      case 'item_name': return <span className="font-semibold text-sm block text-center">{part.item_name || 'N/A'}</span>;
-      case 'category_name': return <span className="text-xs font-medium text-muted-foreground block text-center">{part.groups?.categories?.name || 'N/A'}</span>;
-      case 'group_name': return <span className="text-xs font-medium text-muted-foreground block text-center">{part.groups?.name || 'N/A'}</span>;
+      case 'item_code': return <Link href={`/asset/${part.id}`} className="font-bold text-foreground hover:text-primary transition-colors font-mono text-xs block text-center break-words">{part.item_code || 'N/A'}</Link>;
+      case 'item_name': return <span className="font-semibold text-sm block text-center break-words">{part.item_name || 'N/A'}</span>;
+      case 'category_name': return <span className="text-xs font-medium text-muted-foreground block text-center break-words">{part.groups?.categories?.name || 'N/A'}</span>;
+      case 'group_name': return <span className="text-xs font-medium text-muted-foreground block text-center break-words">{part.groups?.name || 'N/A'}</span>;
       case 'type_name': return <div className="flex justify-center"><Badge variant="outline" className="text-[10px] uppercase font-bold tracking-tight bg-muted/30">{part.types?.name || 'N/A'}</Badge></div>;
       case 'color_id': return <span className="text-xs block text-center">{ (part as any).colors?.name || 'N/A' }</span>;
       case 'department_id': return <span className="text-xs block text-center">{part.departments?.name || 'N/A'}</span>;
-      case 'owner': return <span className="text-xs font-medium text-primary block text-center">{part.owner || 'N/A'}</span>;
-      case 'location_details': return <span className="text-xs italic text-muted-foreground max-w-[120px] truncate block text-center mx-auto">{part.location_details || 'N/A'}</span>;
+      case 'owner': return <span className="text-xs font-medium text-primary block text-center break-words">{part.owner || 'N/A'}</span>;
+      case 'location_details': return <span className="text-xs italic text-muted-foreground block text-center mx-auto break-words">{part.location_details || 'N/A'}</span>;
       case 'location_name': return <span className="text-xs font-medium flex items-center justify-center gap-1"><MapPin className="h-3 w-3 text-muted-foreground" /> {part.locations?.name || 'N/A'}</span>;
       case 'stock_name': return <span className="text-xs block text-center">{part.stocks ? `${part.stocks.name} (${part.stocks.code})` : 'N/A'}</span>;
       case 'exchange_rate': return <span className="font-mono text-xs block text-center">{(part.exchange_rate !== null && part.exchange_rate !== undefined) ? part.exchange_rate.toLocaleString('en-US') : 'N/A'}</span>;
@@ -857,9 +857,9 @@ export default function AssetPage() {
       case 'purchase_date': return <span className="text-xs text-muted-foreground block text-center">{part.purchase_date ? format(new Date(part.purchase_date), 'MMM d, yyyy') : 'N/A'}</span>;
       case 'receive_date': return <span className="text-xs text-muted-foreground block text-center">{part.receive_date ? format(new Date(part.receive_date), 'MMM d, yyyy') : 'N/A'}</span>;
       case 'useful_life': return <span className="text-xs font-bold block text-center">{part.useful_life || part.groups?.useful_life ? `${part.useful_life || part.groups?.useful_life} Yrs` : 'N/A'}</span>;
-      case 'serial_number': return <span className="font-mono text-xs text-muted-foreground block text-center">{part.serial_number || 'N/A'}</span>;
+      case 'serial_number': return <span className="font-mono text-xs text-muted-foreground block text-center break-words">{part.serial_number || 'N/A'}</span>;
       case 'warranty_expiry': return <span className="text-xs font-medium block text-center">{part.warranty_expiry ? format(new Date(part.warranty_expiry), 'MMM d, yyyy') : 'N/A'}</span>;
-      case 'project_name': return <span className="text-xs font-bold text-muted-foreground uppercase block text-center">{part.projects?.name || 'N/A'}</span>;
+      case 'project_name': return <span className="text-xs font-bold text-muted-foreground uppercase block text-center break-words">{part.projects?.name || 'N/A'}</span>;
       case 'floor_name': return <span className="text-xs block text-center">{part.floors?.name || 'N/A'}</span>;
       case 'checkout_in': {
         if (part.owner) {
@@ -933,7 +933,7 @@ export default function AssetPage() {
     return { total, available, deployed };
   }, [filteredAndSortedParts]);
 
-  // Multi-scanner logic
+  // Multi-scan logic
   const startMultiScan = async () => {
     setIsMultiScannerOpen(true);
     setScannedCodes(new Set());
@@ -1317,18 +1317,18 @@ export default function AssetPage() {
                       <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center py-8"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary/40"/></TableCell></TableRow>
                     ) : paginatedParts.length > 0 ? (
                       paginatedParts.map((part) => (
-                        <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">
+                        <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0">
                           {visibleColumns.map(column => (
                             <TableCell 
                               key={column.id} 
-                              className="py-5 h-24 px-4 text-center border-r border-slate-50 last:border-r-0 overflow-hidden"
+                              className="py-4 px-4 text-center border-r border-slate-50 last:border-r-0 overflow-hidden align-middle"
                               style={{ 
                                 width: columnWidths[column.id], 
                                 minWidth: columnWidths[column.id],
                                 maxWidth: columnWidths[column.id]
                               }}
                             >
-                              <div className="truncate w-full h-full flex items-center justify-center">
+                              <div className="break-words whitespace-normal w-full text-center">
                                 {renderCellContent(part, column.id)}
                               </div>
                             </TableCell>
