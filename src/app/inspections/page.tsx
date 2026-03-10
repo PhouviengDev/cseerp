@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useRef, Suspense, useCallback, useMemo } from 'react';
@@ -29,7 +28,10 @@ import {
     Layers,
     ChevronsUpDown,
     Download,
-    FilterX
+    FilterX,
+    LayoutGrid,
+    Target,
+    Activity
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
