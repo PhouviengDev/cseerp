@@ -1,10 +1,9 @@
-
 'use client';
 
-import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
+import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
 import type { SparePart, Location, Project, Category, Group, Type, Color, Floor, Department, PartType } from '@/types';
 import { TransactionType } from '@/types';
@@ -201,7 +200,7 @@ const SortableHeader = ({
                   <ArrowUpDown className="absolute right-2 h-3 w-3 opacity-0 group-hover/btn:opacity-100 transition-opacity" />
                 </button>
             ) : (
-                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 text-center px-4 whitespace-normal break-words leading-tight">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center px-4 whitespace-normal break-words leading-tight">
                   {label}
                 </span>
             )}
@@ -284,7 +283,7 @@ type ColumnTemplate = {
   widths: Record<string, number>;
 };
 
-export default function AssetPage() {
+function AssetPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
@@ -309,8 +308,8 @@ export default function AssetPage() {
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(25);
-  const [sortColumn, setSortColumn] = useState<string | null>('created_at');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   const router = useRouter();
   const { toast } = useToast();
@@ -481,29 +480,6 @@ export default function AssetPage() {
     setSelectedViewId('custom');
   };
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  );
-  
-  const handleColumnDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (over && active.id !== over.id) {
-      setColumns((currentColumns) => {
-        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
-        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
-        return arrayMove(currentColumns, oldIndex, newIndex);
-      });
-      setSelectedViewId('custom');
-    }
-  };
-
-  const getPartStatus = (part: SparePart): string => {
-    if (part.owner) return 'Deployed';
-    if (part.status) return part.status;
-    return 'Ready to Deploy';
-  };
-
   const fetchParts = async () => {
     try {
       const { data, error } = await supabase
@@ -591,7 +567,7 @@ export default function AssetPage() {
             case 'department_name': return part.departments?.name;
             case 'project_name': return part.projects?.name;
             case 'floor_name': return part.floors?.name;
-            case 'status': return getPartStatus(part);
+            case 'status': return part.owner ? 'Deployed' : (part.status || 'Ready to Deploy');
             case 'useful_life': return part.useful_life || part.groups?.useful_life || 0;
             default: return (part as any)[column];
           }
@@ -699,7 +675,6 @@ export default function AssetPage() {
       const row: any = {};
       visibleColumns.forEach(col => {
         let val: any;
-        
         switch(col.id) {
           case 'category_name': val = part.groups?.categories?.name; break;
           case 'group_name': val = part.groups?.name; break;
@@ -731,7 +706,6 @@ export default function AssetPage() {
           default:
             val = (part as any)[col.id];
         }
-        
         row[col.label] = val ?? '';
       });
       return row;
@@ -791,8 +765,8 @@ export default function AssetPage() {
               <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none h-8 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] uppercase tracking-widest">
                 <PlusCircle className="mr-2 h-3.5 w-3.5" /> New
               </Button>
-              <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-8 px-3 rounded-xl border-slate-200"><Upload className="h-3.5 w-3.5 text-slate-400" /></Button>
-              <Button variant="outline" onClick={handleExport} className="bg-white h-8 px-3 rounded-xl border-slate-200"><Download className="h-3.5 w-3.5 text-slate-400" /></Button>
+              <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-8 px-3 rounded-xl border-slate-200" title="Import CSV"><Upload className="h-3.5 w-3.5 text-slate-400" /></Button>
+              <Button variant="outline" onClick={handleExport} className="bg-white h-8 px-3 rounded-xl border-slate-200" title="Export CSV"><Download className="h-3.5 w-3.5 text-slate-400" /></Button>
             </div>
           </div>
         </div>
@@ -975,7 +949,6 @@ export default function AssetPage() {
             </div>
         </div>
 
-        {/* Table Content */}
         {viewMode === 'list' ? (
           <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
@@ -1000,21 +973,25 @@ export default function AssetPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {paginatedParts.map((part) => (
-                      <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 min-h-[80px]">
-                        {visibleColumns.map(column => (
-                          <TableCell key={column.id} className="py-4 align-middle border-none">
-                            {renderCellContent(part, column.id)}
+                    {filteredAndSortedParts.length > 0 ? (
+                      paginatedParts.map((part) => (
+                        <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">
+                          {visibleColumns.map(column => (
+                            <TableCell key={column.id} className="py-4 align-middle border-none">
+                              {renderCellContent(part, column.id)}
+                            </TableCell>
+                          ))}
+                          <TableCell className="text-right pr-10 py-4 align-middle">
+                            <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                              <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
+                              <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/10 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                            </div>
                           </TableCell>
-                        ))}
-                        <TableCell className="text-right pr-10 py-4 align-middle">
-                          <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                            <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
-                            <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/10 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center text-muted-foreground italic">No assets found matching current criteria.</TableCell></TableRow>
+                    )}
                   </TableBody>
                 </Table>
               </div>
@@ -1022,9 +999,8 @@ export default function AssetPage() {
           </Card>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {paginatedParts.length > 0 ? (
+            {filteredAndSortedParts.length > 0 ? (
               paginatedParts.map((part) => {
-                const status = getPartStatus(part);
                 return (
                   <Card key={part.id} className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-xl transition-all duration-500 hover:-translate-y-1 flex flex-col">
                     <div className="p-4 pb-3 flex justify-between items-start border-b border-slate-50">
@@ -1037,7 +1013,7 @@ export default function AssetPage() {
                       </div>
                       <div className="flex flex-col items-end gap-1.5">
                         <Badge variant={part.owner ? 'default' : 'success'} className="text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 border-none shadow-sm">
-                          {status}
+                          {part.owner ? 'Deployed' : (part.status || 'Ready')}
                         </Badge>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -1124,7 +1100,7 @@ export default function AssetPage() {
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Previous</Button>
             <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-widest shadow-inner">Page {page} of {totalPages || 1}</div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Next > </Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Next &gt;</Button>
           </div>
         </div>
       </div>
@@ -1250,4 +1226,12 @@ export default function AssetPage() {
       )}
     </AppLayout>
   );
+}
+
+export default function AssetPage() {
+    return (
+        <Suspense fallback={<AssetSkeleton />}>
+            <AssetPageContent />
+        </Suspense>
+    )
 }
