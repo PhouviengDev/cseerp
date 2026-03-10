@@ -702,7 +702,7 @@ export default function AssetPage() {
   };
 
   const openCheckinDialog = (part: SparePart) => {
-    setSelectedAsset(part);
+    setSelectedPart(part);
     setCheckinOpen(true);
   };
 
@@ -1232,7 +1232,7 @@ export default function AssetPage() {
                       </div>
 
                       <div className="space-y-2">
-                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-1 flex-1 text-left">Classification Taxonomy</h4>
+                        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 border-b border-slate-50 pb-1 flex-1 text-left">Categories</h4>
                         <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
                           {filterOptions.categories.map((cat) => {
                             const groupOptions = filterOptions.groups.filter(g => g.category_id === cat.value);
