@@ -586,17 +586,21 @@ function AssetPageContent() {
       case 'status': {
         const { owner, status } = part;
         if (owner) return <div className="flex justify-center"><Badge variant="outline" className="border-primary/20 bg-primary/5 text-primary text-[9px] font-bold uppercase rounded-md py-0.5">Deployed</Badge></div>;
+        if (status === 'Disposed') return <div className="flex justify-center"><Badge variant="outline" className="text-[9px] font-bold uppercase rounded-md py-0.5 bg-destructive/5 text-destructive border-destructive/20">Disposed</Badge></div>;
         return <div className="flex justify-center"><Badge variant="outline" className="text-[9px] font-bold uppercase rounded-md py-0.5 bg-success/5 text-success border-success/20">{status || 'Ready'}</Badge></div>;
       }
-      case 'checkout_in': return (
-        <div className="flex justify-center gap-1">
-          {part.owner ? (
-            <Button variant="outline" size="sm" onClick={() => openCheckinDialog(part)} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter">In</Button>
-          ) : (
-            <Button variant="outline" size="sm" onClick={() => openCheckoutDialog(part)} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter">Out</Button>
-          )}
-        </div>
-      );
+      case 'checkout_in': {
+        if (part.status === 'Disposed') return <div className="flex justify-center"><span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter italic">Retired</span></div>;
+        return (
+          <div className="flex justify-center gap-1">
+            {part.owner ? (
+              <Button variant="outline" size="sm" onClick={() => openCheckinDialog(part)} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter">In</Button>
+            ) : (
+              <Button variant="outline" size="sm" onClick={() => openCheckoutDialog(part)} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter">Out</Button>
+            )}
+          </div>
+        );
+      }
       case 'purchase_value': return <span className="font-mono text-[10px] block text-center">{part.purchase_value !== null ? formatCurrency(part.purchase_value, part.original_currency) : 'N/A'}</span>;
       case 'equivalent_in_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">{part.equivalent_in_usd !== null ? formatCurrency(part.equivalent_in_usd, 'USD') : 'N/A'}</span>;
       case 'owner': return <span className="text-[10px] font-bold text-primary block text-center truncate px-2">{part.owner || '—'}</span>;
@@ -995,8 +999,11 @@ function AssetPageContent() {
                         )}
                       </div>
                       <div className="flex flex-col items-end gap-1.5">
-                        <Badge variant={part.owner ? 'default' : 'success'} className="text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 border-none shadow-sm">
-                          {part.owner ? 'Deployed' : (part.status || 'Ready')}
+                        <Badge 
+                          variant={part.status === 'Disposed' ? 'destructive' : part.owner ? 'default' : 'success'} 
+                          className="text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 border-none shadow-sm"
+                        >
+                          {part.status === 'Disposed' ? 'Disposed' : part.owner ? 'Deployed' : (part.status || 'Ready')}
                         </Badge>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -1033,7 +1040,15 @@ function AssetPageContent() {
                       </div>
 
                       <div className="pt-1 mt-auto">
-                        {part.owner ? (
+                        {part.status === 'Disposed' ? (
+                          <Button 
+                            disabled
+                            variant="outline"
+                            className="w-full h-9 rounded-xl border-slate-100 bg-slate-50 text-slate-300 font-bold text-[9px] uppercase tracking-widest shadow-none"
+                          >
+                            <Trash2 className="h-3.5 w-3.5 mr-1.5 opacity-40" /> Asset Retired
+                          </Button>
+                        ) : part.owner ? (
                           <Button 
                             variant="outline"
                             className="w-full h-9 rounded-xl border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-bold text-[9px] uppercase tracking-widest shadow-sm active:scale-95 transition-all"
@@ -1218,4 +1233,43 @@ export default function AssetPage() {
             <AssetPageContent />
         </Suspense>
     );
+}
+
+function renderCellContent(part: SparePart, columnId: string, openCheckinDialog: any, openCheckoutDialog: any) {
+    switch (columnId) {
+      case 'image_url': return <Link href={`/asset/${part.id}`} className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div></Link>;
+      case 'item_code': return <Link href={`/asset/${part.id}`} className="font-bold text-foreground hover:text-primary transition-colors font-mono text-[10px] block text-center truncate">{part.item_code || 'N/A'}</Link>;
+      case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words leading-tight px-2">{part.item_name || 'N/A'}</span>;
+      case 'category_name': return <span className="text-[10px] font-medium text-muted-foreground block text-center">{part.groups?.categories?.name || 'N/A'}</span>;
+      case 'group_name': return <span className="text-[10px] block text-center truncate px-2">{part.groups?.name || '—'}</span>;
+      case 'type_name': return <span className="text-[10px] block text-center truncate px-2">{part.types?.name || '—'}</span>;
+      case 'project_name': return <span className="text-[10px] block text-center truncate px-2">{part.projects?.name || '—'}</span>;
+      case 'floor_name': return <span className="text-[10px] block text-center truncate px-2">{part.floors?.name || '—'}</span>;
+      case 'useful_life': return <span className="text-[10px] block text-center px-2">{part.useful_life || part.groups?.useful_life || '—'}</span>;
+      case 'status': {
+        const { owner, status } = part;
+        if (owner) return <div className="flex justify-center"><Badge variant="outline" className="border-primary/20 bg-primary/5 text-primary text-[9px] font-bold uppercase rounded-md py-0.5">Deployed</Badge></div>;
+        if (status === 'Disposed') return <div className="flex justify-center"><Badge variant="outline" className="text-[9px] font-bold uppercase rounded-md py-0.5 bg-destructive/5 text-destructive border-destructive/20">Disposed</Badge></div>;
+        return <div className="flex justify-center"><Badge variant="outline" className="text-[9px] font-bold uppercase rounded-md py-0.5 bg-success/5 text-success border-success/20">{status || 'Ready'}</Badge></div>;
+      }
+      case 'checkout_in': {
+        if (part.status === 'Disposed') return <div className="flex justify-center"><span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter italic">Retired</span></div>;
+        return (
+          <div className="flex justify-center gap-1">
+            {part.owner ? (
+              <Button variant="outline" size="sm" onClick={() => openCheckinDialog(part)} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter">In</Button>
+            ) : (
+              <Button variant="outline" size="sm" onClick={() => openCheckoutDialog(part)} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter">Out</Button>
+            )}
+          </div>
+        );
+      }
+      case 'purchase_value': return <span className="font-mono text-[10px] block text-center">{part.purchase_value !== null ? formatCurrency(part.purchase_value, part.original_currency) : 'N/A'}</span>;
+      case 'equivalent_in_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">{part.equivalent_in_usd !== null ? formatCurrency(part.equivalent_in_usd, 'USD') : 'N/A'}</span>;
+      case 'owner': return <span className="text-[10px] font-bold text-primary block text-center truncate px-2">{part.owner || '—'}</span>;
+      case 'location_name': return <span className="text-[10px] font-medium flex items-center justify-center gap-1 truncate px-2"><MapPin className="h-3 w-3 text-muted-foreground" /> {part.locations?.name || 'N/A'}</span>;
+      case 'department_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.departments?.name || '—'}</span>;
+      case 'color_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).colors?.name || '—'}</span>;
+      default: return <span className="text-[10px] block text-center whitespace-normal break-words px-2 leading-tight">{(part as any)[columnId] || '—'}</span>;
+    }
 }
