@@ -54,7 +54,8 @@ import {
   FileDown,
   ArrowUpDown,
   GripVertical,
-  Columns
+  Columns,
+  ArrowRight
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -117,6 +118,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 function AssetSkeleton() {
   return (
@@ -224,7 +226,7 @@ const formatCurrency = (amount: number | null | undefined, currency?: string | n
     return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-const initialColumns = [
+const initialColumnsList = [
     { id: 'image_url', label: 'Image', visible: true, sortable: false },
     { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
@@ -313,7 +315,7 @@ export default function AssetPage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const [columns, setColumns] = useState(initialColumns);
+  const [columns, setColumns] = useState(initialColumnsList);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => {
     return {
       image_url: 80,
@@ -396,17 +398,17 @@ export default function AssetPage() {
         if (savedCols) {
           const savedColumns = JSON.parse(savedCols);
           if (Array.isArray(savedColumns) && savedColumns.length > 0) {
-              const defaultColumnMap = new Map(initialColumns.map(c => [c.id, c]));
+              const defaultColumnMap = new Map(initialColumnsList.map(c => [c.id, c]));
               const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
               
               const newColumns = savedColumns.map((savedCol: any) => {
                   const defaultCol = defaultColumnMap.get(savedCol.id);
                   return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
               }).filter(Boolean);
-              initialColumns.forEach(initialCol => {
+              initialColumnsList.forEach(initialCol => {
                   if (!savedColumnIds.has(initialCol.id)) newColumns.push(initialCol);
               });
-              setColumns(newColumns as typeof initialColumns);
+              setColumns(newColumns as typeof initialColumnsList);
           }
         }
         const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
@@ -449,7 +451,7 @@ export default function AssetPage() {
   const handleApplyView = (viewId: string) => {
     setSelectedViewId(viewId);
     if (viewId === 'default') {
-      setColumns(initialColumns);
+      setColumns(initialColumnsList);
       toast({ title: 'Default Layout Applied' });
       return;
     }
@@ -599,7 +601,7 @@ export default function AssetPage() {
         if (aVal === bVal) return 0;
         if (!aVal) return 1; if (!bVal) return -1;
         const order = sortDirection === 'asc' ? 1 : -1;
-        if (typeof aVal === 'number' && typeof bVal === 'number') return (aVal - bVal) * order;
+        if (typeof aVal === 'number' && typeof bValue === 'number') return (aVal - bVal) * order;
         return String(aVal).localeCompare(String(bVal)) * order;
       });
     }
@@ -896,9 +898,68 @@ export default function AssetPage() {
             </div>
             
             <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto px-1">
-              <Button variant="outline" className="h-8 px-3 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 flex-1 lg:flex-none">
-                <FilterIcon className="mr-1.5 h-3.5 w-3.5 text-primary" /> Filter
-              </Button>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className={cn(
+                    "h-8 px-3 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 flex-1 lg:flex-none",
+                    (selectedCategories.length > 0 || selectedGroups.length > 0 || selectedProjects.length > 0) && "text-primary bg-primary/5"
+                  )}>
+                    <FilterIcon className="mr-1.5 h-3.5 w-3.5 text-primary" /> Filter
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" align="end">
+                  <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 className="font-bold text-sm text-slate-900">Refine Results</h3>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      onClick={() => { setSelectedCategories([]); setSelectedGroups([]); setSelectedProjects([]); }}
+                      className="h-7 px-2 text-[10px] font-bold text-primary hover:bg-primary/5 rounded-lg"
+                    >
+                      <FilterX className="h-3 w-3 mr-1.5" /> Reset
+                    </Button>
+                  </div>
+                  <div className="p-6 space-y-6">
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Category</Label>
+                      <Select value={selectedCategories[0] || 'all'} onValueChange={(v) => setSelectedCategories(v === 'all' ? [] : [v])}>
+                        <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs">
+                          <SelectValue placeholder="All Categories" />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-xl border-none shadow-2xl">
+                          <SelectItem value="all" className="text-xs">All Categories</SelectItem>
+                          {allCategories.map(c => <SelectItem key={c.id} value={c.id} className="text-xs">{c.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Hardware Group</Label>
+                      <Select value={selectedGroups[0] || 'all'} onValueChange={(v) => setSelectedGroups(v === 'all' ? [] : [v])}>
+                        <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs">
+                          <SelectValue placeholder="All Groups" />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-xl border-none shadow-2xl">
+                          <SelectItem value="all" className="text-xs">All Groups</SelectItem>
+                          {allGroups.map(g => <SelectItem key={g.id} value={g.id} className="text-xs">{g.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Allocated Project</Label>
+                      <Select value={selectedProjects[0] || 'all'} onValueChange={(v) => setSelectedProjects(v === 'all' ? [] : [v])}>
+                        <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs">
+                          <SelectValue placeholder="All Projects" />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-xl border-none shadow-2xl">
+                          <SelectItem value="all" className="text-xs">All Projects</SelectItem>
+                          {allProjects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs">{p.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+
               <div className="flex items-center gap-1.5 bg-white/50 p-1 rounded-xl border border-slate-200/50 flex-1 lg:flex-none">
                 <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-full">
                   <TabsList className="bg-transparent h-8 p-0 gap-1 w-full">
@@ -948,7 +1009,7 @@ export default function AssetPage() {
                         <TableCell className="text-right pr-10 py-4 align-middle">
                           <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
                             <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
-                            <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/10 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -1019,6 +1080,35 @@ export default function AssetPage() {
               <CreatePartForm onPartCreated={handleActionComplete} tableName="asset_parts" />
             </div>
           </DialogContent>
+      </Dialog>
+
+      <Dialog open={isMultiScannerOpen} onOpenChange={stopMultiScan}>
+        <DialogContent className="max-w-3xl rounded-[2.5rem] border-none shadow-2xl p-8 space-y-8">
+          <div className="text-center space-y-2">
+            <div className="size-16 rounded-[2rem] bg-primary/10 flex items-center justify-center mx-auto mb-4 text-primary animate-pulse"><ScanLine className="h-8 w-8" /></div>
+            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Multi-Asset Scanner</DialogTitle>
+            <DialogDescription className="max-w-xs mx-auto text-sm font-medium text-slate-500">Capture multiple asset tags or serials in one high-precision session.</DialogDescription>
+          </div>
+          <div className="relative aspect-video rounded-[2.5rem] overflow-hidden bg-slate-900 border-8 border-slate-50 shadow-2xl">
+            <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
+            <div className="absolute inset-0 pointer-events-none p-12 border-4 border-primary/20 rounded-[2rem]">
+                <div className="w-full h-full relative border-2 border-white/10 rounded-2xl overflow-hidden">
+                    <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-primary/40 animate-bounce shadow-[0_0_20px_rgba(59,130,246,0.5)]" />
+                </div>
+            </div>
+            <div className="absolute bottom-6 right-6 z-30">
+              <div className="size-14 rounded-full bg-primary text-white flex items-center justify-center text-xl font-bold shadow-2xl border-4 border-white animate-in zoom-in duration-300" key={scannedCodes.size}>
+                {scannedCodes.size}
+              </div>
+            </div>
+          </div>
+          <div className="flex justify-center gap-3">
+            <Button variant="outline" onClick={stopMultiScan} className="rounded-xl h-14 px-8 font-bold text-xs uppercase tracking-widest text-slate-600 border-slate-200">Cancel</Button>
+            <Button onClick={handleDoneScanning} disabled={scannedCodes.size === 0} className="rounded-xl h-14 px-10 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-xl active:scale-95 transition-all">
+              Analyze {scannedCodes.size} Items <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          </div>
+        </DialogContent>
       </Dialog>
 
       <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleActionComplete} tableName="asset_parts" templateFileName="template.csv" columns={visibleColumns} />
