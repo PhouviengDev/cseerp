@@ -9,10 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { 
   ArrowLeft, 
-  ArrowRight,
   Car, 
   MapPin, 
-  User, 
   Camera, 
   Trash2, 
   MessageSquare, 
@@ -26,13 +24,8 @@ import {
   Info,
   Gauge,
   ImageIcon,
-  History,
   Building,
-  RotateCcw,
-  ExternalLink,
   Target,
-  Smartphone,
-  Eye,
   Scan,
   LayoutGrid
 } from 'lucide-react';
@@ -49,7 +42,6 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Separator } from '@/components/ui/separator';
 
 // Dynamic Campaign Generator helper
@@ -72,8 +64,6 @@ function InspectionFormComponent() {
     const [session, setSession] = useState<AuthSession | null>(null);
     const [loading, setLoading] = useState(true);
     const [asset, setAsset] = useState<SparePart | null>(null);
-    const [batchInspections, setBatchInspections] = useState<any[]>([]);
-    const [isFetchingQueue, setIsFetchingQueue] = useState(false);
     const router = useRouter();
     const params = useParams();
     const searchParams = useSearchParams();
@@ -102,38 +92,6 @@ function InspectionFormComponent() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const photoInputRef = useRef<HTMLInputElement>(null);
 
-    const fetchBatchQueue = useCallback(async () => {
-        if (!batchId) return;
-        setIsFetchingQueue(true);
-        try {
-            const { data, error } = await supabase
-                .from('asset_inspections')
-                .select(`
-                    *,
-                    asset_parts (
-                        id,
-                        item_name,
-                        item_code,
-                        serial_number,
-                        image_url,
-                        locations(name),
-                        departments(name),
-                        groups(name)
-                    )
-                `)
-                .eq('batch_id', batchId)
-                .order('created_at', { ascending: false });
-            
-            if (!error && data) {
-                setBatchInspections(data);
-            }
-        } catch (err) {
-            console.error('Error fetching inspection queue:', err);
-        } finally {
-            setIsFetchingQueue(false);
-        }
-    }, [batchId]);
-
     useEffect(() => {
         const getSessionAndData = async () => {
             const { data: { session: currentSession } } = await supabase.auth.getSession();
@@ -159,14 +117,10 @@ function InspectionFormComponent() {
                 }
             }
             
-            if (batchId) {
-                fetchBatchQueue();
-            }
-            
             setLoading(false);
         };
         getSessionAndData();
-    }, [router, assetId, batchId, fetchBatchQueue]);
+    }, [router, assetId]);
 
     const handlePhotoClick = () => {
         photoInputRef.current?.click();
@@ -175,21 +129,6 @@ function InspectionFormComponent() {
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         if (event.target.files && event.target.files[0]) {
             setPhoto(event.target.files[0]);
-        }
-    };
-
-    const handleResetInspection = async (id: string) => {
-        try {
-            const { error } = await supabase
-                .from('asset_inspections')
-                .delete()
-                .eq('id', id);
-            
-            if (error) throw error;
-            toast({ title: 'Inspection Reset', description: 'The record has been removed.' });
-            fetchBatchQueue();
-        } catch (error) {
-            toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
         }
     };
 
@@ -550,97 +489,6 @@ function InspectionFormComponent() {
                                 {isSubmitting ? <Loader2 className="mr-3 h-4 w-4 animate-spin" /> : (assetFound ? <Save className="mr-3 h-4 w-4" /> : <AlertTriangle className="mr-3 h-4 w-4 text-destructive" />)}
                                 {isSubmitting ? 'Archiving Audit Data...' : (assetFound ? 'Finalize & Archive Inspection' : 'Submit Exception')}
                             </Button>
-                        </div>
-
-                        {/* High-Density Audit Log */}
-                        <div className="space-y-3 pt-8 border-t border-slate-200">
-                            <div className="flex items-center justify-between px-1">
-                                <div className="flex items-center gap-2.5">
-                                    <div className="size-8 rounded-xl bg-primary/5 flex items-center justify-center text-primary shadow-inner">
-                                        <History className="h-4 w-4" />
-                                    </div>
-                                    <div>
-                                        <h2 className="text-base font-serif font-bold text-slate-900 leading-none">Campaign Activity</h2>
-                                        <p className="text-[8px] text-slate-400 font-bold uppercase tracking-widest mt-1">Recently documented in this batch</p>
-                                    </div>
-                                </div>
-                                <Button variant="ghost" size="sm" className="text-[9px] font-black uppercase tracking-widest text-primary hover:bg-primary/5 rounded-lg h-7" asChild>
-                                    <Link href={`/inspections?batchId=${batchId}&projectId=${projectId}`}>
-                                        Full Log <ArrowRight className="ml-1.5 h-2.5 w-2.5" />
-                                    </Link>
-                                </Button>
-                            </div>
-
-                            <Card className="rounded-2xl border-none shadow-xl bg-white overflow-hidden">
-                                <CardContent className="p-0">
-                                    <div className="overflow-x-auto">
-                                        <Table>
-                                            <TableHeader className="bg-slate-50/50 h-10">
-                                                <TableRow className="hover:bg-transparent border-b border-slate-100">
-                                                    <TableHead className="px-6 text-[9px] font-bold uppercase tracking-widest text-slate-400">Identity</TableHead>
-                                                    <TableHead className="text-[9px] font-bold uppercase tracking-widest text-slate-400 text-center">Status</TableHead>
-                                                    <TableHead className="text-right pr-8 text-[9px] font-bold tracking-widest text-slate-400 uppercase">Action</TableHead>
-                                                </TableRow>
-                                            </TableHeader>
-                                            <TableBody>
-                                                {batchInspections.length > 0 ? (
-                                                    batchInspections.slice(0, 3).map((ins) => {
-                                                        const item = ins.asset_parts;
-                                                        return (
-                                                            <TableRow key={ins.id} className="group h-16 border-b border-slate-50 last:border-0 hover:bg-slate-50/80 transition-colors">
-                                                                <TableCell className="px-6">
-                                                                    <div className="flex items-center gap-3">
-                                                                        <div className="size-8 rounded-lg border bg-white flex items-center justify-center overflow-hidden shadow-sm">
-                                                                            <img src={item?.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" />
-                                                                        </div>
-                                                                        <div className="flex flex-col">
-                                                                            <span className="text-xs font-bold text-slate-900 truncate max-w-[140px]">{item?.asset_name || item?.item_name || 'N/A'}</span>
-                                                                            <span className="text-[8px] font-mono font-bold text-slate-400 uppercase tracking-tighter">{item?.item_code}</span>
-                                                                        </div>
-                                                                    </div>
-                                                                </TableCell>
-                                                                <TableCell>
-                                                                    <div className="flex flex-col gap-0.5 items-center">
-                                                                        <Badge variant={ins.status === 'Found' ? 'success' : 'destructive'} className="text-[7px] uppercase font-bold tracking-tighter py-0 px-1.5 h-4 rounded-md">
-                                                                            {ins.status}
-                                                                        </Badge>
-                                                                        {ins.condition_rating && (
-                                                                            <span className="text-[8px] font-bold text-slate-400 uppercase italic">"{ins.condition_rating}"</span>
-                                                                        )}
-                                                                    </div>
-                                                                </TableCell>
-                                                                <TableCell className="text-right pr-8">
-                                                                    <div className="flex items-center justify-end gap-1.5">
-                                                                        <Button variant="ghost" size="icon" asChild className="h-7 w-7 rounded-lg hover:bg-white hover:shadow-sm opacity-0 group-hover:opacity-100 transition-all">
-                                                                            <Link href={`/asset/${item?.id}`}>
-                                                                                <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
-                                                                            </Link>
-                                                                        </Button>
-                                                                        <Button variant="ghost" size="icon" onClick={() => handleResetInspection(ins.id)} className="h-7 w-7 rounded-lg text-destructive hover:bg-destructive/5 hover:shadow-sm opacity-0 group-hover:opacity-100 transition-all">
-                                                                            <RotateCcw className="h-3.5 w-3.5" />
-                                                                        </Button>
-                                                                    </div>
-                                                                </TableCell>
-                                                            </TableRow>
-                                                        )
-                                                    })
-                                                ) : (
-                                                    <TableRow>
-                                                        <TableCell colSpan={3} className="h-32 text-center text-slate-300 italic text-[10px] font-medium">
-                                                            {isFetchingQueue ? (
-                                                                <div className="flex flex-col items-center gap-1.5">
-                                                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                                                    <span className="text-[8px] uppercase tracking-widest font-black">Syncing...</span>
-                                                                </div>
-                                                            ) : "No campaign history found."}
-                                                        </TableCell>
-                                                    </TableRow>
-                                                )}
-                                            </TableBody>
-                                        </Table>
-                                    </div>
-                                </CardContent>
-                            </Card>
                         </div>
                     </div>
                  ) : (
