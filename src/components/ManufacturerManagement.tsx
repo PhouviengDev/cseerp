@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -35,7 +36,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { ManufacturerForm } from '@/components/ManufacturerForm';
 import { Checkbox } from './ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Papa from 'papaparse';
 import { Card, CardContent } from './ui/card';
 import Link from 'next/link';
@@ -185,7 +186,7 @@ export function ManufacturerManagement() {
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
           <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Hardware Vendors</h1>
           <Button onClick={openCreateDialog} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
-            <PlusCircle className="mr-2 h-4 w-4" /> Register Manufacturer
+            <PlusCircle className="mr-2 h-4 w-4" /> New
           </Button>
         </div>
       </div>
@@ -226,7 +227,7 @@ export function ManufacturerManagement() {
                   ))
                 ) : paginatedManufacturers.length > 0 ? (
                   paginatedManufacturers.map((manufacturer) => (
-                    <TableRow key={manufacturer.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
+                    <TableRow key={manufacturer.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">
                       <TableCell className="px-6">
                         <Checkbox checked={selectedRows.has(manufacturer.id)} onCheckedChange={(checked) => handleSelectRow(manufacturer.id, !!checked)} />
                       </TableCell>
@@ -291,7 +292,7 @@ export function ManufacturerManagement() {
                 <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
                   <LayoutGrid className="h-5 w-5 text-primary" />
                 </div>
-                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedManufacturer ? 'Edit Manufacturer' : 'Register Manufacturer'}</DialogTitle>
+                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedManufacturer ? 'Edit Manufacturer Details' : 'New Manufacturer'}</DialogTitle>
               </div>
               <DialogDescription className="font-medium text-slate-500 pl-1">Modify organizational data for this hardware vendor.</DialogDescription>
             </DialogHeader>
@@ -305,6 +306,8 @@ export function ManufacturerManagement() {
         </DialogContent>
       </Dialog>
 
+      <SupplierImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleSuppliersImported}/>
+
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10">
           <AlertDialogHeader className="space-y-4">
@@ -312,14 +315,14 @@ export function ManufacturerManagement() {
               <Trash2 className="h-8 w-8 text-destructive" />
             </div>
             <div className="space-y-2">
-              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Manufacturer?</AlertDialogTitle>
+              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Purge Partner Record?</AlertDialogTitle>
               <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
-                This will permanently remove <strong>"{selectedManufacturer?.name}"</strong>. Assets referencing this manufacturer will keep the name as static text.
+                Deleting <strong>"{selectedManufacturer?.name}"</strong> is permanent and will remove historical procurement context.
               </AlertDialogDescription>
             </div>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-10 gap-3">
-            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">Keep vendor</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">Keep Partner</AlertDialogCancel>
             <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg">Confirm Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -275,7 +276,7 @@ export function EmployeeManagement() {
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
           <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Staff Directory</h1>
           <Button onClick={openCreateDialog} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
-            <PlusCircle className="mr-2 h-4 w-4" /> Register Employee
+            <PlusCircle className="mr-2 h-4 w-4" /> New
           </Button>
         </div>
       </div>
@@ -413,7 +414,7 @@ export function EmployeeManagement() {
                 <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
                   <LayoutGrid className="h-5 w-5 text-primary" />
                 </div>
-                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedEmployee ? 'Edit Employee Profile' : 'Register New Staff Member'}</DialogTitle>
+                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedEmployee ? 'Edit Employee Profile' : 'New Employee'}</DialogTitle>
               </div>
               <DialogDescription className="font-medium text-slate-500 pl-1">Update organizational details and identification for this member.</DialogDescription>
             </DialogHeader>

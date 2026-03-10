@@ -864,7 +864,7 @@ export default function AssetPage() {
     }
   };
 
-  const analyticalStats = useMemo(() => {
+  const analyticsStats = useMemo(() => {
     const total = filteredAndSortedParts.length;
     const available = filteredAndSortedParts.filter(part => !part.owner).length;
     const deployed = total - available;
@@ -948,7 +948,7 @@ export default function AssetPage() {
                 <ScanLine className="mr-2 h-4 w-4 text-primary" /> Multi-Scan
               </Button>
               <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none shadow-md rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest" suppressHydrationWarning>
-                <PlusCircle className="mr-2 h-4 w-4" /> Register
+                <PlusCircle className="mr-2 h-4 w-4" /> New
               </Button>
               <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200" suppressHydrationWarning>
                 <Upload className="h-4 w-4" />
@@ -966,7 +966,7 @@ export default function AssetPage() {
               </div>
               <div className="space-y-0 min-w-0 flex-1">
                 <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Total Assets</p>
-                <h3 className="text-base font-bold text-slate-900">{analyticalStats.total}</h3>
+                <h3 className="text-base font-bold text-slate-900">{analyticsStats.total}</h3>
               </div>
             </CardContent>
           </Card>
@@ -977,7 +977,7 @@ export default function AssetPage() {
               </div>
               <div className="space-y-0 min-w-0 flex-1">
                 <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Available</p>
-                <h3 className="text-base font-bold text-success">{analyticalStats.available}</h3>
+                <h3 className="text-base font-bold text-success">{analyticsStats.available}</h3>
               </div>
             </CardContent>
           </Card>
@@ -988,7 +988,7 @@ export default function AssetPage() {
               </div>
               <div className="space-y-0 min-w-0 flex-1">
                 <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Deployments</p>
-                <h3 className="text-base font-bold text-primary">{analyticalStats.deployed}</h3>
+                <h3 className="text-base font-bold text-primary">{analyticsStats.deployed}</h3>
               </div>
             </CardContent>
           </Card>
@@ -1493,7 +1493,7 @@ export default function AssetPage() {
           <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
             <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
               <DialogHeader>
-                <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Register Asset</DialogTitle>
+                <DialogTitle className="text-3xl font-serif font-bold text-slate-900">New Asset</DialogTitle>
                 <DialogDescription className="text-slate-500 font-medium">Define a new hardware asset in the organization inventory.</DialogDescription>
               </DialogHeader>
             </div>

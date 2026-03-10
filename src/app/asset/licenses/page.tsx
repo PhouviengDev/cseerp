@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, Suspense } from 'react';
@@ -637,7 +638,7 @@ function LicensesPageContent() {
             </div>
             <div className="flex items-center gap-3 w-full lg:w-auto">
               <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none shadow-md rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest">
-                <PlusCircle className="mr-2 h-4 w-4" /> Register
+                <PlusCircle className="mr-2 h-4 w-4" /> New
               </Button>
             </div>
           </div>
@@ -994,7 +995,7 @@ function LicensesPageContent() {
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
           <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
             <DialogHeader>
-              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Register License</DialogTitle>
+              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">New License</DialogTitle>
               <DialogDescription className="text-slate-500 font-medium">Add a new software entitlement to the organization inventory.</DialogDescription>
             </DialogHeader>
           </div>
