@@ -1,24 +1,19 @@
 'use client';
 
-import { useEffect, useState, useRef, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
 import { 
-  QrCode as QrCodeIcon, 
-  ScanLine, 
-  Download, 
   Printer, 
-  XCircle, 
   Search, 
   Archive, 
   CheckCircle2, 
   ExternalLink, 
   Loader2, 
   FileDown, 
-  ChevronRight,
-  Hash
+  ChevronRight
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -26,14 +21,10 @@ import { Badge } from '@/components/ui/badge';
 import { QRCodeCanvas } from 'qrcode.react';
 import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import Link from 'next/link';
-import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 
 function BarcodeSkeleton() {
@@ -62,12 +53,6 @@ export default function ScanBarcodePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const router = useRouter();
   const { toast } = useToast();
-  
-  const [isScannerOpen, setScannerOpen] = useState(false);
-  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const codeReader = useRef(new BrowserMultiFormatReader());
-  const controlsRef = useRef<IScannerControls | null>(null);
 
   useEffect(() => {
     const getSessionAndData = async () => {
@@ -93,58 +78,6 @@ export default function ScanBarcodePage() {
 
     getSessionAndData();
   }, [router, toast]);
-  
-  const handleScanSuccess = (scannedCode: string) => {
-    stopScan();
-    const foundAsset = allAssets.find(asset => asset.item_code === scannedCode || asset.serial_number === scannedCode);
-    if(foundAsset) {
-        toast({ title: 'Asset Found!', description: `Redirecting to asset: ${foundAsset.asset_name || foundAsset.item_name}` });
-        router.push(`/asset/${foundAsset.id}`);
-    } else {
-        toast({ title: 'Asset Not Found', description: `No asset found with code: ${scannedCode}`, variant: 'destructive' });
-    }
-  };
-
-  const startScan = () => {
-    setScannerOpen(true);
-    setHasCameraPermission(null);
-
-    setTimeout(() => {
-        if (!videoRef.current) {
-            console.error("Video element not available");
-            setHasCameraPermission(false);
-            return;
-        }
-
-        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-          .then(stream => {
-            setHasCameraPermission(true);
-            return codeReader.current.decodeFromStream(stream, videoRef.current!, (result, err) => {
-              if (result) {
-                handleScanSuccess(result.getText());
-              }
-              if (err && err.name !== 'NotFoundException') {
-                console.error('Decode error:', err);
-              }
-            });
-          })
-          .then(controls => {
-            controlsRef.current = controls;
-          })
-          .catch(err => {
-            console.error("Error accessing camera: ", err);
-            setHasCameraPermission(false);
-          });
-    }, 100);
-  };
-
-  const stopScan = () => {
-    if (controlsRef.current && typeof (controlsRef.current as any).stop === 'function') {
-        (controlsRef.current as any).stop();
-        controlsRef.current = null;
-    }
-    setScannerOpen(false);
-  };
   
   const assets = useMemo(() => {
     return allAssets.filter(asset => {
@@ -276,14 +209,6 @@ export default function ScanBarcodePage() {
                     <FileDown className="mr-1.5 h-3 w-3 text-primary" />
                     PDF
                   </Button>
-                  <Button 
-                    variant="outline" 
-                    onClick={startScan} 
-                    className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600"
-                  >
-                    <ScanLine className="mr-1.5 h-3 w-3 text-primary" />
-                    Scan
-                  </Button>
                 </div>
             </div>
         </div>
@@ -347,34 +272,6 @@ export default function ScanBarcodePage() {
           )}
         </div>
       </div>
-      
-      {/* Scanner Dialog */}
-      <Dialog open={isScannerOpen} onOpenChange={stopScan}>
-        <DialogContent className="rounded-[2rem] border-none shadow-2xl">
-            <DialogHeader>
-                <DialogTitle className="text-2xl font-serif font-bold text-center">Quick Search Scanner</DialogTitle>
-                <DialogDescription className="text-center">Point your camera at a QR code to find its record instantly.</DialogDescription>
-            </DialogHeader>
-            <div className="relative aspect-video w-full rounded-3xl overflow-hidden bg-slate-900 mt-4 shadow-inner">
-                <video ref={videoRef} className="w-full h-full object-cover" />
-                <div className="absolute inset-0 border-4 border-primary/40 rounded-3xl pointer-events-none" style={{
-                    clipPath: 'polygon(0% 0%, 0% 15%, 15% 15%, 15% 0%, 85% 0%, 85% 15%, 100% 15%, 100% 85%, 85% 85%, 85% 100%, 15% 100%, 15% 85%, 0% 85%, 0% 0%)'
-                }}></div>
-                <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-primary/50 animate-pulse shadow-[0_0_15px_rgba(var(--primary),0.5)]"></div>
-            </div>
-             {hasCameraPermission === false && (
-                <Alert variant="destructive" className="mt-4 rounded-2xl border-none shadow-sm">
-                  <AlertTitle className="font-bold">Camera Access Denied</AlertTitle>
-                  <AlertDescription>
-                    Please enable camera permissions in your browser settings to use the scanner.
-                  </AlertDescription>
-                </Alert>
-            )}
-            <DialogFooter className="sm:justify-center pt-4">
-                <Button variant="outline" onClick={stopScan} className="rounded-xl px-8">Close Scanner</Button>
-            </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </AppLayout>
   );
 }
