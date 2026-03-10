@@ -28,7 +28,8 @@ import {
   Target,
   Scan,
   LayoutGrid,
-  ArrowRight
+  ArrowRight,
+  ExternalLink
 } from 'lucide-react';
 import Link from 'next/link';
 import type { SparePart } from '@/types';
@@ -392,13 +393,13 @@ function InspectionFormComponent() {
                                                     </div>
                                                 </div>
                                             ) : (
-                                                <div className="h-[95px] flex flex-col items-center justify-center text-center gap-2 bg-success/[0.02] border border-dashed border-success/10 rounded-2xl">
-                                                    <div className="size-8 rounded-full bg-success/10 flex items-center justify-center text-success">
+                                                <div className="h-14 flex items-center gap-3 px-4 bg-success/[0.02] border border-dashed border-success/10 rounded-2xl">
+                                                    <div className="size-8 rounded-full bg-success/10 flex items-center justify-center text-success shrink-0">
                                                         <CheckCircle2 className="h-4 w-4" />
                                                     </div>
-                                                    <div className="space-y-0.5">
+                                                    <div className="space-y-0.5 min-w-0 text-left">
                                                         <p className="text-[9px] font-bold text-success uppercase tracking-[0.2em]">Location Verified</p>
-                                                        <p className="text-[10px] text-slate-400 font-medium truncate max-w-[180px]">{asset.locations?.name || 'Corporate HQ'}</p>
+                                                        <p className="text-[10px] text-slate-400 font-medium truncate">{asset.locations?.name || 'Corporate HQ'}</p>
                                                     </div>
                                                 </div>
                                             )}
