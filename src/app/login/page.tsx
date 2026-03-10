@@ -20,7 +20,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs"
 import { useToast } from '@/hooks/use-toast';
-import { Cpu, ShieldCheck, Layers, ArrowRight, Loader2, Mail, Lock } from 'lucide-react';
+import { Cpu, ArrowRight, Loader2, Mail, Lock } from 'lucide-react';
 import Link from 'next/link';
 
 export default function LoginPage() {
@@ -103,31 +103,6 @@ export default function LoginPage() {
             <Cpu className="h-6 w-6 text-white" />
           </div>
           <span className="text-xl font-black tracking-tighter uppercase">ISA SYSTEM</span>
-        </div>
-
-        <div className="relative z-10 space-y-8">
-          <div className="space-y-4">
-            <h1 className="text-5xl font-serif font-bold leading-tight tracking-tight">
-              Enterprise Asset <br />
-              <span className="text-primary italic">Intelligence Hub.</span>
-            </h1>
-            <p className="max-w-md text-lg text-slate-400 font-medium leading-relaxed">
-              Standardizing physical asset management through high-precision tracking, lifecycle analytics, and automated governance.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <ShieldCheck className="h-6 w-6 text-primary" />
-              <h3 className="font-bold text-sm uppercase tracking-widest text-slate-200">Audit Ready</h3>
-              <p className="text-xs text-slate-500">Real-time compliance tracking and physical verification protocols.</p>
-            </div>
-            <div className="space-y-2">
-              <Layers className="h-6 w-6 text-primary" />
-              <h3 className="font-bold text-sm uppercase tracking-widest text-slate-200">Unified Catalog</h3>
-              <p className="text-xs text-slate-500">Centralized registry for hardware, licenses, and components.</p>
-            </div>
-          </div>
         </div>
 
         <div className="relative z-10 flex items-center gap-4 text-xs font-bold uppercase tracking-widest text-slate-500">
