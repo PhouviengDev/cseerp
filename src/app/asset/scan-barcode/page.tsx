@@ -148,7 +148,7 @@ export default function ScanBarcodePage() {
           
           <div className="no-print flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <div className="space-y-1">
-              <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-4">
+              <h1 className="text-xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-4">
                 Labeling Hub (QR)
               </h1>
             </div>
