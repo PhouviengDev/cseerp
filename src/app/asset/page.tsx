@@ -131,7 +131,21 @@ function AssetSkeleton() {
   );
 }
 
-const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: string, onSort: (id: string) => void, sortable: boolean }) => {
+const SortableHeader = ({ 
+  id, 
+  label, 
+  onSort, 
+  sortable, 
+  width, 
+  onResize 
+}: { 
+  id: string, 
+  label: string, 
+  onSort: (id: string) => void, 
+  sortable: boolean,
+  width: number,
+  onResize: (id: string, width: number) => void
+}) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
 
   const style: React.CSSProperties = {
@@ -140,12 +154,35 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
     opacity: isDragging ? 0.5 : 1,
     position: 'relative',
     zIndex: isDragging ? 10 : 0,
+    width: `${width}px`,
+    minWidth: `${width}px`,
+  };
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const startX = e.pageX;
+    const startWidth = width;
+
+    const handleMouseMove = (moveEvent: MouseEvent) => {
+      const currentDelta = moveEvent.pageX - startX;
+      onResize(id, startWidth + currentDelta);
+    };
+
+    const handleMouseUp = () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
   };
 
   return (
-    <TableHead ref={setNodeRef} style={style} {...attributes} className="h-14 px-2 bg-slate-50/50">
-        <div className="relative flex items-center justify-center h-full w-full group">
-            <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
+    <TableHead ref={setNodeRef} style={style} {...attributes} className="h-14 px-2 bg-slate-50/50 group/header relative border-r border-slate-100 last:border-r-0">
+        <div className="relative flex items-center justify-center h-full w-full">
+            <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover/header:opacity-100 transition-opacity">
                 <GripVertical className="h-3.5 w-3.5 text-slate-400" />
             </span>
             {sortable ? (
@@ -153,13 +190,17 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
                   onClick={() => onSort(id)} 
                   className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
                 >
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center truncate">{label}</span>
                   <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
                 </button>
             ) : (
-                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 text-center">{label}</span>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 text-center truncate px-2">{label}</span>
             )}
         </div>
+        <div
+          onMouseDown={handleMouseDown}
+          className="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-primary/50 z-20 bg-transparent group-hover/header:bg-slate-200 transition-colors"
+        />
     </TableHead>
   );
 };
@@ -249,6 +290,28 @@ export default function AssetPage() {
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   
+  // Column Width Management
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => {
+    const widths: Record<string, number> = {};
+    initialColumns.forEach(col => {
+      let w = 150;
+      if (col.id === 'image_url') w = 80;
+      if (col.id === 'item_code') w = 120;
+      if (col.id === 'item_name') w = 250;
+      if (col.id === 'status') w = 180;
+      if (col.id === 'checkout_in') w = 120;
+      widths[col.id] = w;
+    });
+    return widths;
+  });
+
+  const handleResize = useCallback((id: string, newWidth: number) => {
+    setColumnWidths(prev => ({
+      ...prev,
+      [id]: Math.max(60, newWidth)
+    }));
+  }, []);
+
   // Multi-select filter states
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -1225,15 +1288,28 @@ export default function AssetPage() {
           <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
               <div className="overflow-x-auto">
-                <Table>
+                <Table className="table-fixed w-auto min-w-full">
                   <TableHeader className="bg-slate-50/50 h-12">
                     <TableRow className="hover:bg-transparent border-b border-slate-100">
                       <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
                         {visibleColumns.map((column) => (
-                          <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
+                          <SortableHeader 
+                            key={column.id} 
+                            id={column.id} 
+                            label={column.label} 
+                            onSort={handleSort} 
+                            sortable={column.sortable} 
+                            width={columnWidths[column.id]}
+                            onResize={handleResize}
+                          />
                         ))}
                       </SortableContext>
-                      <TableHead className="text-right pr-10 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Actions</TableHead>
+                      <TableHead 
+                        style={{ width: '120px', minWidth: '120px' }}
+                        className="text-right pr-10 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50"
+                      >
+                        Actions
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1243,11 +1319,21 @@ export default function AssetPage() {
                       paginatedParts.map((part) => (
                         <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">
                           {visibleColumns.map(column => (
-                            <TableCell key={column.id} className="py-5 h-24 px-4 text-center">
-                              {renderCellContent(part, column.id)}
+                            <TableCell 
+                              key={column.id} 
+                              className="py-5 h-24 px-4 text-center border-r border-slate-50 last:border-r-0 overflow-hidden"
+                              style={{ 
+                                width: columnWidths[column.id], 
+                                minWidth: columnWidths[column.id],
+                                maxWidth: columnWidths[column.id]
+                              }}
+                            >
+                              <div className="truncate w-full h-full flex items-center justify-center">
+                                {renderCellContent(part, column.id)}
+                              </div>
                             </TableCell>
                           ))}
-                          <TableCell className="text-right pr-10 py-5">
+                          <TableCell className="text-right pr-10 py-5" style={{ width: '120px', minWidth: '120px' }}>
                             <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
                               <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
                               <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
@@ -1572,7 +1658,7 @@ export default function AssetPage() {
                 </DialogHeader>
               </div>
               <div className="p-8 overflow-y-auto flex-1">
-                <CheckinForm part={selectedAsset} onCheckin={handleCheckin} tableName="asset_parts" />
+                <CheckinForm part={selectedPart} onCheckin={handleCheckin} tableName="asset_parts" />
               </div>
             </DialogContent>
           </Dialog>
