@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
@@ -945,7 +944,7 @@ export default function AssetPage() {
             </div>
             <div className="flex items-center gap-3 w-full lg:w-auto">
               <Button onClick={startMultiScan} variant="outline" className="flex-1 lg:flex-none shadow-sm rounded-xl h-12 px-8 border-slate-200 bg-white text-slate-600 font-bold text-xs uppercase tracking-widest hover:bg-slate-50 hover:text-primary transition-all">
-                <ScanLine className="mr-2 h-4 w-4 text-primary" /> Multi-Scan
+                <ScanLine className="mr-2 h-4 w-4 text-primary" /> Scan
               </Button>
               <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none shadow-md rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest" suppressHydrationWarning>
                 <PlusCircle className="mr-2 h-4 w-4" /> New
@@ -1573,7 +1572,7 @@ export default function AssetPage() {
                 </DialogHeader>
               </div>
               <div className="p-8 overflow-y-auto flex-1">
-                <CheckinForm part={selectedPart} onCheckin={handleCheckin} tableName="asset_parts" />
+                <CheckinForm part={selectedAsset} onCheckin={handleCheckin} tableName="asset_parts" />
               </div>
             </DialogContent>
           </Dialog>
