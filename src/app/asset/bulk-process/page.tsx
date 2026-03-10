@@ -428,7 +428,7 @@ function BulkProcessContent() {
                                 {/* Form */}
                                 <div className="space-y-5">
                                     <Card className="rounded-[2rem] border-none shadow-xl bg-white overflow-hidden border-l-4 border-l-success">
-                                        <CardHeader className="bg-slate-50/50 p-5 border-b border-slate-100">
+                                        <CardHeader className="bg-slate-50/50 p-3 border-b border-slate-100">
                                             <CardTitle className="text-sm font-serif font-bold text-slate-900 flex items-center gap-3">
                                                 <div className="size-8 rounded-xl bg-success/10 flex items-center justify-center text-success">
                                                     <ArrowUpRight className="h-4 w-4" />
@@ -436,8 +436,8 @@ function BulkProcessContent() {
                                                 Checkout Logic
                                             </CardTitle>
                                         </CardHeader>
-                                        <CardContent className="p-5 space-y-5">
-                                            <div className="space-y-2.5">
+                                        <CardContent className="p-4 space-y-2.5">
+                                            <div className="space-y-1">
                                                 <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Target Participant</Label>
                                                 <RadioGroup value={checkoutTo} onValueChange={(v: any) => setCheckoutTo(v)} className="flex items-center gap-6">
                                                     <div className="flex items-center space-x-2">
@@ -539,8 +539,8 @@ function BulkProcessContent() {
                                                 </Select>
                                             </div>
 
-                                            <div className="space-y-3 pt-2 border-t border-slate-50">
-                                                <div className="space-y-1.5">
+                                            <div className="space-y-2 pt-2 border-t border-slate-50">
+                                                <div className="space-y-1">
                                                     <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Site Location *</Label>
                                                     <Select value={destLocation} onValueChange={setDestLocation}>
                                                         <SelectTrigger className="h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs shadow-sm">
@@ -552,7 +552,7 @@ function BulkProcessContent() {
                                                     </Select>
                                                 </div>
                                                 <div className="grid grid-cols-2 gap-3">
-                                                    <div className="space-y-1.5">
+                                                    <div className="space-y-1">
                                                         <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Dept. *</Label>
                                                         <Select value={destDepartment} onValueChange={setDestDepartment}>
                                                             <SelectTrigger className="h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] shadow-sm">
@@ -563,7 +563,7 @@ function BulkProcessContent() {
                                                             </SelectContent>
                                                         </Select>
                                                     </div>
-                                                    <div className="space-y-1.5">
+                                                    <div className="space-y-1">
                                                         <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Floor *</Label>
                                                         <Select value={destFloor} onValueChange={setDestFloor}>
                                                             <SelectTrigger className="h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] shadow-sm">
@@ -575,7 +575,7 @@ function BulkProcessContent() {
                                                         </Select>
                                                     </div>
                                                 </div>
-                                                <div className="space-y-1.5">
+                                                <div className="space-y-1">
                                                     <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Visual Proof</Label>
                                                     <input type="file" ref={checkoutFileRef} className="hidden" onChange={(e) => setCheckoutFile(e.target.files?.[0] || null)} accept="image/*" />
                                                     <Button variant="outline" type="button" onClick={() => checkoutFileRef.current?.click()} className="w-full h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] justify-start border-dashed hover:border-solid hover:bg-white transition-all shadow-sm">
@@ -585,17 +585,17 @@ function BulkProcessContent() {
                                                 </div>
                                             </div>
 
-                                            <div className="space-y-1.5">
+                                            <div className="space-y-1">
                                                 <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Administrative Notes</Label>
                                                 <Textarea
                                                     placeholder="Reason for deployment..."
-                                                    className="min-h-[80px] bg-slate-50/50 border-slate-200 rounded-xl font-medium focus:bg-white transition-all text-xs resize-none p-3 shadow-inner"
+                                                    className="min-h-[60px] bg-slate-50/50 border-slate-200 rounded-xl font-medium focus:bg-white transition-all text-xs resize-none p-3 shadow-inner"
                                                     value={checkoutNotes}
                                                     onChange={(e) => setCheckoutNotes(e.target.value)}
                                                 />
                                             </div>
 
-                                            <Button onClick={handleBulkCheckout} disabled={isSubmitting || checkoutQueue.length === 0} className="w-full h-12 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-[0.2em] shadow-xl active:scale-95 transition-all mt-2">
+                                            <Button onClick={handleBulkCheckout} disabled={isSubmitting || checkoutQueue.length === 0} className="w-full h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-[0.2em] shadow-xl active:scale-95 transition-all mt-1">
                                                 {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                                 Confirm {checkoutQueue.length} Checkouts
                                             </Button>
@@ -667,7 +667,7 @@ function BulkProcessContent() {
                                 {/* Form */}
                                 <div className="space-y-5">
                                     <Card className="rounded-[2rem] border-none shadow-xl bg-white overflow-hidden border-l-4 border-l-primary">
-                                        <CardHeader className="bg-slate-50/50 p-5 border-b border-slate-100">
+                                        <CardHeader className="bg-slate-50/50 p-3 border-b border-slate-100">
                                             <CardTitle className="text-sm font-serif font-bold text-slate-900 flex items-center gap-3">
                                                 <div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
                                                     <ArrowDownLeft className="h-4 w-4" />
@@ -675,7 +675,7 @@ function BulkProcessContent() {
                                                 Recovery Logic
                                             </CardTitle>
                                         </CardHeader>
-                                        <CardContent className="p-5 space-y-5">
+                                        <CardContent className="p-4 space-y-2.5">
                                             <div className="space-y-1.5">
                                                 <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Receipt Date</Label>
                                                 <Popover open={checkinDateOpen} onOpenChange={setCheckinDateOpen}>
@@ -722,8 +722,8 @@ function BulkProcessContent() {
                                                 </div>
                                             </div>
 
-                                            <div className="space-y-3 pt-2 border-t border-slate-50">
-                                                <div className="space-y-1.5">
+                                            <div className="space-y-2 pt-2 border-t border-slate-50">
+                                                <div className="space-y-1">
                                                     <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Storage Site *</Label>
                                                     <Select value={returnLocation} onValueChange={setReturnLocation}>
                                                         <SelectTrigger className="h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs shadow-sm">
@@ -735,7 +735,7 @@ function BulkProcessContent() {
                                                     </Select>
                                                 </div>
                                                 <div className="grid grid-cols-2 gap-3">
-                                                    <div className="space-y-1.5">
+                                                    <div className="space-y-1">
                                                         <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Dept. *</Label>
                                                         <Select value={returnDepartment} onValueChange={setReturnDepartment}>
                                                             <SelectTrigger className="h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] shadow-sm">
@@ -746,7 +746,7 @@ function BulkProcessContent() {
                                                             </SelectContent>
                                                         </Select>
                                                     </div>
-                                                    <div className="space-y-1.5">
+                                                    <div className="space-y-1">
                                                         <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Floor *</Label>
                                                         <Select value={returnFloor} onValueChange={setReturnFloor}>
                                                             <SelectTrigger className="h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] shadow-sm">
@@ -758,7 +758,7 @@ function BulkProcessContent() {
                                                         </Select>
                                                     </div>
                                                 </div>
-                                                <div className="space-y-1.5">
+                                                <div className="space-y-1">
                                                     <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Evidence Capture</Label>
                                                     <input type="file" ref={checkinFileRef} className="hidden" onChange={(e) => setCheckinFile(e.target.files?.[0] || null)} accept="image/*" />
                                                     <Button variant="outline" type="button" onClick={() => checkinFileRef.current?.click()} className="w-full h-9 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] justify-start border-dashed hover:border-solid hover:bg-white transition-all shadow-sm">
@@ -768,17 +768,17 @@ function BulkProcessContent() {
                                                 </div>
                                             </div>
 
-                                            <div className="space-y-1.5">
+                                            <div className="space-y-1">
                                                 <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Recovery Remarks</Label>
                                                 <Textarea
                                                     placeholder="Context for return..."
-                                                    className="min-h-[80px] bg-slate-50/50 border-slate-200 rounded-xl font-medium focus:bg-white transition-all text-xs resize-none p-3 shadow-inner"
+                                                    className="min-h-[60px] bg-slate-50/50 border-slate-200 rounded-xl font-medium focus:bg-white transition-all text-xs resize-none p-3 shadow-inner"
                                                     value={checkinNotes}
                                                     onChange={(e) => setCheckinNotes(e.target.value)}
                                                 />
                                             </div>
 
-                                            <Button onClick={handleBulkCheckin} disabled={isSubmitting || checkinQueue.length === 0} className="w-full h-12 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-[0.2em] shadow-xl active:scale-95 transition-all mt-2">
+                                            <Button onClick={handleBulkCheckin} disabled={isSubmitting || checkinQueue.length === 0} className="w-full h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-[0.2em] shadow-xl active:scale-95 transition-all mt-1">
                                                 {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                                                 Confirm {checkinQueue.length} Returns
                                             </Button>
