@@ -378,7 +378,10 @@ function AssetPageContent() {
   const controlsRef = useRef<IScannerControls | null>(null);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
 
-  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
   const handleResize = useCallback((id: string, newWidth: number) => {
     setColumnWidths(prev => {
@@ -387,11 +390,6 @@ function AssetPageContent() {
       return next;
     });
   }, []);
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  );
 
   const handleColumnDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -835,7 +833,7 @@ function AssetPageContent() {
                         ))}
                       </ScrollArea>
                     </DropdownMenuContent>
-                  </DropdownMenu>
+                  </Menu>
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -884,7 +882,7 @@ function AssetPageContent() {
                         <Save className="h-4 w-4 mr-2" /> Save Current View
                       </DropdownMenuItem>
                     </DropdownMenuContent>
-                  </DropdownMenu>
+                  </Menubar>
                 </div>
             </div>
             
@@ -912,6 +910,18 @@ function AssetPageContent() {
                   </div>
                   <div className="p-6 space-y-6">
                     <div className="space-y-2">
+                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Allocated Project</Label>
+                      <Select value={selectedProjects[0] || 'all'} onValueChange={(v) => setSelectedProjects(v === 'all' ? [] : [v])}>
+                        <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs">
+                          <SelectValue placeholder="All Projects" />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-xl border-none shadow-2xl">
+                          <SelectItem value="all" className="text-xs">All Projects</SelectItem>
+                          {allProjects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs">{p.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
                       <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Category</Label>
                       <Select value={selectedCategories[0] || 'all'} onValueChange={(v) => setSelectedCategories(v === 'all' ? [] : [v])}>
                         <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs">
@@ -932,18 +942,6 @@ function AssetPageContent() {
                         <SelectContent className="rounded-xl border-none shadow-2xl">
                           <SelectItem value="all" className="text-xs">All Groups</SelectItem>
                           {allGroups.map(g => <SelectItem key={g.id} value={g.id} className="text-xs">{g.name}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Allocated Project</Label>
-                      <Select value={selectedProjects[0] || 'all'} onValueChange={(v) => setSelectedProjects(v === 'all' ? [] : [v])}>
-                        <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs">
-                          <SelectValue placeholder="All Projects" />
-                        </SelectTrigger>
-                        <SelectContent className="rounded-xl border-none shadow-2xl">
-                          <SelectItem value="all" className="text-xs">All Projects</SelectItem>
-                          {allProjects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs">{p.name}</SelectItem>)}
                         </SelectContent>
                       </Select>
                     </div>
