@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, Project, Category, Group, Type, Color, Floor, Department, PartType } from '@/types';
+import type { SparePart, Location, Project, Category, Group, Type, Color, Floor, Department, PartType, Condition } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -35,7 +35,6 @@ import {
   X,
   ChevronDown,
   Loader2,
-  Archive,
   CheckCircle2,
   Filter as FilterIcon,
   Layers,
@@ -509,8 +508,12 @@ function AssetPageContent() {
   }, [router, toast]);
   
   const handleSort = (column: string) => {
-    if (sortColumn === column) setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-    else { setSortColumn(column); setSortDirection('asc'); }
+    if (sortColumn === column) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortColumn(column);
+      setSortDirection('asc');
+    }
   };
 
   const filteredAndSortedParts = useMemo(() => {
@@ -699,7 +702,14 @@ function AssetPageContent() {
     toast({ title: 'Export Successful' });
   };
 
-  const handleActionComplete = () => { fetchParts(); setCheckinOpen(false); setCheckoutDialogOpen(false); setEditDialogOpen(false); setSelectedPart(null); };
+  const handleActionComplete = () => { 
+    fetchParts(); 
+    setCheckinOpen(false); 
+    setCheckoutDialogOpen(false); 
+    setEditDialogOpen(false); 
+    setCreateDialogOpen(false);
+    setSelectedPart(null); 
+  };
   const openCheckinDialog = (p: SparePart) => { setSelectedPart(p); setCheckinOpen(true); };
   const openCheckoutDialog = (p: SparePart) => { setSelectedPart(p); setCheckoutDialogOpen(true); };
   const openEditDialog = (p: SparePart) => { setSelectedPart(p); setEditDialogOpen(true); };
@@ -721,6 +731,8 @@ function AssetPageContent() {
   };
 
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
+
+  if (!mounted) return <AssetSkeleton />;
 
   return (
     <>
@@ -926,7 +938,7 @@ function AssetPageContent() {
 
         {viewMode === 'list' ? (
           <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
+            <DndContext id="asset-column-reorder" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
               <div className="overflow-x-auto">
                 <Table className="table-fixed w-full">
                   <TableHeader className="bg-slate-50/50">
@@ -1202,7 +1214,7 @@ function AssetPageContent() {
                 </div>
               </AlertDialogHeader>
               <AlertDialogFooter className="mt-10 gap-3">
-                <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">Cancel</AlertDialogCancel>
+                <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Cancel</AlertDialogCancel>
                 <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Confirm Delete</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

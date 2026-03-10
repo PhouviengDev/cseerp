@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useRef, Suspense, useCallback, useMemo } from 'react';
@@ -48,7 +49,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Link from 'next/link';
-import type { Project, SparePart, AssetInspection } from '@/types';
+import type { Project, SparePart, AssetInspection, Location, Department, Floor, Group } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
 import { format } from 'date-fns';
@@ -224,6 +225,12 @@ function InspectionsContent() {
     // Multi-scan state
     const [scannedCodes, setScannedCodes] = useState<Set<string>>(new Set());
 
+    // Filter metadata
+    const [allLocs, setAllLocs] = useState<Location[]>([]);
+    const [allDepts, setAllDepts] = useState<Department[]>([]);
+    const [allFloors, setAllFloors] = useState<Floor[]>([]);
+    const [allGrps, setAllGrps] = useState<Group[]>([]);
+
     useEffect(() => {
         if (mounted && !batchId && !projectId) {
             const savedBatch = localStorage.getItem('last_audit_batch');
@@ -269,25 +276,27 @@ function InspectionsContent() {
         if (!session) return;
         setLoading(true);
         try {
-            const { data: projectsData, error: projectsError } = await supabase.from('projects').select('*').order('name');
-            if (projectsError) throw projectsError;
+            const [
+                { data: projectsData },
+                { data: locsData },
+                { data: deptsData },
+                { data: floorsData },
+                { data: grpsData }
+            ] = await Promise.all([
+                supabase.from('projects').select('*').order('name'),
+                supabase.from('locations').select('*').order('name'),
+                supabase.from('departments').select('*').order('name'),
+                supabase.from('floors').select('*').order('name'),
+                supabase.from('groups').select('*').order('name')
+            ]);
+            
             setProjects(projectsData || []);
+            setAllLocs(locsData || []);
+            setAllDepts(deptsData || []);
+            setAllFloors(floorsData || []);
+            setAllGrps(grpsData || []);
 
             if (projectId && batchId) {
-                const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-                if (!uuidRegex.test(batchId)) {
-                    setProjectAssets([]);
-                    setInspections([]);
-                    return;
-                }
-
-                if (!uuidRegex.test(projectId)) {
-                    setProjectAssets([]);
-                    setInspections([]);
-                    return;
-                }
-
                 const { data: allAssets, error: assetsError } = await supabase
                     .from('asset_parts')
                     .select(`
@@ -472,12 +481,11 @@ function InspectionsContent() {
     };
 
     const filterOptions = useMemo(() => ({
-        projects: Array.from(new Set(projectAssets.map(a => a.projects?.name).filter(Boolean))) as string[],
-        groups: Array.from(new Set(projectAssets.map(a => a.groups?.name).filter(Boolean))) as string[],
-        departments: Array.from(new Set(projectAssets.map(a => a.departments?.name).filter(Boolean))) as string[],
-        floors: Array.from(new Set(projectAssets.map(a => a.floors?.name).filter(Boolean))) as string[],
-        locations: Array.from(new Set(projectAssets.map(a => a.locations?.name).filter(Boolean))) as string[],
-    }), [projectAssets]);
+        groups: Array.from(new Set(allGrps.map(g => g.name).filter(Boolean))) as string[],
+        departments: Array.from(new Set(allDepts.map(d => d.name).filter(Boolean))) as string[],
+        floors: Array.from(new Set(allFloors.map(f => f.name).filter(Boolean))) as string[],
+        locations: Array.from(new Set(allLocs.map(l => l.name).filter(Boolean))) as string[],
+    }), [allGrps, allDepts, allFloors, allLocs]);
 
     const progressPercent = projectAssets.length > 0 ? (inspectedIds.size / projectAssets.length) * 100 : 0;
 
@@ -538,22 +546,7 @@ function InspectionsContent() {
 
     const cardStyle = "transition-all duration-300 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-xl rounded-[2.5rem] overflow-hidden";
 
-    if (!mounted) {
-        return (
-            <AppLayout session={null}>
-                <div className="p-4 sm:p-8 space-y-4 bg-[#F5F2ED] min-h-full" suppressHydrationWarning>
-                    <div className="space-y-4">
-                        <div className="h-4 w-48 rounded-md" />
-                        <div className="h-10 w-64 rounded-xl" />
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
-                    </div>
-                    <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
-                </div>
-            </AppLayout>
-        );
-    }
+    if (!mounted) return null;
 
     return (
         <AppLayout session={session}>
