@@ -27,7 +27,8 @@ import {
   Building,
   Target,
   Scan,
-  LayoutGrid
+  LayoutGrid,
+  ArrowRight
 } from 'lucide-react';
 import Link from 'next/link';
 import type { SparePart } from '@/types';
@@ -104,7 +105,7 @@ function InspectionFormComponent() {
             if (assetId) {
                 const { data: assetData, error: assetError } = await supabase
                     .from('asset_parts')
-                    .select('*, locations(name), groups(*, categories(*))')
+                    .select('*, locations(name), departments(name), groups(*, categories(*))')
                     .eq('id', assetId)
                     .single();
                 
@@ -211,7 +212,7 @@ function InspectionFormComponent() {
                 <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
                     <Skeleton className="h-4 w-48 rounded-md" />
                     <div className="h-20 w-full bg-white rounded-2xl" />
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <Skeleton className="h-48 w-full rounded-2xl" />
                         <Skeleton className="h-48 w-full rounded-2xl" />
                     </div>
@@ -220,7 +221,7 @@ function InspectionFormComponent() {
         );
     }
 
-    const cardStyle = "transition-all duration-300 border-none shadow-sm rounded-2xl bg-white overflow-hidden hover:shadow-md";
+    const cardStyle = "transition-all duration-300 border-none shadow-sm shadow-slate-200/50 rounded-2xl bg-white overflow-hidden hover:shadow-md";
 
     return (
         <AppLayout session={session}>
@@ -257,16 +258,16 @@ function InspectionFormComponent() {
                 {asset ? (
                     <div className="max-w-5xl mx-auto w-full space-y-4 pb-12">
                         {/* High-Tech Asset Identity Ribbon */}
-                        <div className="bg-slate-900 rounded-2xl p-3 text-white shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center gap-4 group">
+                        <div className="bg-slate-900 rounded-2xl p-2.5 text-white shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center gap-4 group">
                             <div className="absolute top-0 right-0 w-64 h-64 bg-primary/20 rounded-full blur-3xl -mr-32 -mt-32" />
                             <div className="absolute bottom-0 left-0 w-48 h-48 bg-blue-500/10 rounded-full blur-3xl -ml-24 -mb-24" />
                             
-                            <div className="size-16 rounded-xl border border-white/10 bg-white/5 backdrop-blur-md flex items-center justify-center overflow-hidden shrink-0 shadow-inner group-hover:scale-105 transition-transform duration-500">
+                            <div className="size-14 rounded-xl border border-white/10 bg-white/5 backdrop-blur-md flex items-center justify-center overflow-hidden shrink-0 shadow-inner group-hover:scale-105 transition-transform duration-500">
                                 <img src={asset.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover opacity-90" />
                             </div>
                             
                             <div className="flex-1 min-w-0 text-center md:text-left space-y-1 relative z-10">
-                                <h2 className="text-xl font-serif font-bold tracking-tight">{asset.asset_name || asset.item_name}</h2>
+                                <h2 className="text-lg font-serif font-bold tracking-tight">{asset.asset_name || asset.item_name}</h2>
                                 <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
                                     <Badge variant="outline" className="font-mono text-[8px] bg-white/5 border-white/10 text-white/60 font-bold tracking-widest">TAG: {asset.item_code}</Badge>
                                     <span className="text-[9px] text-white/40 font-bold uppercase tracking-widest flex items-center gap-1.5">
@@ -302,109 +303,111 @@ function InspectionFormComponent() {
                                 </Alert>
                             </div>
                         ) : (
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
-                                {/* Condition Audit Module */}
-                                <Card className={cardStyle}>
-                                    <CardHeader className="bg-slate-50/50 px-5 py-2.5 border-b border-slate-100/50 flex flex-row items-center justify-between">
-                                        <CardTitle className="text-[9px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-                                            <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-                                            Condition Integrity
-                                        </CardTitle>
-                                        {conditionRating && (
-                                            <Badge variant="outline" className={cn("text-[7px] font-black uppercase border-none h-4 px-1.5", 
-                                                conditionRating === 'Excellent' ? 'text-success bg-success/5' :
-                                                conditionRating === 'Critical' ? 'text-destructive bg-destructive/5' : 'text-primary bg-primary/5'
-                                            )}>
-                                                {conditionRating}
-                                            </Badge>
-                                        )}
-                                    </CardHeader>
-                                    <CardContent className="p-4 space-y-4">
-                                        <div className="space-y-1.5">
-                                            <Label className="text-[8px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2 ml-1">
-                                                <LayoutGrid className="h-3 w-3" />
-                                                Health Grading
-                                            </Label>
-                                            <RadioGroup value={conditionRating} onValueChange={setConditionRating} className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
-                                                {['Excellent', 'Good', 'Fair', 'Poor', 'Critical'].map(rating => (
-                                                    <div key={rating}>
-                                                        <RadioGroupItem value={rating} id={`rating-${rating}`} className="sr-only" />
-                                                        <Label htmlFor={`rating-${rating}`} className={cn(
-                                                            "cursor-pointer rounded-lg py-2 text-[8px] font-bold uppercase tracking-widest border transition-all block text-center shadow-sm",
-                                                            conditionRating === rating
-                                                                ? "bg-slate-900 text-white border-slate-900 ring-1 ring-slate-900 ring-offset-1 scale-105"
-                                                                : "bg-slate-50/50 text-slate-400 border-slate-100 hover:border-slate-200"
-                                                        )}>
-                                                            {rating.substring(0, 4)}
-                                                        </Label>
-                                                    </div>
-                                                ))}
-                                            </RadioGroup>
-                                        </div>
-                                        
-                                        <div className="space-y-1.5">
-                                            <Label className="text-[8px] font-bold uppercase tracking-widest text-slate-400 ml-1">Lifecycle Category</Label>
-                                            <Select value={condition} onValueChange={setCondition}>
-                                                <SelectTrigger className="bg-slate-50 border-none h-9 rounded-xl font-bold px-3 text-[11px] shadow-inner focus:ring-0">
-                                                    <SelectValue placeholder="Categorize health" />
-                                                </SelectTrigger>
-                                                <SelectContent className="rounded-xl border-none shadow-2xl">
-                                                    <SelectItem value="Excellent" className="text-xs py-2">Excellent — Showroom / Mint</SelectItem>
-                                                    <SelectItem value="Good" className="text-xs py-2">Good — Normal wear</SelectItem>
-                                                    <SelectItem value="Fair" className="text-xs py-2">Fair — Functional, aged</SelectItem>
-                                                    <SelectItem value="Poor" className="text-xs py-2">Poor — Needs maintenance</SelectItem>
-                                                    <SelectItem value="Critical" className="text-xs py-2">Critical — OOS</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    </CardContent>
-                                </Card>
+                            <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                    {/* Condition Audit Module */}
+                                    <Card className={cardStyle}>
+                                        <CardHeader className="bg-slate-50/50 px-5 py-2 border-b border-slate-100/50 flex flex-row items-center justify-between">
+                                            <CardTitle className="text-[9px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+                                                <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                                                Condition Integrity
+                                            </CardTitle>
+                                            {conditionRating && (
+                                                <Badge variant="outline" className={cn("text-[7px] font-black uppercase border-none h-4 px-1.5", 
+                                                    conditionRating === 'Excellent' ? 'text-success bg-success/5' :
+                                                    conditionRating === 'Critical' ? 'text-destructive bg-destructive/5' : 'text-primary bg-primary/5'
+                                                )}>
+                                                    {conditionRating}
+                                                </Badge>
+                                            )}
+                                        </CardHeader>
+                                        <CardContent className="p-4 space-y-4">
+                                            <div className="space-y-1.5">
+                                                <Label className="text-[8px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2 ml-1">
+                                                    <LayoutGrid className="h-3 w-3" />
+                                                    Health Grading
+                                                </Label>
+                                                <RadioGroup value={conditionRating} onValueChange={setConditionRating} className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                                                    {['Excellent', 'Good', 'Fair', 'Poor', 'Critical'].map(rating => (
+                                                        <div key={rating}>
+                                                            <RadioGroupItem value={rating} id={`rating-${rating}`} className="sr-only" />
+                                                            <Label htmlFor={`rating-${rating}`} className={cn(
+                                                                "cursor-pointer rounded-lg py-2 text-[8px] font-bold uppercase tracking-widest border transition-all block text-center shadow-sm",
+                                                                conditionRating === rating
+                                                                    ? "bg-slate-900 text-white border-slate-900 ring-1 ring-slate-900 ring-offset-1 scale-105"
+                                                                    : "bg-slate-50/50 text-slate-400 border-slate-100 hover:border-slate-200"
+                                                            )}>
+                                                                {rating.substring(0, 4)}
+                                                            </Label>
+                                                        </div>
+                                                    ))}
+                                                </RadioGroup>
+                                            </div>
+                                            
+                                            <div className="space-y-1.5">
+                                                <Label className="text-[8px] font-bold uppercase tracking-widest text-slate-400 ml-1">Lifecycle Category</Label>
+                                                <Select value={condition} onValueChange={setCondition}>
+                                                    <SelectTrigger className="bg-slate-50 border-none h-9 rounded-xl font-bold px-3 text-[11px] shadow-inner focus:ring-0">
+                                                        <SelectValue placeholder="Categorize health" />
+                                                    </SelectTrigger>
+                                                    <SelectContent className="rounded-xl border-none shadow-2xl">
+                                                        <SelectItem value="Excellent" className="text-xs py-2">Excellent — Showroom / Mint</SelectItem>
+                                                        <SelectItem value="Good" className="text-xs py-2">Good — Normal wear</SelectItem>
+                                                        <SelectItem value="Fair" className="text-xs py-2">Fair — Functional, aged</SelectItem>
+                                                        <SelectItem value="Poor" className="text-xs py-2">Poor — Needs maintenance</SelectItem>
+                                                        <SelectItem value="Critical" className="text-xs py-2">Critical — OOS</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                        </CardContent>
+                                    </Card>
 
-                                {/* Location Audit Module */}
-                                <Card className={cardStyle}>
-                                    <CardHeader className="bg-slate-50/50 px-5 py-2.5 border-b border-slate-100/50 flex flex-row items-center justify-between">
-                                        <CardTitle className="text-[9px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-                                            <MapPin className={cn("h-3.5 w-3.5", locationCorrect ? "text-primary" : "text-amber-500")} />
-                                            Site Alignment
-                                        </CardTitle>
-                                        <Switch checked={locationCorrect} onCheckedChange={setLocationCorrect} className="data-[state=checked]:bg-primary scale-90" />
-                                    </CardHeader>
-                                    <CardContent className="p-4">
-                                        {!locationCorrect ? (
-                                            <div className="space-y-3 animate-in slide-in-from-top-2 duration-500">
-                                                <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 text-amber-800 text-[10px] font-medium flex items-start gap-2.5">
-                                                    <Info className="h-3.5 w-3.5 shrink-0 text-amber-500 mt-0.5" />
-                                                    <div className="space-y-0.5">
-                                                        <p className="font-bold uppercase tracking-widest">Relocation Detected</p>
-                                                        <p className="opacity-80 leading-relaxed">Specify the current physical location encountered.</p>
+                                    {/* Location Audit Module */}
+                                    <Card className={cardStyle}>
+                                        <CardHeader className="bg-slate-50/50 px-5 py-2 border-b border-slate-100/50 flex flex-row items-center justify-between">
+                                            <CardTitle className="text-[9px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+                                                <MapPin className={cn("h-3.5 w-3.5", locationCorrect ? "text-primary" : "text-amber-500")} />
+                                                Site Alignment
+                                            </CardTitle>
+                                            <Switch checked={locationCorrect} onCheckedChange={setLocationCorrect} className="data-[state=checked]:bg-primary scale-90" />
+                                        </CardHeader>
+                                        <CardContent className="p-4">
+                                            {!locationCorrect ? (
+                                                <div className="space-y-3 animate-in slide-in-from-top-2 duration-500">
+                                                    <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 text-amber-800 text-[10px] font-medium flex items-start gap-2.5">
+                                                        <Info className="h-3.5 w-3.5 shrink-0 text-amber-500 mt-0.5" />
+                                                        <div className="space-y-0.5">
+                                                            <p className="font-bold uppercase tracking-widest">Relocation Detected</p>
+                                                            <p className="opacity-80 leading-relaxed">Specify current physical site.</p>
+                                                        </div>
+                                                    </div>
+                                                    <div className="space-y-1.5">
+                                                        <Label className="text-[8px] font-bold uppercase tracking-widest text-slate-400 ml-1">Actual Physical Site</Label>
+                                                        <Input 
+                                                            className="bg-slate-50 border-none h-9 rounded-xl font-bold px-3 text-[11px] shadow-inner focus:bg-white transition-all focus-visible:ring-0"
+                                                            placeholder="e.g. Storage Bay 4" 
+                                                            value={actualLocation} 
+                                                            onChange={(e) => setActualLocation(e.target.value)}
+                                                        />
                                                     </div>
                                                 </div>
-                                                <div className="space-y-1.5">
-                                                    <Label className="text-[8px] font-bold uppercase tracking-widest text-slate-400 ml-1">Actual Physical Site</Label>
-                                                    <Input 
-                                                        className="bg-slate-50 border-none h-9 rounded-xl font-bold px-3 text-[11px] shadow-inner focus:bg-white transition-all focus-visible:ring-0"
-                                                        placeholder="e.g. Storage Bay 4" 
-                                                        value={actualLocation} 
-                                                        onChange={(e) => setActualLocation(e.target.value)}
-                                                    />
+                                            ) : (
+                                                <div className="h-[95px] flex flex-col items-center justify-center text-center gap-2 bg-success/[0.02] border border-dashed border-success/10 rounded-2xl">
+                                                    <div className="size-8 rounded-full bg-success/10 flex items-center justify-center text-success">
+                                                        <CheckCircle2 className="h-4 w-4" />
+                                                    </div>
+                                                    <div className="space-y-0.5">
+                                                        <p className="text-[9px] font-bold text-success uppercase tracking-[0.2em]">Location Verified</p>
+                                                        <p className="text-[10px] text-slate-400 font-medium truncate max-w-[180px]">{asset.locations?.name || 'Corporate HQ'}</p>
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        ) : (
-                                            <div className="h-[105px] flex flex-col items-center justify-center text-center gap-2 bg-success/[0.02] border border-dashed border-success/10 rounded-2xl">
-                                                <div className="size-9 rounded-full bg-success/10 flex items-center justify-center text-success">
-                                                    <CheckCircle2 className="h-5 w-5" />
-                                                </div>
-                                                <div className="space-y-0.5">
-                                                    <p className="text-[9px] font-bold text-success uppercase tracking-[0.2em]">Location Verified</p>
-                                                    <p className="text-[10px] text-slate-400 font-medium">{asset.locations?.name || 'Corporate HQ'}</p>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </CardContent>
-                                </Card>
+                                            )}
+                                        </CardContent>
+                                    </Card>
+                                </div>
 
                                 {isVehicle && (
-                                    <Card className={cn(cardStyle, "lg:col-span-2")}>
+                                    <Card className={cn(cardStyle)}>
                                         <CardHeader className="bg-slate-50/50 px-5 py-2 border-b border-slate-100/50">
                                             <CardTitle className="text-[9px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
                                                 <Car className="h-3.5 w-3.5 text-primary" />
@@ -430,57 +433,48 @@ function InspectionFormComponent() {
                                     </Card>
                                 )}
                                 
-                                {/* Optical Evidence Module */}
-                                <Card className={cardStyle}>
-                                    <CardHeader className="bg-slate-50/50 px-5 py-2.5 border-b border-slate-100/50">
-                                        <CardTitle className="text-[9px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-                                            <Camera className="h-3.5 w-3.5 text-primary" />
-                                            Optical Evidence
-                                        </CardTitle>
-                                    </CardHeader>
-                                    <CardContent className="p-3">
-                                        {photo ? (
-                                            <div className="relative group rounded-xl overflow-hidden border-2 border-white shadow-lg animate-in zoom-in-95 duration-300">
-                                                <img src={URL.createObjectURL(photo)} alt="Captured" className="w-full aspect-video object-cover" />
-                                                <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm">
-                                                    <Button variant="destructive" size="sm" onClick={() => setPhoto(null)} className="rounded-lg h-8 font-bold text-[9px] uppercase tracking-widest px-4 shadow-xl">
-                                                        <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                                                        Discard
-                                                    </Button>
-                                                </div>
-                                            </div>
-                                        ) : (
-                                            <button 
-                                              onClick={handlePhotoClick} 
-                                              className="w-full aspect-[21/9] border border-dashed border-slate-200 bg-slate-50/30 rounded-xl flex flex-col items-center justify-center gap-1 text-slate-400 hover:bg-white hover:border-primary/40 hover:text-primary transition-all duration-500 group shadow-inner"
-                                            >
-                                                <div className="size-8 rounded-lg bg-white flex items-center justify-center shadow-sm border border-slate-100 group-hover:scale-110 group-hover:rotate-6 transition-all duration-500">
-                                                    <Camera className="h-4 w-4 text-primary/60" />
-                                                </div>
-                                                <p className="text-[9px] font-bold uppercase tracking-[0.1em]">Attach Proof</p>
-                                            </button>
-                                        )}
-                                        <input type="file" accept="image/*" capture="environment" ref={photoInputRef} onChange={handleFileChange} className="hidden" />
-                                    </CardContent>
-                                </Card>
+                                <div className="flex flex-col sm:flex-row gap-4 items-stretch">
+                                    {/* Observations Module */}
+                                    <Card className={cn(cardStyle, "flex-1")}>
+                                        <CardHeader className="bg-slate-50/50 px-5 py-2.5 border-b border-slate-100/50">
+                                            <CardTitle className="text-[9px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+                                                <MessageSquare className="h-3.5 w-3.5 text-primary" />
+                                                Field Observations
+                                            </CardTitle>
+                                        </CardHeader>
+                                        <CardContent className="p-3">
+                                            <Textarea 
+                                                className="bg-slate-50 border-none min-h-[85px] rounded-xl font-medium focus:bg-white transition-all py-3 px-4 text-[11px] resize-none shadow-inner focus-visible:ring-0"
+                                                placeholder="Document technical anomalies encountered..." 
+                                                value={notes} 
+                                                onChange={(e) => setNotes(e.target.value)} 
+                                            />
+                                        </CardContent>
+                                    </Card>
 
-                                {/* Observations Module */}
-                                <Card className={cardStyle}>
-                                    <CardHeader className="bg-slate-50/50 px-5 py-2.5 border-b border-slate-100/50">
-                                        <CardTitle className="text-[9px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-                                            <MessageSquare className="h-3.5 w-3.5 text-primary" />
-                                            Observations
-                                        </CardTitle>
-                                    </CardHeader>
-                                    <CardContent className="p-3">
-                                        <Textarea 
-                                            className="bg-slate-50 border-none min-h-[85px] rounded-xl font-medium focus:bg-white transition-all py-3 px-4 text-[11px] resize-none shadow-inner focus-visible:ring-0"
-                                            placeholder="Document any technical anomalies encounter during audit..." 
-                                            value={notes} 
-                                            onChange={(e) => setNotes(e.target.value)} 
-                                        />
-                                    </CardContent>
-                                </Card>
+                                    {/* Optical Evidence - SNEAK ICON STYLE */}
+                                    <Card className={cn(cardStyle, "sm:w-32 shrink-0 flex flex-col items-center justify-center relative group cursor-pointer border-dashed border-2 border-slate-100 hover:border-primary/30 hover:bg-white transition-all duration-500")}>
+                                        <CardContent className="p-0 size-full" onClick={handlePhotoClick}>
+                                            {photo ? (
+                                                <div className="relative size-full">
+                                                    <img src={URL.createObjectURL(photo)} alt="Evidence" className="size-full object-cover rounded-2xl" />
+                                                    <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm rounded-2xl">
+                                                        <Button variant="destructive" size="icon" onClick={(e) => { e.stopPropagation(); setPhoto(null); }} className="size-8 rounded-full shadow-xl">
+                                                            <Trash2 className="h-4 w-4" />
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <div className="flex flex-col items-center justify-center size-full gap-2 text-slate-300 group-hover:text-primary transition-colors">
+                                                    <div className="size-12 rounded-2xl bg-slate-50 flex items-center justify-center shadow-inner group-hover:bg-primary/5 transition-colors">
+                                                        <Camera className="h-6 w-6" />
+                                                    </div>
+                                                    <span className="text-[8px] font-black uppercase tracking-[0.2em]">Capture</span>
+                                                </div>
+                                            )}
+                                        </CardContent>
+                                    </Card>
+                                </div>
                             </div>
                         )}
 
@@ -490,6 +484,7 @@ function InspectionFormComponent() {
                                 {isSubmitting ? 'Archiving Audit Data...' : (assetFound ? 'Finalize & Archive Inspection' : 'Submit Exception')}
                             </Button>
                         </div>
+                        <input type="file" accept="image/*" capture="environment" ref={photoInputRef} onChange={handleFileChange} className="hidden" />
                     </div>
                  ) : (
                     <div className="max-w-xl mx-auto w-full">
