@@ -65,10 +65,10 @@ type Asset = SparePart & {
 
 function AssetDetailSkeleton() {
   return (
-    <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+    <div className="p-4 sm:p-8 space-y-4 bg-[#F5F2ED] min-h-full">
       <Skeleton className="h-4 w-48 rounded-md" />
       <div className="flex justify-between items-center">
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4">
           <Skeleton className="size-16 rounded-2xl" />
           <div className="space-y-2">
             <Skeleton className="h-8 w-64" />
@@ -80,7 +80,7 @@ function AssetDetailSkeleton() {
           <Skeleton className="h-8 w-24 rounded-xl" />
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-8">
+      <div className="grid grid-cols-1 gap-4">
         <Skeleton className="h-96 w-full rounded-[2rem]" />
       </div>
     </div>
@@ -405,7 +405,7 @@ export default function AssetDetailPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
+      <div className="p-4 sm:p-8 space-y-4 bg-[#F5F2ED] min-h-full">
         {/* Breadcrumb & Title Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
@@ -414,8 +414,8 @@ export default function AssetDetailPage() {
             <span className="text-primary">Show Asset</span>
           </div>
           
-          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
-            <div className="flex items-center gap-6">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div className="flex items-center gap-4">
               <div className="size-16 rounded-2xl border bg-white shadow-xl flex items-center justify-center overflow-hidden shrink-0 border-white">
                 <img src={asset.image_url || 'https://placehold.co/100'} alt={asset.item_name || 'Asset'} className="h-full w-full object-cover" />
               </div>
@@ -437,7 +437,7 @@ export default function AssetDetailPage() {
                 <Copy className="mr-2 h-3.5 w-3.5" /> Clone
               </Button>
               <Button variant="outline" onClick={() => setEditDialogOpen(true)} disabled={isDisposed} className="bg-white rounded-xl shadow-sm h-8 px-3 border-slate-200 font-bold text-[10px] uppercase tracking-widest text-slate-600">
-                <Edit className="mr-2 h-3.5 w-3.5" /> Edit
+                <Edit className="mr-2 h-4 w-4" /> Edit
               </Button>
               <Button variant="destructive" onClick={() => setDeleteDialogOpen(true)} disabled={isDisposed} className="rounded-xl shadow-lg h-8 px-3 font-bold text-[10px] uppercase tracking-widest active:scale-95 transition-all">
                 <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete
@@ -446,7 +446,7 @@ export default function AssetDetailPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-8 items-start pb-12">
+        <div className="grid grid-cols-1 gap-4 items-start pb-12">
           {/* Details Column */}
           <div className="lg:col-span-3">
             <Tabs defaultValue="about" className="w-full">
