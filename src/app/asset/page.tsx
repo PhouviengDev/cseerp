@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'react';
@@ -115,7 +116,7 @@ import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
@@ -271,11 +272,6 @@ const initialColumnsList = [
     { id: 'owner', label: 'Owner', visible: true, sortable: true },
   ];
 
-const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v5';
-const COLUMN_WIDTHS_KEY = 'assetColumnWidths_v3';
-const COLUMN_TEMPLATES_KEY = 'assetColumnTemplates_v4';
-const VIEW_MODE_KEY = 'assetViewMode_v3';
-
 type ColumnTemplate = {
   id: string;
   name: string;
@@ -315,8 +311,7 @@ function AssetPageContent() {
   const { toast } = useToast();
 
   const [columns, setColumns] = useState(initialColumnsList);
-  const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => {
-    return {
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
       image_url: 80, item_code: 120, item_name: 200, status: 160, checkout_in: 120,
       useful_life: 100, project_name: 150, serial_number: 150, purchase_date: 150,
       purchase_value: 120, exchange_rate: 100, equivalent_in_usd: 120,
@@ -328,8 +323,7 @@ function AssetPageContent() {
       operating_system: 150, ram: 120, screen_size: 120, storage_size: 120,
       floor_name: 120, department_name: 150, condition: 120, owner: 150,
       id: 100, created_at: 150,
-    };
-  });
+  }));
 
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [savedViews, setSavedViews] = useState<ColumnTemplate[]>([]);
@@ -352,7 +346,7 @@ function AssetPageContent() {
   const handleResize = useCallback((id: string, newWidth: number) => {
     setColumnWidths(prev => {
       const next = { ...prev, [id]: newWidth };
-      if (typeof window !== 'undefined') localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(next));
+      if (typeof window !== 'undefined') localStorage.setItem('assetColumnWidths_v3', JSON.stringify(next));
       return next;
     });
   }, []);
@@ -374,13 +368,12 @@ function AssetPageContent() {
     setIsInitialLoad(true);
     if (typeof window !== 'undefined') {
       try {
-        const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
+        const savedCols = localStorage.getItem('assetColumnsOrder_v5');
         if (savedCols) {
           const savedColumns = JSON.parse(savedCols);
           if (Array.isArray(savedColumns) && savedColumns.length > 0) {
               const defaultColumnMap = new Map(initialColumnsList.map(c => [c.id, c]));
               const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
-              
               const newColumns = savedColumns.map((savedCol: any) => {
                   const defaultCol = defaultColumnMap.get(savedCol.id);
                   return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
@@ -391,11 +384,11 @@ function AssetPageContent() {
               setColumns(newColumns as typeof initialColumnsList);
           }
         }
-        const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
+        const savedWidths = localStorage.getItem('assetColumnWidths_v3');
         if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
-        const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
+        const savedTmpl = localStorage.getItem('assetColumnTemplates_v4');
         if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
-        const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
+        const savedViewMode = localStorage.getItem('assetViewMode_v3');
         if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as any);
       } catch (e) {
         console.error(e);
@@ -406,8 +399,8 @@ function AssetPageContent() {
 
   useEffect(() => {
     if (!isInitialLoad && mounted && typeof window !== 'undefined') {
-      localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
-      localStorage.setItem(VIEW_MODE_KEY, viewMode);
+      localStorage.setItem('assetColumnsOrder_v5', JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
+      localStorage.setItem('assetViewMode_v3', viewMode);
     }
   }, [columns, viewMode, isInitialLoad, mounted]);
 
@@ -421,7 +414,7 @@ function AssetPageContent() {
     };
     const updated = [...savedViews, newView];
     setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    if (typeof window !== 'undefined') localStorage.setItem('assetColumnTemplates_v4', JSON.stringify(updated));
     setNewViewName('');
     setSaveViewDialogOpen(false);
     setSelectedViewId(newView.id);
@@ -451,7 +444,7 @@ function AssetPageContent() {
     e.stopPropagation();
     const updated = savedViews.filter(v => v.id !== id);
     setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    if (typeof window !== 'undefined') localStorage.setItem('assetColumnTemplates_v4', JSON.stringify(updated));
     if (selectedViewId === id) setSelectedViewId('default');
     toast({ title: 'Template Removed' });
   };
@@ -587,7 +580,7 @@ function AssetPageContent() {
         const { owner, status } = part;
         if (owner) return <div className="flex justify-center"><Badge variant="outline" className="border-primary/20 bg-primary/5 text-primary text-[9px] font-bold uppercase rounded-md py-0.5">Deployed</Badge></div>;
         if (status === 'Disposed') return <div className="flex justify-center"><Badge variant="outline" className="text-[9px] font-bold uppercase rounded-md py-0.5 bg-destructive/5 text-destructive border-destructive/20">Disposed</Badge></div>;
-        return <div className="flex justify-center"><Badge variant="outline" className="text-[9px] font-bold uppercase rounded-md py-0.5 bg-success/5 text-success border-success/20">{status || 'Ready'}</Badge></div>;
+        return <div className="flex justify-center"><Badge variant="outline" className="text-[9px] font-bold uppercase rounded-md py-0.5 bg-success/5 text-success border-success/20">{status || 'Ready to Deploy'}</Badge></div>;
       }
       case 'checkout_in': {
         if (part.status === 'Disposed') return <div className="flex justify-center"><span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter italic">Retired</span></div>;
@@ -655,7 +648,6 @@ function AssetPageContent() {
       toast({ title: 'No data to export', description: 'There are no assets matching your current filters.' });
       return;
     }
-
     const exportData = filteredAndSortedParts.map(part => {
       const row: any = {};
       visibleColumns.forEach(col => {
@@ -695,18 +687,16 @@ function AssetPageContent() {
       });
       return row;
     });
-
     const csv = Papa.unparse(exportData);
     const bom = '\uFEFF';
     const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
+    link.setAttribute('href', URL.createObjectURL(blob));
     link.setAttribute('download', `fixed_assets_${format(new Date(), 'yyyyMMdd')}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast({ title: 'Export Successful', description: 'Inventory data has been downloaded.' });
+    toast({ title: 'Export Successful' });
   };
 
   const handleActionComplete = () => { fetchParts(); setCheckinOpen(false); setCheckoutDialogOpen(false); setEditDialogOpen(false); setSelectedPart(null); };
@@ -732,10 +722,8 @@ function AssetPageContent() {
 
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
-  if (loading || !session || !mounted) return <AssetSkeleton />;
-
   return (
-    <AppLayout session={session}>
+    <>
       <div className="p-4 sm:p-8 space-y-1.5 bg-[#F5F2ED] min-h-full">
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
@@ -987,88 +975,86 @@ function AssetPageContent() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filteredAndSortedParts.length > 0 ? (
-              paginatedParts.map((part) => {
-                return (
-                  <Card key={part.id} className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-xl transition-all duration-500 hover:-translate-y-1 flex flex-col">
-                    <div className="p-4 pb-3 flex justify-between items-start border-b border-slate-50">
-                      <div className="size-12 rounded-2xl border bg-white shadow-sm flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-110 transition-transform duration-500">
-                        {part.image_url ? (
-                          <img src={part.image_url} alt="" className="h-full w-full object-cover" />
-                        ) : (
-                          <Package className="h-6 w-6 text-slate-200" />
-                        )}
+              paginatedParts.map((part) => (
+                <Card key={part.id} className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-xl transition-all duration-500 hover:-translate-y-1 flex flex-col">
+                  <div className="p-4 pb-3 flex justify-between items-start border-b border-slate-50">
+                    <div className="size-12 rounded-2xl border bg-white shadow-sm flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-110 transition-transform duration-500">
+                      {part.image_url ? (
+                        <img src={part.image_url} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        <Package className="h-6 w-6 text-slate-200" />
+                      )}
+                    </div>
+                    <div className="flex flex-col items-end gap-1.5">
+                      <Badge 
+                        variant={part.status === 'Disposed' ? 'destructive' : part.owner ? 'default' : 'success'} 
+                        className="text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 border-none shadow-sm"
+                      >
+                        {part.status === 'Disposed' ? 'Disposed' : part.owner ? 'Deployed' : (part.status || 'Ready to Deploy')}
+                      </Badge>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg opacity-40 hover:opacity-100">
+                            <MoreVertical className="h-3.5 w-3.5" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl w-40 p-1.5">
+                          <DropdownMenuItem onClick={() => openEditDialog(part)} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />Edit Record</DropdownMenuItem>
+                          <DropdownMenuSeparator className="bg-slate-50" />
+                          <DropdownMenuItem onClick={() => openDeleteDialog(part)} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />Delete Asset</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </div>
+                  
+                  <CardContent className="p-4 space-y-4 flex-1 flex flex-col">
+                    <div className="space-y-1">
+                      <h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1 text-sm text-center">
+                        <Link href={`/asset/${part.id}`}>{part.item_name}</Link>
+                      </h3>
+                      <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider text-center">{part.groups?.name || 'General Asset'}</p>
+                    </div>
+
+                    <div className="space-y-2 bg-slate-50/50 p-3 rounded-xl border border-slate-100/50">
+                      <div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400">
+                        <span className="flex items-center gap-1"><Hash className="h-2.5 w-2.5" /> Tag</span>
+                        <span className="text-slate-900 font-mono">{part.item_code}</span>
                       </div>
-                      <div className="flex flex-col items-end gap-1.5">
-                        <Badge 
-                          variant={part.status === 'Disposed' ? 'destructive' : part.owner ? 'default' : 'success'} 
-                          className="text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 border-none shadow-sm"
-                        >
-                          {part.status === 'Disposed' ? 'Disposed' : part.owner ? 'Deployed' : (part.status || 'Ready')}
-                        </Badge>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg opacity-40 hover:opacity-100">
-                              <MoreVertical className="h-3.5 w-3.5" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl w-40 p-1.5">
-                            <DropdownMenuItem onClick={() => openEditDialog(part)} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />Edit Record</DropdownMenuItem>
-                            <DropdownMenuSeparator className="bg-slate-50" />
-                            <DropdownMenuItem onClick={() => openDeleteDialog(part)} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />Delete Asset</DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                      <div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400">
+                        <span className="flex items-center gap-1"><User className="h-2.5 w-2.5" /> Owner</span>
+                        <span className="text-slate-900 truncate max-w-[100px]">{part.owner || '—'}</span>
                       </div>
                     </div>
-                    
-                    <CardContent className="p-4 space-y-4 flex-1 flex flex-col">
-                      <div className="space-y-1">
-                        <h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1 text-sm text-center">
-                          <Link href={`/asset/${part.id}`}>{part.item_name}</Link>
-                        </h3>
-                        <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider text-center">{part.groups?.name || 'General Asset'}</p>
-                      </div>
 
-                      <div className="space-y-2 bg-slate-50/50 p-3 rounded-xl border border-slate-100/50">
-                        <div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400">
-                          <span className="flex items-center gap-1"><Hash className="h-2.5 w-2.5" /> Tag</span>
-                          <span className="text-slate-900 font-mono">{part.item_code}</span>
-                        </div>
-                        <div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400">
-                          <span className="flex items-center gap-1"><User className="h-2.5 w-2.5" /> Owner</span>
-                          <span className="text-slate-900 truncate max-w-[100px]">{part.owner || '—'}</span>
-                        </div>
-                      </div>
-
-                      <div className="pt-1 mt-auto">
-                        {part.status === 'Disposed' ? (
-                          <Button 
-                            disabled
-                            variant="outline"
-                            className="w-full h-9 rounded-xl border-slate-100 bg-slate-50 text-slate-300 font-bold text-[9px] uppercase tracking-widest shadow-none"
-                          >
-                            <Trash2 className="h-3.5 w-3.5 mr-1.5 opacity-40" /> Asset Retired
-                          </Button>
-                        ) : part.owner ? (
-                          <Button 
-                            variant="outline"
-                            className="w-full h-9 rounded-xl border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-bold text-[9px] uppercase tracking-widest shadow-sm active:scale-95 transition-all"
-                            onClick={() => openCheckinDialog(part)}
-                          >
-                            <ArrowDownLeft className="h-3.5 w-3.5 mr-1.5" /> Return Asset
-                          </Button>
-                        ) : (
-                          <Button 
-                            className="w-full h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[9px] uppercase tracking-widest shadow-lg active:scale-95 transition-all"
-                            onClick={() => openCheckoutDialog(part)}
-                          >
-                            <ArrowUpRight className="h-3.5 w-3.5 mr-1.5" /> Deploy Asset
-                          </Button>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })
+                    <div className="pt-1 mt-auto">
+                      {part.status === 'Disposed' ? (
+                        <Button 
+                          disabled
+                          variant="outline"
+                          className="w-full h-9 rounded-xl border-slate-100 bg-slate-50 text-slate-300 font-bold text-[9px] uppercase tracking-widest shadow-none"
+                        >
+                          <Trash2 className="h-3.5 w-3.5 mr-1.5 opacity-40" /> Asset Retired
+                        </Button>
+                      ) : part.owner ? (
+                        <Button 
+                          variant="outline"
+                          className="w-full h-9 rounded-xl border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-bold text-[9px] uppercase tracking-widest shadow-sm active:scale-95 transition-all"
+                          onClick={() => openCheckinDialog(part)}
+                        >
+                          <ArrowDownLeft className="h-3.5 w-3.5 mr-1.5" /> Return Asset
+                        </Button>
+                      ) : (
+                        <Button 
+                          className="w-full h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[9px] uppercase tracking-widest shadow-lg active:scale-95 transition-all"
+                          onClick={() => openCheckoutDialog(part)}
+                        >
+                          <ArrowUpRight className="h-3.5 w-3.5 mr-1.5" /> Deploy Asset
+                        </Button>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
             ) : (
               <div className="col-span-full h-64 flex flex-col items-center justify-center bg-white/50 rounded-[2.5rem] border border-dashed border-slate-200">
                 <Package className="h-10 w-10 text-slate-200 mb-2" />
@@ -1096,11 +1082,11 @@ function AssetPageContent() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Previous</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Previous</Button>
             <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-widest shadow-inner">
               Page {page} of {totalPages || 1}
             </div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Next &gt;</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Next &gt;</Button>
           </div>
         </div>
       </div>
@@ -1223,53 +1209,14 @@ function AssetPageContent() {
           </AlertDialog>
         </>
       )}
-    </AppLayout>
+    </>
   );
 }
 
 export default function AssetPage() {
     return (
-        <Suspense fallback={<AssetSkeleton />}>
+        <Suspense fallback={<AppLayout session={null}><AssetSkeleton /></AppLayout>}>
             <AssetPageContent />
         </Suspense>
     );
-}
-
-function renderCellContent(part: SparePart, columnId: string, openCheckinDialog: any, openCheckoutDialog: any) {
-    switch (columnId) {
-      case 'image_url': return <Link href={`/asset/${part.id}`} className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div></Link>;
-      case 'item_code': return <Link href={`/asset/${part.id}`} className="font-bold text-foreground hover:text-primary transition-colors font-mono text-[10px] block text-center truncate">{part.item_code || 'N/A'}</Link>;
-      case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words leading-tight px-2">{part.item_name || 'N/A'}</span>;
-      case 'category_name': return <span className="text-[10px] font-medium text-muted-foreground block text-center">{part.groups?.categories?.name || 'N/A'}</span>;
-      case 'group_name': return <span className="text-[10px] block text-center truncate px-2">{part.groups?.name || '—'}</span>;
-      case 'type_name': return <span className="text-[10px] block text-center truncate px-2">{part.types?.name || '—'}</span>;
-      case 'project_name': return <span className="text-[10px] block text-center truncate px-2">{part.projects?.name || '—'}</span>;
-      case 'floor_name': return <span className="text-[10px] block text-center truncate px-2">{part.floors?.name || '—'}</span>;
-      case 'useful_life': return <span className="text-[10px] block text-center px-2">{part.useful_life || part.groups?.useful_life || '—'}</span>;
-      case 'status': {
-        const { owner, status } = part;
-        if (owner) return <div className="flex justify-center"><Badge variant="outline" className="border-primary/20 bg-primary/5 text-primary text-[9px] font-bold uppercase rounded-md py-0.5">Deployed</Badge></div>;
-        if (status === 'Disposed') return <div className="flex justify-center"><Badge variant="outline" className="text-[9px] font-bold uppercase rounded-md py-0.5 bg-destructive/5 text-destructive border-destructive/20">Disposed</Badge></div>;
-        return <div className="flex justify-center"><Badge variant="outline" className="text-[9px] font-bold uppercase rounded-md py-0.5 bg-success/5 text-success border-success/20">{status || 'Ready'}</Badge></div>;
-      }
-      case 'checkout_in': {
-        if (part.status === 'Disposed') return <div className="flex justify-center"><span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter italic">Retired</span></div>;
-        return (
-          <div className="flex justify-center gap-1">
-            {part.owner ? (
-              <Button variant="outline" size="sm" onClick={() => openCheckinDialog(part)} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter">In</Button>
-            ) : (
-              <Button variant="outline" size="sm" onClick={() => openCheckoutDialog(part)} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter">Out</Button>
-            )}
-          </div>
-        );
-      }
-      case 'purchase_value': return <span className="font-mono text-[10px] block text-center">{part.purchase_value !== null ? formatCurrency(part.purchase_value, part.original_currency) : 'N/A'}</span>;
-      case 'equivalent_in_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">{part.equivalent_in_usd !== null ? formatCurrency(part.equivalent_in_usd, 'USD') : 'N/A'}</span>;
-      case 'owner': return <span className="text-[10px] font-bold text-primary block text-center truncate px-2">{part.owner || '—'}</span>;
-      case 'location_name': return <span className="text-[10px] font-medium flex items-center justify-center gap-1 truncate px-2"><MapPin className="h-3 w-3 text-muted-foreground" /> {part.locations?.name || 'N/A'}</span>;
-      case 'department_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.departments?.name || '—'}</span>;
-      case 'color_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).colors?.name || '—'}</span>;
-      default: return <span className="text-[10px] block text-center whitespace-normal break-words px-2 leading-tight">{(part as any)[columnId] || '—'}</span>;
-    }
 }
