@@ -605,8 +605,8 @@ export default function AssetPage() {
   }, [parts, searchQuery, selectedProjects, selectedCategories, selectedGroups, sortColumn, sortDirection]);
   
   const paginatedParts = useMemo(() => {
-    const startIndex = (page - 1) * rowsPerPage;
-    return filteredAndSortedParts.slice(startIndex, startIndex + rowsPerPage);
+    const start = (page - 1) * rowsPerPage;
+    return filteredAndSortedParts.slice(start, start + rowsPerPage);
   }, [filteredAndSortedParts, page, rowsPerPage]);
 
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
@@ -680,6 +680,67 @@ export default function AssetPage() {
     router.push(`/asset/bulk-process?codes=${codesStr}`);
   };
 
+  const handleExport = () => {
+    if (filteredAndSortedParts.length === 0) {
+      toast({ title: 'No data to export', description: 'There are no assets matching your current filters.' });
+      return;
+    }
+
+    const exportData = filteredAndSortedParts.map(part => {
+      const row: any = {};
+      visibleColumns.forEach(col => {
+        let val: any;
+        
+        switch(col.id) {
+          case 'category_name': val = part.groups?.categories?.name; break;
+          case 'group_name': val = part.groups?.name; break;
+          case 'location_name': val = part.locations?.name; break;
+          case 'type_name': val = part.types?.name; break;
+          case 'color_name': val = (part as any).colors?.name; break;
+          case 'department_name': val = part.departments?.name; break;
+          case 'project_name': val = part.projects?.name; break;
+          case 'floor_name': val = part.floors?.name; break;
+          case 'status':
+            if (part.owner) val = 'Deployed';
+            else val = part.status || 'Ready to Deploy';
+            break;
+          case 'useful_life': 
+            val = part.useful_life || part.groups?.useful_life || 0;
+            break;
+          case 'purchase_date':
+          case 'receive_date':
+          case 'warranty_expiry':
+          case 'end_of_life_date':
+            val = (part as any)[col.id] ? format(new Date((part as any)[col.id]), 'yyyy-MM-dd') : '';
+            break;
+          case 'image_url':
+            val = part.image_url;
+            break;
+          case 'checkout_in':
+            val = part.owner ? 'In' : 'Out';
+            break;
+          default:
+            val = (part as any)[col.id];
+        }
+        
+        row[col.label] = val ?? '';
+      });
+      return row;
+    });
+
+    const csv = Papa.unparse(exportData);
+    const bom = '\uFEFF';
+    const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `fixed_assets_${format(new Date(), 'yyyyMMdd')}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Export Successful', description: 'Inventory data has been downloaded.' });
+  };
+
   const handleActionComplete = () => { fetchParts(); setCheckinOpen(false); setCheckoutDialogOpen(false); setEditDialogOpen(false); setSelectedPart(null); };
   const openCheckinDialog = (p: SparePart) => { setSelectedPart(p); setCheckinOpen(true); };
   const openCheckoutDialog = (p: SparePart) => { setSelectedPart(p); setCheckoutDialogOpen(true); };
@@ -715,14 +776,14 @@ export default function AssetPage() {
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Physical Assets</h1>
             <div className="flex items-center gap-2 w-full lg:w-auto">
-              <Button onClick={startMultiScan} variant="outline" className="flex-1 lg:flex-none h-8 px-4 rounded-xl border-slate-200 bg-white text-slate-600 font-bold text-[10px] uppercase tracking-widest transition-all">
+              <Button onClick={startMultiScan} variant="outline" className="flex-1 lg:flex-none h-10 px-4 rounded-xl border-slate-200 bg-white text-slate-600 font-bold text-[10px] uppercase tracking-widest transition-all">
                 <ScanLine className="mr-2 h-3.5 w-3.5 text-primary" /> Scan
               </Button>
-              <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none h-8 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] uppercase tracking-widest">
+              <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none h-10 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] uppercase tracking-widest">
                 <PlusCircle className="mr-2 h-3.5 w-3.5" /> New
               </Button>
-              <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-8 px-3 rounded-xl border-slate-200"><Upload className="h-3.5 w-3.5 text-slate-400" /></Button>
-              <Button variant="outline" onClick={handleExport} className="bg-white h-8 px-3 rounded-xl border-slate-200"><Download className="h-3.5 w-3.5 text-slate-400" /></Button>
+              <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-10 px-3 rounded-xl border-slate-200"><Upload className="h-3.5 w-3.5 text-slate-400" /></Button>
+              <Button variant="outline" onClick={handleExport} className="bg-white h-10 px-3 rounded-xl border-slate-200"><Download className="h-3.5 w-3.5 text-slate-400" /></Button>
             </div>
           </div>
         </div>
@@ -754,7 +815,7 @@ export default function AssetPage() {
                 <div className="absolute right-2 flex items-center gap-1">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary">
+                      <Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary">
                         <Columns className="mr-1 h-3 w-3 text-primary" /> Layout
                       </Button>
                     </DropdownMenuTrigger>
@@ -778,7 +839,7 @@ export default function AssetPage() {
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
+                      <Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
                         <div className="flex items-center">
                           <List className="h-3 w-3 mr-1 text-primary" />
                           <span className="truncate">
