@@ -180,21 +180,21 @@ const SortableHeader = ({
   };
 
   return (
-    <TableHead ref={setNodeRef} style={style} {...attributes} className="h-14 px-2 bg-slate-50/50 group/header relative border-r border-slate-100 last:border-r-0">
-        <div className="relative flex items-center justify-center h-full w-full">
+    <TableHead ref={setNodeRef} style={style} {...attributes} className="py-4 px-2 bg-slate-50/50 group/header relative border-r border-slate-100 last:border-r-0 align-middle">
+        <div className="relative flex items-center justify-center w-full">
             <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover/header:opacity-100 transition-opacity">
                 <GripVertical className="h-3.5 w-3.5 text-slate-400" />
             </span>
             {sortable ? (
                 <button 
                   onClick={() => onSort(id)} 
-                  className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
+                  className="flex items-center justify-center w-full px-6 transition-colors focus:outline-none group/btn"
                 >
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center truncate">{label}</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center whitespace-normal break-words">{label}</span>
                   <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
                 </button>
             ) : (
-                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 text-center truncate px-2">{label}</span>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 text-center whitespace-normal break-words px-2">{label}</span>
             )}
         </div>
         <div
