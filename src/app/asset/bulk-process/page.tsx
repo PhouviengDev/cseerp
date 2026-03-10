@@ -389,7 +389,7 @@ function BulkProcessContent() {
 
     return (
         <AppLayout session={session}>
-            <div className="p-4 sm:p-8 space-y-3 bg-[#F5F2ED] min-h-full">
+            <div className="p-4 sm:p-6 space-y-3 bg-[#F5F2ED] min-h-full">
                 {/* Header */}
                 <div className="space-y-2">
                     <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1">
@@ -400,12 +400,12 @@ function BulkProcessContent() {
                     
                     <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
                         <div className="flex items-center gap-4">
-                            <Button variant="outline" size="icon" className="bg-white rounded-xl h-10 w-10 shadow-sm border-slate-200" onClick={() => router.back()}>
+                            <Button variant="outline" size="icon" className="bg-white rounded-xl h-9 w-9 shadow-sm border-slate-200" onClick={() => router.back()}>
                                 <ArrowLeft className="h-4 w-4" />
                             </Button>
                             <div>
-                                <h1 className="text-3xl font-serif font-bold text-slate-900 tracking-tight">Bulk Action Center</h1>
-                                <p className="text-slate-500 text-xs font-medium">Processing {scannedAssets.length} captured assets.</p>
+                                <h1 className="text-xl font-serif font-bold text-slate-900 tracking-tight">Bulk Action Center</h1>
+                                <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest">Processing {scannedAssets.length} captured assets.</p>
                             </div>
                         </div>
                     </div>
