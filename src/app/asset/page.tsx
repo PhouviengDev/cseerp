@@ -53,7 +53,8 @@ import {
   FilterX,
   ExternalLink,
   ScanLine,
-  RotateCcw
+  RotateCcw,
+  FileDown
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -272,15 +273,16 @@ const initialColumns = [
     { id: 'owner', label: 'Owner', visible: true, sortable: true },
   ];
 
-const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v3';
-const COLUMN_WIDTHS_KEY = 'assetColumnWidths_v1';
-const COLUMN_TEMPLATES_KEY = 'assetColumnTemplates_v2';
-const VIEW_MODE_KEY = 'assetViewMode_v1';
+const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v4';
+const COLUMN_WIDTHS_KEY = 'assetColumnWidths_v2';
+const COLUMN_TEMPLATES_KEY = 'assetColumnTemplates_v3';
+const VIEW_MODE_KEY = 'assetViewMode_v2';
 
 type ColumnTemplate = {
   id: string;
   name: string;
   columns: { id: string; visible: boolean }[];
+  widths: Record<string, number>;
 };
 
 export default function AssetPage() {
@@ -304,7 +306,6 @@ export default function AssetPage() {
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
-  const [optionsSearchQuery, setOptionsSearchQuery] = useState('');
 
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [page, setPage] = useState(1);
@@ -317,10 +318,6 @@ export default function AssetPage() {
 
   const [columns, setColumns] = useState(initialColumns);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem(COLUMN_WIDTHS_KEY);
-      if (saved) return JSON.parse(saved);
-    }
     return {
       image_url: 80,
       item_code: 120,
@@ -371,10 +368,10 @@ export default function AssetPage() {
   });
 
   const [isInitialLoad, setIsInitialLoad] = useState(true);
-  const [savedReports, setSavedReports] = useState<any[]>([]);
-  const [isSaveTemplateDialogOpen, setSaveTemplateDialogOpen] = useState(false);
-  const [newTemplateName, setNewTemplateName] = useState('');
-  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('default');
+  const [savedViews, setSavedViews] = useState<ColumnTemplate[]>([]);
+  const [isSaveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
+  const [newViewName, setNewViewName] = useState('');
+  const [selectedViewId, setSelectedViewId] = useState<string>('default');
 
   const [isMultiScannerOpen, setIsMultiScannerOpen] = useState(false);
   const [scannedCodes, setScannedCodes] = useState<Set<string>>(new Set());
@@ -388,7 +385,7 @@ export default function AssetPage() {
   const handleResize = useCallback((id: string, newWidth: number) => {
     setColumnWidths(prev => {
       const next = { ...prev, [id]: newWidth };
-      localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(next));
+      if (typeof window !== 'undefined') localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
@@ -396,83 +393,92 @@ export default function AssetPage() {
   useEffect(() => {
     setMounted(true);
     setIsInitialLoad(true);
-    try {
-      const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
-      if (savedCols) {
-        const savedColumns = JSON.parse(savedCols);
-        if (Array.isArray(savedColumns) && savedColumns.length > 0) {
-            const defaultColumnMap = new Map(initialColumns.map(c => [c.id, c]));
-            const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
-            const newColumns = savedColumns.map((savedCol: any) => {
-                const defaultCol = defaultColumnMap.get(savedCol.id);
-                return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
-            }).filter(Boolean);
-            initialColumns.forEach(initialCol => {
-                if (!savedColumnIds.has(initialCol.id)) newColumns.push(initialCol);
-            });
-            setColumns(newColumns as typeof initialColumns);
+    if (typeof window !== 'undefined') {
+      try {
+        const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
+        if (savedCols) {
+          const savedColumns = JSON.parse(savedCols);
+          if (Array.isArray(savedColumns) && savedColumns.length > 0) {
+              const defaultColumnMap = new Map(initialColumns.map(c => [c.id, c]));
+              const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
+              const newColumns = savedColumns.map((savedCol: any) => {
+                  const defaultCol = defaultColumnMap.get(savedCol.id);
+                  return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
+              }).filter(Boolean);
+              initialColumns.forEach(initialCol => {
+                  if (!savedColumnIds.has(initialCol.id)) newColumns.push(initialCol);
+              });
+              setColumns(newColumns as typeof initialColumns);
+          }
         }
+        const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
+        if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
+        const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
+        if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
+        const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
+        if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as any);
+      } catch (e) {
+        console.error(e);
       }
-      const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
-      if (savedTmpl) setSavedReports(JSON.parse(savedTmpl));
-      const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
-      if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode);
-    } catch (e) {
-      console.error(e);
     }
     setIsInitialLoad(false);
   }, []);
 
   useEffect(() => {
-    if (!isInitialLoad && mounted) {
+    if (!isInitialLoad && mounted && typeof window !== 'undefined') {
       localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
       localStorage.setItem(VIEW_MODE_KEY, viewMode);
     }
   }, [columns, viewMode, isInitialLoad, mounted]);
 
-  const handleSaveTemplate = () => {
-    if (!newTemplateName.trim()) return;
-    const newTemplate: ColumnTemplate = {
+  const handleSaveView = () => {
+    if (!newViewName.trim()) return;
+    const newView: ColumnTemplate = {
       id: crypto.randomUUID(),
-      name: newTemplateName.trim(),
-      columns: columns.map(c => ({ id: c.id, visible: c.visible }))
+      name: newViewName.trim(),
+      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
+      widths: columnWidths
     };
-    const updated = [...savedReports, newTemplate];
-    setSavedReports(updated);
-    localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    setNewTemplateName('');
-    setSaveTemplateDialogOpen(false);
-    setSelectedTemplateId(newTemplate.id);
-    toast({ title: 'Template Saved' });
+    const updated = [...savedViews, newView];
+    setSavedViews(updated);
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    setNewViewName('');
+    setSaveViewDialogOpen(false);
+    setSelectedViewId(newView.id);
+    toast({ title: 'View Template Saved', description: `"${newView.name}" is now available.` });
   };
 
-  const handleApplyTemplate = (templateId: string) => {
-    setSelectedTemplateId(templateId);
-    if (templateId === 'default') {
+  const handleApplyView = (viewId: string) => {
+    setSelectedViewId(viewId);
+    if (viewId === 'default') {
       setColumns(initialColumns);
+      toast({ title: 'Default Layout Applied' });
       return;
     }
-    const template = savedReports.find(t => t.id === templateId);
-    if (template) {
-      const templateVisibilityMap = new Map(template.columns.map((c: any) => [c.id, c.visible]));
+    const view = savedViews.find(v => v.id === viewId);
+    if (view) {
+      const visibilityMap = new Map(view.columns.map((c: any) => [c.id, c.visible]));
       setColumns(prev => prev.map(c => ({
         ...c,
-        visible: templateVisibilityMap.has(c.id) ? templateVisibilityMap.get(c.id)! : c.visible
+        visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
       })));
+      if (view.widths) setColumnWidths(view.widths);
+      toast({ title: 'View Template Applied', description: `Switched to "${view.name}".` });
     }
   };
 
-  const handleDeleteTemplate = (e: React.MouseEvent, id: string) => {
+  const handleDeleteView = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    const updated = savedReports.filter(t => t.id !== id);
-    setSavedReports(updated);
-    localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    if (selectedTemplateId === id) setSelectedTemplateId('default');
+    const updated = savedViews.filter(v => v.id !== id);
+    setSavedViews(updated);
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    if (selectedViewId === id) setSelectedViewId('default');
+    toast({ title: 'Template Removed' });
   };
 
   const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
     setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
-    setSelectedTemplateId('custom');
+    setSelectedViewId('custom');
   };
 
   const sensors = useSensors(
@@ -488,7 +494,7 @@ export default function AssetPage() {
         const newIndex = currentColumns.findIndex((col) => col.id === over.id);
         return arrayMove(currentColumns, oldIndex, newIndex);
       });
-      setSelectedTemplateId('custom');
+      setSelectedViewId('custom');
     }
   };
 
@@ -516,12 +522,10 @@ export default function AssetPage() {
             )
           ),
           locations (name),
-          stocks (name, code),
           types (name),
           departments (name),
           colors (name),
           projects(name),
-          uom (name),
           floors(name)
         `)
         .order('created_at', { ascending: false });
@@ -773,6 +777,55 @@ export default function AssetPage() {
                       </ScrollArea>
                     </DropdownMenuContent>
                   </DropdownMenu>
+
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
+                        <div className="flex items-center">
+                          <List className="h-3 w-3 mr-1 text-primary" />
+                          <span className="truncate">
+                            {selectedViewId === 'default' ? 'Default View' : 
+                             selectedViewId === 'custom' ? 'Custom View' : 
+                             savedViews.find(v => v.id === selectedViewId)?.name || 'View'}
+                          </span>
+                        </div>
+                        <ChevronDown className="h-2.5 w-2.5 opacity-50 ml-1" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-[240px] p-2 rounded-2xl shadow-xl border-none">
+                      <DropdownMenuItem onClick={() => handleApplyView('default')} className="rounded-xl text-xs py-2.5 font-semibold">
+                        Restore Default View
+                      </DropdownMenuItem>
+                      {selectedViewId === 'custom' && (
+                        <DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">
+                          Unsaved Custom View
+                        </DropdownMenuItem>
+                      )}
+                      {savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
+                      {savedViews.map(view => (
+                        <div key={view.id} className="flex items-center justify-between group px-1 py-0.5">
+                          <DropdownMenuItem 
+                            onClick={() => handleApplyView(view.id)} 
+                            className="flex-1 rounded-xl text-xs py-2.5 font-semibold"
+                          >
+                            {view.name}
+                          </DropdownMenuItem>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg"
+                            onClick={(e) => { e.stopPropagation(); handleDeleteView(e, view.id); }}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      ))}
+                      <DropdownMenuSeparator className="bg-slate-50" />
+                      <DropdownMenuItem onClick={() => setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold">
+                        <Save className="h-4 w-4 mr-2" /> Save Current View
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
             </div>
             
@@ -865,6 +918,31 @@ export default function AssetPage() {
           </div>
         </div>
       </div>
+
+      <Dialog open={isSaveViewDialogOpen} onOpenChange={setSaveViewDialogOpen}>
+        <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Current View</DialogTitle>
+            <DialogDescription className="font-medium text-slate-500">
+              Preserve your current column selection and scaling as a reusable template.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-6 space-y-2">
+            <Label htmlFor="viewName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">View Label</Label>
+            <Input 
+              id="viewName" 
+              placeholder="e.g. IT Audit Workspace" 
+              value={newViewName} 
+              onChange={(e) => setNewViewName(e.target.value)} 
+              className="h-12 rounded-xl bg-slate-50 border-slate-100"
+            />
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="ghost" onClick={() => setSaveViewDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest">Cancel</Button>
+            <Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest h-12 shadow-lg">Save View</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
           <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
