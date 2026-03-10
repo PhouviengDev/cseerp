@@ -106,9 +106,9 @@ export default function LoginPage() {
         </div>
 
         <div className="relative z-10 flex items-center gap-4 text-xs font-bold uppercase tracking-widest text-slate-500">
-          <span>v2.4.0</span>
+          <span>V 1.0</span>
           <div className="h-1 w-1 rounded-full bg-slate-700" />
-          <span>Secured by Supabase</span>
+          <span>SECURED BY CSE</span>
         </div>
       </div>
 
