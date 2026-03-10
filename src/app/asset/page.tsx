@@ -975,7 +975,8 @@ export default function AssetPage() {
             </div>
         </div>
 
-        {viewMode === 'list' && (
+        {/* Table Content */}
+        {viewMode === 'list' ? (
           <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
               <div className="overflow-x-auto">
@@ -1019,6 +1020,88 @@ export default function AssetPage() {
               </div>
             </DndContext>
           </Card>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {paginatedParts.length > 0 ? (
+              paginatedParts.map((part) => {
+                const status = getPartStatus(part);
+                return (
+                  <Card key={part.id} className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-xl transition-all duration-500 hover:-translate-y-1 flex flex-col">
+                    <div className="p-4 pb-3 flex justify-between items-start border-b border-slate-50">
+                      <div className="size-12 rounded-2xl border bg-white shadow-sm flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-110 transition-transform duration-500">
+                        {part.image_url ? (
+                          <img src={part.image_url} alt="" className="h-full w-full object-cover" />
+                        ) : (
+                          <Package className="h-6 w-6 text-slate-200" />
+                        )}
+                      </div>
+                      <div className="flex flex-col items-end gap-1.5">
+                        <Badge variant={part.owner ? 'default' : 'success'} className="text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 border-none shadow-sm">
+                          {status}
+                        </Badge>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg opacity-40 hover:opacity-100">
+                              <MoreVertical className="h-3.5 w-3.5" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl w-40 p-1.5">
+                            <DropdownMenuItem onClick={() => openEditDialog(part)} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />Edit Record</DropdownMenuItem>
+                            <DropdownMenuSeparator className="bg-slate-50" />
+                            <DropdownMenuItem onClick={() => openDeleteDialog(part)} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />Delete Asset</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </div>
+                    
+                    <CardContent className="p-4 space-y-4 flex-1 flex flex-col">
+                      <div className="space-y-1">
+                        <h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1 text-sm text-center">
+                          <Link href={`/asset/${part.id}`}>{part.item_name}</Link>
+                        </h3>
+                        <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider text-center">{part.groups?.name || 'General Asset'}</p>
+                      </div>
+
+                      <div className="space-y-2 bg-slate-50/50 p-3 rounded-xl border border-slate-100/50">
+                        <div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400">
+                          <span className="flex items-center gap-1"><Hash className="h-2.5 w-2.5" /> Tag</span>
+                          <span className="text-slate-900 font-mono">{part.item_code}</span>
+                        </div>
+                        <div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400">
+                          <span className="flex items-center gap-1"><MapPin className="h-2.5 w-2.5" /> Site</span>
+                          <span className="text-slate-900 truncate max-w-[100px]">{part.locations?.name || 'Unassigned'}</span>
+                        </div>
+                      </div>
+
+                      <div className="pt-1 mt-auto">
+                        {part.owner ? (
+                          <Button 
+                            variant="outline"
+                            className="w-full h-9 rounded-xl border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-bold text-[9px] uppercase tracking-widest shadow-sm active:scale-95 transition-all"
+                            onClick={() => openCheckinDialog(part)}
+                          >
+                            <ArrowDownLeft className="h-3.5 w-3.5 mr-1.5" /> Return Asset
+                          </Button>
+                        ) : (
+                          <Button 
+                            className="w-full h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[9px] uppercase tracking-widest shadow-lg active:scale-95 transition-all"
+                            onClick={() => openCheckoutDialog(part)}
+                          >
+                            <ArrowUpRight className="h-3.5 w-3.5 mr-1.5" /> Deploy Asset
+                          </Button>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })
+            ) : (
+              <div className="col-span-full h-64 flex flex-col items-center justify-center bg-white/50 rounded-[2.5rem] border border-dashed border-slate-200">
+                <Package className="h-10 w-10 text-slate-200 mb-2" />
+                <p className="text-sm font-medium text-slate-400">No assets matching current filters.</p>
+              </div>
+            )}
+          </div>
         )}
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
@@ -1041,7 +1124,7 @@ export default function AssetPage() {
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Previous</Button>
             <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-widest shadow-inner">Page {page} of {totalPages || 1}</div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Next</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Next > </Button>
           </div>
         </div>
       </div>
