@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, Suspense, useRef, useMemo, useCallback } from 'react';
@@ -434,48 +435,50 @@ function InspectionFormComponent() {
                                     </Card>
                                 )}
                                 
-                                <div className="flex flex-col sm:flex-row gap-4 items-stretch">
-                                    {/* Observations Module */}
-                                    <Card className={cn(cardStyle, "flex-1")}>
-                                        <CardHeader className="bg-slate-50/50 px-5 py-2.5 border-b border-slate-100/50">
-                                            <CardTitle className="text-[9px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-                                                <MessageSquare className="h-3.5 w-3.5 text-primary" />
-                                                Field Observations
-                                            </CardTitle>
-                                        </CardHeader>
-                                        <CardContent className="p-3">
-                                            <Textarea 
-                                                className="bg-slate-50 border-none min-h-[85px] rounded-xl font-medium focus:bg-white transition-all py-3 px-4 text-[11px] resize-none shadow-inner focus-visible:ring-0"
-                                                placeholder="Document technical anomalies encountered..." 
-                                                value={notes} 
-                                                onChange={(e) => setNotes(e.target.value)} 
-                                            />
-                                        </CardContent>
-                                    </Card>
-
-                                    {/* Optical Evidence - SNEAK ICON STYLE */}
-                                    <Card className={cn(cardStyle, "sm:w-32 shrink-0 flex flex-col items-center justify-center relative group cursor-pointer border-dashed border-2 border-slate-100 hover:border-primary/30 hover:bg-white transition-all duration-500")}>
-                                        <CardContent className="p-0 size-full" onClick={handlePhotoClick}>
-                                            {photo ? (
-                                                <div className="relative size-full">
-                                                    <img src={URL.createObjectURL(photo)} alt="Evidence" className="size-full object-cover rounded-2xl" />
-                                                    <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm rounded-2xl">
-                                                        <Button variant="destructive" size="icon" onClick={(e) => { e.stopPropagation(); setPhoto(null); }} className="size-8 rounded-full shadow-xl">
-                                                            <Trash2 className="h-4 w-4" />
+                                <Card className={cardStyle}>
+                                    <CardHeader className="bg-slate-50/50 px-5 py-2.5 border-b border-slate-100/50">
+                                        <CardTitle className="text-[9px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+                                            <ImageIcon className="h-3.5 w-3.5 text-primary" />
+                                            Evidence & Observations
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="p-5">
+                                        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
+                                            <div 
+                                                className="h-32 w-32 rounded-2xl border-2 border-dashed bg-slate-50 flex items-center justify-center overflow-hidden shrink-0 transition-all hover:bg-slate-100 cursor-pointer group"
+                                                onClick={handlePhotoClick}
+                                            >
+                                                {photo ? (
+                                                    <img src={URL.createObjectURL(photo)} alt="Evidence" className="h-full w-full object-cover" />
+                                                ) : (
+                                                    <div className="flex flex-col items-center gap-1.5 text-slate-300 group-hover:text-primary transition-colors">
+                                                        <Camera className="h-8 w-8" />
+                                                        <span className="text-[8px] font-black uppercase tracking-widest">Capture</span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="flex-1 w-full space-y-4">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <Button type="button" variant="outline" onClick={handlePhotoClick} size="sm" className="rounded-xl h-9 border-slate-200 font-bold text-[10px] uppercase tracking-widest px-5">
+                                                        <Camera className="mr-2 h-3.5 w-3.5 text-primary" />
+                                                        {photo ? 'Replace Photo' : 'Capture Image'}
+                                                    </Button>
+                                                    {photo && (
+                                                        <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-destructive/5 rounded-xl h-9 font-bold text-[10px] uppercase tracking-widest px-5" onClick={() => setPhoto(null)}>
+                                                            <Trash2 className="mr-2 h-3.5 w-3.5" />Remove
                                                         </Button>
-                                                    </div>
+                                                    )}
                                                 </div>
-                                            ) : (
-                                                <div className="flex flex-col items-center justify-center size-full gap-2 text-slate-300 group-hover:text-primary transition-colors">
-                                                    <div className="size-12 rounded-2xl bg-slate-50 flex items-center justify-center shadow-inner group-hover:bg-primary/5 transition-colors">
-                                                        <Camera className="h-6 w-6" />
-                                                    </div>
-                                                    <span className="text-[8px] font-black uppercase tracking-[0.2em]">Capture</span>
-                                                </div>
-                                            )}
-                                        </CardContent>
-                                    </Card>
-                                </div>
+                                                <Textarea 
+                                                    className="bg-slate-50 border-none min-h-[85px] rounded-xl font-medium focus:bg-white transition-all py-3 px-4 text-[11px] resize-none shadow-inner focus-visible:ring-0"
+                                                    placeholder="Document technical observations or anomalies..." 
+                                                    value={notes} 
+                                                    onChange={(e) => setNotes(e.target.value)} 
+                                                />
+                                            </div>
+                                        </div>
+                                    </CardContent>
+                                </Card>
                             </div>
                         )}
 

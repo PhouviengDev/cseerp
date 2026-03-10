@@ -1006,52 +1006,52 @@ export default function AssetPage() {
                 Physical Assets
               </h1>
             </div>
-            <div className="flex items-center gap-3 w-full lg:w-auto">
-              <Button onClick={startMultiScan} variant="outline" className="flex-1 lg:flex-none shadow-sm rounded-xl h-12 px-8 border-slate-200 bg-white text-slate-600 font-bold text-xs uppercase tracking-widest hover:bg-slate-50 hover:text-primary transition-all">
-                <ScanLine className="mr-2 h-4 w-4 text-primary" /> Scan
+            <div className="flex items-center gap-2 w-full lg:w-auto">
+              <Button onClick={startMultiScan} variant="outline" className="flex-1 lg:flex-none shadow-sm rounded-xl h-10 px-5 border-slate-200 bg-white text-slate-600 font-bold text-[10px] uppercase tracking-widest hover:bg-slate-50 hover:text-primary transition-all">
+                <ScanLine className="mr-2 h-3.5 w-3.5 text-primary" /> Scan
               </Button>
-              <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none shadow-md rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest" suppressHydrationWarning>
-                <PlusCircle className="mr-2 h-4 w-4" /> New
+              <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none shadow-md rounded-xl h-10 px-5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>
+                <PlusCircle className="mr-2 h-3.5 w-3.5" /> New
               </Button>
-              <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200" suppressHydrationWarning>
-                <Upload className="h-4 w-4" />
+              <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white lg:flex-none shadow-sm rounded-xl h-10 px-4 border-slate-200" suppressHydrationWarning>
+                <Upload className="h-3.5 w-3.5 text-slate-400" />
               </Button>
             </div>
           </div>
         </div>
 
         {/* Analytical Stats Bar */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5">
-          <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="py-1 px-3 flex items-center gap-2.5">
-              <div className="size-7 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
-                <Archive className="h-4 w-4 text-primary" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-1">
+          <Card className="rounded-xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+            <CardContent className="py-0.5 px-2.5 flex items-center gap-2">
+              <div className="size-6 bg-primary/5 rounded-lg flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
+                <Archive className="h-3.5 w-3.5 text-primary" />
               </div>
               <div className="space-y-0 min-w-0 flex-1">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Total Assets</p>
-                <h3 className="text-base font-bold text-slate-900">{analyticsStats.total}</h3>
+                <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Total Assets</p>
+                <h3 className="text-sm font-bold text-slate-900">{analyticsStats.total}</h3>
               </div>
             </CardContent>
           </Card>
-          <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="py-1 px-3 flex items-center gap-2.5">
-              <div className="size-7 bg-success/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-success/10 shadow-inner">
-                <CheckCircle2 className="h-4 w-4 text-success" />
+          <Card className="rounded-xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+            <CardContent className="py-0.5 px-2.5 flex items-center gap-2">
+              <div className="size-6 bg-success/5 rounded-lg flex items-center justify-center transition-colors group-hover:bg-success/10 shadow-inner">
+                <CheckCircle2 className="h-3.5 w-3.5 text-success" />
               </div>
               <div className="space-y-0 min-w-0 flex-1">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Available</p>
-                <h3 className="text-base font-bold text-success">{analyticsStats.available}</h3>
+                <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Available</p>
+                <h3 className="text-sm font-bold text-success">{analyticsStats.available}</h3>
               </div>
             </CardContent>
           </Card>
-          <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-            <CardContent className="py-1 px-3 flex items-center gap-2.5">
-              <div className="size-7 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
-                <User className="h-4 w-4 text-primary" />
+          <Card className="rounded-xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+            <CardContent className="py-0.5 px-2.5 flex items-center gap-2">
+              <div className="size-6 bg-primary/5 rounded-lg flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
+                <User className="h-3.5 w-3.5 text-primary" />
               </div>
               <div className="space-y-0 min-w-0 flex-1">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Deployments</p>
-                <h3 className="text-base font-bold text-primary">{analyticsStats.deployed}</h3>
+                <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Deployments</p>
+                <h3 className="text-sm font-bold text-primary">{analyticsStats.deployed}</h3>
               </div>
             </CardContent>
           </Card>
@@ -1529,7 +1529,7 @@ export default function AssetPage() {
                 {/* UI Overlay */}
                 <div className="absolute top-6 left-6 z-20">
                     <Badge className="bg-slate-900/80 backdrop-blur-md text-white border-white/10 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest flex items-center gap-2 shadow-2xl">
-                        <ScanLine className="h-3 w-3 text-primary animate-pulse" />
+                        <ScanLine className="h-3 text-primary animate-pulse" />
                         Multi-Scan Active
                     </Badge>
                 </div>
