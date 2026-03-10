@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
@@ -180,7 +181,7 @@ const SortableHeader = ({
   };
 
   return (
-    <TableHead ref={setNodeRef} style={style} {...attributes} className="py-4 px-2 bg-slate-50/50 group/header relative border-r border-slate-100 last:border-r-0 align-middle">
+    <TableHead ref={setNodeRef} style={style} {...attributes} className="py-4 px-2 bg-slate-50/50 group/header relative border-r border-transparent last:border-r-0 align-middle">
         <div className="relative flex items-center justify-center w-full">
             <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover/header:opacity-100 transition-opacity">
                 <GripVertical className="h-3.5 w-3.5 text-slate-400" />
@@ -1079,8 +1080,8 @@ export default function AssetPage() {
                   </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>
-                        <Columns className="mr-1 h-3 w-3 text-primary" />
+                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-primary" suppressHydrationWarning>
+                        <Columns className="mr-1 h-3 w-3" />
                         Layout
                       </Button>
                     </DropdownMenuTrigger>
@@ -1321,7 +1322,7 @@ export default function AssetPage() {
                           {visibleColumns.map(column => (
                             <TableCell 
                               key={column.id} 
-                              className="py-4 px-4 text-center border-r border-slate-50 last:border-r-0 overflow-hidden align-middle"
+                              className="py-4 px-4 text-center border-r border-transparent last:border-r-0 overflow-hidden align-middle"
                               style={{ 
                                 width: columnWidths[column.id], 
                                 minWidth: columnWidths[column.id],
