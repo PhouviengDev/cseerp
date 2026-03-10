@@ -132,21 +132,7 @@ function AssetSkeleton() {
   );
 }
 
-const SortableHeader = ({ 
-  id, 
-  label, 
-  onSort, 
-  sortable, 
-  width, 
-  onResize 
-}: { 
-  id: string, 
-  label: string, 
-  onSort: (id: string) => void, 
-  sortable: boolean,
-  width: number,
-  onResize: (id: string, width: number) => void
-}) => {
+const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: string, onSort: (id: string) => void, sortable: boolean }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
 
   const style: React.CSSProperties = {
@@ -155,53 +141,26 @@ const SortableHeader = ({
     opacity: isDragging ? 0.5 : 1,
     position: 'relative',
     zIndex: isDragging ? 10 : 0,
-    width: `${width}px`,
-    minWidth: `${width}px`,
-  };
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    
-    const startX = e.pageX;
-    const startWidth = width;
-
-    const handleMouseMove = (moveEvent: MouseEvent) => {
-      const currentDelta = moveEvent.pageX - startX;
-      onResize(id, startWidth + currentDelta);
-    };
-
-    const handleMouseUp = () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-    };
-
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
   };
 
   return (
-    <TableHead ref={setNodeRef} style={style} {...attributes} className="py-4 px-2 bg-slate-50/50 group/header relative border-r border-transparent last:border-r-0 align-middle">
-        <div className="relative flex items-center justify-center w-full">
-            <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover/header:opacity-100 transition-opacity">
+    <TableHead ref={setNodeRef} style={style} {...attributes} className="h-14 px-2 bg-slate-50/50">
+        <div className="relative flex items-center justify-center h-full w-full group">
+            <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
                 <GripVertical className="h-3.5 w-3.5 text-slate-400" />
             </span>
             {sortable ? (
                 <button 
                   onClick={() => onSort(id)} 
-                  className="flex items-center justify-center w-full px-6 transition-colors focus:outline-none group/btn"
+                  className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
                 >
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center whitespace-normal break-words">{label}</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
                   <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
                 </button>
             ) : (
-                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 text-center whitespace-normal break-words px-2">{label}</span>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 text-center">{label}</span>
             )}
         </div>
-        <div
-          onMouseDown={handleMouseDown}
-          className="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-primary/50 z-20 bg-transparent group-hover/header:bg-slate-200 transition-colors"
-        />
     </TableHead>
   );
 };
@@ -291,28 +250,6 @@ export default function AssetPage() {
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   
-  // Column Width Management
-  const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => {
-    const widths: Record<string, number> = {};
-    initialColumns.forEach(col => {
-      let w = 150;
-      if (col.id === 'image_url') w = 80;
-      if (col.id === 'item_code') w = 120;
-      if (col.id === 'item_name') w = 250;
-      if (col.id === 'status') w = 180;
-      if (col.id === 'checkout_in') w = 120;
-      widths[col.id] = w;
-    });
-    return widths;
-  });
-
-  const handleResize = useCallback((id: string, newWidth: number) => {
-    setColumnWidths(prev => ({
-      ...prev,
-      [id]: Math.max(60, newWidth)
-    }));
-  }, []);
-
   // Multi-select filter states
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -841,15 +778,15 @@ export default function AssetPage() {
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
       case 'image_url': return <Link href={`/asset/${part.id}`} className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm"><img src={part.image_url || 'https://placehold.co/100'} alt={part.item_name} className="h-full w-full object-cover" /></div></Link>;
-      case 'item_code': return <Link href={`/asset/${part.id}`} className="font-bold text-foreground hover:text-primary transition-colors font-mono text-xs block text-center break-words">{part.item_code || 'N/A'}</Link>;
-      case 'item_name': return <span className="font-semibold text-sm block text-center break-words">{part.item_name || 'N/A'}</span>;
-      case 'category_name': return <span className="text-xs font-medium text-muted-foreground block text-center break-words">{part.groups?.categories?.name || 'N/A'}</span>;
-      case 'group_name': return <span className="text-xs font-medium text-muted-foreground block text-center break-words">{part.groups?.name || 'N/A'}</span>;
+      case 'item_code': return <Link href={`/asset/${part.id}`} className="font-bold text-foreground hover:text-primary transition-colors font-mono text-xs block text-center">{part.item_code || 'N/A'}</Link>;
+      case 'item_name': return <span className="font-semibold text-sm block text-center">{part.item_name || 'N/A'}</span>;
+      case 'category_name': return <span className="text-xs font-medium text-muted-foreground block text-center">{part.groups?.categories?.name || 'N/A'}</span>;
+      case 'group_name': return <span className="text-xs font-medium text-muted-foreground block text-center">{part.groups?.name || 'N/A'}</span>;
       case 'type_name': return <div className="flex justify-center"><Badge variant="outline" className="text-[10px] uppercase font-bold tracking-tight bg-muted/30">{part.types?.name || 'N/A'}</Badge></div>;
       case 'color_id': return <span className="text-xs block text-center">{ (part as any).colors?.name || 'N/A' }</span>;
       case 'department_id': return <span className="text-xs block text-center">{part.departments?.name || 'N/A'}</span>;
-      case 'owner': return <span className="text-xs font-medium text-primary block text-center break-words">{part.owner || 'N/A'}</span>;
-      case 'location_details': return <span className="text-xs italic text-muted-foreground block text-center mx-auto break-words">{part.location_details || 'N/A'}</span>;
+      case 'owner': return <span className="text-xs font-medium text-primary block text-center">{part.owner || 'N/A'}</span>;
+      case 'location_details': return <span className="text-xs italic text-muted-foreground block text-center mx-auto">{part.location_details || 'N/A'}</span>;
       case 'location_name': return <span className="text-xs font-medium flex items-center justify-center gap-1"><MapPin className="h-3 w-3 text-muted-foreground" /> {part.locations?.name || 'N/A'}</span>;
       case 'stock_name': return <span className="text-xs block text-center">{part.stocks ? `${part.stocks.name} (${part.stocks.code})` : 'N/A'}</span>;
       case 'exchange_rate': return <span className="font-mono text-xs block text-center">{(part.exchange_rate !== null && part.exchange_rate !== undefined) ? part.exchange_rate.toLocaleString('en-US') : 'N/A'}</span>;
@@ -858,9 +795,9 @@ export default function AssetPage() {
       case 'purchase_date': return <span className="text-xs text-muted-foreground block text-center">{part.purchase_date ? format(new Date(part.purchase_date), 'MMM d, yyyy') : 'N/A'}</span>;
       case 'receive_date': return <span className="text-xs text-muted-foreground block text-center">{part.receive_date ? format(new Date(part.receive_date), 'MMM d, yyyy') : 'N/A'}</span>;
       case 'useful_life': return <span className="text-xs font-bold block text-center">{part.useful_life || part.groups?.useful_life ? `${part.useful_life || part.groups?.useful_life} Yrs` : 'N/A'}</span>;
-      case 'serial_number': return <span className="font-mono text-xs text-muted-foreground block text-center break-words">{part.serial_number || 'N/A'}</span>;
+      case 'serial_number': return <span className="font-mono text-xs text-muted-foreground block text-center">{part.serial_number || 'N/A'}</span>;
       case 'warranty_expiry': return <span className="text-xs font-medium block text-center">{part.warranty_expiry ? format(new Date(part.warranty_expiry), 'MMM d, yyyy') : 'N/A'}</span>;
-      case 'project_name': return <span className="text-xs font-bold text-muted-foreground uppercase block text-center break-words">{part.projects?.name || 'N/A'}</span>;
+      case 'project_name': return <span className="text-xs font-bold text-muted-foreground uppercase block text-center">{part.projects?.name || 'N/A'}</span>;
       case 'floor_name': return <span className="text-xs block text-center">{part.floors?.name || 'N/A'}</span>;
       case 'checkout_in': {
         if (part.owner) {
@@ -1065,7 +1002,7 @@ export default function AssetPage() {
                   placeholder="Search by tag, name, serial or locations..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px]" 
+                  className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px]" 
                   suppressHydrationWarning
                 />
                 
@@ -1073,14 +1010,14 @@ export default function AssetPage() {
                   <Button 
                     variant="outline" 
                     onClick={handleExport} 
-                    className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600"
+                    className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600"
                   >
                     <Download className="mr-1.5 h-3 w-3 text-primary" />
                     Export
                   </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-primary" suppressHydrationWarning>
+                      <Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary" suppressHydrationWarning>
                         <Columns className="mr-1 h-3 w-3" />
                         Layout
                       </Button>
@@ -1105,7 +1042,7 @@ export default function AssetPage() {
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[9px] font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>
+                      <Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-slate-600" suppressHydrationWarning>
                         <div className="flex items-center">
                           <List className="h-3 w-3 mr-1 text-primary" />
                           <span className="truncate">
@@ -1158,7 +1095,7 @@ export default function AssetPage() {
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className={cn(
-                    "h-8 px-3 rounded-xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600 flex-1 lg:flex-none",
+                    "h-8 px-3 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 flex-1 lg:flex-none",
                     activeFilterCount > 0 && "text-primary bg-primary/5"
                   )} suppressHydrationWarning>
                     <FilterIcon className="mr-1.5 h-3.5 w-3.5 text-primary" />
@@ -1271,11 +1208,11 @@ export default function AssetPage() {
 
               <div className="flex items-center gap-1.5 bg-white/50 p-1 rounded-xl border border-slate-200/50 flex-1 lg:flex-none">
                 <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-full">
-                  <TabsList className="bg-transparent h-7 p-0 gap-1 w-full">
-                    <TabsTrigger value="list" className="rounded-lg h-6 px-2.5 flex-1 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                  <TabsList className="bg-transparent h-8 p-0 gap-1 w-full">
+                    <TabsTrigger value="list" className="rounded-lg h-7 px-2.5 flex-1 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
                       <List className="h-3 w-3 mr-1.5" /> List
                     </TabsTrigger>
-                    <TabsTrigger value="grid" className="rounded-lg h-6 px-2.5 flex-1 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                    <TabsTrigger value="grid" className="rounded-lg h-7 px-2.5 flex-1 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
                       <LayoutGrid className="h-3 w-3 mr-1.5" /> Grid
                     </TabsTrigger>
                   </TabsList>
@@ -1289,28 +1226,15 @@ export default function AssetPage() {
           <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
               <div className="overflow-x-auto">
-                <Table className="table-fixed w-auto min-w-full">
+                <Table>
                   <TableHeader className="bg-slate-50/50 h-12">
                     <TableRow className="hover:bg-transparent border-b border-slate-100">
                       <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
                         {visibleColumns.map((column) => (
-                          <SortableHeader 
-                            key={column.id} 
-                            id={column.id} 
-                            label={column.label} 
-                            onSort={handleSort} 
-                            sortable={column.sortable} 
-                            width={columnWidths[column.id]}
-                            onResize={handleResize}
-                          />
+                          <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
                         ))}
                       </SortableContext>
-                      <TableHead 
-                        style={{ width: '120px', minWidth: '120px' }}
-                        className="text-right pr-10 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50"
-                      >
-                        Actions
-                      </TableHead>
+                      <TableHead className="text-right pr-10 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1318,23 +1242,13 @@ export default function AssetPage() {
                       <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center py-8"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary/40"/></TableCell></TableRow>
                     ) : paginatedParts.length > 0 ? (
                       paginatedParts.map((part) => (
-                        <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0">
+                        <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">
                           {visibleColumns.map(column => (
-                            <TableCell 
-                              key={column.id} 
-                              className="py-4 px-4 text-center border-r border-transparent last:border-r-0 overflow-hidden align-middle"
-                              style={{ 
-                                width: columnWidths[column.id], 
-                                minWidth: columnWidths[column.id],
-                                maxWidth: columnWidths[column.id]
-                              }}
-                            >
-                              <div className="break-words whitespace-normal w-full text-center">
-                                {renderCellContent(part, column.id)}
-                              </div>
+                            <TableCell key={column.id} className="py-5 h-24 px-4 text-center">
+                              {renderCellContent(part, column.id)}
                             </TableCell>
                           ))}
-                          <TableCell className="text-right pr-10 py-5" style={{ width: '120px', minWidth: '120px' }}>
+                          <TableCell className="text-right pr-10 py-5">
                             <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
                               <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
                               <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
