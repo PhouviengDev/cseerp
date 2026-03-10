@@ -955,10 +955,10 @@ export default function AssetPage() {
               <Button 
                 variant="outline" 
                 onClick={handleExport} 
-                className="lg:flex-none h-8 px-4 rounded-xl bg-white border-slate-200 shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 hover:bg-slate-50 hover:text-primary transition-all"
+                className="bg-white lg:flex-none shadow-sm rounded-xl h-8 px-3 border-slate-200"
+                suppressHydrationWarning
               >
-                <Download className="mr-2 h-3.5 w-3.5 text-primary" />
-                Export
+                <Download className="h-3.5 w-3.5 text-slate-400" />
               </Button>
             </div>
           </div>
