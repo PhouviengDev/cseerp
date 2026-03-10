@@ -25,9 +25,9 @@ import {
   Upload, 
   Download, 
   Search, 
-  Columns, 
-  ArrowUpDown, 
-  GripVertical, 
+  ChevronRight, 
+  ArrowUpRight, 
+  Package, 
   User, 
   MapPin, 
   Save, 
@@ -41,11 +41,8 @@ import {
   Layers,
   ShieldCheck,
   Briefcase,
-  ChevronRight,
   LayoutGrid,
   MoreVertical,
-  ArrowUpRight,
-  Package,
   ArrowDownLeft,
   Check,
   ChevronsUpDown,
@@ -54,7 +51,9 @@ import {
   ExternalLink,
   ScanLine,
   RotateCcw,
-  FileDown
+  FileDown,
+  ArrowUpDown,
+  GripVertical
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -116,9 +115,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Separator } from '@/components/ui/separator';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Checkbox } from '@/components/ui/checkbox';
 import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
 
 function AssetSkeleton() {
@@ -248,7 +244,7 @@ const initialColumns = [
     { id: 'manufacturer', label: 'Manufacturer', visible: true, sortable: true },
     { id: 'asset_po_number', label: 'Asset PO Number', visible: true, sortable: true },
     { id: 'receive_date', label: 'Receive Date', visible: true, sortable: true },
-    { id: 'color_id', label: 'Color', visible: true, sortable: true },
+    { id: 'color_name', label: 'Color', visible: true, sortable: true },
     { id: 'size', label: 'Size', visible: true, sortable: true },
     { id: 'license_plate', label: 'License Plate', visible: true, sortable: true },
     { id: 'engine_no', label: 'Engine No', visible: true, sortable: true },
@@ -268,7 +264,7 @@ const initialColumns = [
     { id: 'screen_size', label: 'Screen Size', visible: true, sortable: true },
     { id: 'storage_size', label: 'Storage', visible: true, sortable: true },
     { id: 'floor_name', label: 'Floor', visible: true, sortable: true },
-    { id: 'department_id', label: 'Department', visible: true, sortable: true },
+    { id: 'department_name', label: 'Department', visible: true, sortable: true },
     { id: 'condition', label: 'Condition', visible: true, sortable: true },
     { id: 'owner', label: 'Owner', visible: true, sortable: true },
   ];
@@ -339,7 +335,7 @@ export default function AssetPage() {
       manufacturer: 150,
       asset_po_number: 150,
       receive_date: 150,
-      color_id: 100,
+      color_name: 100,
       size: 100,
       license_plate: 120,
       engine_no: 150,
@@ -359,7 +355,7 @@ export default function AssetPage() {
       screen_size: 120,
       storage_size: 120,
       floor_name: 120,
-      department_id: 150,
+      department_name: 150,
       condition: 120,
       owner: 150,
       id: 100,
@@ -587,8 +583,8 @@ export default function AssetPage() {
             case 'group_name': return part.groups?.name;
             case 'location_name': return part.locations?.name;
             case 'type_name': return part.types?.name;
-            case 'color_id': return (part as any).colors?.name;
-            case 'department_id': return part.departments?.name;
+            case 'color_name': return (part as any).colors?.name;
+            case 'department_name': return part.departments?.name;
             case 'project_name': return part.projects?.name;
             case 'floor_name': return part.floors?.name;
             case 'status': return getPartStatus(part);
@@ -639,6 +635,8 @@ export default function AssetPage() {
       case 'equivalent_in_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">{part.equivalent_in_usd !== null ? formatCurrency(part.equivalent_in_usd, 'USD') : 'N/A'}</span>;
       case 'owner': return <span className="text-[10px] font-bold text-primary block text-center truncate px-2">{part.owner || '—'}</span>;
       case 'location_name': return <span className="text-[10px] font-medium flex items-center justify-center gap-1 truncate px-2"><MapPin className="h-3 w-3 text-muted-foreground" /> {part.locations?.name || 'N/A'}</span>;
+      case 'department_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.departments?.name || '—'}</span>;
+      case 'color_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).colors?.name || '—'}</span>;
       default: return <span className="text-[10px] block text-center whitespace-normal break-words px-2 leading-tight">{(part as any)[columnId] || '—'}</span>;
     }
   };
@@ -724,7 +722,7 @@ export default function AssetPage() {
                 <PlusCircle className="mr-2 h-3.5 w-3.5" /> New
               </Button>
               <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-8 px-3 rounded-xl border-slate-200"><Upload className="h-3.5 w-3.5 text-slate-400" /></Button>
-              <Button variant="outline" onClick={() => {}} className="bg-white h-8 px-3 rounded-xl border-slate-200"><Download className="h-3.5 w-3.5 text-slate-400" /></Button>
+              <Button variant="outline" onClick={handleExport} className="bg-white h-8 px-3 rounded-xl border-slate-200"><Download className="h-3.5 w-3.5 text-slate-400" /></Button>
             </div>
           </div>
         </div>
