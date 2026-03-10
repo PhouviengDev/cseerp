@@ -27,7 +27,7 @@ import {
   Search, 
   ChevronRight, 
   ArrowUpRight, 
-  Package, 
+  Archive, 
   User, 
   MapPin, 
   Save, 
@@ -54,7 +54,8 @@ import {
   ArrowUpDown,
   GripVertical,
   Columns,
-  ArrowRight
+  ArrowRight,
+  Package
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -373,6 +374,7 @@ function AssetPageContent() {
           if (Array.isArray(savedColumns) && savedColumns.length > 0) {
               const defaultColumnMap = new Map(initialColumnsList.map(c => [c.id, c]));
               const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
+              
               const newColumns = savedColumns.map((savedCol: any) => {
                   const defaultCol = defaultColumnMap.get(savedCol.id);
                   return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
@@ -731,8 +733,6 @@ function AssetPageContent() {
   };
 
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
-
-  if (!mounted) return <AssetSkeleton />;
 
   return (
     <>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -89,6 +90,7 @@ const formSchema = z.object({
   owner: z.string().optional().or(z.literal('')),
   asset_po_number: z.string().optional().or(z.literal('')),
   purchase_value: z.coerce.number().optional(),
+  purchase_date: z.date().optional(),
   original_currency: z.string().optional(),
   receive_date: z.date().optional(),
   exchange_rate: z.coerce.number().optional(),
@@ -165,7 +167,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         color_id: '', owner: '', asset_po_number: '', purchase_value: 0, original_currency: 'USD',
         receive_date: new Date(), exchange_rate: 1, equivalent_in_usd: 0, notes: '', asset_name: '',
         serial_number: '', order_number: '', project_id: '', location_id: '', department_id: '',
-        floor_id: '', status: '', condition: '', size: '', cpu: '', gpu: '', operating_system: '',
+        floor_id: '', status: 'Ready to Deploy', condition: '', size: '', cpu: '', gpu: '', operating_system: '',
         ram: '', screen_size: '', storage_size: '', brand: '', vehicle_model: '',
         license_plate: '', engine_no: '', vin: '', year: 0, mileage: 0, warranty_period: 0, useful_life: undefined,
         location_details: '',
@@ -394,6 +396,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
       const uuidFields = ['group_id', 'type_id', 'color_id', 'project_id', 'location_id', 'department_id', 'floor_id', 'category_id'];
       const submissionValues: any = {
         ...values,
+        purchase_date: toDateString(values.purchase_date),
         receive_date: toDateString(values.receive_date),
         warranty_expiry: toDateString(values.warranty_expiry),
       };
@@ -879,6 +882,25 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                 </FormItem>
               )} />
 
+              <FormField control={form.control} name="purchase_date" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Acquisition Date</FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button type="button" variant={'outline'} className={cn('w-full pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
+                          {field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}
+                          <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start">
+                      <CalendarComponent mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                    </PopoverContent>
+                  </Popover>
+                </FormItem>
+              )} />
+
               <FormField control={form.control} name="receive_date" render={({ field }) => (
                 <FormItem className="flex flex-col">
                   <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Receive Date</FormLabel>
@@ -1059,7 +1081,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
               <FormField control={form.control} name="notes" render={({ field }) => (
                 <FormItem>
                   <FormControl>
-                    <Textarea placeholder="Any additional information about this asset..." className="min-h-[120px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-colors py-3 text-xs" {...field} value={field.value ?? ''}/>
+                    <Textarea placeholder="Any additional information about this asset..." className="min-h-[120px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs" {...field} value={field.value ?? ''}/>
                   </FormControl>
                 </FormItem>
               )} />
