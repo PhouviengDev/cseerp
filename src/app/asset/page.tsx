@@ -388,6 +388,11 @@ function AssetPageContent() {
     });
   }, []);
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
   const handleColumnDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (over && active.id !== over.id) {
@@ -399,11 +404,6 @@ function AssetPageContent() {
       setSelectedViewId('custom');
     }
   };
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  );
 
   useEffect(() => {
     setMounted(true);
@@ -780,7 +780,7 @@ function AssetPageContent() {
                 <ScanLine className="mr-2 h-3.5 w-3.5 text-primary" /> Scan
               </Button>
               <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none h-8 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] uppercase tracking-widest">
-                <PlusCircle className="mr-2 h-3.5 w-3.5" /> New
+                <PlusCircle className="mr-2 h-4 w-4" /> New
               </Button>
               <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-8 px-3 rounded-xl border-slate-200" title="Import CSV"><Upload className="h-3.5 w-3.5 text-slate-400" /></Button>
               <Button variant="outline" onClick={handleExport} className="bg-white h-8 px-3 rounded-xl border-slate-200" title="Export CSV"><Download className="h-3.5 w-3.5 text-slate-400" /></Button>
@@ -1100,8 +1100,8 @@ function AssetPageContent() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2 px-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory Scope</span>
-              <span className="font-bold text-slate-900">{filteredAndSortedParts.length} Records</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inventory Scope</span>
+              <span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span>
             </div>
             <div className="h-4 w-px bg-slate-300 hidden sm:block" />
             <div className="flex items-center gap-3">
@@ -1116,7 +1116,9 @@ function AssetPageContent() {
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Previous</Button>
-            <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-widest shadow-inner">Page {page} of {totalPages || 1}</div>
+            <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-widest shadow-inner">
+              Page {page} of {totalPages || 1}
+            </div>
             <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Next &gt;</Button>
           </div>
         </div>
@@ -1163,7 +1165,6 @@ function AssetPageContent() {
           <div className="text-center space-y-2">
             <div className="size-16 rounded-[2rem] bg-primary/10 flex items-center justify-center mx-auto mb-4 text-primary animate-pulse"><ScanLine className="h-8 w-8" /></div>
             <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Multi-Asset Scanner</DialogTitle>
-            <DialogDescription className="max-w-xs mx-auto text-sm font-medium text-slate-500">Capture multiple asset tags or serials in one high-precision session.</DialogDescription>
           </div>
           <div className="relative aspect-video rounded-[2.5rem] overflow-hidden bg-slate-900 border-8 border-slate-50 shadow-2xl">
             <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
