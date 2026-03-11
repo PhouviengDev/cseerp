@@ -74,6 +74,8 @@ const formatWithCommas = (value: string | number | undefined | null) => {
 const formSchema = z.object({
   item_name: z.string().min(2, 'Item Name is required.'),
   item_code: z.string().min(1, 'Item Code is required.'),
+  brand: z.string().optional().or(z.literal('')),
+  size: z.string().optional().or(z.literal('')),
   image_url: z.string().url().optional().or(z.literal('')),
   group_id: z.string().min(1, 'Group classification is required.'),
   category_id: z.string().optional(),
@@ -123,6 +125,8 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
     defaultValues: {
       item_name: '',
       item_code: '',
+      brand: '',
+      size: '',
       image_url: '',
       group_id: '',
       category_id: '',
@@ -347,6 +351,20 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                     <FormItem>
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Internal SKU / Code *</FormLabel>
                       <FormControl><Input {...field} placeholder="INV-XXXXX" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="brand" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />Brand</FormLabel>
+                      <FormControl><Input {...field} placeholder="e.g. Belden" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="size" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Maximize className="h-3.5 w-3.5" />Size</FormLabel>
+                      <FormControl><Input {...field} placeholder="e.g. 2 Meters" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />

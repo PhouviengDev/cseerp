@@ -153,6 +153,8 @@ export default function InventoryPage() {
     { id: 'group_name', label: 'Group Name', visible: true, sortable: true },
     { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
+    { id: 'brand', label: 'Brand', visible: true, sortable: true },
+    { id: 'size', label: 'Size', visible: true, sortable: true },
     { id: 'location_name', label: 'Location Name', visible: true, sortable: true },
     { id: 'stock_name', label: 'Stock', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
@@ -318,7 +320,7 @@ export default function InventoryPage() {
       return;
     }
     const orderedHeaders = [
-      "category_code", "category_name", "group_code", "group_name", "item_code", "item_name",
+      "category_code", "category_name", "group_code", "group_name", "item_code", "item_name", "brand", "size",
       "image_url", "location_code", "location_name", "stock_name", "stock_code",
       "opening_balance_quantity", "opening_balance_value", "received_quantity", "total_quantity",
       "unit_of_measure", "original_currency", "monthly_received_value", "cumulative_received_value",
@@ -481,6 +483,8 @@ export default function InventoryPage() {
       case 'group_name': return part.groups?.name || 'N/A';
       case 'item_code': return part.item_code || 'N/A';
       case 'item_name': return <span className="font-medium">{part.item_name || 'N/A'}</span>;
+      case 'brand': return part.brand || 'N/A';
+      case 'size': return part.size || 'N/A';
       case 'location_name': return part.locations?.name || 'N/A';
       case 'stock_name': return part.stocks ? `${part.stocks.name} (${part.stocks.code})` : 'N/A';
       case 'opening_balance_quantity': return part.opening_balance_quantity || 0;
