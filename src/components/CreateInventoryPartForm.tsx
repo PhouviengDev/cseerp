@@ -297,7 +297,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
               <Info className="h-3.5 w-3.5 text-primary"/>
-              Inventory Identity & Media
+              Inventory Identity, Media & Taxonomy
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
@@ -371,83 +371,73 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                       <FormControl><Input {...field} value={field.value ?? ''} placeholder="Universal ID" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                     </FormItem>
                   )} />
-              </div>
-          </CardContent>
-        </Card>
 
-        <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
-            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-              <Layers className="h-3.5 w-3.5 text-primary"/>
-              Taxonomy & Assignment
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              <FormField name="category_id" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Classification</FormLabel>
-                  <Select onValueChange={handleCategoryChange} value={field.value || ''}>
-                    <FormControl>
-                      <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
-                        <SelectValue placeholder="Select category" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent className="rounded-xl border-none shadow-2xl">
-                      {categories.map(c => <SelectItem key={c.id} value={c.id} className="text-xs py-2.5">{c.code} — {c.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </FormItem>
-              )} />
-              
-              <FormField control={form.control} name="group_id" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Package className="h-3.5 w-3.5" />Inventory Group *</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value || ''} disabled={!watchedCategoryId}>
-                    <FormControl>
-                      <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
-                        <SelectValue placeholder={watchedCategoryId ? "Select group" : "Pick category first"} />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent className="rounded-xl border-none shadow-2xl">
-                      {filteredGroups.map(g => <SelectItem key={g.id} value={g.id} className="text-xs py-2.5">{g.code} — {g.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )} />
+                  <FormField name="category_id" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Classification</FormLabel>
+                      <Select onValueChange={handleCategoryChange} value={field.value || ''}>
+                        <FormControl>
+                          <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                            <SelectValue placeholder="Select category" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent className="rounded-xl border-none shadow-2xl">
+                          {categories.map(c => <SelectItem key={c.id} value={c.id} className="text-xs py-2.5">{c.code} — {c.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )} />
+                  
+                  <FormField control={form.control} name="group_id" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Package className="h-3.5 w-3.5" />Inventory Group *</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value || ''} disabled={!watchedCategoryId}>
+                        <FormControl>
+                          <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                            <SelectValue placeholder={watchedCategoryId ? "Select group" : "Pick category first"} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent className="rounded-xl border-none shadow-2xl">
+                          {filteredGroups.map(g => <SelectItem key={g.id} value={g.id} className="text-xs py-2.5">{g.code} — {g.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
 
-              <div className="flex flex-col gap-2">
-                <FormField control={form.control} name="project_id" render={({ field }) => (
-                  <FormItem>
-                    <div className="flex items-center justify-between">
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Settings2 className="h-3.5 w-3.5" />Budget/Project</FormLabel>
-                      {!isNewProject && <Button type="button" variant="ghost" onClick={() => setIsNewProject(true)} className="h-6 px-2 text-[8px] uppercase font-bold text-primary hover:bg-primary/5 rounded-md">+ Create</Button>}
-                    </div>
-                    <Select onValueChange={field.onChange} value={field.value || ''}>
-                      <FormControl>
-                        <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
-                          <SelectValue placeholder="General / Internal" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent className="rounded-xl border-none shadow-2xl">
-                        {projects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs py-2.5">{p.name}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </FormItem>
-                )} />
-                {isNewProject && (
-                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-3 animate-in slide-in-from-top-2">
-                    <p className="text-[10px] font-bold text-slate-900 uppercase">New Project</p>
-                    <div className="grid grid-cols-2 gap-2">
-                      <Input placeholder="Code" value={newProjectCode} onChange={e => setNewProjectCode(e.target.value)} className="h-8 text-[10px]" />
-                      <Input placeholder="Name" value={newProjectName} onChange={e => setNewProjectName(e.target.value)} className="h-8 text-[10px]" />
-                    </div>
-                    <div className="flex justify-end gap-2">
-                      <Button type="button" variant="ghost" size="sm" onClick={() => setIsNewProject(false)} className="h-7 text-[9px]">Cancel</Button>
-                      <Button type="button" size="sm" onClick={handleAddNewProject} className="h-7 text-[9px]">Save</Button>
-                    </div>
+                  <div className="flex flex-col gap-2">
+                    <FormField control={form.control} name="project_id" render={({ field }) => (
+                      <FormItem>
+                        <div className="flex items-center justify-between">
+                          <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Settings2 className="h-3.5 w-3.5" />Budget/Project</FormLabel>
+                          {!isNewProject && <Button type="button" variant="ghost" onClick={() => setIsNewProject(true)} className="h-6 px-2 text-[8px] uppercase font-bold text-primary hover:bg-primary/5 rounded-md">+ Create</Button>}
+                        </div>
+                        <Select onValueChange={field.onChange} value={field.value || ''}>
+                          <FormControl>
+                            <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                              <SelectValue placeholder="General / Internal" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent className="rounded-xl border-none shadow-2xl">
+                            {projects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs py-2.5">{p.name}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )} />
+                    {isNewProject && (
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-3 animate-in slide-in-from-top-2">
+                        <p className="text-[10px] font-bold text-slate-900 uppercase">New Project</p>
+                        <div className="grid grid-cols-2 gap-2">
+                          <Input placeholder="Code" value={newProjectCode} onChange={e => setNewProjectCode(e.target.value)} className="h-8 text-[10px]" />
+                          <Input placeholder="Name" value={newProjectName} onChange={e => setNewProjectName(e.target.value)} className="h-8 text-[10px]" />
+                        </div>
+                        <div className="flex justify-end gap-2">
+                          <Button type="button" variant="ghost" size="sm" onClick={() => setIsNewProject(false)} className="h-7 text-[9px]">Cancel</Button>
+                          <Button type="button" size="sm" onClick={handleAddNewProject} className="h-7 text-[9px]">Save</Button>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                )}
               </div>
           </CardContent>
         </Card>
