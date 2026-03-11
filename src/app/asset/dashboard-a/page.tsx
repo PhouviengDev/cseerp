@@ -198,8 +198,8 @@ export default function AssetDashboardPage() {
 
     return (
       <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-        <CardContent className="p-3 flex flex-col items-center text-center space-y-1">
-          <div className="relative size-10 flex items-center justify-center">
+        <CardContent className="p-3 flex flex-row items-center gap-3">
+          <div className="relative size-10 flex items-center justify-center shrink-0">
             <svg className="absolute inset-0 size-full -rotate-90" viewBox="0 0 80 80">
               <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="2" className="text-slate-100" />
               <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="226" strokeDashoffset="60" className={cn("transition-all duration-1000", color)} strokeLinecap="round" />
@@ -208,9 +208,9 @@ export default function AssetDashboardPage() {
               <Icon className="h-3 w-3" />
             </div>
           </div>
-          <div className="space-y-0 w-full min-w-0">
+          <div className="space-y-0 min-w-0 flex-1">
             <h3 
-              className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight truncate px-1" 
+              className="text-base font-bold text-slate-900 tracking-tight truncate" 
               title={isCurrency ? `$${value.toLocaleString()}` : value.toLocaleString()}
             >
               {formattedValue}
