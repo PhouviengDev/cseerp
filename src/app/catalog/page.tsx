@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Upload, Download, Search, Columns, ArrowUpDown, GripVertical, Edit, Trash2 } from 'lucide-react';
+import { PlusCircle, Upload, Download, Search, Columns, ArrowUpDown, GripVertical, Edit, Trash2, Boxes } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,7 +42,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { CreatePartForm } from '@/components/CreatePartForm';
+import { CreateSparePartForm } from '@/components/CreateSparePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
 import Papa from 'papaparse';
@@ -173,7 +173,6 @@ export default function CatalogPage() {
     { id: 'item_barcode', label: 'Barcode', visible: false, sortable: true },
     { id: 'recorded_by', label: 'Recorded By', visible: false, sortable: true },
     { id: 'record_date', label: 'Record Date', visible: false, sortable: true },
-    { id: 'notes', label: 'Notes', visible: false, sortable: true },
   ]);
 
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
@@ -325,7 +324,7 @@ export default function CatalogPage() {
       "opening_balance_quantity", "opening_balance_value", "received_quantity", "total_quantity",
       "unit_of_measure", "original_currency", "monthly_received_value", "cumulative_received_value",
       "exchange_rate", "equivalent_in_usd", "unit_price_usd", "issued_quantity", "issued_value_usd",
-      "remaining_quantity", "remaining_value_usd", "status", "item_barcode", "recorded_by", "record_date", "notes"
+      "remaining_quantity", "remaining_value_usd", "status", "item_barcode", "recorded_by", "record_date"
     ];
     const csvData = parts.map(part => {
         const row: any = {};
@@ -503,7 +502,6 @@ export default function CatalogPage() {
       case 'item_barcode': return part.item_barcode || 'N/A';
       case 'recorded_by': return part.recorded_by || 'N/A';
       case 'record_date': return part.record_date ? new Date(part.record_date).toLocaleDateString() : 'N/A';
-      case 'notes': return part.notes || '-';
       case 'status':
         const status = getPartStatus(part.remaining_quantity);
         const variant = getStatusVariant(status);
@@ -525,24 +523,29 @@ export default function CatalogPage() {
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
         <div className="flex justify-between items-center mb-4 gap-4">
-          <h1 className="text-2xl font-bold">Spare Parts Catalog</h1>
+          <h1 className="text-2xl font-bold flex items-center gap-2">
+            <Boxes className="h-6 w-6 text-primary" />
+            Spare Parts Catalog
+          </h1>
           <div className="flex items-center gap-2">
-            <Button onClick={() => setCreateDialogOpen(true)}>
+            <Button onClick={() => setCreateDialogOpen(true)} className="rounded-xl h-10 px-6 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg">
               <PlusCircle className="mr-2 h-4 w-4" />
-              Create
+              New Part
             </Button>
             <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                  <DialogTitle>Create New Spare Part</DialogTitle>
-                  <DialogDescription>
-                    Fill out the form below to add a new spare part to the catalog.
-                  </DialogDescription>
-                </DialogHeader>
-                <CreatePartForm onPartCreated={handlePartCreated} tableName="spare_parts" />
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
+                <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
+                  <DialogHeader>
+                    <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Add Spare Part</DialogTitle>
+                    <DialogDescription className="text-slate-500 font-medium">Register a technical component into the primary catalog.</DialogDescription>
+                  </DialogHeader>
+                </div>
+                <div className="p-8 overflow-y-auto flex-1">
+                  <CreateSparePartForm onPartCreated={handlePartCreated} />
+                </div>
               </DialogContent>
             </Dialog>
-            <Button variant="outline" onClick={() => setImportDialogOpen(true)}>
+            <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="rounded-xl h-10 border-slate-200">
               <Upload className="mr-2 h-4 w-4" />
               Import
             </Button>
@@ -554,25 +557,27 @@ export default function CatalogPage() {
                 templateFileName="spare_parts_template.csv"
                 columns={visibleColumns}
             />
-            <Button variant="outline" onClick={handleExport}>
+            <Button variant="outline" onClick={handleExport} className="rounded-xl h-10 border-slate-200">
               <Download className="mr-2 h-4 w-4" />
               Export
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline">
+                <Button variant="outline" className="rounded-xl h-10 border-slate-200">
                   <Columns className="mr-2 h-4 w-4" />
-                  Columns
+                  View
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="h-96">
+              <DropdownMenuContent className="h-96 w-56 rounded-xl shadow-xl border-none p-2">
                 <ScrollArea className="h-full">
+                  <div className="px-3 py-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Active Columns</div>
                   {columns.map(col => (
                     <DropdownMenuCheckboxItem
                       key={col.id}
                       checked={col.visible}
                       onCheckedChange={(value) => handleColumnVisibilityChange(col.id, value)}
                       onSelect={(e) => e.preventDefault()}
+                      className="rounded-lg text-xs font-medium py-2"
                     >
                       {col.label}
                     </DropdownMenuCheckboxItem>
@@ -582,103 +587,103 @@ export default function CatalogPage() {
             </DropdownMenu>
           </div>
         </div>
-        <div className="flex items-center gap-4 mb-4">
-            <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <div className="flex flex-wrap items-center gap-4 mb-4 bg-white/40 p-2 rounded-2xl border border-white/60 shadow-sm backdrop-blur-sm">
+            <div className="relative flex-1 min-w-[240px]">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <Input
-                    placeholder="Search by Item Code or Item Name..."
+                    placeholder="Search by part name or item code..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10 w-full max-w-sm"
+                    className="pl-11 h-10 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium"
                 />
             </div>
-            <div className="w-full max-w-xs">
+            <div className="w-[200px]">
               <Select value={locationFilter} onValueChange={setLocationFilter}>
-                  <SelectTrigger>
-                      <SelectValue placeholder="Filter by Location" />
+                  <SelectTrigger className="h-10 bg-white border-none shadow-sm rounded-xl font-bold text-[10px] uppercase tracking-widest text-slate-600">
+                      <SelectValue placeholder="All Sites" />
                   </SelectTrigger>
-                  <SelectContent>
-                      <SelectItem value="all">All Locations</SelectItem>
+                  <SelectContent className="rounded-xl border-none shadow-2xl">
+                      <SelectItem value="all" className="text-xs">All Locations</SelectItem>
                       {allLocations.map(loc => (
-                          <SelectItem key={loc.id} value={loc.id}>
+                          <SelectItem key={loc.id} value={loc.id} className="text-xs">
                               {loc.name}
                           </SelectItem>
                       ))}
                   </SelectContent>
               </Select>
             </div>
-             <div className="w-full max-w-xs">
+             <div className="w-[180px]">
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger>
-                      <SelectValue placeholder="Filter by Status" />
+                  <SelectTrigger className="h-10 bg-white border-none shadow-sm rounded-xl font-bold text-[10px] uppercase tracking-widest text-slate-600">
+                      <SelectValue placeholder="Availability" />
                   </SelectTrigger>
-                  <SelectContent>
-                      <SelectItem value="all">All Statuses</SelectItem>
-                      <SelectItem value="Available">Available</SelectItem>
-                      <SelectItem value="Need to refill">Need to refill</SelectItem>
-                      <SelectItem value="Empty">Empty</SelectItem>
+                  <SelectContent className="rounded-xl border-none shadow-2xl">
+                      <SelectItem value="all" className="text-xs">All Statuses</SelectItem>
+                      <SelectItem value="Available" className="text-xs">Available</SelectItem>
+                      <SelectItem value="Need to refill" className="text-xs">Low Stock</SelectItem>
+                      <SelectItem value="Empty" className="text-xs">Out of Stock</SelectItem>
                   </SelectContent>
               </Select>
             </div>
         </div>
-        <div className="rounded-md border">
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
-                    {visibleColumns.map((column) => (
-                      <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
-                    ))}
-                  </SortableContext>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center">
-                      Loading parts...
-                    </TableCell>
-                  </TableRow>
-                ) : paginatedParts.length > 0 ? (
-                  paginatedParts.map((part) => (
-                    <TableRow key={part.id}>
-                      {visibleColumns.map(column => (
-                        <TableCell key={column.id}>
-                          {renderCellContent(part, column.id)}
-                        </TableCell>
+        <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+          <CardContent className="p-0">
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
+              <Table>
+                <TableHeader className="bg-slate-50/50">
+                  <TableRow className="hover:bg-transparent border-b border-slate-100 h-14">
+                    <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
+                      {visibleColumns.map((column) => (
+                        <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
                       ))}
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)}>
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="text-destructive hover:text-destructive">
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
+                    </SortableContext>
+                    <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Management</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {loading ? (
+                    <TableRow>
+                      <TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center">
+                        <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary/40" />
                       </TableCell>
                     </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center">
-                      No spare parts found.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </DndContext>
-        </div>
-        <div className="flex items-center justify-between mt-4">
-          <div className="text-sm text-muted-foreground">
-            Page {page} of {totalPages}
-          </div>
-          <div className="flex items-center gap-4">
+                  ) : paginatedParts.length > 0 ? (
+                    paginatedParts.map((part) => (
+                      <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
+                        {visibleColumns.map(column => (
+                          <TableCell key={column.id} className="py-4 text-center">
+                            {renderCellContent(part, column.id)}
+                          </TableCell>
+                        ))}
+                        <TableCell className="text-right pr-10">
+                          <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                            <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
+                            <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center text-muted-foreground italic">
+                        No spare parts found in the catalog.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </DndContext>
+          </CardContent>
+        </Card>
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm mt-4">
+          <div className="flex items-center gap-8">
             <div className="flex items-center gap-2">
-                <p className="text-sm text-muted-foreground">Rows per page:</p>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory Scope</span>
+              <span className="font-bold text-slate-900">{filteredAndSortedParts.length} Records</span>
+            </div>
+            <div className="h-4 w-px bg-slate-200 hidden sm:block" />
+            <div className="flex items-center gap-3">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span>
                 <Select
                     value={String(rowsPerPage)}
                     onValueChange={(value) => {
@@ -686,46 +691,55 @@ export default function CatalogPage() {
                         setPage(1);
                     }}
                 >
-                    <SelectTrigger className="w-20">
+                    <SelectTrigger className="w-[60px] h-8 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]">
                         <SelectValue />
                     </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="10">10</SelectItem>
-                        <SelectItem value="25">25</SelectItem>
-                        <SelectItem value="50">50</SelectItem>
-                        <SelectItem value="100">100</SelectItem>
+                    <SelectContent className="rounded-xl border-none shadow-2xl">
+                        <SelectItem value="10" className="text-xs">10</SelectItem>
+                        <SelectItem value="25" className="text-xs">25</SelectItem>
+                        <SelectItem value="50" className="text-xs">50</SelectItem>
+                        <SelectItem value="100" className="text-xs">100</SelectItem>
                     </SelectContent>
                 </Select>
             </div>
-            <div className="flex items-center gap-2">
+          </div>
+          <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
+                  size="sm"
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                   disabled={page === 1}
+                  className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest"
                 >
                   Previous
                 </Button>
+                <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-widest shadow-inner">
+                  Page {page} of {totalPages || 1}
+                </div>
                 <Button
                   variant="outline"
+                  size="sm"
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                   disabled={page >= totalPages}
+                  className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest"
                 >
                   Next
                 </Button>
-            </div>
           </div>
         </div>
       </div>
        
       <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Create New Spare Part</DialogTitle>
-            <DialogDescription>
-              Fill out the form below to add a new spare part to the catalog.
-            </DialogDescription>
-          </DialogHeader>
-          <CreatePartForm onPartCreated={handlePartCreated} tableName="spare_parts" />
+        <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
+          <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
+            <DialogHeader>
+              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">New Spare Part</DialogTitle>
+              <DialogDescription className="text-slate-500 font-medium">Add a technical component to the primary catalog.</DialogDescription>
+            </DialogHeader>
+          </div>
+          <div className="p-8 overflow-y-auto flex-1">
+            <CreateSparePartForm onPartCreated={handlePartCreated} />
+          </div>
         </DialogContent>
       </Dialog>
 
@@ -740,36 +754,40 @@ export default function CatalogPage() {
 
       {selectedPart && (
         <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Edit Spare Part</DialogTitle>
-              <DialogDescription>
-                Update the details for "{selectedPart.item_name}".
-              </DialogDescription>
-            </DialogHeader>
-            <EditPartForm
-              part={selectedPart}
-              onPartUpdated={handlePartUpdated}
-              tableName="spare_parts"
-            />
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
+            <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
+              <DialogHeader>
+                <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Spare Part</DialogTitle>
+                <DialogDescription className="text-slate-500 font-medium">Modify technical metadata for: <span className="text-primary font-bold">{selectedPart.item_name}</span></DialogDescription>
+              </DialogHeader>
+            </div>
+            <div className="p-8 overflow-y-auto flex-1">
+              <EditPartForm
+                part={selectedPart}
+                onPartUpdated={handlePartUpdated}
+                tableName="spare_parts"
+              />
+            </div>
           </DialogContent>
         </Dialog>
       )}
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the part
-              "{selectedPart?.item_name}" from the database.
-            </AlertDialogDescription>
+        <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10">
+          <AlertDialogHeader className="space-y-4">
+            <div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0">
+              <Trash2 className="h-8 w-8 text-destructive" />
+            </div>
+            <div className="space-y-2">
+              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Part Record?</AlertDialogTitle>
+              <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
+                This will permanently remove <strong>"{selectedPart?.item_name}"</strong> from the catalog. All historical balance data for this SKU will be lost.
+              </AlertDialogDescription>
+            </div>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Continue
-            </AlertDialogAction>
+          <AlertDialogFooter className="mt-10 gap-3">
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Confirm Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
