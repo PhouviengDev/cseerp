@@ -274,16 +274,16 @@ export default function AssetDashboardPage() {
         <div className="grid grid-cols-1 gap-8">
           {/* Category Distribution with View Toggle */}
           <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden p-6 space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
               <div className="flex items-center gap-3">
                 <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center">
                   <LayersIcon className="h-5 w-5 text-primary" />
                 </div>
                 <h3 className="text-lg font-bold text-slate-900">Category Distribution</h3>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Select value={distributionType} onValueChange={(v) => setDistributionType(v as 'value' | 'count')}>
-                  <SelectTrigger className="h-8 border-none bg-slate-50 font-bold text-[10px] uppercase tracking-widest w-[140px] rounded-lg">
+                  <SelectTrigger className="h-8 border-none bg-slate-50 font-bold text-[10px] uppercase tracking-widest w-[120px] sm:w-[140px] rounded-lg">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -410,7 +410,7 @@ export default function AssetDashboardPage() {
         {/* Asset Locations Row */}
         <div className="grid grid-cols-1 gap-8">
           <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden p-8 space-y-8">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
               <h3 className="text-lg font-bold text-slate-900">Asset locations</h3>
               <Button variant="ghost" className="text-xs font-bold text-slate-400 uppercase tracking-widest hover:text-primary transition-colors">See all</Button>
             </div>
@@ -471,7 +471,7 @@ export default function AssetDashboardPage() {
                     <Button 
                       variant={mapType === 'satellite' ? 'secondary' : 'ghost'} 
                       size="sm" 
-                      onClick={() => setOpenMobile ? 'satellite' : 'satellite'}
+                      onClick={() => setMapType('satellite')}
                       className="rounded-xl px-4 text-[9px] font-bold uppercase tracking-widest"
                     >
                       Satellite
@@ -520,9 +520,9 @@ export default function AssetDashboardPage() {
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
           <Card className="xl:col-span-2 rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden flex flex-col">
             <CardHeader className="p-8 pb-4">
-              <div className="flex justify-between items-center">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <CardTitle className="text-xl font-bold text-slate-900">Live Feeds</CardTitle>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Badge className="bg-primary text-white hover:bg-primary border-none px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-lg shadow-primary/20 cursor-pointer">Deployments</Badge>
                   <Badge variant="outline" className="text-slate-400 border-slate-100 hover:bg-slate-50 px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest cursor-pointer transition-all">Maintenance</Badge>
                 </div>
@@ -568,7 +568,7 @@ export default function AssetDashboardPage() {
 
           <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden flex flex-col">
             <CardHeader className="p-8 pb-4">
-              <div className="flex justify-between items-center">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <CardTitle className="text-xl font-bold text-slate-900">Alert Center</CardTitle>
                 <div className="flex items-center gap-2">
                   <Select defaultValue="month">
