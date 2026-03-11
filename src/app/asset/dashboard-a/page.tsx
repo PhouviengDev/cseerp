@@ -198,7 +198,7 @@ export default function AssetDashboardPage() {
 
     return (
       <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-        <CardContent className="p-2 flex flex-row items-center gap-2.5">
+        <CardContent className="p-1.5 flex flex-row items-center gap-2">
           <div className="relative size-8 flex items-center justify-center shrink-0">
             <svg className="absolute inset-0 size-full -rotate-90" viewBox="0 0 80 80">
               <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="2" className="text-slate-100" />
@@ -215,7 +215,7 @@ export default function AssetDashboardPage() {
             >
               {formattedValue}
             </h3>
-            <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest truncate">{sublabel}</p>
+            <p className="text-[7px] font-bold text-slate-400 uppercase tracking-widest truncate">{sublabel}</p>
           </div>
         </CardContent>
       </Card>
@@ -226,21 +226,21 @@ export default function AssetDashboardPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-6 bg-[#F8FAFC] min-h-full">
+      <div className="p-4 sm:p-8 space-y-3 bg-[#F8FAFC] min-h-full">
         {/* Header */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1">
               <span>Analytics</span>
               <ChevronRight className="h-3 w-3" />
               <span className="text-primary">Intelligence Hub</span>
             </div>
-            <h1 className="text-3xl font-serif font-bold text-slate-900 tracking-tight">Dashboard</h1>
+            <h1 className="text-2xl font-serif font-bold text-slate-900 tracking-tight">Dashboard</h1>
           </div>
         </div>
 
         {/* KPI Row */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-1.5">
           <KPICard 
             icon={Activity} 
             value={dashboardData?.totalAssets || 0} 
@@ -271,7 +271,7 @@ export default function AssetDashboardPage() {
         </div>
 
         {/* Charts Row */}
-        <div className="grid grid-cols-1 gap-8">
+        <div className="grid grid-cols-1 gap-6">
           {/* Category Distribution with View Toggle */}
           <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden p-6 space-y-6">
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
