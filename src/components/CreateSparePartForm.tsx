@@ -166,13 +166,11 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
     fetchData();
   }, []);
 
-  useEffect(() => {
-    if (watchedCategoryId) {
-      setFilteredGroups(allGroups.filter(g => g.category_id === watchedCategoryId));
-    } else {
-      setFilteredGroups([]);
-    }
-  }, [watchedCategoryId, allGroups]);
+  const handleCategoryChange = (val: string) => {
+    setFilteredGroups(allGroups.filter(g => g.category_id === val));
+    // Reset group if category changes
+    form.setValue('group_id', '');
+  }
 
   useEffect(() => {
     const qty = Number(watchedOpeningQty) || 0;
@@ -201,7 +199,7 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
     setIsUploading(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated.');
+      if (!user) throw new Error('User not authenticated.');
       const fileExt = file.name.split('.').pop();
       const fileName = `${user.id}-${Date.now()}.${fileExt}`;
       const filePath = `spare_parts/${fileName}`;
@@ -555,7 +553,7 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
                   <FormItem className="w-[80px] shrink-0">
                     <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Curr.</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl><SelectTrigger className="rounded-r-none border-r-0 h-10 bg-slate-50/50 border-slate-200 rounded-l-xl font-bold px-3 text-xs focus:ring-0"><SelectValue /></SelectTrigger></FormControl>
+                      <FormControl><SelectTrigger className="rounded-r-none border-r-0 h-10 bg-slate-50/50 border-slate-200 rounded-l-xl font-bold px-3 text-xs"><SelectValue /></SelectTrigger></FormControl>
                       <SelectContent className="rounded-xl border-none shadow-2xl">
                         <SelectItem value="USD" className="text-xs py-2.5">USD</SelectItem>
                         <SelectItem value="LAK" className="text-xs py-2.5">LAK</SelectItem>
