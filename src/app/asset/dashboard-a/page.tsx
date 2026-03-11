@@ -198,19 +198,19 @@ export default function AssetDashboardPage() {
 
     return (
       <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-        <CardContent className="p-3 flex flex-row items-center gap-3">
-          <div className="relative size-10 flex items-center justify-center shrink-0">
+        <CardContent className="p-2 flex flex-row items-center gap-2.5">
+          <div className="relative size-8 flex items-center justify-center shrink-0">
             <svg className="absolute inset-0 size-full -rotate-90" viewBox="0 0 80 80">
               <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="2" className="text-slate-100" />
               <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="226" strokeDashoffset="60" className={cn("transition-all duration-1000", color)} strokeLinecap="round" />
             </svg>
-            <div className={cn("size-6 rounded-full flex items-center justify-center bg-white shadow-md z-10", color.replace('stroke-', 'text-'))}>
-              <Icon className="h-3 w-3" />
+            <div className={cn("size-5 rounded-full flex items-center justify-center bg-white shadow-md z-10", color.replace('stroke-', 'text-'))}>
+              <Icon className="h-2.5 w-2.5" />
             </div>
           </div>
           <div className="space-y-0 min-w-0 flex-1">
             <h3 
-              className="text-base font-bold text-slate-900 tracking-tight truncate" 
+              className="text-sm font-bold text-slate-900 tracking-tight truncate" 
               title={isCurrency ? `$${value.toLocaleString()}` : value.toLocaleString()}
             >
               {formattedValue}
@@ -226,7 +226,7 @@ export default function AssetDashboardPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-8 bg-[#F8FAFC] min-h-full">
+      <div className="p-4 sm:p-8 space-y-6 bg-[#F8FAFC] min-h-full">
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="space-y-1">
@@ -240,7 +240,7 @@ export default function AssetDashboardPage() {
         </div>
 
         {/* KPI Row */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
           <KPICard 
             icon={Activity} 
             value={dashboardData?.totalAssets || 0} 
@@ -274,14 +274,14 @@ export default function AssetDashboardPage() {
         <div className="grid grid-cols-1 gap-8">
           {/* Category Distribution with View Toggle */}
           <Card className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden p-6 space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
               <div className="flex items-center gap-3">
                 <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center">
                   <LayersIcon className="h-5 w-5 text-primary" />
                 </div>
                 <h3 className="text-lg font-bold text-slate-900">Category Distribution</h3>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
                 <Select value={distributionType} onValueChange={(v) => setDistributionType(v as 'value' | 'count')}>
                   <SelectTrigger className="h-8 border-none bg-slate-50 font-bold text-[10px] uppercase tracking-widest w-[120px] sm:w-[140px] rounded-lg">
                     <SelectValue />
@@ -410,7 +410,7 @@ export default function AssetDashboardPage() {
         {/* Asset Locations Row */}
         <div className="grid grid-cols-1 gap-8">
           <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden p-8 space-y-8">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
               <h3 className="text-lg font-bold text-slate-900">Asset locations</h3>
               <Button variant="ghost" className="text-xs font-bold text-slate-400 uppercase tracking-widest hover:text-primary transition-colors">See all</Button>
             </div>
@@ -520,9 +520,9 @@ export default function AssetDashboardPage() {
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
           <Card className="xl:col-span-2 rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden flex flex-col">
             <CardHeader className="p-8 pb-4">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
                 <CardTitle className="text-xl font-bold text-slate-900">Live Feeds</CardTitle>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 w-full lg:w-auto">
                   <Badge className="bg-primary text-white hover:bg-primary border-none px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-lg shadow-primary/20 cursor-pointer">Deployments</Badge>
                   <Badge variant="outline" className="text-slate-400 border-slate-100 hover:bg-slate-50 px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest cursor-pointer transition-all">Maintenance</Badge>
                 </div>
@@ -568,9 +568,9 @@ export default function AssetDashboardPage() {
 
           <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden flex flex-col">
             <CardHeader className="p-8 pb-4">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
                 <CardTitle className="text-xl font-bold text-slate-900">Alert Center</CardTitle>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 w-full lg:w-auto">
                   <Select defaultValue="month">
                     <SelectTrigger className="h-8 border-none bg-slate-50 font-bold text-[10px] uppercase tracking-widest w-[100px] rounded-lg">
                       <SelectValue />
