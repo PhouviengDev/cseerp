@@ -44,7 +44,10 @@ import {
   MapPin as MapPinIcon,
   Layers as LayersIcon,
   Navigation,
-  Briefcase
+  Briefcase,
+  Archive,
+  Package,
+  ShoppingBag
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { 
@@ -200,10 +203,8 @@ export default function AssetDashboardPage() {
       <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
         <CardContent className="p-1.5 flex flex-row items-center gap-2">
           <div className="relative size-8 flex items-center justify-center shrink-0">
-            <svg className="absolute inset-0 size-full -rotate-90" viewBox="0 0 80 80">
-              <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="2" className="text-slate-100" />
-              <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="226" strokeDashoffset="60" className={cn("transition-all duration-1000", color)} strokeLinecap="round" />
-            </svg>
+            {/* Swapped circular progress for a thematic Asset backdrop icon */}
+            <Archive className={cn("absolute inset-0 size-full opacity-10 transition-transform group-hover:scale-110 duration-500", color.replace('stroke-', 'text-'))} />
             <div className={cn("size-5 rounded-full flex items-center justify-center bg-white shadow-md z-10", color.replace('stroke-', 'text-'))}>
               <Icon className="h-2.5 w-2.5" />
             </div>
@@ -242,7 +243,7 @@ export default function AssetDashboardPage() {
         {/* KPI Row */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-1.5">
           <KPICard 
-            icon={Activity} 
+            icon={Package} 
             value={dashboardData?.totalAssets || 0} 
             color="stroke-primary" 
             sublabel="Number of Assets" 
@@ -262,7 +263,7 @@ export default function AssetDashboardPage() {
             isCurrency
           />
           <KPICard 
-            icon={ShieldCheck} 
+            icon={ShoppingBag} 
             value={dashboardData?.recentPurchases || 0} 
             color="stroke-green-500" 
             sublabel="Purchases in Fiscal Year" 
