@@ -419,7 +419,7 @@ export default function CatalogPage() {
             case 'category_name': return part.groups?.categories?.name;
             case 'group_name': return part.groups?.name;
             case 'location_name': return part.locations?.name;
-            case 'stock_name': return part.stocks?.name;
+            case 'stock_name': return part.stock_name || (part.stocks ? `${part.stocks.name} (${part.stocks.code})` : 'N/A');
             case 'uom_name': return part.uom?.name;
             case 'status': return getPartStatus(part.remaining_quantity);
             default: return (part as any)[column];
@@ -482,7 +482,7 @@ export default function CatalogPage() {
       case 'item_code': return part.item_code || 'N/A';
       case 'item_name': return <span className="font-medium">{part.item_name || 'N/A'}</span>;
       case 'location_name': return part.locations?.name || 'N/A';
-      case 'stock_name': return part.stocks ? `${part.stocks.name} (${part.stocks.code})` : 'N/A';
+      case 'stock_name': return part.stock_name || (part.stocks ? `${part.stocks.name} (${part.stocks.code})` : 'N/A');
       case 'opening_balance_quantity': return part.opening_balance_quantity || 0;
       case 'opening_balance_value': return part.opening_balance_value || 0;
       case 'received_quantity': return part.received_quantity || 0;

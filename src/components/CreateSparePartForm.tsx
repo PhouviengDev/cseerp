@@ -45,15 +45,20 @@ import {
   Package,
   Clock,
   CalendarCheck,
-  User
+  User,
+  Check,
+  ChevronsUpDown,
+  Search,
+  MessageSquare
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
-import { useEffect, useState, useRef } from 'react';
-import type { Category, Group, Location, Project, Stock, Uom } from '@/types';
+import { useEffect, useState, useRef, useCallback } from 'react';
+import type { Category, Group, Location, Project, Uom } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 
 const formatWithCommas = (value: string | number | undefined | null) => {
   if (value === undefined || value === null || value === '') return '';
@@ -71,7 +76,7 @@ const formSchema = z.object({
   category_id: z.string().optional(),
   project_id: z.string().optional(),
   location_id: z.string().min(1, 'Location is required.'),
-  stock_id: z.string().min(1, 'Stock is required.'),
+  stock_name: z.string().min(1, 'Stock name is required.'),
   uom_id: z.string().min(1, 'Unit of Measure is required.'),
   opening_balance_quantity: z.coerce.number().min(0),
   opening_balance_value: z.coerce.number().min(0),
@@ -88,12 +93,11 @@ type CreateSparePartFormValues = z.infer<typeof formSchema>;
 
 export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => void }) {
   const { toast } = useToast();
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [categories, setAllCategories] = useState<Category[]>([]);
   const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
-  const [stocks, setStocks] = useState<Stock[]>([]);
   const [uoms, setUoms] = useState<Uom[]>([]);
   
   const [isUploading, setIsUploading] = useState(false);
@@ -103,10 +107,6 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
   const [recordDateOpen, setRecordDateOpen] = useState(false);
 
   // Inline creation states
-  const [isNewStock, setIsNewStock] = useState(false);
-  const [newStockName, setNewStockName] = useState('');
-  const [newStockCode, setNewStockCode] = useState('');
-
   const [isNewLocation, setIsNewLocation] = useState(false);
   const [newLocationName, setNewLocationName] = useState('');
   const [newLocationCode, setNewLocationCode] = useState('');
@@ -125,7 +125,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
       category_id: '',
       project_id: '',
       location_id: '',
-      stock_id: '',
+      stock_name: '',
       uom_id: '',
       opening_balance_quantity: 0,
       opening_balance_value: 0,
@@ -148,19 +148,17 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
   useEffect(() => {
     async function fetchData() {
       try {
-        const [catRes, grpRes, projRes, locRes, stockRes, uomRes] = await Promise.all([
+        const [catRes, grpRes, projRes, locRes, uomRes] = await Promise.all([
           supabase.from('categories').select('*').order('name'),
           supabase.from('groups').select('*').order('name'),
           supabase.from('projects').select('*').order('name'),
           supabase.from('locations').select('*').order('name'),
-          supabase.from('stocks').select('*').order('name'),
           supabase.from('uom').select('*').order('name')
         ]);
-        setCategories(catRes.data || []);
+        setAllCategories(catRes.data || []);
         setAllGroups(grpRes.data || []);
         setProjects(projRes.data || []);
         setLocations(locRes.data || []);
-        setStocks(stockRes.data || []);
         setUoms(uomRes.data || []);
       } catch (err) {
         console.error(err);
@@ -216,26 +214,6 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
     } finally {
       setIsUploading(false);
     }
-  };
-
-  const handleAddNewStock = async () => {
-    if (!newStockCode || !newStockName) {
-      toast({ title: "Validation Error", description: "Please enter both code and name.", variant: "destructive" });
-      return;
-    }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data: newStock, error } = await supabase.from('stocks').insert({ code: newStockCode, name: newStockName, user_id: user.id }).select().single();
-    if (error) {
-      toast({ title: "Error creating stock", description: error.message, variant: "destructive" });
-      return;
-    }
-    setStocks(prev => [...prev, newStock]);
-    toast({ title: "Success", description: "New stock location created." });
-    setIsNewStock(false);
-    setNewStockCode('');
-    setNewStockName('');
-    form.setValue('stock_id', newStock.id);
   };
 
   const handleAddNewLocation = async () => {
@@ -500,40 +478,13 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                     )}
                   </div>
 
-                  <div className="flex flex-col gap-2">
-                    <FormField control={form.control} name="stock_id" render={({ field }) => (
-                      <FormItem>
-                        <div className="flex items-center justify-between">
-                          <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><FlaskConical className="h-3.5 w-3.5" />Primary Stock *</FormLabel>
-                          {!isNewStock && <Button type="button" variant="ghost" onClick={() => setIsNewStock(true)} className="h-6 px-2 text-[8px] uppercase font-bold text-primary hover:bg-primary/5 rounded-md">+ Create</Button>}
-                        </div>
-                        <Select onValueChange={field.onChange} value={field.value || ''}>
-                          <FormControl>
-                            <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
-                              <SelectValue placeholder="Assign to stock" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent className="rounded-xl border-none shadow-2xl">
-                            {stocks.map(s => <SelectItem key={s.id} value={s.id} className="text-xs py-2.5">{s.name} ({s.code})</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    {isNewStock && (
-                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-3 animate-in slide-in-from-top-2">
-                        <p className="text-[10px] font-bold text-slate-900 uppercase">New Stock Entity</p>
-                        <div className="grid grid-cols-2 gap-2">
-                          <Input placeholder="Code" value={newStockCode} onChange={e => setNewStockCode(e.target.value)} className="h-8 text-[10px]" />
-                          <Input placeholder="Name" value={newStockName} onChange={e => setNewStockName(e.target.value)} className="h-8 text-[10px]" />
-                        </div>
-                        <div className="flex justify-end gap-2">
-                          <Button type="button" variant="ghost" size="sm" onClick={() => setIsNewStock(false)} className="h-7 text-[9px]">Cancel</Button>
-                          <Button type="button" size="sm" onClick={handleAddNewStock} className="h-7 text-[9px]">Save</Button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                  <FormField control={form.control} name="stock_name" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><FlaskConical className="h-3.5 w-3.5" />Primary Stock *</FormLabel>
+                      <FormControl><Input {...field} placeholder="e.g. Main Warehouse" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
 
                   <FormField control={form.control} name="uom_id" render={({ field }) => (
                     <FormItem>
@@ -650,14 +601,14 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                   <Popover open={recordDateOpen} onOpenChange={setRecordDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button type="button" variant={'outline'} className={cn('w-full pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
+                        <Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
                           {field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}
                           <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false}>
-                      <CalendarComponent mode="single" selected={field.value} onSelect={(d) => { field.onChange(d); setRecordDateOpen(false); }} initialFocus />
+                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                      <CalendarComponent mode="single" selected={field.value} onSelect={(d) => { if(d) field.onChange(d); setRecordDateOpen(false); }} initialFocus />
                     </PopoverContent>
                   </Popover>
                 </FormItem>

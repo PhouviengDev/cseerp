@@ -208,6 +208,7 @@ export interface SparePart {
   subgroup_id?: string;
   location_id?: string;
   stock_id?: string;
+  stock_name?: string;
   uom_id?: string;
   project_id?: string;
   floor_id?: string;
