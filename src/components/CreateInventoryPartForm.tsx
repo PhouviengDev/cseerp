@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -38,12 +37,12 @@ import {
   Settings2, 
   RefreshCw,
   Barcode,
-  FlaskConical,
   ClipboardList,
   Image as ImageIcon,
   Package,
   Maximize,
-  Trash2
+  Trash2,
+  User
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
@@ -250,8 +249,6 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
     }
   }
 
-  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl overflow-hidden";
-
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -259,7 +256,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
               <Info className="h-3.5 w-3.5 text-primary"/>
-              Inventory Identity, Media & Taxonomy
+              Inventory Identity & Media
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
