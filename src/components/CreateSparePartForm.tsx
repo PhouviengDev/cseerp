@@ -45,16 +45,17 @@ import {
   User,
   FlaskConical,
   ClipboardList,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Package
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format, isValid } from 'date-fns';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import type { Category, Group, Location, Project, Stock, Uom } from '@/types';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 
 const formatWithCommas = (value: string | number | undefined | null) => {
   if (value === undefined || value === null || value === '') return '';
@@ -104,7 +105,6 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
   const [isSubmitting, setIsSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Controlled Popover states
   const [categoryPopoverOpen, setCategoryPopoverOpen] = useState(false);
   const [groupPopoverOpen, setGroupPopoverOpen] = useState(false);
   const [projectPopoverOpen, setProjectPopoverOpen] = useState(false);
@@ -142,7 +142,6 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
   const watchedExchangeRate = form.watch('exchange_rate');
   const watchedCurrency = form.watch('original_currency');
 
-  // Fetch Metadata
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -167,7 +166,6 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
     fetchData();
   }, []);
 
-  // Filter groups when category changes
   useEffect(() => {
     if (watchedCategoryId) {
       setFilteredGroups(allGroups.filter(g => g.category_id === watchedCategoryId));
@@ -176,7 +174,6 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
     }
   }, [watchedCategoryId, allGroups]);
 
-  // Financial Calculations
   useEffect(() => {
     const qty = Number(watchedOpeningQty) || 0;
     const val = Number(watchedOpeningValue) || 0;
@@ -253,7 +250,6 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        {/* Section 1: Core Identity */}
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
@@ -322,10 +318,9 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
           </CardContent>
         </Card>
 
-        {/* Section 2: Taxonomy & Scope */}
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
-            <CardTitle className="text-[11px) font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
               <Layers className="h-3.5 w-3.5 text-primary"/>
               Taxonomy & Scope
             </CardTitle>
@@ -350,7 +345,7 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
                           <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No category found.</CommandEmpty>
                           <CommandGroup>
                             {categories.map(c => (
-                              <CommandItem key={c.id} onSelect={() => { field.onChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                              <CommandItem key={c.id} onSelect={() => { handleCategoryChange(c.id); field.onChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                 <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.id === field.value ? "opacity-100" : "opacity-0")} />
                                 {c.code} — {c.name}
                               </CommandItem>
@@ -430,7 +425,6 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
           </CardContent>
         </Card>
 
-        {/* Section 3: Logistics & Quantities */}
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
@@ -641,7 +635,7 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start">
+                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false}>
                       <CalendarComponent mode="single" selected={field.value} onSelect={(d) => { field.onChange(d); setRecordDateOpen(false); }} initialFocus />
                     </PopoverContent>
                   </Popover>
