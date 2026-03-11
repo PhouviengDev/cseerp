@@ -76,7 +76,7 @@ function CatalogSkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(15)].map((_, i) => (
+              {[...Array(14)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -86,7 +86,7 @@ function CatalogSkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(15)].map((_, j) => (
+                {[...Array(14)].map((_, j) => (
                   <TableCell key={j}>
                     <Skeleton className="h-5 w-full" />
                   </TableCell>
@@ -219,8 +219,9 @@ export default function CatalogPage() {
 
   const fetchParts = async () => {
     try {
+      setLoading(true);
       const { data, error } = await supabase
-        .from('spare_parts')
+        .from('inventory_parts')
         .select(`
           *,
           image_url,
@@ -246,6 +247,8 @@ export default function CatalogPage() {
         description: (error as Error).message,
         variant: 'destructive',
       });
+    } finally {
+      setLoading(false);
     }
   };
   
@@ -313,7 +316,7 @@ export default function CatalogPage() {
   
   const handleExport = () => {
     if (parts.length === 0) {
-      toast({ title: 'No data to export', description: 'There are no parts in the catalog.' });
+      toast({ title: 'No data to export', description: 'There are no parts in the inventory list.' });
       return;
     }
     const orderedHeaders = [
@@ -338,11 +341,11 @@ export default function CatalogPage() {
     const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.setAttribute('href', URL.createObjectURL(blob));
-    link.setAttribute('download', 'spare_parts_export.csv');
+    link.setAttribute('download', 'inventory_parts_export.csv');
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast({ title: 'Export Successful', description: 'Spare parts data has been exported.' });
+    toast({ title: 'Export Successful', description: 'Inventory parts data has been exported.' });
   };
 
   const openEditDialog = (part: SparePart) => {
@@ -360,7 +363,7 @@ export default function CatalogPage() {
 
     try {
       const { error } = await supabase
-        .from('spare_parts')
+        .from('inventory_parts')
         .delete()
         .eq('id', selectedPart.id);
 
@@ -427,7 +430,7 @@ export default function CatalogPage() {
 
         aValue = getNestedValue(a, sortColumn);
         bValue = getNestedValue(b, sortColumn);
-
+        
         if (aValue === null || aValue === undefined) return sortDirection === 'asc' ? 1 : -1;
         if (bValue === null || bValue === undefined) return sortDirection === 'asc' ? -1 : 1;
 
@@ -484,7 +487,7 @@ export default function CatalogPage() {
       case 'original_currency': return part.original_currency || 'N/A';
       case 'monthly_received_value': return part.monthly_received_value || 0;
       case 'cumulative_received_value': return part.cumulative_received_value || 0;
-      case 'exchange_rate': return part.exchange_rate || 0;
+      case 'exchange_rate': return part.exchange_rate ? part.exchange_rate.toLocaleString('en-US') : 0;
       case 'equivalent_in_usd': return part.equivalent_in_usd || 0;
       case 'unit_price_usd': return `$${(part.unit_price_usd || 0).toFixed(2)}`;
       case 'issued_quantity': return part.issued_quantity || 0;
@@ -736,7 +739,7 @@ export default function CatalogPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertPropsCancel>Cancel</AlertPropsCancel>
             <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
               Continue
             </AlertDialogAction>
