@@ -16,7 +16,20 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Upload, Download, Search, Columns, ArrowUpDown, GripVertical, Edit, Trash2, Boxes } from 'lucide-react';
+import { 
+  PlusCircle, 
+  Upload, 
+  Download, 
+  Search, 
+  Columns, 
+  ArrowUpDown, 
+  GripVertical, 
+  Edit, 
+  Trash2, 
+  Boxes,
+  Loader2,
+  ChevronRight
+} from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,6 +44,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogClose,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -42,6 +56,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Card, CardContent } from '@/components/ui/card';
 import { CreateSparePartForm } from '@/components/CreateSparePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
@@ -66,36 +81,17 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
-
+import Link from 'next/link';
 
 function CatalogSkeleton() {
   return (
-    <div className="p-4 sm:p-8">
-      <Skeleton className="h-8 w-48 mb-4" />
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {[...Array(15)].map((_, i) => (
-                <TableHead key={i}>
-                  <Skeleton className="h-5 w-24" />
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {[...Array(5)].map((_, i) => (
-              <TableRow key={i}>
-                {[...Array(15)].map((_, j) => (
-                  <TableCell key={j}>
-                    <Skeleton className="h-5 w-full" />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+    <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
+      <Skeleton className="h-4 w-48 rounded-md" />
+      <div className="flex justify-between items-center">
+        <Skeleton className="h-10 w-64 rounded-xl" />
+        <Skeleton className="h-10 w-32 rounded-xl" />
       </div>
+      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
     </div>
   );
 }
@@ -112,18 +108,21 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
   };
 
   return (
-    <TableHead ref={setNodeRef} style={style} {...attributes}>
-        <div className="flex items-center gap-1">
-            <span {...listeners} className="cursor-grab p-1">
-                <GripVertical className="h-4 w-4 text-muted-foreground" />
+    <TableHead ref={setNodeRef} style={style} {...attributes} className="h-14 px-2 bg-slate-50/50">
+        <div className="relative flex items-center justify-center h-full w-full group">
+            <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <GripVertical className="h-3.5 w-3.5 text-slate-400" />
             </span>
             {sortable ? (
-                <Button variant="ghost" onClick={() => onSort(id)} className="px-2 py-1 -ml-1 text-xs uppercase font-bold tracking-wider">
-                {label}
-                <ArrowUpDown className="ml-2 h-4 w-4" />
-                </Button>
+                <button 
+                  onClick={() => onSort(id)} 
+                  className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
+                >
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
+                  <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
+                </button>
             ) : (
-                <span className="font-medium px-2">{label}</span>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 text-center px-4">{label}</span>
             )}
         </div>
     </TableHead>
@@ -521,72 +520,73 @@ export default function CatalogPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8">
-        <div className="flex justify-between items-center mb-4 gap-4">
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Boxes className="h-6 w-6 text-primary" />
-            Spare Parts Catalog
-          </h1>
-          <div className="flex items-center gap-2">
-            <Button onClick={() => setCreateDialogOpen(true)} className="rounded-xl h-10 px-6 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg">
-              <PlusCircle className="mr-2 h-4 w-4" />
-              New Part
-            </Button>
-            <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
-                <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-                  <DialogHeader>
-                    <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Add Spare Part</DialogTitle>
-                    <DialogDescription className="text-slate-500 font-medium">Register a technical component into the primary catalog.</DialogDescription>
-                  </DialogHeader>
-                </div>
-                <div className="p-8 overflow-y-auto flex-1">
-                  <CreateSparePartForm onPartCreated={handlePartCreated} />
-                </div>
-              </DialogContent>
-            </Dialog>
-            <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="rounded-xl h-10 border-slate-200">
-              <Upload className="mr-2 h-4 w-4" />
-              Import
-            </Button>
-            <ImportDialog 
-                isOpen={isImportDialogOpen} 
-                onOpenChange={setImportDialogOpen} 
-                onImported={handlePartsImported}
-                tableName="spare_parts"
-                templateFileName="spare_parts_template.csv"
-                columns={visibleColumns}
-            />
-            <Button variant="outline" onClick={handleExport} className="rounded-xl h-10 border-slate-200">
-              <Download className="mr-2 h-4 w-4" />
-              Export
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="rounded-xl h-10 border-slate-200">
-                  <Columns className="mr-2 h-4 w-4" />
-                  View
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="h-96 w-56 rounded-xl shadow-xl border-none p-2">
-                <ScrollArea className="h-full">
-                  <div className="px-3 py-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Active Columns</div>
-                  {columns.map(col => (
-                    <DropdownMenuCheckboxItem
-                      key={col.id}
-                      checked={col.visible}
-                      onCheckedChange={(value) => handleColumnVisibilityChange(col.id, value)}
-                      onSelect={(e) => e.preventDefault()}
-                      className="rounded-lg text-xs font-medium py-2"
-                    >
-                      {col.label}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-                </ScrollArea>
-              </DropdownMenuContent>
-            </DropdownMenu>
+      <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
+            <span>Inventory</span>
+            <ChevronRight className="h-3 w-3" />
+            <span className="text-primary">Catalog</span>
+          </div>
+          <div className="flex flex-col lg:flex-row justify-between items-center mb-4 gap-4">
+            <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Spare Parts Catalog</h1>
+            <div className="flex items-center gap-2">
+              <Button onClick={() => setCreateDialogOpen(true)} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
+                <PlusCircle className="mr-2 h-4 w-4" /> New Part
+              </Button>
+              <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
+                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
+                  <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
+                    <DialogHeader>
+                      <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Add Spare Part</DialogTitle>
+                      <DialogDescription className="text-slate-500 font-medium">Register a technical component into the primary catalog.</DialogDescription>
+                    </DialogHeader>
+                  </div>
+                  <div className="p-8 overflow-y-auto flex-1">
+                    <CreateSparePartForm onPartCreated={handlePartCreated} />
+                  </div>
+                </DialogContent>
+              </Dialog>
+              <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="rounded-xl h-12 px-5 border-slate-200 bg-white hover:bg-slate-50 shadow-sm font-bold text-xs uppercase tracking-widest">
+                <Upload className="mr-2 h-4 w-4" /> Import
+              </Button>
+              <ImportDialog 
+                  isOpen={isImportDialogOpen} 
+                  onOpenChange={setImportDialogOpen} 
+                  onImported={handlePartsImported}
+                  tableName="spare_parts"
+                  templateFileName="spare_parts_template.csv"
+                  columns={visibleColumns}
+              />
+              <Button variant="outline" onClick={handleExport} className="rounded-xl h-12 px-5 border-slate-200 bg-white hover:bg-slate-50 shadow-sm font-bold text-xs uppercase tracking-widest">
+                <Download className="mr-2 h-4 w-4" /> Export
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="rounded-xl h-12 px-5 border-slate-200 bg-white hover:bg-slate-50 shadow-sm font-bold text-xs uppercase tracking-widest">
+                    <Columns className="mr-2 h-4 w-4" /> Layout
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="h-96 w-56 rounded-xl shadow-xl border-none p-2">
+                  <ScrollArea className="h-full">
+                    <div className="px-3 py-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Active Columns</div>
+                    {columns.map(col => (
+                      <DropdownMenuCheckboxItem
+                        key={col.id}
+                        checked={col.visible}
+                        onCheckedChange={(value) => handleColumnVisibilityChange(col.id, value)}
+                        onSelect={(e) => e.preventDefault()}
+                        className="rounded-lg text-xs font-medium py-2"
+                      >
+                        {col.label}
+                      </DropdownMenuCheckboxItem>
+                    ))}
+                  </ScrollArea>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
         </div>
+
         <div className="flex flex-wrap items-center gap-4 mb-4 bg-white/40 p-2 rounded-2xl border border-white/60 shadow-sm backdrop-blur-sm">
             <div className="relative flex-1 min-w-[240px]">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -594,12 +594,12 @@ export default function CatalogPage() {
                     placeholder="Search by part name or item code..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-11 h-10 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium"
+                    className="pl-11 h-12 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-sm font-medium"
                 />
             </div>
             <div className="w-[200px]">
               <Select value={locationFilter} onValueChange={setLocationFilter}>
-                  <SelectTrigger className="h-10 bg-white border-none shadow-sm rounded-xl font-bold text-[10px] uppercase tracking-widest text-slate-600">
+                  <SelectTrigger className="h-12 bg-white border-none shadow-sm rounded-xl font-bold text-[10px] uppercase tracking-widest text-slate-600">
                       <SelectValue placeholder="All Sites" />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -614,7 +614,7 @@ export default function CatalogPage() {
             </div>
              <div className="w-[180px]">
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="h-10 bg-white border-none shadow-sm rounded-xl font-bold text-[10px] uppercase tracking-widest text-slate-600">
+                  <SelectTrigger className="h-12 bg-white border-none shadow-sm rounded-xl font-bold text-[10px] uppercase tracking-widest text-slate-600">
                       <SelectValue placeholder="Availability" />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -626,9 +626,10 @@ export default function CatalogPage() {
               </Select>
             </div>
         </div>
+
         <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
           <CardContent className="p-0">
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
+            <DndContext id="spare-parts-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
               <Table>
                 <TableHeader className="bg-slate-50/50">
                   <TableRow className="hover:bg-transparent border-b border-slate-100 h-14">
@@ -675,7 +676,8 @@ export default function CatalogPage() {
             </DndContext>
           </CardContent>
         </Card>
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm mt-4">
+
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory Scope</span>
@@ -729,29 +731,6 @@ export default function CatalogPage() {
         </div>
       </div>
        
-      <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
-          <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-            <DialogHeader>
-              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">New Spare Part</DialogTitle>
-              <DialogDescription className="text-slate-500 font-medium">Add a technical component to the primary catalog.</DialogDescription>
-            </DialogHeader>
-          </div>
-          <div className="p-8 overflow-y-auto flex-1">
-            <CreateSparePartForm onPartCreated={handlePartCreated} />
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <ImportDialog 
-          isOpen={isImportDialogOpen} 
-          onOpenChange={setImportDialogOpen} 
-          onImported={handlePartsImported}
-          tableName="spare_parts"
-          templateFileName="spare_parts_template.csv"
-          columns={visibleColumns}
-      />
-
       {selectedPart && (
         <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
