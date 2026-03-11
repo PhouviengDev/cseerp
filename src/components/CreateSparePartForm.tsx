@@ -37,25 +37,22 @@ import {
   Layers, 
   Building, 
   Settings2, 
-  Search, 
-  ChevronsUpDown, 
-  Check,
   RefreshCw,
   Barcode,
-  User,
   FlaskConical,
   ClipboardList,
   Image as ImageIcon,
-  Package
+  Package,
+  Clock,
+  CalendarCheck
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { format, isValid } from 'date-fns';
+import { format } from 'date-fns';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import type { Category, Group, Location, Project, Stock, Uom } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 
 const formatWithCommas = (value: string | number | undefined | null) => {
   if (value === undefined || value === null || value === '') return '';
@@ -70,6 +67,7 @@ const formSchema = z.object({
   item_code: z.string().min(1, 'Item Code is required.'),
   image_url: z.string().url().optional().or(z.literal('')),
   group_id: z.string().min(1, 'Group classification is required.'),
+  category_id: z.string().optional(),
   project_id: z.string().optional(),
   location_id: z.string().min(1, 'Location is required.'),
   stock_id: z.string().min(1, 'Stock is required.'),
@@ -87,11 +85,7 @@ const formSchema = z.object({
 
 type CreateSparePartFormValues = z.infer<typeof formSchema>;
 
-interface CreateSparePartFormProps {
-  onPartCreated: () => void;
-}
-
-export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps) {
+export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => void }) {
   const { toast } = useToast();
   const [categories, setCategories] = useState<Category[]>([]);
   const [allGroups, setAllGroups] = useState<Group[]>([]);
@@ -105,13 +99,20 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
   const [isSubmitting, setIsSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [categoryPopoverOpen, setCategoryPopoverOpen] = useState(false);
-  const [groupPopoverOpen, setGroupPopoverOpen] = useState(false);
-  const [projectPopoverOpen, setProjectPopoverOpen] = useState(false);
-  const [locationPopoverOpen, setLocationPopoverOpen] = useState(false);
-  const [stockPopoverOpen, setStockPopoverOpen] = useState(false);
-  const [uomPopoverOpen, setUomPopoverOpen] = useState(false);
   const [recordDateOpen, setRecordDateOpen] = useState(false);
+
+  // Inline creation states
+  const [isNewStock, setIsNewStock] = useState(false);
+  const [newStockName, setNewStockName] = useState('');
+  const [newStockCode, setNewStockCode] = useState('');
+
+  const [isNewLocation, setIsNewLocation] = useState(false);
+  const [newLocationName, setNewLocationName] = useState('');
+  const [newLocationCode, setNewLocationCode] = useState('');
+
+  const [isNewProject, setIsNewProject] = useState(false);
+  const [newProjectName, setNewProjectName] = useState('');
+  const [newProjectCode, setNewProjectCode] = useState('');
 
   const form = useForm<CreateSparePartFormValues>({
     resolver: zodResolver(formSchema),
@@ -120,6 +121,7 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
       item_code: '',
       image_url: '',
       group_id: '',
+      category_id: '',
       project_id: '',
       location_id: '',
       stock_id: '',
@@ -136,14 +138,14 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
     },
   });
 
-  const watchedCategoryId = form.watch('category_id' as any);
+  const watchedCategoryId = form.watch('category_id');
   const watchedOpeningQty = form.watch('opening_balance_quantity');
   const watchedOpeningValue = form.watch('opening_balance_value');
   const watchedExchangeRate = form.watch('exchange_rate');
   const watchedCurrency = form.watch('original_currency');
 
   useEffect(() => {
-    const fetchData = async () => {
+    async function fetchData() {
       try {
         const [catRes, grpRes, projRes, locRes, stockRes, uomRes] = await Promise.all([
           supabase.from('categories').select('*').order('name'),
@@ -162,13 +164,13 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
       } catch (err) {
         console.error(err);
       }
-    };
+    }
     fetchData();
   }, []);
 
   const handleCategoryChange = (val: string) => {
+    form.setValue('category_id', val);
     setFilteredGroups(allGroups.filter(g => g.category_id === val));
-    // Reset group if category changes
     form.setValue('group_id', '');
   }
 
@@ -213,6 +215,66 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
     } finally {
       setIsUploading(false);
     }
+  };
+
+  const handleAddNewStock = async () => {
+    if (!newStockCode || !newStockName) {
+      toast({ title: "Validation Error", description: "Please enter both code and name.", variant: "destructive" });
+      return;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { data: newStock, error } = await supabase.from('stocks').insert({ code: newStockCode, name: newStockName, user_id: user.id }).select().single();
+    if (error) {
+      toast({ title: "Error creating stock", description: error.message, variant: "destructive" });
+      return;
+    }
+    setStocks(prev => [...prev, newStock]);
+    toast({ title: "Success", description: "New stock location created." });
+    setIsNewStock(false);
+    setNewStockCode('');
+    setNewStockName('');
+    form.setValue('stock_id', newStock.id);
+  };
+
+  const handleAddNewLocation = async () => {
+    if (!newLocationCode || !newLocationName) {
+      toast({ title: "Validation Error", description: "Please enter both code and name.", variant: "destructive" });
+      return;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { data: newLoc, error } = await supabase.from('locations').insert({ code: newLocationCode, name: newLocationName, user_id: user.id }).select().single();
+    if (error) {
+      toast({ title: "Error creating location", description: error.message, variant: "destructive" });
+      return;
+    }
+    setLocations(prev => [...prev, newLoc]);
+    toast({ title: "Success", description: "New geographic location created." });
+    setIsNewLocation(false);
+    setNewLocationCode('');
+    setNewLocationName('');
+    form.setValue('location_id', newLoc.id);
+  };
+
+  const handleAddNewProject = async () => {
+    if (!newProjectCode || !newProjectName) {
+      toast({ title: "Validation Error", description: "Please enter both code and name.", variant: "destructive" });
+      return;
+    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { data: newProj, error } = await supabase.from('projects').insert({ code: newProjectCode, name: newProjectName, user_id: user.id }).select().single();
+    if (error) {
+      toast({ title: "Error creating project", description: error.message, variant: "destructive" });
+      return;
+    }
+    setProjects(prev => [...prev, newProj]);
+    toast({ title: "Success", description: "New project created." });
+    setIsNewProject(false);
+    setNewProjectCode('');
+    setNewProjectName('');
+    form.setValue('project_id', newProj.id);
   };
 
   async function onSubmit(values: CreateSparePartFormValues) {
@@ -325,101 +387,71 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
           </CardHeader>
           <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               <FormField name="category_id" render={({ field }) => (
-                <FormItem className="flex flex-col">
+                <FormItem>
                   <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Main Category</FormLabel>
-                  <Popover open={categoryPopoverOpen} onOpenChange={setCategoryPopoverOpen}>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                          <span className="truncate">{field.value ? categories.find(c => c.id === field.value)?.name : "Select category"}</span>
-                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
-                      <Command>
-                        <CommandInput placeholder="Search category..." className="h-10" />
-                        <CommandList>
-                          <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No category found.</CommandEmpty>
-                          <CommandGroup>
-                            {categories.map(c => (
-                              <CommandItem key={c.id} onSelect={() => { handleCategoryChange(c.id); field.onChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
-                                <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.id === field.value ? "opacity-100" : "opacity-0")} />
-                                {c.code} — {c.name}
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
+                  <Select onValueChange={handleCategoryChange} value={field.value || ''}>
+                    <FormControl>
+                      <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                        <SelectValue placeholder="Select category" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent className="rounded-xl border-none shadow-2xl">
+                      {categories.map(c => <SelectItem key={c.id} value={c.id} className="text-xs py-2.5">{c.code} — {c.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </FormItem>
               )} />
               
               <FormField control={form.control} name="group_id" render={({ field }) => (
-                <FormItem className="flex flex-col">
+                <FormItem>
                   <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Package className="h-3.5 w-3.5" />Technical Group *</FormLabel>
-                  <Popover open={groupPopoverOpen} onOpenChange={setGroupPopoverOpen}>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")} disabled={!watchedCategoryId}>
-                          <span className="truncate">{field.value ? allGroups.find(g => g.id === field.value)?.name : (watchedCategoryId ? "Select group" : "Pick category first")}</span>
-                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
-                      <Command>
-                        <CommandInput placeholder="Search group..." className="h-10" />
-                        <CommandList>
-                          <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No group found.</CommandEmpty>
-                          <CommandGroup>
-                            {filteredGroups.map(g => (
-                              <CommandItem key={g.id} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
-                                <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", g.id === field.value ? "opacity-100" : "opacity-0")} />
-                                {g.code} — {g.name}
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
+                  <Select onValueChange={field.onChange} value={field.value || ''} disabled={!watchedCategoryId}>
+                    <FormControl>
+                      <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                        <SelectValue placeholder={watchedCategoryId ? "Select group" : "Pick category first"} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent className="rounded-xl border-none shadow-2xl">
+                      {filteredGroups.map(g => <SelectItem key={g.id} value={g.id} className="text-xs py-2.5">{g.code} — {g.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )} />
 
-              <FormField control={form.control} name="project_id" render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Settings2 className="h-3.5 w-3.5" />Project Context</FormLabel>
-                  <Popover open={projectPopoverOpen} onOpenChange={setProjectPopoverOpen}>
-                    <PopoverTrigger asChild>
+              <div className="flex flex-col gap-2">
+                <FormField control={form.control} name="project_id" render={({ field }) => (
+                  <FormItem>
+                    <div className="flex items-center justify-between">
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Settings2 className="h-3.5 w-3.5" />Project Context</FormLabel>
+                      {!isNewProject && <Button type="button" variant="ghost" onClick={() => setIsNewProject(true)} className="h-6 px-2 text-[8px] uppercase font-bold text-primary hover:bg-primary/5 rounded-md">+ Create</Button>}
+                    </div>
+                    <Select onValueChange={field.onChange} value={field.value || ''}>
                       <FormControl>
-                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                          <span className="truncate">{field.value ? projects.find(p => p.id === field.value)?.name : "General / Internal"}</span>
-                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
-                        </Button>
+                        <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                          <SelectValue placeholder="General / Internal" />
+                        </SelectTrigger>
                       </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
-                      <Command>
-                        <CommandInput placeholder="Search project..." className="h-10" />
-                        <CommandList>
-                          <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No project found.</CommandEmpty>
-                          <CommandGroup>
-                            {projects.map(p => (
-                              <CommandItem key={p.id} onSelect={() => { field.onChange(p.id); setProjectPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
-                                <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", p.id === field.value ? "opacity-100" : "opacity-0")} />
-                                {p.name}
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                </FormItem>
-              )} />
+                      <SelectContent className="rounded-xl border-none shadow-2xl">
+                        {projects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs py-2.5">{p.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )} />
+                {isNewProject && (
+                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-3 animate-in slide-in-from-top-2">
+                    <p className="text-[10px] font-bold text-slate-900 uppercase">New Project</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Input placeholder="Code" value={newProjectCode} onChange={e => setNewProjectCode(e.target.value)} className="h-8 text-[10px]" />
+                      <Input placeholder="Name" value={newProjectName} onChange={e => setNewProjectName(e.target.value)} className="h-8 text-[10px]" />
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <Button type="button" variant="ghost" size="sm" onClick={() => setIsNewProject(false)} className="h-7 text-[9px]">Cancel</Button>
+                      <Button type="button" size="sm" onClick={handleAddNewProject} className="h-7 text-[9px]">Save</Button>
+                    </div>
+                  </div>
+                )}
+              </div>
           </CardContent>
         </Card>
 
@@ -430,112 +462,102 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
               Logistics & Inventory Balance
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              <FormField control={form.control} name="location_id" render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Physical Site *</FormLabel>
-                  <Popover open={locationPopoverOpen} onOpenChange={setLocationPopoverOpen}>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                          <span className="truncate">{field.value ? locations.find(l => l.id === field.value)?.name : "Select warehouse/site"}</span>
-                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
-                      <Command>
-                        <CommandInput placeholder="Search location..." className="h-10" />
-                        <CommandList>
-                          <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No location found.</CommandEmpty>
-                          <CommandGroup>
-                            {locations.map(l => (
-                              <CommandItem key={l.id} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
-                                <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", l.id === field.value ? "opacity-100" : "opacity-0")} />
-                                {l.name}
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              )} />
-              
-              <FormField control={form.control} name="stock_id" render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><FlaskConical className="h-3.5 w-3.5" />Primary Stock *</FormLabel>
-                  <Popover open={stockPopoverOpen} onOpenChange={setStockPopoverOpen}>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                          <span className="truncate">{field.value ? stocks.find(s => s.id === field.value)?.name : "Assign to stock"}</span>
-                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
-                      <Command>
-                        <CommandInput placeholder="Search stocks..." className="h-10" />
-                        <CommandList>
-                          <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No stock found.</CommandEmpty>
-                          <CommandGroup>
-                            {stocks.map(s => (
-                              <CommandItem key={s.id} onSelect={() => { field.onChange(s.id); setStockPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
-                                <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", s.id === field.value ? "opacity-100" : "opacity-0")} />
-                                {s.name} ({s.code})
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              )} />
+          <CardContent className="p-6 space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <div className="flex flex-col gap-2">
+                    <FormField control={form.control} name="location_id" render={({ field }) => (
+                      <FormItem>
+                        <div className="flex items-center justify-between">
+                          <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Physical Site *</FormLabel>
+                          {!isNewLocation && <Button type="button" variant="ghost" onClick={() => setIsNewLocation(true)} className="h-6 px-2 text-[8px] uppercase font-bold text-primary hover:bg-primary/5 rounded-md">+ Create</Button>}
+                        </div>
+                        <Select onValueChange={field.onChange} value={field.value || ''}>
+                          <FormControl>
+                            <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                              <SelectValue placeholder="Select site" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent className="rounded-xl border-none shadow-2xl">
+                            {locations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs py-2.5">{l.name}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    {isNewLocation && (
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-3 animate-in slide-in-from-top-2">
+                        <p className="text-[10px] font-bold text-slate-900 uppercase">New Location</p>
+                        <div className="grid grid-cols-2 gap-2">
+                          <Input placeholder="Code" value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} className="h-8 text-[10px]" />
+                          <Input placeholder="Name" value={newLocationName} onChange={e => setNewLocationName(e.target.value)} className="h-8 text-[10px]" />
+                        </div>
+                        <div className="flex justify-end gap-2">
+                          <Button type="button" variant="ghost" size="sm" onClick={() => setIsNewLocation(false)} className="h-7 text-[9px]">Cancel</Button>
+                          <Button type="button" size="sm" onClick={handleAddNewLocation} className="h-7 text-[9px]">Save</Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
 
-              <FormField control={form.control} name="uom_id" render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Boxes className="h-3.5 w-3.5" />Unit of Measure *</FormLabel>
-                  <Popover open={uomPopoverOpen} onOpenChange={setUomPopoverOpen}>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                          <span className="truncate">{field.value ? uoms.find(u => u.id === field.value)?.name : "Select UoM"}</span>
-                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
-                      <Command>
-                        <CommandInput placeholder="Search units..." className="h-10" />
-                        <CommandList>
-                          <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No UoM found.</CommandEmpty>
-                          <CommandGroup>
-                            {uoms.map(u => (
-                              <CommandItem key={u.id} onSelect={() => { field.onChange(u.id); setUomPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
-                                <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", u.id === field.value ? "opacity-100" : "opacity-0")} />
-                                {u.name}
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              )} />
+                  <div className="flex flex-col gap-2">
+                    <FormField control={form.control} name="stock_id" render={({ field }) => (
+                      <FormItem>
+                        <div className="flex items-center justify-between">
+                          <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><FlaskConical className="h-3.5 w-3.5" />Primary Stock *</FormLabel>
+                          {!isNewStock && <Button type="button" variant="ghost" onClick={() => setIsNewStock(true)} className="h-6 px-2 text-[8px] uppercase font-bold text-primary hover:bg-primary/5 rounded-md">+ Create</Button>}
+                        </div>
+                        <Select onValueChange={field.onChange} value={field.value || ''}>
+                          <FormControl>
+                            <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                              <SelectValue placeholder="Assign to stock" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent className="rounded-xl border-none shadow-2xl">
+                            {stocks.map(s => <SelectItem key={s.id} value={s.id} className="text-xs py-2.5">{s.name} ({s.code})</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    {isNewStock && (
+                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-3 animate-in slide-in-from-top-2">
+                        <p className="text-[10px] font-bold text-slate-900 uppercase">New Stock Entity</p>
+                        <div className="grid grid-cols-2 gap-2">
+                          <Input placeholder="Code" value={newStockCode} onChange={e => setNewStockCode(e.target.value)} className="h-8 text-[10px]" />
+                          <Input placeholder="Name" value={newStockName} onChange={e => setNewStockName(e.target.value)} className="h-8 text-[10px]" />
+                        </div>
+                        <div className="flex justify-end gap-2">
+                          <Button type="button" variant="ghost" size="sm" onClick={() => setIsNewStock(false)} className="h-7 text-[9px]">Cancel</Button>
+                          <Button type="button" size="sm" onClick={handleAddNewStock} className="h-7 text-[9px]">Save</Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
 
-              <FormField control={form.control} name="opening_balance_quantity" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ClipboardList className="h-3.5 w-3.5" />Opening Quantity</FormLabel>
-                  <FormControl><Input type="number" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
-                </FormItem>
-              )} />
+                  <FormField control={form.control} name="uom_id" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Boxes className="h-3.5 w-3.5" />Unit of Measure *</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value || ''}>
+                        <FormControl>
+                          <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                            <SelectValue placeholder="Select UoM" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent className="rounded-xl border-none shadow-2xl">
+                          {uoms.map(u => <SelectItem key={u.id} value={u.id} className="text-xs py-2.5">{u.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+
+                  <FormField control={form.control} name="opening_balance_quantity" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ClipboardList className="h-3.5 w-3.5" />Opening Quantity</FormLabel>
+                      <FormControl><Input type="number" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
+              </div>
           </CardContent>
         </Card>
 
@@ -645,7 +667,7 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
         <div className="flex justify-end pt-4 pb-10">
             <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95 uppercase tracking-widest">
               {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              Save Spare Part
+              {isSubmitting ? 'Archiving Spare Part...' : 'Save Spare Part'}
             </Button>
         </div>
       </form>
