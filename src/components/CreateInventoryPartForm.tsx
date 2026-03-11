@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -337,74 +338,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
               )} />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  <FormField control={form.control} name="item_name" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />Part Name *</FormLabel>
-                      <FormControl><Input {...field} placeholder="e.g. Ethernet Cable 2m" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="item_code" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Internal SKU / Code *</FormLabel>
-                      <FormControl><Input {...field} placeholder="INV-XXXXX" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="brand" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />Brand</FormLabel>
-                      <FormControl><Input {...field} placeholder="e.g. Belden" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="size" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Maximize className="h-3.5 w-3.5" />Size</FormLabel>
-                      <FormControl><Input {...field} placeholder="e.g. 2 Meters" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="item_barcode" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Barcode className="h-3.5 w-3.5" />Barcode</FormLabel>
-                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="Universal ID" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
-                    </FormItem>
-                  )} />
-
-                  <FormField name="category_id" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Classification</FormLabel>
-                      <Select onValueChange={handleCategoryChange} value={field.value || ''}>
-                        <FormControl>
-                          <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
-                            <SelectValue placeholder="Select category" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent className="rounded-xl border-none shadow-2xl">
-                          {categories.map(c => <SelectItem key={c.id} value={c.id} className="text-xs py-2.5">{c.code} — {c.name}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </FormItem>
-                  )} />
-                  
-                  <FormField control={form.control} name="group_id" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Package className="h-3.5 w-3.5" />Inventory Group *</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value || ''} disabled={!watchedCategoryId}>
-                        <FormControl>
-                          <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
-                            <SelectValue placeholder={watchedCategoryId ? "Select group" : "Pick category first"} />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent className="rounded-xl border-none shadow-2xl">
-                          {filteredGroups.map(g => <SelectItem key={g.id} value={g.id} className="text-xs py-2.5">{g.code} — {g.name}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-
+                  {/* 1. Budget/Project */}
                   <div className="flex flex-col gap-2">
                     <FormField control={form.control} name="project_id" render={({ field }) => (
                       <FormItem>
@@ -438,6 +372,85 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                       </div>
                     )}
                   </div>
+
+                  {/* 2. Classification */}
+                  <FormField name="category_id" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Classification</FormLabel>
+                      <Select onValueChange={handleCategoryChange} value={field.value || ''}>
+                        <FormControl>
+                          <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                            <SelectValue placeholder="Select category" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent className="rounded-xl border-none shadow-2xl">
+                          {categories.map(c => <SelectItem key={c.id} value={c.id} className="text-xs py-2.5">{c.code} — {c.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )} />
+                  
+                  {/* 3. Inventory Group */}
+                  <FormField control={form.control} name="group_id" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Package className="h-3.5 w-3.5" />Inventory Group *</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value || ''} disabled={!watchedCategoryId}>
+                        <FormControl>
+                          <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                            <SelectValue placeholder={watchedCategoryId ? "Select group" : "Pick category first"} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent className="rounded-xl border-none shadow-2xl">
+                          {filteredGroups.map(g => <SelectItem key={g.id} value={g.id} className="text-xs py-2.5">{g.code} — {g.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+
+                  {/* 4. Part Name */}
+                  <FormField control={form.control} name="item_name" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />Part Name *</FormLabel>
+                      <FormControl><Input {...field} placeholder="e.g. Ethernet Cable 2m" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+
+                  {/* 5. Internal SKU / Code */}
+                  <FormField control={form.control} name="item_code" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Internal SKU / Code *</FormLabel>
+                      <FormControl><Input {...field} placeholder="INV-XXXXX" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+
+                  {/* 6. Brand */}
+                  <FormField control={form.control} name="brand" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />Brand</FormLabel>
+                      <FormControl><Input {...field} placeholder="e.g. Belden" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+
+                  {/* 7. Size */}
+                  <FormField control={form.control} name="size" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Maximize className="h-3.5 w-3.5" />Size</FormLabel>
+                      <FormControl><Input {...field} placeholder="e.g. 2 Meters" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+
+                  {/* 8. Barcode */}
+                  <FormField control={form.control} name="item_barcode" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Barcode className="h-3.5 w-3.5" />Barcode</FormLabel>
+                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="Universal ID" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
               </div>
           </CardContent>
         </Card>
