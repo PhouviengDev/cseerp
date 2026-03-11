@@ -44,7 +44,8 @@ import {
   Barcode,
   User,
   FlaskConical,
-  ClipboardList
+  ClipboardList,
+  Image as ImageIcon
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format, isValid } from 'date-fns';
@@ -324,7 +325,7 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
         {/* Section 2: Taxonomy & Scope */}
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
-            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+            <CardTitle className="text-[11px) font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
               <Layers className="h-3.5 w-3.5 text-primary"/>
               Taxonomy & Scope
             </CardTitle>
@@ -349,7 +350,7 @@ export function CreateSparePartForm({ onPartCreated }: CreateSparePartFormProps)
                           <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No category found.</CommandEmpty>
                           <CommandGroup>
                             {categories.map(c => (
-                              <CommandItem key={c.id} onSelect={() => { handleCategoryChange(c.id); field.onChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                              <CommandItem key={c.id} onSelect={() => { field.onChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                 <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.id === field.value ? "opacity-100" : "opacity-0")} />
                                 {c.code} — {c.name}
                               </CommandItem>
