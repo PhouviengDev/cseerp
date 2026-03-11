@@ -44,7 +44,8 @@ import {
   Image as ImageIcon,
   Package,
   Clock,
-  CalendarCheck
+  CalendarCheck,
+  User
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
