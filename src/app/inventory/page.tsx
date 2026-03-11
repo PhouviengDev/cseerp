@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Upload, Download, Search, Columns, ArrowUpDown, GripVertical, Edit, Trash2 } from 'lucide-react';
+import { PlusCircle, Upload, Download, Search, Columns, ArrowUpDown, GripVertical, Edit, Trash2, Loader2 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,7 +42,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { CreateProductForm } from '@/components/CreateProductForm';
+import { CreateInventoryPartForm } from '@/components/CreateInventoryPartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
 import Papa from 'papaparse';
@@ -66,6 +66,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Card, CardContent } from '@/components/ui/card';
 
 
 function InventorySkeleton() {
@@ -520,21 +521,25 @@ export default function InventoryPage() {
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
         <div className="flex justify-between items-center mb-4 gap-4">
-          <h1 className="text-2xl font-bold">Inventory Parts</h1>
+          <h1 className="text-2xl font-bold">Inventory Register</h1>
           <div className="flex items-center gap-2">
             <Button onClick={() => setCreateDialogOpen(true)}>
               <PlusCircle className="mr-2 h-4 w-4" />
-              Create
+              New Entry
             </Button>
             <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                  <DialogTitle>Create New Product</DialogTitle>
-                  <DialogDescription>
-                    Fill out the form below to add a new product definition.
-                  </DialogDescription>
-                </DialogHeader>
-                <CreateProductForm onProductCreated={handlePartCreated} />
+              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
+                <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
+                  <DialogHeader>
+                    <DialogTitle className="text-3xl font-serif font-bold text-slate-900">New Inventory Item</DialogTitle>
+                    <DialogDescription className="text-slate-500 font-medium">
+                      Register a bulk item or consumable into the organization inventory.
+                    </DialogDescription>
+                  </DialogHeader>
+                </div>
+                <div className="p-8 overflow-y-auto flex-1">
+                  <CreateInventoryPartForm onPartCreated={handlePartCreated} />
+                </div>
               </DialogContent>
             </Dialog>
             <Button variant="outline" onClick={() => setImportDialogOpen(true)}>
@@ -620,7 +625,7 @@ export default function InventoryPage() {
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
             <Table>
               <TableHeader>
-                <TableRow>
+                <TableRow className="bg-slate-50/50">
                   <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
                     {visibleColumns.map((column) => (
                       <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
@@ -638,7 +643,7 @@ export default function InventoryPage() {
                   </TableRow>
                 ) : paginatedParts.length > 0 ? (
                   paginatedParts.map((part) => (
-                    <TableRow key={part.id} className="group hover:bg-muted/30 transition-colors">
+                    <TableRow key={part.id} className="group hover:bg-muted/30 transition-colors h-20 border-b border-slate-50 last:border-0">
                       {visibleColumns.map(column => (
                         <TableCell key={column.id} className="py-3">
                           {renderCellContent(part, column.id)}
@@ -646,10 +651,10 @@ export default function InventoryPage() {
                       ))}
                       <TableCell className="text-right pr-6 py-3">
                         <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-8 w-8">
-                            <Edit className="h-4 w-4" />
+                          <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all">
+                            <Edit className="h-4 w-4 text-slate-600" />
                           </Button>
-                          <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-8 w-8 text-destructive hover:bg-destructive/10">
+                          <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm">
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -658,8 +663,8 @@ export default function InventoryPage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center text-muted-foreground">
-                      No inventory parts found.
+                    <TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center text-muted-foreground italic">
+                      No inventory parts found matching your criteria.
                     </TableCell>
                   </TableRow>
                 )}
@@ -667,11 +672,14 @@ export default function InventoryPage() {
             </Table>
           </DndContext>
         </div>
-        <div className="flex items-center justify-between mt-4 text-sm text-muted-foreground bg-muted/20 p-4 rounded-xl border">
-          <div className="flex items-center gap-4">
-            <span>Page {page} of {totalPages}</span>
+        <div className="flex flex-col sm:flex-row items-center justify-between mt-4 text-sm text-muted-foreground bg-white/40 p-4 rounded-xl border border-white/60 shadow-sm backdrop-blur-sm gap-4">
+          <div className="flex items-center gap-8">
             <div className="flex items-center gap-2">
-                <span>Rows:</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory Range</span>
+              <span className="font-bold text-slate-900">{filteredAndSortedParts.length} Records</span>
+            </div>
+            <div className="flex items-center gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span>
                 <Select
                     value={String(rowsPerPage)}
                     onValueChange={(value) => {
@@ -679,14 +687,11 @@ export default function InventoryPage() {
                         setPage(1);
                     }}
                 >
-                    <SelectTrigger className="w-20 h-8">
+                    <SelectTrigger className="w-[70px] h-8 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]">
                         <SelectValue />
                     </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="10">10</SelectItem>
-                        <SelectItem value="25">25</SelectItem>
-                        <SelectItem value="50">50</SelectItem>
-                        <SelectItem value="100">100</SelectItem>
+                    <SelectContent className="rounded-xl border-none shadow-2xl">
+                        {[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}
                     </SelectContent>
                 </Select>
             </div>
@@ -697,14 +702,19 @@ export default function InventoryPage() {
                   size="sm"
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                   disabled={page === 1}
+                  className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs"
                 >
                   Previous
                 </Button>
+                <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">
+                  Page {page} of {totalPages || 1}
+                </div>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                   disabled={page >= totalPages}
+                  className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs"
                 >
                   Next
                 </Button>
@@ -714,37 +724,43 @@ export default function InventoryPage() {
        {/* Edit Part Dialog */}
       {selectedPart && (
         <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Edit Inventory Part</DialogTitle>
-              <DialogDescription>
-                Update the details for "{selectedPart.item_name}".
-              </DialogDescription>
-            </DialogHeader>
-            <EditPartForm
-              part={selectedPart}
-              onPartUpdated={handlePartUpdated}
-              tableName="inventory_parts"
-            />
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
+            <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
+              <DialogHeader>
+                <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Inventory Item</DialogTitle>
+                <DialogDescription className="text-slate-500 font-medium">
+                  Update metadata for "{selectedPart.item_name}".
+                </DialogDescription>
+              </DialogHeader>
+            </div>
+            <div className="p-8 overflow-y-auto flex-1">
+              <EditPartForm
+                part={selectedPart}
+                onPartUpdated={handlePartUpdated}
+                tableName="inventory_parts"
+              />
+            </div>
           </DialogContent>
         </Dialog>
       )}
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the part
-              "{selectedPart?.item_name}" from the database.
-            </AlertDialogDescription>
+        <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10">
+          <AlertDialogHeader className="space-y-4">
+            <div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0">
+              <Trash2 className="h-8 w-8 text-destructive" />
+            </div>
+            <div className="space-y-2">
+              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Part Record?</AlertDialogTitle>
+              <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
+                This will permanently remove <strong>"{selectedPart?.item_name}"</strong> from the catalog. All historical data for this item will be lost.
+              </AlertDialogDescription>
+            </div>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Delete
-            </AlertDialogAction>
+          <AlertDialogFooter className="mt-10 gap-3">
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
