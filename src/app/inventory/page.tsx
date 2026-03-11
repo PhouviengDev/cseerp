@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -77,7 +78,7 @@ function InventorySkeleton() {
         <Table>
           <TableHeader>
             <TableRow>
-              {[...Array(14)].map((_, i) => (
+              {[...Array(12)].map((_, i) => (
                 <TableHead key={i}>
                   <Skeleton className="h-5 w-24" />
                 </TableHead>
@@ -87,7 +88,7 @@ function InventorySkeleton() {
           <TableBody>
             {[...Array(5)].map((_, i) => (
               <TableRow key={i}>
-                {[...Array(14)].map((_, j) => (
+                {[...Array(12)].map((_, j) => (
                   <TableCell key={j}>
                     <Skeleton className="h-5 w-full" />
                   </TableCell>
@@ -135,14 +136,12 @@ export default function InventoryPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [parts, setParts] = useState<SparePart[]>([]);
-  const [allLocations, setAllLocations] = useState<Location[]>([]);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const [isImportDialogOpen, setImportDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [locationFilter, setLocationFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const router = useRouter();
   const { toast } = useToast();
@@ -155,8 +154,6 @@ export default function InventoryPage() {
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'brand', label: 'Brand', visible: true, sortable: true },
     { id: 'size', label: 'Size', visible: true, sortable: true },
-    { id: 'location_name', label: 'Location Name', visible: true, sortable: true },
-    { id: 'stock_name', label: 'Stock', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
     { id: 'opening_balance_quantity', label: 'Opening Balance', visible: false, sortable: true },
@@ -233,8 +230,6 @@ export default function InventoryPage() {
               name
             )
           ),
-          locations (name),
-          stocks (name, code),
           uom (name)
         `)
         .order('created_at', { ascending: false });
@@ -252,17 +247,6 @@ export default function InventoryPage() {
     }
   };
   
-  const fetchLocations = async () => {
-    try {
-      const { data, error } = await supabase.from('locations').select('*').order('name', { ascending: true });
-      if (error) throw error;
-      setAllLocations(data || []);
-    } catch (error) {
-      toast({ title: 'Error fetching locations', description: (error as Error).message, variant: 'destructive' });
-    }
-  }
-
-
   useEffect(() => {
     const getSessionAndData = async () => {
       setLoading(true);
@@ -274,11 +258,7 @@ export default function InventoryPage() {
         return;
       }
 
-      await Promise.all([
-        fetchParts(),
-        fetchLocations()
-      ]);
-
+      await fetchParts();
       setLoading(false);
     };
 
@@ -321,8 +301,7 @@ export default function InventoryPage() {
     }
     const orderedHeaders = [
       "category_code", "category_name", "group_code", "group_name", "item_code", "item_name", "brand", "size",
-      "image_url", "location_code", "location_name", "stock_name", "stock_code",
-      "opening_balance_quantity", "opening_balance_value", "received_quantity", "total_quantity",
+      "image_url", "opening_balance_quantity", "opening_balance_value", "received_quantity", "total_quantity",
       "unit_of_measure", "original_currency", "monthly_received_value", "cumulative_received_value",
       "exchange_rate", "equivalent_in_usd", "unit_price_usd", "issued_quantity", "issued_value_usd",
       "remaining_quantity", "remaining_value_usd", "status", "item_barcode", "recorded_by", "record_date"
@@ -402,13 +381,11 @@ export default function InventoryPage() {
         part.item_code?.toLowerCase().includes(query) ||
         part.item_name?.toLowerCase().includes(query)
       );
-
-      const locationMatch = locationFilter === 'all' || part.location_id === locationFilter;
       
       const partStatus = getPartStatus(part.remaining_quantity);
       const statusMatch = statusFilter === 'all' || partStatus === statusFilter;
 
-      return searchMatch && locationMatch && statusMatch;
+      return searchMatch && statusMatch;
     });
 
     if (sortColumn) {
@@ -420,8 +397,6 @@ export default function InventoryPage() {
           switch(column) {
             case 'category_name': return part.groups?.categories?.name;
             case 'group_name': return part.groups?.name;
-            case 'location_name': return part.locations?.name;
-            case 'stock_name': return part.stocks?.name;
             case 'uom_name': return part.uom?.name;
             case 'status': return getPartStatus(part.remaining_quantity);
             default: return (part as any)[column];
@@ -453,7 +428,7 @@ export default function InventoryPage() {
     }
 
     return filtered;
-  }, [parts, searchQuery, locationFilter, statusFilter, sortColumn, sortDirection]);
+  }, [parts, searchQuery, statusFilter, sortColumn, sortDirection]);
 
   // Pagination logic
   const paginatedParts = useMemo(() => {
@@ -485,8 +460,6 @@ export default function InventoryPage() {
       case 'item_name': return <span className="font-medium">{part.item_name || 'N/A'}</span>;
       case 'brand': return part.brand || 'N/A';
       case 'size': return part.size || 'N/A';
-      case 'location_name': return part.locations?.name || 'N/A';
-      case 'stock_name': return part.stocks ? `${part.stocks.name} (${part.stocks.code})` : 'N/A';
       case 'opening_balance_quantity': return part.opening_balance_quantity || 0;
       case 'opening_balance_value': return part.opening_balance_value || 0;
       case 'received_quantity': return part.received_quantity || 0;
@@ -596,21 +569,6 @@ export default function InventoryPage() {
                     className="pl-10 w-full max-w-sm"
                 />
             </div>
-            <div className="w-full max-w-xs">
-              <Select value={locationFilter} onValueChange={setLocationFilter}>
-                  <SelectTrigger>
-                      <SelectValue placeholder="Filter by Location" />
-                  </SelectTrigger>
-                  <SelectContent>
-                      <SelectItem value="all">All Locations</SelectItem>
-                      {allLocations.map(loc => (
-                          <SelectItem key={loc.id} value={loc.id}>
-                              {loc.name}
-                          </SelectItem>
-                      ))}
-                  </SelectContent>
-              </Select>
-            </div>
              <div className="w-full max-w-xs">
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                   <SelectTrigger>
@@ -695,7 +653,7 @@ export default function InventoryPage() {
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl">
-                        {[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}
+                        {[10, 20, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}
                     </SelectContent>
                 </Select>
             </div>

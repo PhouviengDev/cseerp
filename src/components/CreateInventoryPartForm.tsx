@@ -30,13 +30,11 @@ import {
   Upload, 
   Boxes, 
   Banknote, 
-  MapPin, 
   Hash, 
   Tag, 
   CheckCircle2, 
   Info, 
   Layers, 
-  Building, 
   Settings2, 
   RefreshCw,
   Barcode,
@@ -44,11 +42,6 @@ import {
   ClipboardList,
   Image as ImageIcon,
   Package,
-  User,
-  Check,
-  ChevronsUpDown,
-  Search,
-  MessageSquare,
   Maximize,
   Trash2
 } from 'lucide-react';
@@ -56,10 +49,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { format } from 'date-fns';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { useEffect, useState, useRef } from 'react';
-import type { Category, Group, Location, Project, Uom } from '@/types';
+import type { Category, Group, Project, Uom } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { Textarea } from './ui/textarea';
 
 const formatWithCommas = (value: string | number | undefined | null) => {
   if (value === undefined || value === null || value === '') return '';
@@ -78,8 +70,6 @@ const formSchema = z.object({
   group_id: z.string().min(1, 'Group classification is required.'),
   category_id: z.string().optional(),
   project_id: z.string().optional(),
-  location_id: z.string().min(1, 'Location is required.'),
-  stock_name: z.string().min(1, 'Stock name is required.'),
   uom_id: z.string().min(1, 'Unit of Measure is required.'),
   opening_balance_quantity: z.coerce.number().min(0),
   opening_balance_value: z.coerce.number().min(0),
@@ -100,7 +90,6 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
   const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [locations, setLocations] = useState<Location[]>([]);
   const [uoms, setUoms] = useState<Uom[]>([]);
   
   const [isUploading, setIsUploading] = useState(false);
@@ -110,10 +99,6 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
   const [recordDateOpen, setRecordDateOpen] = useState(false);
 
   // Inline creation states
-  const [isNewLocation, setIsNewLocation] = useState(false);
-  const [newLocationName, setNewLocationName] = useState('');
-  const [newLocationCode, setNewLocationCode] = useState('');
-
   const [isNewProject, setIsNewProject] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
   const [newProjectCode, setNewProjectCode] = useState('');
@@ -129,8 +114,6 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
       group_id: '',
       category_id: '',
       project_id: '',
-      location_id: '',
-      stock_name: '',
       uom_id: '',
       opening_balance_quantity: 0,
       opening_balance_value: 0,
@@ -153,17 +136,15 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
   useEffect(() => {
     async function fetchData() {
       try {
-        const [catRes, grpRes, projRes, locRes, uomRes] = await Promise.all([
+        const [catRes, grpRes, projRes, uomRes] = await Promise.all([
           supabase.from('categories').select('*').order('name'),
           supabase.from('groups').select('*').order('name'),
           supabase.from('projects').select('*').order('name'),
-          supabase.from('locations').select('*').order('name'),
           supabase.from('uom').select('*').order('name')
         ]);
         setAllCategories(catRes.data || []);
         setAllGroups(grpRes.data || []);
         setProjects(projRes.data || []);
-        setLocations(locRes.data || []);
         setUoms(uomRes.data || []);
       } catch (err) {
         console.error(err);
@@ -219,26 +200,6 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
     } finally {
       setIsUploading(false);
     }
-  };
-
-  const handleAddNewLocation = async () => {
-    if (!newLocationCode || !newLocationName) {
-      toast({ title: "Validation Error", description: "Please enter both code and name.", variant: "destructive" });
-      return;
-    }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data: newLoc, error } = await supabase.from('locations').insert({ code: newLocationCode, name: newLocationName, user_id: user.id }).select().single();
-    if (error) {
-      toast({ title: "Error creating location", description: error.message, variant: "destructive" });
-      return;
-    }
-    setLocations(prev => [...prev, newLoc]);
-    toast({ title: "Success", description: "New geographic location created." });
-    setIsNewLocation(false);
-    setNewLocationCode('');
-    setNewLocationName('');
-    form.setValue('location_id', newLoc.id);
   };
 
   const handleAddNewProject = async () => {
@@ -458,55 +419,12 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-              <MapPin className="h-3.5 w-3.5 text-primary"/>
-              Logistics & Initial Balance
+              <Boxes className="h-3.5 w-3.5 text-primary"/>
+              Initial Balance
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  <div className="flex flex-col gap-2">
-                    <FormField control={form.control} name="location_id" render={({ field }) => (
-                      <FormItem>
-                        <div className="flex items-center justify-between">
-                          <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Physical Site *</FormLabel>
-                          {!isNewLocation && <Button type="button" variant="ghost" onClick={() => setIsNewLocation(true)} className="h-6 px-2 text-[8px] uppercase font-bold text-primary hover:bg-primary/5 rounded-md">+ Create</Button>}
-                        </div>
-                        <Select onValueChange={field.onChange} value={field.value || ''}>
-                          <FormControl>
-                            <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
-                              <SelectValue placeholder="Select location" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent className="rounded-xl border-none shadow-2xl">
-                            {locations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs py-2.5">{l.name}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    {isNewLocation && (
-                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-3 animate-in slide-in-from-top-2">
-                        <p className="text-[10px] font-bold text-slate-900 uppercase">New Location</p>
-                        <div className="grid grid-cols-2 gap-2">
-                          <Input placeholder="Code" value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} className="h-8 text-[10px]" />
-                          <Input placeholder="Name" value={newLocationName} onChange={e => setNewLocationName(e.target.value)} className="h-8 text-[10px]" />
-                        </div>
-                        <div className="flex justify-end gap-2">
-                          <Button type="button" variant="ghost" size="sm" onClick={() => setIsNewLocation(false)} className="h-7 text-[9px]">Cancel</Button>
-                          <Button type="button" size="sm" onClick={handleAddNewLocation} className="h-7 text-[9px]">Save</Button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <FormField control={form.control} name="stock_name" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><FlaskConical className="h-3.5 w-3.5" />Storage Stock *</FormLabel>
-                      <FormControl><Input {...field} placeholder="e.g. IT Vault" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-
                   <FormField control={form.control} name="uom_id" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Boxes className="h-3.5 w-3.5" />Unit of Measure *</FormLabel>
