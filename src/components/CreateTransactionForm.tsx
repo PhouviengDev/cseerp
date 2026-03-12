@@ -82,7 +82,6 @@ const formSchema = z.object({
   pr_code: z.string().optional(),
   received_quantity: z.coerce.number().optional(),
   total_price: z.coerce.number().optional(),
-  total_price_lak: z.coerce.number().optional(),
   received_by: z.string().optional(),
   receiving_type: z.string().optional(),
   receiving_datetime: z.date().optional(),
@@ -100,11 +99,6 @@ const formSchema = z.object({
 });
 
 type CreateTransactionFormValues = z.infer<typeof formSchema>;
-
-interface CreateTransactionFormProps {
-  transactionType: 'Receive' | 'Issue';
-  onTransactionCreated: () => void;
-}
 
 export function CreateTransactionForm({ transactionType, onTransactionCreated }: CreateTransactionFormProps) {
   const { toast } = useToast();
@@ -167,7 +161,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
     fetchAllParts();
   }, []);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const qty = Number(isReceive ? received_quantity : issued_quantity) || 0;
     const price = Number(unit_price) || 0;
     const total = qty * price;
@@ -185,14 +179,12 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated.');
 
-      // Normalize optional fields to handle DB constraints
       const normalizedLocationId = data.location_id === '' ? null : data.location_id;
 
-      // Base Transaction structure
       let transactionData: any = {
           user_id: user.id,
-          transaction_type: transactionType, // 'Receive' or 'Issue' (matches enum precisely)
-          part_type: data.part_type, // 'spare_parts', 'inventory_parts', or 'asset_parts'
+          transaction_type: transactionType,
+          part_type: data.part_type,
           item_code: data.item_code,
           item_name: data.item_name,
           unit_of_measure: data.unit_of_measure || null,
@@ -209,14 +201,10 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
               pr_code: data.pr_code || null,
               received_quantity: data.received_quantity || 0,
               total_price: data.total_price || 0,
-              total_price_lak: data.total_price_lak || 0,
-              received_by: data.received_by || user.email, // Map identity to received_by
+              received_by: data.received_by || user.email,
           };
           if (data.receiving_datetime) {
               transactionData.receiving_datetime = data.receiving_datetime.toISOString();
-          }
-          if (data.receiving_type) {
-              transactionData.receiving_type = data.receiving_type;
           }
       } else if (isIssue) {
           transactionData = {
@@ -224,8 +212,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
               issued_quantity: data.issued_quantity || 0,
               total_price_usd: data.total_price_usd || 0,
               requested_by: data.requested_by || null,
-              issued_by: data.issued_by || user.email, // Map identity to issued_by
-              issue_time: data.issue_time || null,
+              issued_by: data.issued_by || user.email,
           };
           if (data.issue_date) {
               transactionData.issue_date = data.issue_date.toISOString();
@@ -272,7 +259,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
               <Package className="h-3.5 w-3.5 text-primary"/>
-              Identity & Item Selection
+              Item Selection
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -334,13 +321,6 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                 <FormMessage />
               </FormItem>
             )} />
-
-            <FormField control={form.control} name="item_name" render={({ field }) => (
-              <FormItem className="md:col-span-2">
-                <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />Display Name</FormLabel>
-                <FormControl><Input {...field} readOnly className="h-10 bg-slate-100/50 border-slate-200 rounded-xl font-bold px-4 text-xs text-slate-500 cursor-not-allowed"/></FormControl>
-              </FormItem>
-            )} />
           </CardContent>
         </Card>
 
@@ -376,30 +356,6 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                       <FormControl><Input readOnly value={formatWithCommas(field.value)} className="h-10 bg-primary/5 border-primary/10 rounded-xl font-bold px-4 text-xs text-primary shadow-inner"/></FormControl>
                     </FormItem>
                   )} />
-                  <FormField control={form.control} name="receiving_datetime" render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Clock className="h-3.5 w-3.5" />Arrival Timestamp</FormLabel>
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button variant="outline" className={cn("w-full h-10 pl-4 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs", !field.value && "text-muted-foreground")}>
-                              {field.value ? format(field.value, "PPP p") : "Pick timestamp"}
-                              <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false}>
-                          <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
-                        </PopoverContent>
-                      </Popover>
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="pr_code" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Procurement Ref (PR)</FormLabel>
-                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="PR-XXXXX" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
-                    </FormItem>
-                  )} />
                   <FormField control={form.control} name="received_by" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Received By</FormLabel>
@@ -419,30 +375,6 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                     <FormItem>
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Recognition Value (USD)</FormLabel>
                       <FormControl><Input readOnly value={formatWithCommas(field.value)} className="h-10 bg-primary/5 border-primary/10 rounded-xl font-bold px-4 text-xs text-primary shadow-inner"/></FormControl>
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="issue_date" render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Clock className="h-3.5 w-3.5" />Handover Date</FormLabel>
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button variant="outline" className={cn("w-full h-10 pl-4 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs", !field.value && "text-muted-foreground")}>
-                              {field.value ? format(field.value, "PPP") : "Pick date"}
-                              <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false}>
-                          <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
-                        </PopoverContent>
-                      </Popover>
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="requested_by" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Requested By</FormLabel>
-                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="Recipient Name" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="issued_by" render={({ field }) => (
