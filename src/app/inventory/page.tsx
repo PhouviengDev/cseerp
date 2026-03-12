@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
@@ -93,18 +93,6 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-
-function InventorySkeleton() {
-  return (
-    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
-      <Skeleton className="h-4 w-48 rounded-md" />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
-      </div>
-      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
-    </div>
-  );
-}
 
 const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: string, onSort: (id: string) => void, sortable: boolean }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
@@ -369,7 +357,7 @@ export default function InventoryPage() {
     const bom = '\uFEFF';
     const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
-    link.setAttribute('href', URL.createObjectURL(blob));
+    link.setAttribute('href', url);
     link.setAttribute('download', `inventory_report_${format(new Date(), 'yyyyMMdd')}.csv`);
     document.body.appendChild(link);
     link.click();
@@ -430,7 +418,7 @@ export default function InventoryPage() {
 
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
-      case 'image': return <div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} className="h-full w-full object-cover" /></div>;
+      case 'image': return <div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div>;
       case 'item_code': return <span className="font-bold text-foreground font-mono text-xs block text-center">{part.item_code}</span>;
       case 'item_name': return <span className="font-bold text-sm block text-center truncate px-2">{part.item_name}</span>;
       case 'brand': return <span className="text-xs font-medium text-slate-600 block text-center">{part.brand || '—'}</span>;
@@ -438,7 +426,7 @@ export default function InventoryPage() {
       case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
       case 'group_name': return <span className="text-xs font-medium text-slate-600 block text-center">{part.groups?.name}</span>;
       case 'remaining_quantity': return <span className="text-sm font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
-      case 'purchase_value': return <span className="font-mono text-xs block text-center">{formatCurrency(part.opening_balance_value, part.original_currency)}</span>;
+      case 'purchase_value': return <span className="font-mono text-xs block text-center">{(part.opening_balance_value || 0).toLocaleString('en-US', { style: 'currency', currency: part.original_currency || 'USD' })}</span>;
       case 'unit_price_usd': return <span className="font-mono text-xs font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
       case 'status':
         const status = getPartStatus(part.remaining_quantity);
@@ -449,7 +437,20 @@ export default function InventoryPage() {
     }
   };
 
-  if (loading || !session) return <AppLayout session={session}><InventorySkeleton /></AppLayout>;
+  const handleDeleteConfirm = async () => {
+    if (!selectedPart) return;
+    try {
+      const { error } = await supabase.from('inventory_parts').delete().eq('id', selectedPart.id);
+      if (error) throw error;
+      toast({ title: 'Success!', description: `Part "${selectedPart.item_name}" deleted.` });
+      fetchParts();
+    } catch (e) {
+      toast({ title: 'Error', variant: 'destructive' });
+    } finally {
+      setDeleteDialogOpen(false);
+      setSelectedPart(null);
+    }
+  };
 
   return (
     <AppLayout session={session}>
@@ -546,8 +547,8 @@ export default function InventoryPage() {
                         <div className="flex items-center">
                           <List className="h-3 w-3 mr-1 text-primary" />
                           <span className="truncate">
-                            {selectedViewId === 'default' ? 'D-View' : 
-                             selectedViewId === 'custom' ? 'Custom' : 
+                            {selectedViewId === 'default' ? 'Default View' : 
+                             selectedViewId === 'custom' ? 'Custom View' : 
                              savedViews.find(v => v.id === selectedViewId)?.name || 'View'}
                           </span>
                         </div>
@@ -598,7 +599,7 @@ export default function InventoryPage() {
             <DndContext id="inventory-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
               <div className="overflow-x-auto">
                 <Table>
-                  <TableHeader className="bg-slate-50/50">
+                  <TableHeader className="bg-slate-50/50 h-12">
                     <TableRow className="hover:bg-transparent border-b border-slate-100 h-12">
                       <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
                         {visibleColumns.map((column) => (
@@ -688,6 +689,20 @@ export default function InventoryPage() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
+          <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
+            <DialogHeader>
+              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">New Inventory Entry</DialogTitle>
+              <DialogDescription className="text-slate-500 font-medium">Add bulk consumables or parts to the primary register.</DialogDescription>
+            </DialogHeader>
+          </div>
+          <div className="p-8 overflow-y-auto flex-1">
+            <CreateInventoryPartForm onPartCreated={handlePartCreated} />
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
           <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
@@ -723,13 +738,6 @@ export default function InventoryPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </AppLayout>
   );
-}
-
-const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
-    if (amount == null) amount = 0;
-    if (currency === 'LAK') return `${amount.toLocaleString('en-US')} ₭`;
-    if (currency === 'THB') return `${amount.toLocaleString('en-US')} ฿`;
-    return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
