@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -186,45 +185,51 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated.');
 
-      // Ensure location_id is null if empty string to satisfy UUID type
+      // Normalize optional fields to handle DB constraints
       const normalizedLocationId = data.location_id === '' ? null : data.location_id;
 
-      // Map values strictly to ensure DB constraint compliance
+      // Base Transaction structure
       let transactionData: any = {
           user_id: user.id,
-          transaction_type: transactionType === 'Receive' ? TransactionType.Receive : TransactionType.Issue,
-          part_type: data.part_type,
+          transaction_type: transactionType, // 'Receive' or 'Issue' (matches enum precisely)
+          part_type: data.part_type, // 'spare_parts', 'inventory_parts', or 'asset_parts'
           item_code: data.item_code,
           item_name: data.item_name,
-          unit_of_measure: data.unit_of_measure,
-          unit_price: data.unit_price,
-          currency: data.currency,
+          unit_of_measure: data.unit_of_measure || null,
+          unit_price: data.unit_price || 0,
+          currency: data.currency || 'USD',
           location_id: normalizedLocationId,
-          remarks: data.remarks,
+          remarks: data.remarks || null,
           approval_status: ApprovalStatus.Pending,
       };
         
       if (isReceive) {
           transactionData = {
               ...transactionData,
-              pr_code: data.pr_code,
-              received_quantity: data.received_quantity,
-              total_price: data.total_price,
-              total_price_lak: data.total_price_lak,
-              received_by: data.received_by || user.email,
-              receiving_type: data.receiving_type,
-              receiving_datetime: data.receiving_datetime ? data.receiving_datetime.toISOString() : null,
+              pr_code: data.pr_code || null,
+              received_quantity: data.received_quantity || 0,
+              total_price: data.total_price || 0,
+              total_price_lak: data.total_price_lak || 0,
+              received_by: data.received_by || user.email, // Map identity to received_by
           };
+          if (data.receiving_datetime) {
+              transactionData.receiving_datetime = data.receiving_datetime.toISOString();
+          }
+          if (data.receiving_type) {
+              transactionData.receiving_type = data.receiving_type;
+          }
       } else if (isIssue) {
           transactionData = {
               ...transactionData,
-              issued_quantity: data.issued_quantity,
-              total_price_usd: data.total_price_usd,
-              requested_by: data.requested_by,
-              issued_by: data.issued_by || user.email,
-              issue_date: data.issue_date ? data.issue_date.toISOString() : null,
-              issue_time: data.issue_time,
+              issued_quantity: data.issued_quantity || 0,
+              total_price_usd: data.total_price_usd || 0,
+              requested_by: data.requested_by || null,
+              issued_by: data.issued_by || user.email, // Map identity to issued_by
+              issue_time: data.issue_time || null,
           };
+          if (data.issue_date) {
+              transactionData.issue_date = data.issue_date.toISOString();
+          }
       }
         
       const { error } = await supabase.from('transactions').insert([transactionData]);
@@ -234,7 +239,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
       onTransactionCreated();
       form.reset(defaultValues);
     } catch (error) {
-      toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
+      toast({ title: 'Submission Error', description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -398,7 +403,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                   <FormField control={form.control} name="received_by" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Received By</FormLabel>
-                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="Recipient Name" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="Handler Name" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                     </FormItem>
                   )} />
                 </>
