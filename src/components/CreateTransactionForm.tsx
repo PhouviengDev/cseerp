@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -48,6 +49,7 @@ import { Textarea } from './ui/textarea';
 import { ApprovalStatus } from '@/types';
 import React, { useEffect, useState, useMemo } from 'react';
 import type { SparePart, PartType, Location } from '@/types';
+import { TransactionType } from '@/types';
 import {
   Command,
   CommandEmpty,
@@ -184,9 +186,11 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated.');
 
+      // Normalize location_id to null if empty to prevent UUID casting errors
+      const normalizedLocationId = data.location_id === '' ? null : data.location_id;
+
       let transactionData: any = {
           user_id: user.id,
-          submitted_by: user.email,
           transaction_type: transactionType,
           part_type: data.part_type,
           item_code: data.item_code,
@@ -194,7 +198,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
           unit_of_measure: data.unit_of_measure,
           unit_price: data.unit_price,
           currency: data.currency,
-          location_id: data.location_id,
+          location_id: normalizedLocationId,
           remarks: data.remarks,
           approval_status: ApprovalStatus.Pending,
       };
@@ -206,7 +210,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
               received_quantity: data.received_quantity,
               total_price: data.total_price,
               total_price_lak: data.total_price_lak,
-              received_by: data.received_by,
+              received_by: data.received_by || user.email, // Use input or fallback to logged in user
               receiving_type: data.receiving_type,
               receiving_datetime: data.receiving_datetime ? data.receiving_datetime.toISOString() : null,
           };
@@ -216,7 +220,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
               issued_quantity: data.issued_quantity,
               total_price_usd: data.total_price_usd,
               requested_by: data.requested_by,
-              issued_by: data.issued_by,
+              issued_by: data.issued_by || user.email, // Use input or fallback to logged in user
               issue_date: data.issue_date ? data.issue_date.toISOString() : null,
               issue_time: data.issue_time,
           };
@@ -392,8 +396,8 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
                   )} />
                   <FormField control={form.control} name="received_by" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Handler</FormLabel>
-                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="Handler Name" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Received By</FormLabel>
+                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="Recipient Name" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                     </FormItem>
                   )} />
                 </>
@@ -447,7 +451,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
         </Card>
 
         <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+          <CardHeader className="bg-slate-50/50 px-5 py-3 border-b border-slate-100/50">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
               <MessageSquare className="h-3.5 w-3.5 text-primary"/>
               Administrative Remarks
