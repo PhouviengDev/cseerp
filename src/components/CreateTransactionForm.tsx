@@ -186,12 +186,13 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated.');
 
-      // Normalize location_id to null if empty to prevent UUID casting errors
+      // Ensure location_id is null if empty string to satisfy UUID type
       const normalizedLocationId = data.location_id === '' ? null : data.location_id;
 
+      // Map values strictly to ensure DB constraint compliance
       let transactionData: any = {
           user_id: user.id,
-          transaction_type: transactionType,
+          transaction_type: transactionType === 'Receive' ? TransactionType.Receive : TransactionType.Issue,
           part_type: data.part_type,
           item_code: data.item_code,
           item_name: data.item_name,
@@ -210,7 +211,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
               received_quantity: data.received_quantity,
               total_price: data.total_price,
               total_price_lak: data.total_price_lak,
-              received_by: data.received_by || user.email, // Use input or fallback to logged in user
+              received_by: data.received_by || user.email,
               receiving_type: data.receiving_type,
               receiving_datetime: data.receiving_datetime ? data.receiving_datetime.toISOString() : null,
           };
@@ -220,7 +221,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
               issued_quantity: data.issued_quantity,
               total_price_usd: data.total_price_usd,
               requested_by: data.requested_by,
-              issued_by: data.issued_by || user.email, // Use input or fallback to logged in user
+              issued_by: data.issued_by || user.email,
               issue_date: data.issue_date ? data.issue_date.toISOString() : null,
               issue_time: data.issue_time,
           };
@@ -273,7 +274,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
             <FormField control={form.control} name="part_type" render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Layers className="h-3.5 w-3.5" />Classification</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <Select onValueChange={field.onChange} value={field.value}>
                   <FormControl>
                     <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
                       <SelectValue />
