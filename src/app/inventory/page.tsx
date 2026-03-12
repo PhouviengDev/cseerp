@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -6,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location } from '@/types';
+import type { SparePart } from '@/types';
 import {
   Table,
   TableBody,
@@ -17,12 +16,32 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Upload, Download, Search, Columns, ArrowUpDown, GripVertical, Edit, Trash2, Loader2 } from 'lucide-react';
+import { 
+  PlusCircle, 
+  Upload, 
+  Download, 
+  Search, 
+  Columns, 
+  ArrowUpDown, 
+  GripVertical, 
+  Edit, 
+  Trash2, 
+  Loader2,
+  Save,
+  List,
+  ChevronDown,
+  Check,
+  Package,
+  History,
+  Info
+} from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuTrigger,
   DropdownMenuCheckboxItem,
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -32,6 +51,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogFooter,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -48,6 +68,7 @@ import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
 import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   DndContext,
@@ -68,36 +89,17 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card, CardContent } from '@/components/ui/card';
-
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
 
 function InventorySkeleton() {
   return (
-    <div className="p-4 sm:p-8">
-      <Skeleton className="h-8 w-48 mb-4" />
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {[...Array(12)].map((_, i) => (
-                <TableHead key={i}>
-                  <Skeleton className="h-5 w-24" />
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {[...Array(5)].map((_, i) => (
-              <TableRow key={i}>
-                {[...Array(12)].map((_, j) => (
-                  <TableCell key={j}>
-                    <Skeleton className="h-5 w-full" />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
+      <Skeleton className="h-4 w-48 rounded-md" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
       </div>
+      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
     </div>
   );
 }
@@ -114,22 +116,48 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
   };
 
   return (
-    <TableHead ref={setNodeRef} style={style} {...attributes}>
-        <div className="flex items-center gap-1">
-            <span {...listeners} className="cursor-grab p-1">
-                <GripVertical className="h-4 w-4 text-muted-foreground" />
+    <TableHead ref={setNodeRef} style={style} {...attributes} className="h-14 px-2 bg-slate-50/50">
+        <div className="relative flex items-center justify-center h-full w-full group">
+            <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <GripVertical className="h-3.5 w-3.5 text-slate-400" />
             </span>
             {sortable ? (
-                <Button variant="ghost" onClick={() => onSort(id)} className="px-2 py-1 -ml-1 text-xs uppercase font-bold tracking-wider">
-                {label}
-                <ArrowUpDown className="ml-2 h-4 w-4" />
-                </Button>
+                <button 
+                  onClick={() => onSort(id)} 
+                  className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
+                >
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
+                  <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
+                </button>
             ) : (
-                <span className="font-medium px-2">{label}</span>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 text-center px-4">{label}</span>
             )}
         </div>
     </TableHead>
   );
+};
+
+const initialColumnsList = [
+    { id: 'image', label: 'Image', visible: true, sortable: false },
+    { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
+    { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
+    { id: 'status', label: 'Status', visible: true, sortable: true },
+    { id: 'brand', label: 'Brand', visible: true, sortable: true },
+    { id: 'size', label: 'Size', visible: true, sortable: true },
+    { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
+    { id: 'category_name', label: 'Category', visible: true, sortable: true },
+    { id: 'group_name', label: 'Group', visible: true, sortable: true },
+    { id: 'unit_of_measure', label: 'UoM', visible: false, sortable: true },
+    { id: 'purchase_value', label: 'Total Value', visible: true, sortable: true },
+    { id: 'unit_price_usd', label: 'Unit Cost', visible: true, sortable: true },
+    { id: 'recorded_by', label: 'Audit By', visible: false, sortable: true },
+    { id: 'record_date', label: 'Audit Date', visible: false, sortable: true },
+];
+
+type ColumnTemplate = {
+  id: string;
+  name: string;
+  columns: { id: string; visible: boolean }[];
 };
 
 export default function InventoryPage() {
@@ -146,45 +174,110 @@ export default function InventoryPage() {
   const router = useRouter();
   const { toast } = useToast();
   
-  const [columns, setColumns] = useState([
-    { id: 'image', label: 'Image', visible: true, sortable: false },
-    { id: 'category_name', label: 'Category Name', visible: true, sortable: true },
-    { id: 'group_name', label: 'Group Name', visible: true, sortable: true },
-    { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
-    { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
-    { id: 'brand', label: 'Brand', visible: true, sortable: true },
-    { id: 'size', label: 'Size', visible: true, sortable: true },
-    { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
-    { id: 'status', label: 'Status', visible: true, sortable: true },
-    { id: 'opening_balance_quantity', label: 'Opening Balance', visible: false, sortable: true },
-    { id: 'opening_balance_value', label: 'Opening Balance Value', visible: false, sortable: true },
-    { id: 'received_quantity', label: 'Received', visible: false, sortable: true },
-    { id: 'total_quantity', label: 'Total', visible: false, sortable: true },
-    { id: 'unit_of_measure', label: 'UoM', visible: false, sortable: true },
-    { id: 'original_currency', label: 'Currency', visible: false, sortable: true },
-    { id: 'monthly_received_value', label: 'Monthly Received Value', visible: false, sortable: true },
-    { id: 'cumulative_received_value', label: 'Cumulative Received Value', visible: false, sortable: true },
-    { id: 'exchange_rate', label: 'Exchange Rate', visible: false, sortable: true },
-    { id: 'equivalent_in_usd', label: 'Equivalent in USD', visible: false, sortable: true },
-    { id: 'unit_price_usd', label: 'Unit Price (USD)', visible: false, sortable: true },
-    { id: 'issued_quantity', label: 'Issued', visible: false, sortable: true },
-    { id: 'issued_value_usd', label: 'Issued Value (USD)', visible: false, sortable: true },
-    { id: 'remaining_value_usd', label: 'Remaining Value (USD)', visible: false, sortable: true },
-    { id: 'item_barcode', label: 'Barcode', visible: false, sortable: true },
-    { id: 'recorded_by', label: 'Recorded By', visible: false, sortable: true },
-    { id: 'record_date', label: 'Record Date', visible: false, sortable: true },
-  ]);
+  const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v6';
+  const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v1';
+  
+  const [columns, setColumns] = useState(initialColumnsList);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [savedViews, setSavedViews] = useState<ColumnTemplate[]>([]);
+  const [isSaveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
+  const [newViewName, setNewViewName] = useState('');
+  const [selectedViewId, setSelectedViewId] = useState<string>('default');
 
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
-
-  const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
-    setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
-  };
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
+
+  useEffect(() => {
+    setIsInitialLoad(true);
+    try {
+      const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
+      if (savedCols) {
+        const savedColumns = JSON.parse(savedCols);
+        if (Array.isArray(savedColumns) && savedColumns.length > 0) {
+            const defaultColumnMap = new Map(initialColumnsList.map(c => [c.id, c]));
+            const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
+            
+            const newColumns = savedColumns.map((savedCol: any) => {
+                const defaultCol = defaultColumnMap.get(savedCol.id);
+                return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
+            }).filter(Boolean);
+
+            initialColumnsList.forEach(initialCol => {
+                if (!savedColumnIds.has(initialCol.id)) {
+                    newColumns.push(initialCol);
+                }
+            });
+            setColumns(newColumns as typeof initialColumnsList);
+        }
+      }
+
+      const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
+      if (savedTmpl) {
+        setSavedViews(JSON.parse(savedTmpl));
+      }
+    } catch (e) {
+      console.error("Failed to load configs", e);
+    }
+    setIsInitialLoad(false);
+  }, []);
+
+  useEffect(() => {
+    if (!isInitialLoad) {
+      localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
+    }
+  }, [columns, isInitialLoad]);
+
+  const handleSaveView = () => {
+    if (!newViewName.trim()) return;
+    const newView: ColumnTemplate = {
+      id: crypto.randomUUID(),
+      name: newViewName.trim(),
+      columns: columns.map(c => ({ id: c.id, visible: c.visible }))
+    };
+    const updated = [...savedViews, newView];
+    setSavedViews(updated);
+    localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    setNewViewName('');
+    setSaveViewDialogOpen(false);
+    setSelectedViewId(newView.id);
+    toast({ title: 'View Template Saved', description: `"${newView.name}" has been created.` });
+  };
+
+  const handleApplyView = (viewId: string) => {
+    setSelectedViewId(viewId);
+    if (viewId === 'default') {
+      setColumns(initialColumnsList);
+      toast({ title: 'Default Layout Applied' });
+      return;
+    }
+    const view = savedViews.find(v => v.id === viewId);
+    if (view) {
+      const templateVisibilityMap = new Map(view.columns.map(c => [c.id, c.visible]));
+      setColumns(prev => prev.map(c => ({
+        ...c,
+        visible: templateVisibilityMap.has(c.id) ? templateVisibilityMap.get(c.id)! : c.visible
+      })));
+      toast({ title: 'View Template Applied', description: `Applied "${view.name}" template.` });
+    }
+  };
+
+  const handleDeleteView = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    const updated = savedViews.filter(v => v.id !== id);
+    setSavedViews(updated);
+    localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    if (selectedViewId === id) setSelectedViewId('default');
+    toast({ title: 'Template Removed' });
+  };
+
+  const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
+    setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
+    setSelectedViewId('custom');
+  };
 
   const handleColumnDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -194,25 +287,19 @@ export default function InventoryPage() {
         const newIndex = currentColumns.findIndex((col) => col.id === over.id);
         return arrayMove(currentColumns, oldIndex, newIndex);
       });
+      setSelectedViewId('custom');
     }
   };
 
-  // Pagination state
   const [page, setPage] = useState(1);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
-
-  // Sorting state
+  const [rowsPerPage, setRowsPerPage] = useState(25);
   const [sortColumn, setSortColumn] = useState<string | null>('created_at');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
   const getPartStatus = (remainingQuantity: number | null | undefined): string => {
     const qty = remainingQuantity || 0;
-    if (qty < 1) {
-      return 'Empty';
-    }
-    if (qty < 10) {
-      return 'Need to refill';
-    }
+    if (qty < 1) return 'Empty';
+    if (qty < 10) return 'Need to refill';
     return 'Available';
   };
 
@@ -237,11 +324,7 @@ export default function InventoryPage() {
       if (error) throw error;
       if (data) setParts(data);
     } catch (error) {
-      toast({
-        title: 'Error fetching parts',
-        description: (error as Error).message,
-        variant: 'destructive',
-      });
+      toast({ title: 'Error fetching parts', description: (error as Error).message, variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -252,126 +335,49 @@ export default function InventoryPage() {
       setLoading(true);
       const { data: { session } } = await supabase.auth.getSession();
       setSession(session);
-      
-      if (!session) {
-        router.push('/login');
-        return;
-      }
-
+      if (!session) { router.push('/login'); return; }
       await fetchParts();
       setLoading(false);
     };
-
     getSessionAndData();
-
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setSession(session);
-        if (!session) {
-          router.push('/login');
-        }
-      }
-    );
-
-    return () => {
-      authListener?.subscription.unsubscribe();
-    };
   }, [router, toast]);
   
-  const handlePartCreated = () => {
-    fetchParts();
-    setCreateDialogOpen(false);
-  }
-
-  const handlePartUpdated = () => {
-    fetchParts();
-    setEditDialogOpen(false);
-    setSelectedPart(null);
-  }
-  
-  const handlePartsImported = () => {
-    fetchParts();
-    setImportDialogOpen(false);
-  };
+  const handlePartCreated = () => { fetchParts(); setCreateDialogOpen(false); }
+  const handlePartUpdated = () => { fetchParts(); setEditDialogOpen(false); setSelectedPart(null); }
+  const handlePartsImported = () => { fetchParts(); setImportDialogOpen(false); };
   
   const handleExport = () => {
-    if (parts.length === 0) {
-      toast({ title: 'No data to export', description: 'There are no parts in the inventory list.' });
-      return;
-    }
-    const orderedHeaders = [
-      "category_code", "category_name", "group_code", "group_name", "item_code", "item_name", "brand", "size",
-      "image_url", "opening_balance_quantity", "opening_balance_value", "received_quantity", "total_quantity",
-      "unit_of_measure", "original_currency", "monthly_received_value", "cumulative_received_value",
-      "exchange_rate", "equivalent_in_usd", "unit_price_usd", "issued_quantity", "issued_value_usd",
-      "remaining_quantity", "remaining_value_usd", "status", "item_barcode", "recorded_by", "record_date"
-    ];
-    const csvData = parts.map(part => {
-        const row: any = {};
-        orderedHeaders.forEach(header => {
-            row[header] = (part as any)[header];
-        });
-        return row;
+    if (parts.length === 0) { toast({ title: 'No data to export' }); return; }
+    const exportData = filteredAndSortedParts.map(part => {
+      const row: any = {};
+      visibleColumns.forEach(col => {
+        let val: any;
+        switch(col.id) {
+          case 'category_name': val = part.groups?.categories?.name; break;
+          case 'group_name': val = part.groups?.name; break;
+          case 'status': val = getPartStatus(part.remaining_quantity); break;
+          case 'unit_price_usd': val = part.unit_price_usd?.toFixed(2); break;
+          default: val = (part as any)[col.id];
+        }
+        row[col.label] = val ?? '';
+      });
+      return row;
     });
-
-    const csv = Papa.unparse(csvData, { columns: orderedHeaders });
-    // Add BOM for UTF-8 compatibility with Excel
+    const csv = Papa.unparse(exportData);
     const bom = '\uFEFF';
     const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.setAttribute('href', URL.createObjectURL(blob));
-    link.setAttribute('download', 'inventory_parts_export.csv');
+    link.setAttribute('download', `inventory_report_${format(new Date(), 'yyyyMMdd')}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast({ title: 'Export Successful', description: 'Inventory parts data has been exported.' });
-  };
-
-  const openEditDialog = (part: SparePart) => {
-    setSelectedPart(part);
-    setEditDialogOpen(true);
-  };
-
-  const openDeleteDialog = (part: SparePart) => {
-    setSelectedPart(part);
-    setDeleteDialogOpen(true);
-  };
-
-  const handleDeleteConfirm = async () => {
-    if (!selectedPart) return;
-
-    try {
-      const { error } = await supabase
-        .from('inventory_parts')
-        .delete()
-        .eq('id', selectedPart.id);
-
-      if (error) throw error;
-
-      toast({
-        title: 'Success!',
-        description: `Part "${selectedPart.item_name}" has been deleted.`,
-      });
-      fetchParts();
-    } catch (error) {
-      toast({
-        title: 'Error deleting part',
-        description: (error as Error).message,
-        variant: 'destructive',
-      });
-    } finally {
-      setDeleteDialogOpen(false);
-      setSelectedPart(null);
-    }
+    toast({ title: 'Export Successful' });
   };
 
   const handleSort = (column: string) => {
-    if (sortColumn === column) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortColumn(column);
-      setSortDirection('asc');
-    }
+    if (sortColumn === column) setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    else { setSortColumn(column); setSortDirection('asc'); }
   };
 
   const filteredAndSortedParts = useMemo(() => {
@@ -381,332 +387,321 @@ export default function InventoryPage() {
         part.item_code?.toLowerCase().includes(query) ||
         part.item_name?.toLowerCase().includes(query)
       );
-      
       const partStatus = getPartStatus(part.remaining_quantity);
       const statusMatch = statusFilter === 'all' || partStatus === statusFilter;
-
       return searchMatch && statusMatch;
     });
 
     if (sortColumn) {
       filtered.sort((a, b) => {
-        let aValue: any;
-        let bValue: any;
-
         const getNestedValue = (part: SparePart, column: string) => {
           switch(column) {
             case 'category_name': return part.groups?.categories?.name;
             case 'group_name': return part.groups?.name;
-            case 'uom_name': return part.uom?.name;
             case 'status': return getPartStatus(part.remaining_quantity);
             default: return (part as any)[column];
           }
         }
-
-        aValue = getNestedValue(a, sortColumn);
-        bValue = getNestedValue(b, sortColumn);
-        
-        if (aValue === null || aValue === undefined) return sortDirection === 'asc' ? 1 : -1;
-        if (bValue === null || bValue === undefined) return sortDirection === 'asc' ? -1 : 1;
-
-        if (typeof aValue === 'number' && typeof bValue === 'number') {
-          return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
-        }
-
-        if (typeof aValue === 'string' && typeof bValue === 'string') {
-          return sortDirection === 'asc' ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
-        }
-        
-        if (['record_date', 'created_at'].includes(sortColumn)) {
-            const dateA = new Date(aValue).getTime();
-            const dateB = new Date(bValue).getTime();
-            return sortDirection === 'asc' ? dateA - dateB : dateB - dateA;
-        }
-
-        return 0;
+        let aVal = getNestedValue(a, sortColumn);
+        let bVal = getNestedValue(b, sortColumn);
+        if (aVal === bVal) return 0;
+        if (!aVal) return 1; if (!bVal) return -1;
+        const order = sortDirection === 'asc' ? 1 : -1;
+        if (typeof aVal === 'number' && typeof bValue === 'number') return (aVal - bVal) * order;
+        return String(aVal).localeCompare(String(bVal)) * order;
       });
     }
-
     return filtered;
   }, [parts, searchQuery, statusFilter, sortColumn, sortDirection]);
 
-  // Pagination logic
-  const paginatedParts = useMemo(() => {
-    const startIndex = (page - 1) * rowsPerPage;
-    return filteredAndSortedParts.slice(startIndex, startIndex + rowsPerPage);
-  }, [filteredAndSortedParts, page, rowsPerPage]);
-
+  const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
 
   const getStatusVariant = (status?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
     switch (status) {
-      case 'Available':
-        return 'success';
-      case 'Need to refill':
-        return 'warning';
-      case 'Empty':
-        return 'destructive';
-      default:
-        return 'outline';
+      case 'Available': return 'success';
+      case 'Need to refill': return 'warning';
+      case 'Empty': return 'destructive';
+      default: return 'outline';
     }
   };
 
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
-      case 'image': return <img src={part.image_url || 'https://placehold.co/60'} alt={part.item_name || 'Part image'} className="w-10 h-10 object-cover rounded-md" />;
-      case 'category_name': return part.groups?.categories?.name || 'N/A';
-      case 'group_name': return part.groups?.name || 'N/A';
-      case 'item_code': return part.item_code || 'N/A';
-      case 'item_name': return <span className="font-medium">{part.item_name || 'N/A'}</span>;
-      case 'brand': return part.brand || 'N/A';
-      case 'size': return part.size || 'N/A';
-      case 'opening_balance_quantity': return part.opening_balance_quantity || 0;
-      case 'opening_balance_value': return part.opening_balance_value || 0;
-      case 'received_quantity': return part.received_quantity || 0;
-      case 'total_quantity': return part.total_quantity || 0;
-      case 'unit_of_measure': return part.uom?.name || 'N/A';
-      case 'original_currency': return part.original_currency || 'N/A';
-      case 'monthly_received_value': return part.monthly_received_value || 0;
-      case 'cumulative_received_value': return part.cumulative_received_value || 0;
-      case 'exchange_rate': return part.exchange_rate ? part.exchange_rate.toLocaleString('en-US') : 0;
-      case 'equivalent_in_usd': return part.equivalent_in_usd || 0;
-      case 'unit_price_usd': return `$${(part.unit_price_usd || 0).toFixed(2)}`;
-      case 'issued_quantity': return part.issued_quantity || 0;
-      case 'issued_value_usd': return part.issued_value_usd || 0;
-      case 'remaining_quantity': return part.remaining_quantity || 0;
-      case 'remaining_value_usd': return part.remaining_value_usd || 0;
-      case 'item_barcode': return part.item_barcode || 'N/A';
-      case 'recorded_by': return part.recorded_by || 'N/A';
-      case 'record_date': return part.record_date ? new Date(part.record_date).toLocaleDateString() : 'N/A';
+      case 'image': return <div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} className="h-full w-full object-cover" /></div>;
+      case 'item_code': return <span className="font-bold text-foreground font-mono text-xs block text-center">{part.item_code}</span>;
+      case 'item_name': return <span className="font-bold text-sm block text-center truncate px-2">{part.item_name}</span>;
+      case 'brand': return <span className="text-xs font-medium text-slate-600 block text-center">{part.brand || '—'}</span>;
+      case 'size': return <span className="text-xs font-medium text-slate-600 block text-center">{part.size || '—'}</span>;
+      case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
+      case 'group_name': return <span className="text-xs font-medium text-slate-600 block text-center">{part.groups?.name}</span>;
+      case 'remaining_quantity': return <span className="text-sm font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
+      case 'purchase_value': return <span className="font-mono text-xs block text-center">{formatCurrency(part.opening_balance_value, part.original_currency)}</span>;
+      case 'unit_price_usd': return <span className="font-mono text-xs font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
       case 'status':
         const status = getPartStatus(part.remaining_quantity);
-        const variant = getStatusVariant(status);
-        return <Badge variant={variant}>{status}</Badge>;
-      default: return null;
+        return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
+      case 'record_date': return <span className="text-xs text-muted-foreground block text-center">{part.record_date ? format(new Date(part.record_date), 'PP') : '—'}</span>;
+      case 'recorded_by': return <span className="text-xs text-muted-foreground block text-center">{part.recorded_by || '—'}</span>;
+      default: return <span className="text-xs block text-center">{(part as any)[columnId] || '—'}</span>;
     }
   };
 
-  if (loading || !session) {
-    return (
-      <AppLayout session={session}>
-        <InventorySkeleton />
-      </AppLayout>
-    );
-  }
+  if (loading || !session) return <AppLayout session={session}><InventorySkeleton /></AppLayout>;
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8">
-        <div className="flex justify-between items-center mb-4 gap-4">
-          <h1 className="text-2xl font-bold">Inventory Register</h1>
-          <div className="flex items-center gap-2">
-            <Button onClick={() => setCreateDialogOpen(true)}>
-              <PlusCircle className="mr-2 h-4 w-4" />
-              New Entry
-            </Button>
-            <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
-                <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-                  <DialogHeader>
-                    <DialogTitle className="text-3xl font-serif font-bold text-slate-900">New Inventory Item</DialogTitle>
-                    <DialogDescription className="text-slate-500 font-medium">
-                      Register a bulk item or consumable into the organization inventory.
-                    </DialogDescription>
-                  </DialogHeader>
-                </div>
-                <div className="p-8 overflow-y-auto flex-1">
-                  <CreateInventoryPartForm onPartCreated={handlePartCreated} />
-                </div>
-              </DialogContent>
-            </Dialog>
-            <Button variant="outline" onClick={() => setImportDialogOpen(true)}>
-              <Upload className="mr-2" />
-              Import
-            </Button>
-            <ImportDialog 
-                isOpen={isImportDialogOpen} 
-                onOpenChange={setImportDialogOpen} 
-                onImported={handlePartsImported}
-                tableName="inventory_parts"
-                templateFileName="inventory_parts_template.csv"
-                columns={visibleColumns}
-            />
-            <Button variant="outline" onClick={handleExport}>
-              <Download className="mr-2 h-4 w-4" />
-              Export
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline">
-                  <Columns className="mr-2" />
-                  Columns
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="h-96">
-                <ScrollArea className="h-full">
-                  {columns.map(col => (
-                    <DropdownMenuCheckboxItem
-                      key={col.id}
-                      checked={col.visible}
-                      onCheckedChange={(value) => handleColumnVisibilityChange(col.id, value)}
-                      onSelect={(e) => e.preventDefault()}
-                    >
-                      {col.label}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-                </ScrollArea>
-              </DropdownMenuContent>
-            </DropdownMenu>
+      <div className="p-4 sm:p-8 space-y-1.5 bg-[#F5F2ED] min-h-full">
+        {/* Header Section */}
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
+            <span>Primary Registry</span>
+            <ChevronRight className="h-3 w-3" />
+            <span className="text-primary">Inventory Register</span>
+          </div>
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Bulk Consumables</h1>
+            <div className="flex items-center gap-2 w-full lg:w-auto">
+              <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none h-10 px-8 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
+                <PlusCircle className="mr-2 h-4 w-4" /> New Entry
+              </Button>
+              <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-10 px-3 rounded-xl border-slate-200" title="Import CSV"><Upload className="h-4 w-4 text-slate-400" /></Button>
+              <Button variant="outline" onClick={handleExport} className="bg-white h-10 px-3 rounded-xl border-slate-200" title="Export CSV"><Download className="h-4 w-4 text-slate-400" /></Button>
+            </div>
           </div>
         </div>
-        <div className="flex items-center gap-4 mb-4">
-            <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                    placeholder="Search by Item Code or Item Name..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10 w-full max-w-sm"
-                />
+
+        {/* Analytical Hub */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-1">
+          <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
+            <div className="size-7 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
+              <Package className="h-4.5 w-4.5 text-primary" />
             </div>
-             <div className="w-full max-w-xs">
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger>
-                      <SelectValue placeholder="Filter by Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                      <SelectItem value="all">All Statuses</SelectItem>
-                      <SelectItem value="Available">Available</SelectItem>
-                      <SelectItem value="Need to refill">Need to refill</SelectItem>
-                      <SelectItem value="Empty">Empty</SelectItem>
-                  </SelectContent>
-              </Select>
+            <div className="space-y-0 min-w-0 flex-1">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total SKU Count</p>
+              <h3 className="text-lg font-bold text-slate-900 leading-tight">{parts.length}</h3>
             </div>
+          </Card>
+          <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
+            <div className="size-7 bg-success/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-success/10 shadow-inner">
+              <CheckCircle2 className="h-4.5 w-4.5 text-success" />
+            </div>
+            <div className="space-y-0 min-w-0 flex-1">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Available Items</p>
+              <h3 className="text-lg font-bold text-success leading-tight">{parts.reduce((acc, p) => acc + (p.remaining_quantity || 0), 0).toLocaleString()}</h3>
+            </div>
+          </Card>
+          <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
+            <div className="size-7 bg-amber-50 rounded-xl flex items-center justify-center transition-colors group-hover:bg-amber-100 shadow-inner">
+              <History className="h-4.5 w-4.5 text-amber-600" />
+            </div>
+            <div className="space-y-0 min-w-0 flex-1">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Low Stock Alert</p>
+              <h3 className="text-lg font-bold text-amber-600 leading-tight">{parts.filter(p => (p.remaining_quantity || 0) < 10 && (p.remaining_quantity || 0) > 0).length}</h3>
+            </div>
+          </Card>
         </div>
-        <div className="rounded-md border bg-card shadow-sm">
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-slate-50/50">
-                  <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
-                    {visibleColumns.map((column) => (
-                      <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
-                    ))}
-                  </SortableContext>
-                  <TableHead className="text-right pr-6 uppercase text-[10px] font-bold tracking-widest text-muted-foreground">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={visibleColumns.length + 1} className="h-24 text-center">
-                      <Loader2 className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
-                    </TableCell>
-                  </TableRow>
-                ) : paginatedParts.length > 0 ? (
-                  paginatedParts.map((part) => (
-                    <TableRow key={part.id} className="group hover:bg-muted/30 transition-colors h-20 border-b border-slate-50 last:border-0">
-                      {visibleColumns.map(column => (
-                        <TableCell key={column.id} className="py-3">
-                          {renderCellContent(part, column.id)}
-                        </TableCell>
-                      ))}
-                      <TableCell className="text-right pr-6 py-3">
-                        <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all">
-                            <Edit className="h-4 w-4 text-slate-600" />
-                          </Button>
-                          <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm">
-                            <Trash2 className="h-4 w-4" />
+
+        {/* Unified Search & Layout Bar */}
+        <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+            <div className="relative flex-1 w-full flex items-center px-1">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                <Input 
+                  placeholder="Search item code or name..." 
+                  value={searchQuery} 
+                  onChange={(e) => setSearchQuery(e.target.value)} 
+                  className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-[10px] w-full" 
+                />
+                
+                <div className="absolute right-2 flex items-center gap-1">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary">
+                        <Columns className="mr-1 h-3 w-3 text-primary" /> Layout
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none">
+                      <ScrollArea className="h-full">
+                        <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>
+                        {columns.map(col => (
+                          <DropdownMenuCheckboxItem 
+                            key={col.id} 
+                            checked={col.visible} 
+                            onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} 
+                            onSelect={(e) => e.preventDefault()}
+                            className="rounded-xl text-xs font-medium py-2.5"
+                          >
+                            {col.label}
+                          </DropdownMenuCheckboxItem>
+                        ))}
+                      </ScrollArea>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
+                        <div className="flex items-center">
+                          <List className="h-3 w-3 mr-1 text-primary" />
+                          <span className="truncate">
+                            {selectedViewId === 'default' ? 'D-View' : 
+                             selectedViewId === 'custom' ? 'Custom' : 
+                             savedViews.find(v => v.id === selectedViewId)?.name || 'View'}
+                          </span>
+                        </div>
+                        <ChevronDown className="h-2.5 w-2.5 opacity-50 ml-1" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-[240px] p-2 rounded-2xl shadow-xl border-none">
+                      <DropdownMenuItem onClick={() => handleApplyView('default')} className="rounded-xl text-xs py-2.5 font-semibold">
+                        Restore Default View
+                      </DropdownMenuItem>
+                      {selectedViewId === 'custom' && (
+                        <DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">
+                          Unsaved Custom View
+                        </DropdownMenuItem>
+                      )}
+                      {savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
+                      {savedViews.map(view => (
+                        <div key={view.id} className="flex items-center justify-between group px-1 py-0.5">
+                          <DropdownMenuItem 
+                            onClick={() => handleApplyView(view.id)} 
+                            className="flex-1 rounded-xl text-xs py-2.5 font-semibold"
+                          >
+                            {view.name}
+                          </DropdownMenuItem>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg"
+                            onClick={(e) => { e.stopPropagation(); handleDeleteView(e, view.id); }}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center text-muted-foreground italic">
-                      No inventory parts found matching your criteria.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </DndContext>
+                      ))}
+                      <DropdownMenuSeparator className="bg-slate-50" />
+                      <DropdownMenuItem onClick={() => setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold">
+                        <Save className="h-4 w-4 mr-2" /> Save Current Layout
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+            </div>
         </div>
-        <div className="flex flex-col sm:flex-row items-center justify-between mt-4 text-sm text-muted-foreground bg-white/40 p-4 rounded-xl border border-white/60 shadow-sm backdrop-blur-sm gap-4">
+
+        {/* Main Table Card */}
+        <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+          <CardContent className="p-0">
+            <DndContext id="inventory-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader className="bg-slate-50/50">
+                    <TableRow className="hover:bg-transparent border-b border-slate-100 h-12">
+                      <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
+                        {visibleColumns.map((column) => (
+                          <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
+                        ))}
+                      </SortableContext>
+                      <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Management</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {paginatedParts.length > 0 ? (
+                      paginatedParts.map((part) => (
+                        <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
+                          {visibleColumns.map(column => (
+                            <TableCell key={column.id} className="py-4">
+                              {renderCellContent(part, column.id)}
+                            </TableCell>
+                          ))}
+                          <TableCell className="text-right pr-10">
+                            <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                              <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
+                              <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center text-muted-foreground italic">No parts found matching your criteria.</TableCell></TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </DndContext>
+          </CardContent>
+        </Card>
+
+        {/* Clean Pagination Footer */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory Range</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory Scope</span>
               <span className="font-bold text-slate-900">{filteredAndSortedParts.length} Records</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="h-4 w-px bg-slate-200 hidden sm:block" />
+            <div className="flex items-center gap-3">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span>
-                <Select
-                    value={String(rowsPerPage)}
-                    onValueChange={(value) => {
-                        setRowsPerPage(Number(value));
-                        setPage(1);
-                    }}
-                >
-                    <SelectTrigger className="w-[70px] h-8 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]">
-                        <SelectValue />
-                    </SelectTrigger>
+                <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
+                    <SelectTrigger className="w-[60px] h-8 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]"><SelectValue /></SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl">
-                        {[10, 20, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}
+                      {[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}
                     </SelectContent>
                 </Select>
             </div>
           </div>
           <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPage(p => Math.max(1, p - 1))}
-                  disabled={page === 1}
-                  className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs"
-                >
-                  Previous
-                </Button>
-                <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">
-                  Page {page} of {totalPages || 1}
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  disabled={page >= totalPages}
-                  className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs"
-                >
-                  Next
-                </Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Previous</Button>
+            <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-widest shadow-inner">
+              Page {page} of {totalPages || 1}
+            </div>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Next</Button>
           </div>
         </div>
       </div>
-       {/* Edit Part Dialog */}
-      {selectedPart && (
-        <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
-            <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-              <DialogHeader>
-                <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Inventory Item</DialogTitle>
-                <DialogDescription className="text-slate-500 font-medium">
-                  Update metadata for "{selectedPart.item_name}".
-                </DialogDescription>
-              </DialogHeader>
-            </div>
-            <div className="p-8 overflow-y-auto flex-1">
-              <EditPartForm
-                part={selectedPart}
-                onPartUpdated={handlePartUpdated}
-                tableName="inventory_parts"
-              />
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
 
-      {/* Delete Confirmation Dialog */}
+      <Dialog open={isSaveViewDialogOpen} onOpenChange={setSaveViewDialogOpen}>
+        <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Column Template</DialogTitle>
+            <DialogDescription className="font-medium text-slate-500">
+              Save the current column selection and order as a reusable preset view.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-6 space-y-2">
+            <Label htmlFor="viewName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">View Label</Label>
+            <Input 
+              id="viewName" 
+              placeholder="e.g. IT Audit Workspace" 
+              value={newViewName} 
+              onChange={(e) => setNewViewName(e.target.value)} 
+              className="h-12 rounded-xl bg-slate-50 border-slate-100"
+            />
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="ghost" onClick={() => setSaveViewDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest">Cancel</Button>
+            <Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest h-12 shadow-lg">Save View</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
+          <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
+            <DialogHeader>
+              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Inventory Item</DialogTitle>
+              <DialogDescription className="text-slate-500 font-medium">Update metadata for "{selectedPart?.item_name}".</DialogDescription>
+            </DialogHeader>
+          </div>
+          <div className="p-8 overflow-y-auto flex-1">
+            {selectedPart && <EditPartForm part={selectedPart} onPartUpdated={handlePartUpdated} tableName="inventory_parts" />}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handlePartsImported} tableName="inventory_parts" templateFileName="inventory_parts_template.csv" columns={visibleColumns} />
+
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10">
           <AlertDialogHeader className="space-y-4">
@@ -728,4 +723,11 @@ export default function InventoryPage() {
       </AlertDialog>
     </AppLayout>
   );
+}
+
+const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
+    if (amount == null) amount = 0;
+    if (currency === 'LAK') return `${amount.toLocaleString('en-US')} ₭`;
+    if (currency === 'THB') return `${amount.toLocaleString('en-US')} ฿`;
+    return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
