@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
 import type { SparePart, Location, PartType } from '@/types';
+import { TransactionType } from '@/types';
 import {
   Table,
   TableBody,
@@ -101,7 +102,21 @@ import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
-const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: string, onSort: (id: string) => void, sortable: boolean }) => {
+const SortableHeader = ({ 
+  id, 
+  label, 
+  onSort, 
+  sortable, 
+  width, 
+  onResize 
+}: { 
+  id: string, 
+  label: string, 
+  onSort: (id: string) => void, 
+  sortable: boolean,
+  width: number,
+  onResize: (id: string, newWidth: number) => void
+}) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
 
   const style: React.CSSProperties = {
@@ -110,10 +125,37 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
     opacity: isDragging ? 0.5 : 1,
     position: 'relative',
     zIndex: isDragging ? 10 : 0,
+    width: `${width}px`,
+    minWidth: `${width}px`,
+  };
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.pageX;
+    const startWidth = width;
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const currentWidth = startWidth + (moveEvent.pageX - startX);
+      onResize(id, Math.max(50, currentWidth));
+    };
+
+    const onMouseUp = () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
   };
 
   return (
-    <TableHead ref={setNodeRef} style={style} {...attributes} className="h-14 px-2 bg-slate-50/50">
+    <TableHead 
+      ref={setNodeRef} 
+      style={style} 
+      {...attributes} 
+      className="h-14 px-2 bg-slate-50/50 group/header relative border-none align-middle"
+    >
         <div className="relative flex items-center justify-center h-full w-full group">
             <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
                 <GripVertical className="h-3.5 w-3.5 text-slate-400" />
@@ -123,12 +165,21 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
                   onClick={() => onSort(id)} 
                   className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
                 >
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
-                  <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 group-hover/btn:text-slate-900 text-center whitespace-normal break-words leading-tight">
+                    {label}
+                  </span>
+                  <ArrowUpDown className="absolute right-2 h-3 w-3 opacity-0 group-hover/btn:opacity-100 transition-opacity" />
                 </button>
             ) : (
-                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 text-center px-4">{label}</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center px-4 whitespace-normal break-words leading-tight">
+                  {label}
+                </span>
             )}
+            
+            <div 
+              onMouseDown={handleMouseDown}
+              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover/header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
+            />
         </div>
     </TableHead>
   );
@@ -162,6 +213,7 @@ type ColumnTemplate = {
 export default function InventoryPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
+  const [mounted, setMounted] = useState(false);
   const [parts, setParts] = useState<SparePart[]>([]);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const [isImportDialogOpen, setImportDialogOpen] = useState(false);
@@ -175,8 +227,16 @@ export default function InventoryPage() {
   
   const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v6';
   const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v1';
+  const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v1';
   
   const [columns, setColumns] = useState(initialColumnsList);
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
+      image: 80, item_code: 120, item_name: 200, status: 160, brand: 120,
+      size: 100, received_quantity: 100, issued_quantity: 100, remaining_quantity: 100,
+      category_name: 150, group_name: 150, unit_of_measure: 100, purchase_value: 120,
+      unit_price_usd: 120, recorded_by: 150, record_date: 150,
+  }));
+
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [savedViews, setSavedViews] = useState<ColumnTemplate[]>([]);
   const [isSaveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
@@ -190,45 +250,61 @@ export default function InventoryPage() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
+  const handleResize = useCallback((id: string, newWidth: number) => {
+    setColumnWidths(prev => {
+      const next = { ...prev, [id]: newWidth };
+      if (typeof window !== 'undefined') localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
   useEffect(() => {
+    setMounted(true);
     setIsInitialLoad(true);
-    try {
-      const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
-      if (savedCols) {
-        const savedColumns = JSON.parse(savedCols);
-        if (Array.isArray(savedColumns) && savedColumns.length > 0) {
-            const defaultColumnMap = new Map(initialColumnsList.map(c => [c.id, c]));
-            const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
-            
-            const newColumns = savedColumns.map((savedCol: any) => {
-                const defaultCol = defaultColumnMap.get(savedCol.id);
-                return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
-            }).filter(Boolean);
+    if (typeof window !== 'undefined') {
+      try {
+        const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
+        if (savedCols) {
+          const savedColumns = JSON.parse(savedCols);
+          if (Array.isArray(savedColumns) && savedColumns.length > 0) {
+              const defaultColumnMap = new Map(initialColumnsList.map(c => [c.id, c]));
+              const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
+              
+              const newColumns = savedColumns.map((savedCol: any) => {
+                  const defaultCol = defaultColumnMap.get(savedCol.id);
+                  return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
+              }).filter(Boolean);
 
-            initialColumnsList.forEach(initialCol => {
-                if (!savedColumnIds.has(initialCol.id)) {
-                    newColumns.push(initialCol);
-                }
-            });
-            setColumns(newColumns as typeof initialColumnsList);
+              initialColumnsList.forEach(initialCol => {
+                  if (!savedColumnIds.has(initialCol.id)) {
+                      newColumns.push(initialCol);
+                  }
+              });
+              setColumns(newColumns as typeof initialColumnsList);
+          }
         }
-      }
 
-      const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
-      if (savedTmpl) {
-        setSavedViews(JSON.parse(savedTmpl));
+        const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
+        if (savedWidths) {
+          setColumnWidths(JSON.parse(savedWidths));
+        }
+
+        const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
+        if (savedTmpl) {
+          setSavedViews(JSON.parse(savedTmpl));
+        }
+      } catch (e) {
+        console.error("Failed to load configs", e);
       }
-    } catch (e) {
-      console.error("Failed to load configs", e);
     }
     setIsInitialLoad(false);
   }, []);
 
   useEffect(() => {
-    if (!isInitialLoad) {
+    if (!isInitialLoad && mounted && typeof window !== 'undefined') {
       localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
     }
-  }, [columns, isInitialLoad]);
+  }, [columns, isInitialLoad, mounted]);
 
   const handleSaveView = () => {
     if (!newViewName.trim()) return;
@@ -239,7 +315,7 @@ export default function InventoryPage() {
     };
     const updated = [...savedViews, newView];
     setSavedViews(updated);
-    localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
     setNewViewName('');
     setSaveViewDialogOpen(false);
     setSelectedViewId(newView.id);
@@ -268,7 +344,7 @@ export default function InventoryPage() {
     e.stopPropagation();
     const updated = savedViews.filter(v => v.id !== id);
     setSavedViews(updated);
-    localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
     if (selectedViewId === id) setSelectedViewId('default');
     toast({ title: 'Template Removed' });
   };
@@ -306,66 +382,34 @@ export default function InventoryPage() {
     try {
       setLoading(true);
       
-      // 1. Fetch base inventory parts
-      const { data: partsData, error: partsError } = await supabase
-        .from('inventory_parts')
-        .select(`
-          *,
-          image_url,
-          groups (
-            name,
-            categories (
-              name
-            )
-          ),
-          uom (name)
-        `)
-        .order('created_at', { ascending: false });
+      const [{ data: partsData, error: partsError }, { data: transData, error: transError }] = await Promise.all([
+        supabase.from('inventory_parts').select('*, image_url, groups(name, categories(name)), uom(name)').order('created_at', { ascending: false }),
+        supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'inventory_parts')
+      ]);
 
       if (partsError) throw partsError;
-
-      // 2. Fetch all transactions for inventory_parts to get real-time sums
-      const { data: transData, error: transError } = await supabase
-        .from('transactions')
-        .select('item_code, location_id, transaction_type, received_quantity, issued_quantity')
-        .eq('part_type', 'inventory_parts');
-
       if (transError) throw transError;
 
-      // 3. Aggregate transactions by item_code and location_id
       const transMap = new Map<string, { received: number, issued: number }>();
       (transData || []).forEach(t => {
         if (!t.item_code) return;
         const key = `${t.item_code}_${t.location_id || ''}`;
         const current = transMap.get(key) || { received: 0, issued: 0 };
-        
-        if (t.transaction_type === 'Receive') {
-          current.received += (t.received_quantity || 0);
-        } else if (t.transaction_type === 'Issue') {
-          current.issued += (t.issued_quantity || 0);
-        }
-        
+        if (t.transaction_type === 'Receive') current.received += (t.received_quantity || 0);
+        else if (t.transaction_type === 'Issue') current.issued += (t.issued_quantity || 0);
         transMap.set(key, current);
       });
 
-      // 4. Map the calculated values back to the parts based on the SQL-like formula
       const mergedParts = (partsData || []).map(part => {
         const key = `${part.item_code}_${part.location_id || ''}`;
         const aggregates = transMap.get(key) || { received: 0, issued: 0 };
-        
-        const received = aggregates.received;
-        const issued = aggregates.issued;
-        const opening = part.opening_balance_quantity || 0;
-        
-        // Formula: Remaining = Opening + Received - Issued
-        const remaining = opening + received - issued;
-        
+        const remaining = (part.opening_balance_quantity || 0) + aggregates.received - aggregates.issued;
         return {
           ...part,
-          received_quantity: received,
-          issued_quantity: issued,
+          received_quantity: aggregates.received,
+          issued_quantity: aggregates.issued,
           remaining_quantity: remaining,
-          total_quantity: opening + received
+          total_quantity: (part.opening_balance_quantity || 0) + aggregates.received
         };
       });
 
@@ -477,7 +521,7 @@ export default function InventoryPage() {
     switch (columnId) {
       case 'image': return <div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div>;
       case 'item_code': return <span className="font-bold text-foreground font-mono text-xs block text-center">{part.item_code}</span>;
-      case 'item_name': return <span className="font-bold text-sm block text-center truncate px-2">{part.item_name}</span>;
+      case 'item_name': return <span className="font-bold text-sm block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
       case 'brand': return <span className="text-xs font-medium text-slate-600 block text-center">{part.brand || '—'}</span>;
       case 'size': return <span className="text-xs font-medium text-slate-600 block text-center">{part.size || '—'}</span>;
       case 'received_quantity': return <span className="text-sm font-bold text-success block text-center">+{part.received_quantity || 0}</span>;
@@ -510,6 +554,11 @@ export default function InventoryPage() {
       setSelectedPart(null);
     }
   };
+
+  const openEditDialog = (p: SparePart) => { setSelectedPart(p); setEditDialogOpen(true); };
+  const openDeleteDialog = (p: SparePart) => { setSelectedPart(p); setDeleteDialogOpen(true); };
+
+  if (loading || !session) return <AppLayout session={session}><AssetSkeleton /></AppLayout>;
 
   return (
     <AppLayout session={session}>
@@ -657,15 +706,23 @@ export default function InventoryPage() {
           <CardContent className="p-0">
             <DndContext id="inventory-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
               <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader className="bg-slate-50/50 h-12">
-                    <TableRow className="hover:bg-transparent border-b border-slate-100 h-12">
+                <Table className="table-fixed w-full">
+                  <TableHeader className="bg-slate-50/50">
+                    <TableRow className="hover:bg-transparent border-b border-slate-100">
                       <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
                         {visibleColumns.map((column) => (
-                          <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
+                          <SortableHeader 
+                            key={column.id} 
+                            id={column.id} 
+                            label={column.label} 
+                            onSort={handleSort} 
+                            sortable={column.sortable} 
+                            width={columnWidths[column.id] || 150}
+                            onResize={handleResize}
+                          />
                         ))}
                       </SortableContext>
-                      <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Management</TableHead>
+                      <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase bg-slate-50/50 w-[100px]">Management</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -673,11 +730,11 @@ export default function InventoryPage() {
                       paginatedParts.map((part) => (
                         <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
                           {visibleColumns.map(column => (
-                            <TableCell key={column.id} className="py-4">
+                            <TableCell key={column.id} className="py-4 border-none align-middle overflow-hidden">
                               {renderCellContent(part, column.id)}
                             </TableCell>
                           ))}
-                          <TableCell className="text-right pr-10">
+                          <TableCell className="text-right pr-10 align-middle">
                             <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
                               <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
                               <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
@@ -797,6 +854,7 @@ export default function InventoryPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
     </AppLayout>
   );
 }
