@@ -34,7 +34,8 @@ import {
   Check,
   Package,
   History,
-  Info
+  Info,
+  CheckCircle2
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -722,7 +723,7 @@ export default function InventoryPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </AppLayout>
+    </div>
   );
 }
 
