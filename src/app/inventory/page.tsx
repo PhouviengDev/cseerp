@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart } from '@/types';
+import type { SparePart, Location, PartType } from '@/types';
 import {
   Table,
   TableBody,
@@ -36,7 +36,13 @@ import {
   History,
   Info,
   CheckCircle2,
-  User
+  User,
+  Plus,
+  Minus,
+  Filter,
+  Tag,
+  ChevronsUpDown,
+  FilterX
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -299,7 +305,9 @@ export default function InventoryPage() {
   const fetchParts = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
+      
+      // 1. Fetch base inventory parts
+      const { data: partsData, error: partsError } = await supabase
         .from('inventory_parts')
         .select(`
           *,
@@ -314,8 +322,54 @@ export default function InventoryPage() {
         `)
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
-      if (data) setParts(data);
+      if (partsError) throw partsError;
+
+      // 2. Fetch all transactions for inventory_parts to get real-time sums
+      const { data: transData, error: transError } = await supabase
+        .from('transactions')
+        .select('item_code, location_id, transaction_type, received_quantity, issued_quantity')
+        .eq('part_type', 'inventory_parts');
+
+      if (transError) throw transError;
+
+      // 3. Aggregate transactions by item_code and location_id
+      const transMap = new Map<string, { received: number, issued: number }>();
+      (transData || []).forEach(t => {
+        if (!t.item_code) return;
+        const key = `${t.item_code}_${t.location_id || ''}`;
+        const current = transMap.get(key) || { received: 0, issued: 0 };
+        
+        if (t.transaction_type === 'Receive') {
+          current.received += (t.received_quantity || 0);
+        } else if (t.transaction_type === 'Issue') {
+          current.issued += (t.issued_quantity || 0);
+        }
+        
+        transMap.set(key, current);
+      });
+
+      // 4. Map the calculated values back to the parts based on the SQL-like formula
+      const mergedParts = (partsData || []).map(part => {
+        const key = `${part.item_code}_${part.location_id || ''}`;
+        const aggregates = transMap.get(key) || { received: 0, issued: 0 };
+        
+        const received = aggregates.received;
+        const issued = aggregates.issued;
+        const opening = part.opening_balance_quantity || 0;
+        
+        // Formula: Remaining = Opening + Received - Issued
+        const remaining = opening + received - issued;
+        
+        return {
+          ...part,
+          received_quantity: received,
+          issued_quantity: issued,
+          remaining_quantity: remaining,
+          total_quantity: opening + received
+        };
+      });
+
+      setParts(mergedParts);
     } catch (error) {
       toast({ title: 'Error fetching parts', description: (error as Error).message, variant: 'destructive' });
     } finally {
@@ -641,12 +695,12 @@ export default function InventoryPage() {
           </CardContent>
         </Card>
 
-        {/* Clean Pagination Footer */}
+        {/* Pagination Footer */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8">
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory Scope</span>
-              <span className="font-bold text-slate-900">{filteredAndSortedParts.length} Records</span>
+            <div className="flex items-center gap-2 px-2">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inventory Scope</span>
+              <span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span>
             </div>
             <div className="h-4 w-px bg-slate-200 hidden sm:block" />
             <div className="flex items-center gap-3">
