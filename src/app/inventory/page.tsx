@@ -50,7 +50,9 @@ import {
   Clock,
   LayoutGrid,
   RefreshCw,
-  ExternalLink
+  ExternalLink,
+  ArrowDownLeft,
+  ArrowUpRight
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -84,6 +86,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { CreateInventoryPartForm } from '@/components/CreateInventoryPartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
+import { CheckoutForm } from '@/components/CheckoutForm';
+import { CheckinForm } from '@/components/CheckinForm';
 import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -109,12 +113,11 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import Link from 'next/link';
 
-const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v8';
-const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v3';
-const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v3';
-const VIEW_MODE_KEY = 'inventoryViewMode_v2';
+const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v9';
+const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v4';
+const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v4';
+const VIEW_MODE_KEY = 'inventoryViewMode_v3';
 
 const SortableHeader = ({ 
   id, 
@@ -205,6 +208,7 @@ const initialColumnsList = [
     { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
+    { id: 'stock_in_out', label: 'Stockin/out', visible: true, sortable: false },
     { id: 'brand', label: 'Brand', visible: true, sortable: true },
     { id: 'size', label: 'Size', visible: true, sortable: true },
     { id: 'received_quantity', label: 'Receive', visible: true, sortable: true },
@@ -219,13 +223,6 @@ const initialColumnsList = [
     { id: 'record_date', label: 'Audit Date', visible: false, sortable: true },
 ];
 
-type ColumnTemplate = {
-  id: string;
-  name: string;
-  columns: { id: string; visible: boolean }[];
-  widths?: Record<string, number>;
-};
-
 function InventoryPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
@@ -235,6 +232,8 @@ function InventoryPageContent() {
   const [isImportDialogOpen, setImportDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isCheckoutDialogOpen, setCheckoutDialogOpen] = useState(false);
+  const [isCheckinDialogOpen, setCheckinDialogOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -244,7 +243,7 @@ function InventoryPageContent() {
   
   const [columns, setColumns] = useState(initialColumnsList);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
-      image: 80, item_code: 120, item_name: 200, status: 160, brand: 120,
+      image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120, brand: 120,
       size: 100, received_quantity: 100, issued_quantity: 100, remaining_quantity: 100,
       category_name: 150, group_name: 150, unit_of_measure: 100, purchase_value: 120,
       unit_price_usd: 120, recorded_by: 150, record_date: 150,
@@ -256,13 +255,6 @@ function InventoryPageContent() {
   const [newViewName, setNewViewName] = useState('');
   const [selectedViewId, setSelectedViewId] = useState<string>('default');
 
-  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  );
-
   const handleResize = useCallback((id: string, newWidth: number) => {
     setColumnWidths(prev => {
       const next = { ...prev, [id]: newWidth };
@@ -270,6 +262,18 @@ function InventoryPageContent() {
       return next;
     });
   }, []);
+
+  const handleColumnDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setColumns((currentColumns) => {
+        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
+        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
+        return arrayMove(currentColumns, oldIndex, newIndex);
+      });
+      setSelectedViewId('custom');
+    }
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -319,86 +323,12 @@ function InventoryPageContent() {
     }
   }, [columns, viewMode, isInitialLoad, mounted]);
 
-  const handleSaveView = () => {
-    if (!newViewName.trim()) return;
-    const newView: ColumnTemplate = {
-      id: crypto.randomUUID(),
-      name: newViewName.trim(),
-      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
-      widths: columnWidths
-    };
-    const updated = [...savedViews, newView];
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    setNewViewName('');
-    setSaveViewDialogOpen(false);
-    setSelectedViewId(newView.id);
-    toast({ title: 'View Template Saved', description: `"${newView.name}" has been created.` });
-  };
-
-  const handleApplyView = (viewId: string) => {
-    setSelectedViewId(viewId);
-    if (viewId === 'default') {
-      setColumns(initialColumnsList);
-      toast({ title: 'Default Layout Applied' });
-      return;
-    }
-    const view = savedViews.find(v => v.id === viewId);
-    if (view) {
-      const templateVisibilityMap = new Map(view.columns.map(c => [c.id, c.visible]));
-      setColumns(prev => prev.map(c => ({
-        ...c,
-        visible: templateVisibilityMap.has(c.id) ? templateVisibilityMap.get(c.id)! : c.visible
-      })));
-      if (view.widths) setColumnWidths(view.widths);
-      toast({ title: 'View Template Applied', description: `Applied "${view.name}" template.` });
-    }
-  };
-
-  const handleDeleteView = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    const updated = savedViews.filter(v => v.id !== id);
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    if (selectedViewId === id) setSelectedViewId('default');
-    toast({ title: 'Template Removed' });
-  };
-
-  const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
-    setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
-    setSelectedViewId('custom');
-  };
-
-  const handleColumnDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (over && active.id !== over.id) {
-      setColumns((currentColumns) => {
-        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
-        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
-        return arrayMove(currentColumns, oldIndex, newIndex);
-      });
-      setSelectedViewId('custom');
-    }
-  };
-
-  const [page, setPage] = useState(1);
-  const [rowsPerPage, setRowsPerPage] = useState(25);
-  const [sortColumn, setSortColumn] = useState<string | null>('created_at');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
-
-  const getPartStatus = (remainingQuantity: number | null | undefined): string => {
-    const qty = remainingQuantity || 0;
-    if (qty < 1) return 'Empty';
-    if (qty < 10) return 'Need to refill';
-    return 'Available';
-  };
-
   const fetchParts = async () => {
     try {
       setLoading(true);
       
       const [{ data: partsData, error: partsError }, { data: transData, error: transError }] = await Promise.all([
-        supabase.from('inventory_parts').select('*, image_url, groups(name, categories(name)), uom(name)').order('created_at', { ascending: false }),
+        supabase.from('inventory_parts').select('*, image_url, groups(name, categories(id, name, code)), uom(name)').order('created_at', { ascending: false }),
         supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'inventory_parts')
       ]);
 
@@ -449,43 +379,65 @@ function InventoryPageContent() {
     };
     getSessionAndData();
   }, [router, toast]);
-  
-  const handlePartCreated = () => { fetchParts(); setCreateDialogOpen(false); }
-  const handlePartUpdated = () => { fetchParts(); setEditDialogOpen(false); setSelectedPart(null); }
-  const handlePartsImported = () => { fetchParts(); setImportDialogOpen(false); };
-  
-  const handleExport = () => {
-    if (parts.length === 0) { toast({ title: 'No data to export' }); return; }
-    const exportData = filteredAndSortedParts.map(part => {
-      const row: any = {};
-      visibleColumns.forEach(col => {
-        let val: any;
-        switch(col.id) {
-          case 'category_name': val = part.groups?.categories?.name; break;
-          case 'group_name': val = part.groups?.name; break;
-          case 'status': val = getPartStatus(part.remaining_quantity); break;
-          case 'unit_price_usd': val = part.unit_price_usd?.toFixed(2); break;
-          default: val = (part as any)[col.id];
-        }
-        row[col.label] = val ?? '';
-      });
-      return row;
-    });
-    const csv = Papa.unparse(exportData);
-    const bom = '\uFEFF';
-    const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.setAttribute('href', URL.createObjectURL(blob));
-    link.setAttribute('download', `inventory_report_${format(new Date(), 'yyyyMMdd')}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast({ title: 'Export Successful' });
+
+  const handleActionComplete = () => { 
+    fetchParts(); 
+    setCheckinDialogOpen(false); 
+    setCheckoutDialogOpen(false); 
+    setEditDialogOpen(false); 
+    setCreateDialogOpen(false);
+    setSelectedPart(null); 
   };
 
-  const handleSort = (column: string) => {
-    if (sortColumn === column) setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-    else { setSortColumn(column); setSortDirection('asc'); }
+  const openCheckinDialog = (p: SparePart) => { setSelectedPart(p); setCheckinDialogOpen(true); };
+  const openCheckoutDialog = (p: SparePart) => { setSelectedPart(p); setCheckoutDialogOpen(true); };
+  const openEditDialog = (p: SparePart) => { setSelectedPart(p); setEditDialogOpen(true); };
+  const openDeleteDialog = (p: SparePart) => { setSelectedPart(p); setDeleteDialogOpen(true); };
+
+  const getPartStatus = (remainingQuantity: number | null | undefined): string => {
+    const qty = remainingQuantity || 0;
+    if (qty < 1) return 'Empty';
+    if (qty < 10) return 'Need to refill';
+    return 'Available';
+  };
+
+  const getStatusVariant = (status?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
+    switch (status) {
+      case 'Available': return 'success';
+      case 'Need to refill': return 'warning';
+      case 'Empty': return 'destructive';
+      default: return 'outline';
+    }
+  };
+
+  const renderCellContent = (part: SparePart, columnId: string) => {
+    switch (columnId) {
+      case 'image': return <div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div>;
+      case 'item_code': return <span className="font-bold text-foreground font-mono text-xs block text-center">{part.item_code}</span>;
+      case 'item_name': return <span className="font-bold text-sm block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
+      case 'brand': return <span className="text-xs font-medium text-slate-600 block text-center">{part.brand || '—'}</span>;
+      case 'size': return <span className="text-xs font-medium text-slate-600 block text-center">{part.size || '—'}</span>;
+      case 'received_quantity': return <span className="text-sm font-bold text-success block text-center">+{part.received_quantity || 0}</span>;
+      case 'issued_quantity': return <span className="text-sm font-bold text-destructive block text-center">-{part.issued_quantity || 0}</span>;
+      case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
+      case 'group_name': return <span className="text-xs font-medium text-slate-600 block text-center">{part.groups?.name}</span>;
+      case 'remaining_quantity': return <span className="text-sm font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
+      case 'purchase_value': return <span className="font-mono text-xs block text-center">{(part.opening_balance_value || 0).toLocaleString('en-US', { style: 'currency', currency: part.original_currency || 'USD' })}</span>;
+      case 'unit_price_usd': return <span className="font-mono text-xs font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
+      case 'status':
+        const status = getPartStatus(part.remaining_quantity);
+        return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
+      case 'stock_in_out':
+        return (
+          <div className="flex justify-center gap-1">
+            <Button variant="outline" size="sm" onClick={() => openCheckoutDialog(part)} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100">Out</Button>
+            <Button variant="outline" size="sm" onClick={() => openCheckinDialog(part)} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100">In</Button>
+          </div>
+        );
+      case 'record_date': return <span className="text-xs text-muted-foreground block text-center">{part.record_date ? format(new Date(part.record_date), 'PP') : '—'}</span>;
+      case 'recorded_by': return <span className="text-xs text-muted-foreground block text-center">{part.recorded_by || '—'}</span>;
+      default: return <span className="text-xs block text-center">{(part as any)[columnId] || '—'}</span>;
+    }
   };
 
   const filteredAndSortedParts = useMemo(() => {
@@ -525,36 +477,78 @@ function InventoryPageContent() {
   const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
 
-  const getStatusVariant = (status?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
-    switch (status) {
-      case 'Available': return 'success';
-      case 'Need to refill': return 'warning';
-      case 'Empty': return 'destructive';
-      default: return 'outline';
+  const handleApplyView = (viewId: string) => {
+    setSelectedViewId(viewId);
+    if (viewId === 'default') {
+      setColumns(initialColumnsList);
+      toast({ title: 'Default Layout Applied' });
+      return;
+    }
+    const view = savedViews.find(v => v.id === viewId);
+    if (view) {
+      const templateVisibilityMap = new Map(view.columns.map(c => [c.id, c.visible]));
+      setColumns(prev => prev.map(c => ({
+        ...c,
+        visible: templateVisibilityMap.has(c.id) ? templateVisibilityMap.get(c.id)! : c.visible
+      })));
+      if (view.widths) setColumnWidths(view.widths);
+      toast({ title: 'View Template Applied', description: `Applied "${view.name}" template.` });
     }
   };
 
-  const renderCellContent = (part: SparePart, columnId: string) => {
-    switch (columnId) {
-      case 'image': return <div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div>;
-      case 'item_code': return <span className="font-bold text-foreground font-mono text-xs block text-center">{part.item_code}</span>;
-      case 'item_name': return <span className="font-bold text-sm block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
-      case 'brand': return <span className="text-xs font-medium text-slate-600 block text-center">{part.brand || '—'}</span>;
-      case 'size': return <span className="text-xs font-medium text-slate-600 block text-center">{part.size || '—'}</span>;
-      case 'received_quantity': return <span className="text-sm font-bold text-success block text-center">+{part.received_quantity || 0}</span>;
-      case 'issued_quantity': return <span className="text-sm font-bold text-destructive block text-center">-{part.issued_quantity || 0}</span>;
-      case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
-      case 'group_name': return <span className="text-xs font-medium text-slate-600 block text-center">{part.groups?.name}</span>;
-      case 'remaining_quantity': return <span className="text-sm font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
-      case 'purchase_value': return <span className="font-mono text-xs block text-center">{(part.opening_balance_value || 0).toLocaleString('en-US', { style: 'currency', currency: part.original_currency || 'USD' })}</span>;
-      case 'unit_price_usd': return <span className="font-mono text-xs font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
-      case 'status':
-        const status = getPartStatus(part.remaining_quantity);
-        return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
-      case 'record_date': return <span className="text-xs text-muted-foreground block text-center">{part.record_date ? format(new Date(part.record_date), 'PP') : '—'}</span>;
-      case 'recorded_by': return <span className="text-xs text-muted-foreground block text-center">{part.recorded_by || '—'}</span>;
-      default: return <span className="text-xs block text-center">{(part as any)[columnId] || '—'}</span>;
-    }
+  const handleSaveView = () => {
+    if (!newViewName.trim()) return;
+    const newView: ColumnTemplate = {
+      id: crypto.randomUUID(),
+      name: newViewName.trim(),
+      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
+      widths: columnWidths
+    };
+    const updated = [...savedViews, newView];
+    setSavedViews(updated);
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    setNewViewName('');
+    setSaveViewDialogOpen(false);
+    setSelectedViewId(newView.id);
+    toast({ title: 'View Template Saved', description: `"${newView.name}" has been created.` });
+  };
+
+  const handleDeleteView = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    const updated = savedViews.filter(v => v.id !== id);
+    setSavedViews(updated);
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    if (selectedViewId === id) setSelectedViewId('default');
+    toast({ title: 'Template Removed' });
+  };
+
+  const handleExport = () => {
+    if (parts.length === 0) { toast({ title: 'No data to export' }); return; }
+    const exportData = filteredAndSortedParts.map(part => {
+      const row: any = {};
+      visibleColumns.forEach(col => {
+        let val: any;
+        switch(col.id) {
+          case 'category_name': val = part.groups?.categories?.name; break;
+          case 'group_name': val = part.groups?.name; break;
+          case 'status': val = getPartStatus(part.remaining_quantity); break;
+          case 'unit_price_usd': val = part.unit_price_usd?.toFixed(2); break;
+          default: val = (part as any)[col.id];
+        }
+        row[col.label] = val ?? '';
+      });
+      return row;
+    });
+    const csv = Papa.unparse(exportData);
+    const bom = '\uFEFF';
+    const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.setAttribute('href', URL.createObjectURL(blob));
+    link.setAttribute('download', `inventory_report_${format(new Date(), 'yyyyMMdd')}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Export Successful' });
   };
 
   const handleDeleteConfirm = async () => {
@@ -572,8 +566,17 @@ function InventoryPageContent() {
     }
   };
 
-  const openEditDialog = (p: SparePart) => { setSelectedPart(p); setEditDialogOpen(true); };
-  const openDeleteDialog = (p: SparePart) => { setSelectedPart(p); setDeleteDialogOpen(true); };
+  const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
+    setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
+    setSelectedViewId('custom');
+  };
+
+  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
   if (!mounted || loading || !session) return <AppLayout session={null}><div className="p-8 space-y-5 bg-[#F5F2ED] min-h-full"><Skeleton className="h-4 w-48 rounded-md" /><div className="grid grid-cols-1 md:grid-cols-3 gap-2"><Skeleton className="h-20 w-full rounded-[1.25rem]" /><Skeleton className="h-20 w-full rounded-[1.25rem]" /><Skeleton className="h-20 w-full rounded-[1.25rem]" /></div><Skeleton className="h-[500px] w-full rounded-[2.5rem]" /></div></AppLayout>;
 
@@ -728,55 +731,132 @@ function InventoryPageContent() {
             </div>
         </div>
 
-        <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
-          <CardContent className="p-0">
-            <DndContext id="inventory-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
-              <div className="overflow-x-auto">
-                <Table className="table-fixed w-full">
-                  <TableHeader className="bg-slate-50/50">
-                    <TableRow className="hover:bg-transparent border-b border-slate-100">
-                      <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
-                        {visibleColumns.map((column) => (
-                          <SortableHeader 
-                            key={column.id} 
-                            id={column.id} 
-                            label={column.label} 
-                            onSort={handleSort} 
-                            sortable={column.sortable} 
-                            width={columnWidths[column.id] || 150}
-                            onResize={handleResize}
-                          />
-                        ))}
-                      </SortableContext>
-                      <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase bg-slate-50/50 w-[100px]">Management</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginatedParts.length > 0 ? (
-                      paginatedParts.map((part) => (
-                        <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
-                          {visibleColumns.map(column => (
-                            <TableCell key={column.id} className="py-4 border-none align-middle overflow-hidden">
-                              {renderCellContent(part, column.id)}
-                            </TableCell>
+        {viewMode === 'list' ? (
+          <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+            <CardContent className="p-0">
+              <DndContext id="inventory-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
+                <div className="overflow-x-auto">
+                  <Table className="table-fixed w-full">
+                    <TableHeader className="bg-slate-50/50">
+                      <TableRow className="hover:bg-transparent border-b border-slate-100">
+                        <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
+                          {visibleColumns.map((column) => (
+                            <SortableHeader 
+                              key={column.id} 
+                              id={column.id} 
+                              label={column.label} 
+                              onSort={handleSort} 
+                              sortable={column.sortable} 
+                              width={columnWidths[column.id] || 150}
+                              onResize={handleResize}
+                            />
                           ))}
-                          <TableCell className="text-right pr-10 align-middle">
-                            <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                              <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
-                              <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center text-muted-foreground italic">No parts found matching your criteria.</TableCell></TableRow>
-                    )}
-                  </TableBody>
-                </Table>
+                        </SortableContext>
+                        <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase bg-slate-50/50 w-[100px]">Management</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {paginatedParts.length > 0 ? (
+                        paginatedParts.map((part) => (
+                          <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
+                            {visibleColumns.map(column => (
+                              <TableCell key={column.id} className="py-4 border-none align-middle overflow-hidden">
+                                {renderCellContent(part, column.id)}
+                              </TableCell>
+                            ))}
+                            <TableCell className="text-right pr-10 align-middle">
+                              <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                                <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
+                                <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center text-muted-foreground italic">No parts found matching your criteria.</TableCell></TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+              </DndContext>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {filteredAndSortedParts.length > 0 ? (
+              paginatedParts.map((part) => (
+                <Card key={part.id} className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-xl transition-all duration-500 hover:-translate-y-1 flex flex-col">
+                  <div className="p-4 pb-3 flex justify-between items-start border-b border-slate-50">
+                    <div className="size-12 rounded-2xl border bg-white shadow-sm flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-110 transition-transform duration-500">
+                      {part.image_url ? (
+                        <img src={part.image_url} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        <Package className="h-6 w-6 text-slate-200" />
+                      )}
+                    </div>
+                    <div className="flex flex-col items-end gap-1.5">
+                      <Badge variant={getStatusVariant(getPartStatus(part.remaining_quantity))} className="text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 border-none shadow-sm">
+                        {getPartStatus(part.remaining_quantity)}
+                      </Badge>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg opacity-40 hover:opacity-100">
+                            <MoreVertical className="h-3.5 w-3.5" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl w-40 p-1.5">
+                          <DropdownMenuItem onClick={() => openEditDialog(part)} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />Edit Record</DropdownMenuItem>
+                          <DropdownMenuSeparator className="bg-slate-50" />
+                          <DropdownMenuItem onClick={() => openDeleteDialog(part)} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />Delete Part</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </div>
+                  
+                  <CardContent className="p-4 space-y-4 flex-1 flex flex-col">
+                    <div className="space-y-1">
+                      <h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1 text-sm text-center">{part.item_name}</h3>
+                      <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider text-center">{part.groups?.name || 'General Inventory'}</p>
+                    </div>
+
+                    <div className="space-y-2 bg-slate-50/50 p-3 rounded-xl border border-slate-100/50">
+                      <div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400">
+                        <span className="flex items-center gap-1"><Hash className="h-2.5 w-2.5" /> Code</span>
+                        <span className="text-slate-900 font-mono">{part.item_code}</span>
+                      </div>
+                      <div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400">
+                        <span className="flex items-center gap-1"><CheckCircle2 className="h-2.5 w-2.5" /> Stock</span>
+                        <span className="text-slate-900">{part.remaining_quantity} {part.uom?.name || 'Units'}</span>
+                      </div>
+                    </div>
+
+                    <div className="pt-1 mt-auto flex gap-2">
+                      <Button 
+                        variant="outline"
+                        className="flex-1 h-9 rounded-xl border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-bold text-[9px] uppercase tracking-widest shadow-sm active:scale-95 transition-all"
+                        onClick={() => openCheckinDialog(part)}
+                      >
+                        <ArrowDownLeft className="h-3 w-3 mr-1.5" /> In
+                      </Button>
+                      <Button 
+                        className="flex-1 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[9px] uppercase tracking-widest shadow-lg active:scale-95 transition-all"
+                        onClick={() => openCheckoutDialog(part)}
+                        disabled={(part.remaining_quantity || 0) <= 0}
+                      >
+                        <ArrowUpRight className="h-3 w-3 mr-1.5" /> Out
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            ) : (
+              <div className="col-span-full h-64 flex flex-col items-center justify-center bg-white/50 rounded-[2.5rem] border border-dashed border-slate-200">
+                <Package className="h-10 w-10 text-slate-200 mb-2" />
+                <p className="text-sm font-medium text-slate-400">No parts matching current filters.</p>
               </div>
-            </DndContext>
-          </CardContent>
-        </Card>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8">
@@ -857,6 +937,32 @@ function InventoryPageContent() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {selectedPart && (
+        <>
+          <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
+            <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
+              <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
+                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-out / Deploy</DialogTitle></DialogHeader>
+              </div>
+              <div className="p-8 overflow-y-auto flex-1">
+                <CheckoutForm part={selectedPart} onCheckout={handleActionComplete} tableName="inventory_parts" />
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
+            <DialogContent className="max-w-3xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
+              <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
+                <DialogHeader><DialogTitle className="text-2xl font-serif font-bold text-slate-900">Stock-in / Return</DialogTitle></DialogHeader>
+              </div>
+              <div className="p-8 overflow-y-auto flex-1">
+                <CheckinForm part={selectedPart} onCheckin={handleActionComplete} tableName="inventory_parts" />
+              </div>
+            </DialogContent>
+          </Dialog>
+        </>
+      )}
 
       <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handlePartsImported} tableName="inventory_parts" templateFileName="inventory_parts_template.csv" columns={visibleColumns} />
 
