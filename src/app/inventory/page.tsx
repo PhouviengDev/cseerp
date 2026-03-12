@@ -80,7 +80,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { CreateInventoryPartForm } from '@/components/CreateInventoryPartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
@@ -110,6 +110,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import Link from 'next/link';
+
+const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v8';
+const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v3';
+const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v3';
+const VIEW_MODE_KEY = 'inventoryViewMode_v2';
 
 const SortableHeader = ({ 
   id, 
@@ -171,6 +176,7 @@ const SortableHeader = ({
             </span>
             {sortable ? (
                 <button 
+                  type="button"
                   onClick={() => onSort(id)} 
                   className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
                 >
@@ -236,11 +242,6 @@ function InventoryPageContent() {
   const router = useRouter();
   const { toast } = useToast();
   
-  const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v8';
-  const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v3';
-  const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v3';
-  const VIEW_MODE_KEY = 'inventoryViewMode_v2';
-  
   const [columns, setColumns] = useState(initialColumnsList);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
       image: 80, item_code: 120, item_name: 200, status: 160, brand: 120,
@@ -288,9 +289,7 @@ function InventoryPageContent() {
               }).filter(Boolean);
 
               initialColumnsList.forEach(initialCol => {
-                  if (!savedColumnIds.has(initialCol.id)) {
-                      newColumns.push(initialCol);
-                  }
+                  if (!savedColumnIds.has(initialCol.id)) newColumns.push(initialCol);
               });
               setColumns(newColumns as typeof initialColumnsList);
           }
@@ -409,7 +408,8 @@ function InventoryPageContent() {
       const transMap = new Map<string, { received: number, issued: number }>();
       (transData || []).forEach(t => {
         if (!t.item_code) return;
-        const key = `${t.item_code}_${t.location_id || ''}`;
+        const normalizedCode = String(t.item_code).trim();
+        const key = `${normalizedCode}_${t.location_id || ''}`;
         const current = transMap.get(key) || { received: 0, issued: 0 };
         if (t.transaction_type === 'Receive') current.received += (t.received_quantity || 0);
         else if (t.transaction_type === 'Issue') current.issued += (t.issued_quantity || 0);
@@ -417,7 +417,8 @@ function InventoryPageContent() {
       });
 
       const mergedParts = (partsData || []).map(part => {
-        const key = `${part.item_code}_${part.location_id || ''}`;
+        const normalizedCode = String(part.item_code).trim();
+        const key = `${normalizedCode}_${part.location_id || ''}`;
         const aggregates = transMap.get(key) || { received: 0, issued: 0 };
         const remaining = (part.opening_balance_quantity || 0) + aggregates.received - aggregates.issued;
         return {
