@@ -58,7 +58,6 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { Badge } from './ui/badge';
 
 const formatWithCommas = (value: string | number | undefined | null) => {
   if (value === undefined || value === null || value === '') return '';
@@ -83,7 +82,6 @@ const formSchema = z.object({
   received_quantity: z.coerce.number().optional(),
   total_price: z.coerce.number().optional(),
   received_by: z.string().optional(),
-  receiving_type: z.string().optional(),
   receiving_datetime: z.date().optional(),
   
   // Issue specific
@@ -100,7 +98,13 @@ const formSchema = z.object({
 
 type CreateTransactionFormValues = z.infer<typeof formSchema>;
 
-export function CreateTransactionForm({ transactionType, onTransactionCreated }: CreateTransactionFormProps) {
+interface CreateTransactionFormProps {
+  transactionType: 'Receive' | 'Issue';
+  onTransactionCreated: () => void;
+  initialPart?: SparePart;
+}
+
+export function CreateTransactionForm({ transactionType, onTransactionCreated, initialPart }: CreateTransactionFormProps) {
   const { toast } = useToast();
   const [allParts, setAllParts] = useState<SparePart[]>([]);
   const [allLocations, setAllLocations] = useState<Location[]>([]);
@@ -111,12 +115,12 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
   const isIssue = transactionType === 'Issue';
 
   const defaultValues: Partial<CreateTransactionFormValues> = {
-    part_type: 'spare_parts',
-    item_code: '',
-    item_name: '',
-    unit_of_measure: '',
-    currency: 'USD',
-    unit_price: 0,
+    part_type: (initialPart as any)?.part_type || 'spare_parts',
+    item_code: initialPart?.item_code || '',
+    item_name: initialPart?.item_name || '',
+    unit_of_measure: initialPart?.uom?.name || '',
+    currency: initialPart?.original_currency || 'USD',
+    unit_price: initialPart?.unit_price_usd || 0,
     received_quantity: 0,
     issued_quantity: 0,
     total_price: 0,
@@ -124,6 +128,10 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
     received_by: '',
     requested_by: '',
     issued_by: '',
+    location_id: initialPart?.location_id || '',
+    remaining_quantity: initialPart?.remaining_quantity || 0,
+    receiving_datetime: new Date(),
+    issue_date: new Date(),
   };
 
   const form = useForm<CreateTransactionFormValues>({
@@ -266,7 +274,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
             <FormField control={form.control} name="part_type" render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Layers className="h-3.5 w-3.5" />Classification</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
+                <Select onValueChange={field.onChange} value={field.value} disabled={!!initialPart}>
                   <FormControl>
                     <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
                       <SelectValue />
@@ -284,40 +292,44 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
             <FormField control={form.control} name="item_code" render={({ field }) => (
               <FormItem className="flex flex-col">
                 <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Search className="h-3.5 w-3.5" />Reference Code</FormLabel>
-                <Popover open={isItemSelectorOpen} onOpenChange={setItemSelectorOpen}>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button variant="outline" role="combobox" className={cn("w-full justify-between h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs", !field.value && "text-muted-foreground")}>
-                        <span className="truncate">{field.value ? `${field.value} — ${form.getValues('item_name')}` : "Select item from catalog..."}</span>
-                        <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
-                    <Command>
-                      <CommandInput placeholder="Type code or name..." className="h-10" />
-                      <CommandList>
-                        <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No matching items found.</CommandEmpty>
-                        <CommandGroup>
-                          {partTypeParts.map((p) => (
-                            <CommandItem key={p.id} value={p.item_code!} onSelect={() => handlePartSelect(p.item_code!)} className="py-2.5 px-4 text-xs font-medium">
-                              <div className="flex items-center gap-3">
-                                <div className="size-8 rounded-lg bg-slate-100 flex items-center justify-center overflow-hidden shrink-0 border border-slate-200">
-                                  {p.image_url ? <img src={p.image_url} alt="" className="h-full w-full object-cover" /> : <Package className="h-4 w-4 text-slate-300" />}
+                {initialPart ? (
+                  <Input readOnly value={`${field.value} — ${form.getValues('item_name')}`} className="h-10 bg-slate-100 border-slate-200 rounded-xl font-bold px-4 text-xs cursor-not-allowed" />
+                ) : (
+                  <Popover open={isItemSelectorOpen} onOpenChange={setItemSelectorOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button variant="outline" role="combobox" className={cn("w-full justify-between h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs", !field.value && "text-muted-foreground")}>
+                          <span className="truncate">{field.value ? `${field.value} — ${form.getValues('item_name')}` : "Select item from catalog..."}</span>
+                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                      <Command>
+                        <CommandInput placeholder="Type code or name..." className="h-10" />
+                        <CommandList>
+                          <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No matching items found.</CommandEmpty>
+                          <CommandGroup>
+                            {partTypeParts.map((p) => (
+                              <CommandItem key={p.id} value={p.item_code!} onSelect={() => handlePartSelect(p.item_code!)} className="py-2.5 px-4 text-xs font-medium">
+                                <div className="flex items-center gap-3">
+                                  <div className="size-8 rounded-lg bg-slate-100 flex items-center justify-center overflow-hidden shrink-0 border border-slate-200">
+                                    {p.image_url ? <img src={p.image_url} alt="" className="h-full w-full object-cover" /> : <Package className="h-4 w-4 text-slate-300" />}
+                                  </div>
+                                  <div className="flex flex-col">
+                                    <span className="font-bold text-slate-900">{p.item_name}</span>
+                                    <span className="text-[10px] text-slate-400 font-mono">TAG: {p.item_code}</span>
+                                  </div>
                                 </div>
-                                <div className="flex flex-col">
-                                  <span className="font-bold text-slate-900">{p.item_name}</span>
-                                  <span className="text-[10px] text-slate-400 font-mono">TAG: {p.item_code}</span>
-                                </div>
-                              </div>
-                              <Check className={cn("ml-auto h-3.5 w-3.5 text-primary", p.item_code === field.value ? "opacity-100" : "opacity-0")} />
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
+                                <Check className={cn("ml-auto h-3.5 w-3.5 text-primary", p.item_code === field.value ? "opacity-100" : "opacity-0")} />
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                )}
                 <FormMessage />
               </FormItem>
             )} />
@@ -335,7 +347,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
               <FormField control={form.control} name="location_id" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Physical Site</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value || ''}>
+                  <Select onValueChange={field.onChange} value={field.value || ''} disabled={!!initialPart}>
                     <FormControl><SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="Select site" /></SelectTrigger></FormControl>
                     <SelectContent className="rounded-xl border-none shadow-2xl">{allLocations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs py-2.5">{l.name}</SelectItem>)}</SelectContent>
                   </Select>
@@ -414,7 +426,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated }:
         <div className="flex justify-end gap-3 pt-4">
             <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
               {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              {isSubmitting ? 'Processing...' : `Confirm ${transactionType}`}
+              {isSubmitting ? 'Archiving...' : `Confirm ${transactionType}`}
             </Button>
         </div>
       </form>

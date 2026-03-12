@@ -88,8 +88,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { CreateInventoryPartForm } from '@/components/CreateInventoryPartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
-import { CheckoutForm } from '@/components/CheckoutForm';
-import { CheckinForm } from '@/components/CheckinForm';
+import { CreateTransactionForm } from '@/components/CreateTransactionForm';
 import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -217,7 +216,7 @@ const initialColumnsList = [
     { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
-    { id: 'stock_in_out', label: 'Stockin/out', visible: true, sortable: false },
+    { id: 'stock_in_out', label: 'Stock-in/out', visible: true, sortable: false },
     { id: 'brand', label: 'Brand', visible: true, sortable: true },
     { id: 'size', label: 'Size', visible: true, sortable: true },
     { id: 'received_quantity', label: 'Receive', visible: true, sortable: true },
@@ -447,8 +446,23 @@ function InventoryPageContent() {
       case 'stock_in_out':
         return (
           <div className="flex justify-center gap-1">
-            <Button variant="outline" size="sm" onClick={() => openCheckoutDialog(part)} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100">Out</Button>
-            <Button variant="outline" size="sm" onClick={() => openCheckinDialog(part)} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100">In</Button>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => openCheckoutDialog(part)} 
+              disabled={(part.remaining_quantity || 0) <= 0}
+              className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100"
+            >
+              Stock Out
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => openCheckinDialog(part)} 
+              className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100"
+            >
+              Stock In
+            </Button>
           </div>
         );
       case 'record_date': return <span className="text-xs text-muted-foreground block text-center">{part.record_date ? format(new Date(part.record_date), 'PP') : '—'}</span>;
@@ -897,11 +911,11 @@ function InventoryPageContent() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Previous</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Previous</Button>
             <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-widest shadow-inner">
               Page {page} of {totalPages || 1}
             </div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Next</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Next</Button>
           </div>
         </div>
       </div>
@@ -964,21 +978,31 @@ function InventoryPageContent() {
           <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
             <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
               <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-out / Deploy</DialogTitle></DialogHeader>
+                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-out / Issue</DialogTitle></DialogHeader>
               </div>
               <div className="p-8 overflow-y-auto flex-1">
-                <CheckoutForm part={selectedPart} onCheckout={handleActionComplete} tableName="inventory_parts" />
+                <CreateTransactionForm
+                  key={`checkout-${selectedPart.id}`}
+                  transactionType="Issue"
+                  onTransactionCreated={handleActionComplete}
+                  initialPart={{...selectedPart, part_type: 'inventory_parts'} as any}
+                />
               </div>
             </DialogContent>
           </Dialog>
 
           <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
-            <DialogContent className="max-w-3xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
+            <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
               <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-                <DialogHeader><DialogTitle className="text-2xl font-serif font-bold text-slate-900">Stock-in / Return</DialogTitle></DialogHeader>
+                <DialogHeader><DialogTitle>Stock-in / Receive</DialogTitle></DialogHeader>
               </div>
               <div className="p-8 overflow-y-auto flex-1">
-                <CheckinForm part={selectedPart} onCheckin={handleActionComplete} tableName="inventory_parts" />
+                <CreateTransactionForm
+                  key={`checkin-${selectedPart.id}`}
+                  transactionType="Receive"
+                  onTransactionCreated={handleActionComplete}
+                  initialPart={{...selectedPart, part_type: 'inventory_parts'} as any}
+                />
               </div>
             </DialogContent>
           </Dialog>
