@@ -45,7 +45,9 @@ import {
   ChevronsUpDown,
   FilterX,
   Banknote,
-  ArrowRight
+  ArrowRight,
+  MapPin,
+  Clock
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -210,6 +212,7 @@ type ColumnTemplate = {
   id: string;
   name: string;
   columns: { id: string; visible: boolean }[];
+  widths?: Record<string, number>;
 };
 
 function InventoryPage() {
@@ -227,9 +230,9 @@ function InventoryPage() {
   const router = useRouter();
   const { toast } = useToast();
   
-  const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v6';
-  const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v1';
-  const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v1';
+  const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v7';
+  const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v2';
+  const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v2';
   
   const [columns, setColumns] = useState(initialColumnsList);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
@@ -313,7 +316,8 @@ function InventoryPage() {
     const newView: ColumnTemplate = {
       id: crypto.randomUUID(),
       name: newViewName.trim(),
-      columns: columns.map(c => ({ id: c.id, visible: c.visible }))
+      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
+      widths: columnWidths
     };
     const updated = [...savedViews, newView];
     setSavedViews(updated);
@@ -338,6 +342,7 @@ function InventoryPage() {
         ...c,
         visible: templateVisibilityMap.has(c.id) ? templateVisibilityMap.get(c.id)! : c.visible
       })));
+      if (view.widths) setColumnWidths(view.widths);
       toast({ title: 'View Template Applied', description: `Applied "${view.name}" template.` });
     }
   };
