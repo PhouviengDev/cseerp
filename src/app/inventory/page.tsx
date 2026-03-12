@@ -80,6 +80,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreateInventoryPartForm } from '@/components/CreateInventoryPartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
@@ -405,7 +406,6 @@ function InventoryPageContent() {
       if (partsError) throw partsError;
       if (transError) throw transError;
 
-      // Group transactions by item_code + location_id for high-precision matching
       const transMap = new Map<string, { received: number, issued: number }>();
       (transData || []).forEach(t => {
         if (!t.item_code) return;
