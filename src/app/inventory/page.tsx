@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
@@ -35,7 +35,8 @@ import {
   Package,
   History,
   Info,
-  CheckCircle2
+  CheckCircle2,
+  User
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -134,6 +135,8 @@ const initialColumnsList = [
     { id: 'status', label: 'Status', visible: true, sortable: true },
     { id: 'brand', label: 'Brand', visible: true, sortable: true },
     { id: 'size', label: 'Size', visible: true, sortable: true },
+    { id: 'received_quantity', label: 'Receive', visible: true, sortable: true },
+    { id: 'issued_quantity', label: 'Issue', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
@@ -323,9 +326,9 @@ export default function InventoryPage() {
   useEffect(() => {
     const getSessionAndData = async () => {
       setLoading(true);
-      const { data: { session } } = await supabase.auth.getSession();
-      setSession(session);
-      if (!session) { router.push('/login'); return; }
+      const { data: { session: currentSession } } = await supabase.auth.getSession();
+      setSession(currentSession);
+      if (!currentSession) { router.push('/login'); return; }
       await fetchParts();
       setLoading(false);
     };
@@ -357,7 +360,7 @@ export default function InventoryPage() {
     const bom = '\uFEFF';
     const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
-    link.setAttribute('href', url);
+    link.setAttribute('href', URL.createObjectURL(blob));
     link.setAttribute('download', `inventory_report_${format(new Date(), 'yyyyMMdd')}.csv`);
     document.body.appendChild(link);
     link.click();
@@ -423,6 +426,8 @@ export default function InventoryPage() {
       case 'item_name': return <span className="font-bold text-sm block text-center truncate px-2">{part.item_name}</span>;
       case 'brand': return <span className="text-xs font-medium text-slate-600 block text-center">{part.brand || '—'}</span>;
       case 'size': return <span className="text-xs font-medium text-slate-600 block text-center">{part.size || '—'}</span>;
+      case 'received_quantity': return <span className="text-sm font-bold text-success block text-center">+{part.received_quantity || 0}</span>;
+      case 'issued_quantity': return <span className="text-sm font-bold text-destructive block text-center">-{part.issued_quantity || 0}</span>;
       case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
       case 'group_name': return <span className="text-xs font-medium text-slate-600 block text-center">{part.groups?.name}</span>;
       case 'remaining_quantity': return <span className="text-sm font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
@@ -655,11 +660,11 @@ export default function InventoryPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Previous</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Previous</Button>
             <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-widest shadow-inner">
               Page {page} of {totalPages || 1}
             </div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Next</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Next</Button>
           </div>
         </div>
       </div>
