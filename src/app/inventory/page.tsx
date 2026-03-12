@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, useCallback, useRef } from 'react';
+import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
@@ -43,7 +43,9 @@ import {
   Filter,
   Tag,
   ChevronsUpDown,
-  FilterX
+  FilterX,
+  Banknote,
+  ArrowRight
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -210,7 +212,7 @@ type ColumnTemplate = {
   columns: { id: string; visible: boolean }[];
 };
 
-export default function InventoryPage() {
+function InventoryPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
@@ -558,12 +560,11 @@ export default function InventoryPage() {
   const openEditDialog = (p: SparePart) => { setSelectedPart(p); setEditDialogOpen(true); };
   const openDeleteDialog = (p: SparePart) => { setSelectedPart(p); setDeleteDialogOpen(true); };
 
-  if (loading || !session) return <AppLayout session={session}><AssetSkeleton /></AppLayout>;
+  if (!mounted || loading || !session) return <AppLayout session={session}><div className="p-8 space-y-5 bg-[#F5F2ED] min-h-full"><Skeleton className="h-4 w-48 rounded-md" /><div className="grid grid-cols-1 md:grid-cols-3 gap-2"><Skeleton className="h-20 w-full rounded-[1.25rem]" /><Skeleton className="h-20 w-full rounded-[1.25rem]" /><Skeleton className="h-20 w-full rounded-[1.25rem]" /></div><Skeleton className="h-[500px] w-full rounded-[2.5rem]" /></div></AppLayout>;
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-1.5 bg-[#F5F2ED] min-h-full">
-        {/* Header Section */}
+      <div className="p-4 sm:p-8 space-y-1.5 bg-[#F5F2ED] min-h-full" suppressHydrationWarning>
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
             <span>Primary Registry</span>
@@ -582,7 +583,6 @@ export default function InventoryPage() {
           </div>
         </div>
 
-        {/* Analytical Hub */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-1">
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
             <div className="size-7 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
@@ -613,7 +613,6 @@ export default function InventoryPage() {
           </Card>
         </div>
 
-        {/* Unified Search & Layout Bar */}
         <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
             <div className="relative flex-1 w-full flex items-center px-1">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
@@ -701,7 +700,6 @@ export default function InventoryPage() {
             </div>
         </div>
 
-        {/* Main Table Card */}
         <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
           <CardContent className="p-0">
             <DndContext id="inventory-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
@@ -752,7 +750,6 @@ export default function InventoryPage() {
           </CardContent>
         </Card>
 
-        {/* Pagination Footer */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2 px-2">
@@ -783,16 +780,16 @@ export default function InventoryPage() {
       <Dialog open={isSaveViewDialogOpen} onOpenChange={setSaveViewDialogOpen}>
         <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Column Template</DialogTitle>
+            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Current Layout</DialogTitle>
             <DialogDescription className="font-medium text-slate-500">
-              Save the current column selection and order as a reusable preset view.
+              Preserve your current column selection and order as a reusable preset view.
             </DialogDescription>
           </DialogHeader>
           <div className="py-6 space-y-2">
             <Label htmlFor="viewName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">View Label</Label>
             <Input 
               id="viewName" 
-              placeholder="e.g. IT Audit Workspace" 
+              placeholder="e.g. Warehouse Inventory View" 
               value={newViewName} 
               onChange={(e) => setNewViewName(e.target.value)} 
               className="h-12 rounded-xl bg-slate-50 border-slate-100"
@@ -854,7 +851,14 @@ export default function InventoryPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
     </AppLayout>
   );
+}
+
+export default function Page() {
+    return (
+        <Suspense fallback={null}>
+            <InventoryPage />
+        </Suspense>
+    );
 }
