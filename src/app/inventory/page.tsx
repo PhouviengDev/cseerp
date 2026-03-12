@@ -47,7 +47,8 @@ import {
   Banknote,
   ArrowRight,
   MapPin,
-  Clock
+  Clock,
+  LayoutGrid
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -227,12 +228,14 @@ function InventoryPage() {
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const router = useRouter();
   const { toast } = useToast();
   
   const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v7';
   const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v2';
   const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v2';
+  const VIEW_MODE_KEY = 'inventoryViewMode_v1';
   
   const [columns, setColumns] = useState(initialColumnsList);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
@@ -298,6 +301,11 @@ function InventoryPage() {
         if (savedTmpl) {
           setSavedViews(JSON.parse(savedTmpl));
         }
+
+        const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
+        if (savedViewMode === 'grid' || savedViewMode === 'list') {
+          setViewMode(savedViewMode as 'list' | 'grid');
+        }
       } catch (e) {
         console.error("Failed to load configs", e);
       }
@@ -308,7 +316,7 @@ function InventoryPage() {
   useEffect(() => {
     if (!isInitialLoad && mounted && typeof window !== 'undefined') {
       localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
-      localStorage.setItem('assetViewMode_v3', viewMode);
+      localStorage.setItem(VIEW_MODE_KEY, viewMode);
     }
   }, [columns, viewMode, isInitialLoad, mounted]);
 
