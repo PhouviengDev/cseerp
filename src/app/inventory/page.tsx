@@ -54,7 +54,8 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   ImageIcon,
-  Hash
+  Hash,
+  MoreVertical
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -111,14 +112,14 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
-const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v9';
-const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v4';
-const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v4';
-const VIEW_MODE_KEY = 'inventoryViewMode_v3';
+const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v10';
+const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v5';
+const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v5';
+const VIEW_MODE_KEY = 'inventoryViewMode_v4';
 
 type ColumnTemplate = {
   id: string;
@@ -216,7 +217,7 @@ const initialColumnsList = [
     { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
-    { id: 'stock_in_out', label: 'Stock-in/out', visible: true, sortable: false },
+    { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
     { id: 'brand', label: 'Brand', visible: true, sortable: true },
     { id: 'size', label: 'Size', visible: true, sortable: true },
     { id: 'received_quantity', label: 'Receive', visible: true, sortable: true },
@@ -225,7 +226,7 @@ const initialColumnsList = [
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
     { id: 'unit_of_measure', label: 'UoM', visible: false, sortable: true },
-    { id: 'purchase_value', label: 'Total Value', visible: true, sortable: true },
+    { id: 'purchase_value', label: 'Opening Value', visible: true, sortable: true },
     { id: 'unit_price_usd', label: 'Unit Cost', visible: true, sortable: true },
     { id: 'recorded_by', label: 'Audit By', visible: false, sortable: true },
     { id: 'record_date', label: 'Audit Date', visible: false, sortable: true },
@@ -453,7 +454,7 @@ function InventoryPageContent() {
               disabled={(part.remaining_quantity || 0) <= 0}
               className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100"
             >
-              Stock Out
+              Out
             </Button>
             <Button 
               variant="outline" 
@@ -461,7 +462,7 @@ function InventoryPageContent() {
               onClick={() => openCheckinDialog(part)} 
               className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100"
             >
-              Stock In
+              In
             </Button>
           </div>
         );
@@ -994,7 +995,7 @@ function InventoryPageContent() {
           <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
             <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
               <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-                <DialogHeader><DialogTitle>Stock-in / Receive</DialogTitle></DialogHeader>
+                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-in / Receive</DialogTitle></DialogHeader>
               </div>
               <div className="p-8 overflow-y-auto flex-1">
                 <CreateTransactionForm
