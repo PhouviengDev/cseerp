@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, PartType } from '@/types';
+import type { SparePart, Location, PartType, Group, Category, Project, Uom } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -48,7 +48,9 @@ import {
   ArrowRight,
   MapPin,
   Clock,
-  LayoutGrid
+  LayoutGrid,
+  RefreshCw,
+  ExternalLink
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -106,6 +108,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import Link from 'next/link';
 
 const SortableHeader = ({ 
   id, 
@@ -216,7 +219,7 @@ type ColumnTemplate = {
   widths?: Record<string, number>;
 };
 
-function InventoryPage() {
+function InventoryPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
@@ -232,10 +235,10 @@ function InventoryPage() {
   const router = useRouter();
   const { toast } = useToast();
   
-  const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v7';
-  const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v2';
-  const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v2';
-  const VIEW_MODE_KEY = 'inventoryViewMode_v1';
+  const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v8';
+  const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v3';
+  const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v3';
+  const VIEW_MODE_KEY = 'inventoryViewMode_v2';
   
   const [columns, setColumns] = useState(initialColumnsList);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
@@ -293,14 +296,10 @@ function InventoryPage() {
         }
 
         const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
-        if (savedWidths) {
-          setColumnWidths(JSON.parse(savedWidths));
-        }
+        if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
 
         const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
-        if (savedTmpl) {
-          setSavedViews(JSON.parse(savedTmpl));
-        }
+        if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
 
         const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
         if (savedViewMode === 'grid' || savedViewMode === 'list') {
@@ -406,6 +405,7 @@ function InventoryPage() {
       if (partsError) throw partsError;
       if (transError) throw transError;
 
+      // Group transactions by item_code + location_id for high-precision matching
       const transMap = new Map<string, { received: number, issued: number }>();
       (transData || []).forEach(t => {
         if (!t.item_code) return;
@@ -574,7 +574,7 @@ function InventoryPage() {
   const openEditDialog = (p: SparePart) => { setSelectedPart(p); setEditDialogOpen(true); };
   const openDeleteDialog = (p: SparePart) => { setSelectedPart(p); setDeleteDialogOpen(true); };
 
-  if (!mounted || loading || !session) return <AppLayout session={session}><div className="p-8 space-y-5 bg-[#F5F2ED] min-h-full"><Skeleton className="h-4 w-48 rounded-md" /><div className="grid grid-cols-1 md:grid-cols-3 gap-2"><Skeleton className="h-20 w-full rounded-[1.25rem]" /><Skeleton className="h-20 w-full rounded-[1.25rem]" /><Skeleton className="h-20 w-full rounded-[1.25rem]" /></div><Skeleton className="h-[500px] w-full rounded-[2.5rem]" /></div></AppLayout>;
+  if (!mounted || loading || !session) return <AppLayout session={null}><div className="p-8 space-y-5 bg-[#F5F2ED] min-h-full"><Skeleton className="h-4 w-48 rounded-md" /><div className="grid grid-cols-1 md:grid-cols-3 gap-2"><Skeleton className="h-20 w-full rounded-[1.25rem]" /><Skeleton className="h-20 w-full rounded-[1.25rem]" /><Skeleton className="h-20 w-full rounded-[1.25rem]" /></div><Skeleton className="h-[500px] w-full rounded-[2.5rem]" /></div></AppLayout>;
 
   return (
     <AppLayout session={session}>
@@ -711,6 +711,19 @@ function InventoryPage() {
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
+            </div>
+            
+            <div className="flex items-center gap-1.5 bg-white/50 p-1 rounded-xl border border-slate-200/50 flex-1 lg:flex-none">
+              <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-auto">
+                <TabsList className="bg-transparent h-7 p-0 gap-1">
+                  <TabsTrigger value="list" className="rounded-lg h-6 px-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                    <List className="h-3 w-3 mr-1.5" /> List
+                  </TabsTrigger>
+                  <TabsTrigger value="grid" className="rounded-lg h-6 px-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                    <LayoutGrid className="h-3 w-3 mr-1.5" /> Grid
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
             </div>
         </div>
 
@@ -872,7 +885,7 @@ function InventoryPage() {
 export default function Page() {
     return (
         <Suspense fallback={null}>
-            <InventoryPage />
+            <InventoryPageContent />
         </Suspense>
     );
 }
