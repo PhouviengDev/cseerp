@@ -52,7 +52,9 @@ import {
   RefreshCw,
   ExternalLink,
   ArrowDownLeft,
-  ArrowUpRight
+  ArrowUpRight,
+  ImageIcon,
+  Hash
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -118,6 +120,13 @@ const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v9';
 const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v4';
 const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v4';
 const VIEW_MODE_KEY = 'inventoryViewMode_v3';
+
+type ColumnTemplate = {
+  id: string;
+  name: string;
+  columns: { id: string; visible: boolean }[];
+  widths: Record<string, number>;
+};
 
 const SortableHeader = ({ 
   id, 
@@ -238,6 +247,11 @@ function InventoryPageContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(25);
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+
   const router = useRouter();
   const { toast } = useToast();
   
@@ -254,6 +268,11 @@ function InventoryPageContent() {
   const [isSaveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
   const [newViewName, setNewViewName] = useState('');
   const [selectedViewId, setSelectedViewId] = useState<string>('default');
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
   const handleResize = useCallback((id: string, newWidth: number) => {
     setColumnWidths(prev => {
@@ -370,12 +389,10 @@ function InventoryPageContent() {
   
   useEffect(() => {
     const getSessionAndData = async () => {
-      setLoading(true);
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       setSession(currentSession);
       if (!currentSession) { router.push('/login'); return; }
       await fetchParts();
-      setLoading(false);
     };
     getSessionAndData();
   }, [router, toast]);
@@ -573,10 +590,14 @@ function InventoryPageContent() {
 
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  );
+  const handleSortChange = (column: string) => {
+    if (sortColumn === column) {
+      setSortDirection(prev => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortColumn(column);
+      setSortDirection('asc');
+    }
+  };
 
   if (!mounted || loading || !session) return <AppLayout session={null}><div className="p-8 space-y-5 bg-[#F5F2ED] min-h-full"><Skeleton className="h-4 w-48 rounded-md" /><div className="grid grid-cols-1 md:grid-cols-3 gap-2"><Skeleton className="h-20 w-full rounded-[1.25rem]" /><Skeleton className="h-20 w-full rounded-[1.25rem]" /><Skeleton className="h-20 w-full rounded-[1.25rem]" /></div><Skeleton className="h-[500px] w-full rounded-[2.5rem]" /></div></AppLayout>;
 
@@ -745,7 +766,7 @@ function InventoryPageContent() {
                               key={column.id} 
                               id={column.id} 
                               label={column.label} 
-                              onSort={handleSort} 
+                              onSort={handleSortChange} 
                               sortable={column.sortable} 
                               width={columnWidths[column.id] || 150}
                               onResize={handleResize}
@@ -864,7 +885,7 @@ function InventoryPageContent() {
               <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inventory Scope</span>
               <span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span>
             </div>
-            <div className="h-4 w-px bg-slate-200 hidden sm:block" />
+            <div className="h-4 w-px bg-slate-300 hidden sm:block" />
             <div className="flex items-center gap-3">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span>
                 <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
@@ -919,7 +940,7 @@ function InventoryPageContent() {
             </DialogHeader>
           </div>
           <div className="p-8 overflow-y-auto flex-1">
-            <CreateInventoryPartForm onPartCreated={handlePartCreated} />
+            <CreateInventoryPartForm onPartCreated={handleActionComplete} />
           </div>
         </DialogContent>
       </Dialog>
@@ -933,7 +954,7 @@ function InventoryPageContent() {
             </DialogHeader>
           </div>
           <div className="p-8 overflow-y-auto flex-1">
-            {selectedPart && <EditPartForm part={selectedPart} onPartUpdated={handlePartUpdated} tableName="inventory_parts" />}
+            {selectedPart && <EditPartForm part={selectedPart} onPartUpdated={handleActionComplete} tableName="inventory_parts" />}
           </div>
         </DialogContent>
       </Dialog>
@@ -964,7 +985,7 @@ function InventoryPageContent() {
         </>
       )}
 
-      <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handlePartsImported} tableName="inventory_parts" templateFileName="inventory_parts_template.csv" columns={visibleColumns} />
+      <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleActionComplete} tableName="inventory_parts" templateFileName="inventory_parts_template.csv" columns={visibleColumns} />
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10">
