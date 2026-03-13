@@ -42,7 +42,8 @@ import {
   Image as ImageIcon,
   Package,
   Trash2,
-  User
+  User,
+  MessageSquare
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
