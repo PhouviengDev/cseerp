@@ -41,20 +41,17 @@ import {
   ClipboardList,
   Image as ImageIcon,
   Package,
-  Clock,
-  User,
-  Check,
-  ChevronsUpDown,
-  MessageSquare
+  Trash2,
+  User
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { format, isValid } from 'date-fns';
+import { format } from 'date-fns';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { useEffect, useState, useRef } from 'react';
-import type { Category, Group, Location, Project, Uom } from '@/types';
+import type { Category, Group, Project, Uom } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
+import { Textarea } from '@/components/ui/textarea';
 
 const formatWithCommas = (value: string | number | undefined | null) => {
   if (value === undefined || value === null || value === '') return '';
@@ -103,7 +100,6 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
 
   const [recordDateOpen, setRecordDateOpen] = useState(false);
 
-  // Inline creation states
   const [isNewLocation, setIsNewLocation] = useState(false);
   const [newLocationName, setNewLocationName] = useState('');
   const [newLocationCode, setNewLocationCode] = useState('');
