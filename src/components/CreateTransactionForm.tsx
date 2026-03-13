@@ -36,7 +36,8 @@ import {
   Loader2, 
   Search,
   MessageSquare,
-  Layers
+  Layers,
+  Hash
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
@@ -245,6 +246,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
     } catch (error) {
       toast({ title: 'Submission Error', description: (error as Error).message, variant: 'destructive' });
     } finally {
+      setLoading(false);
       setIsSubmitting(false);
     }
   };

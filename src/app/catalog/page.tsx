@@ -526,7 +526,7 @@ function CatalogPageContent() {
         if (aVal === bVal) return 0;
         if (!aVal) return 1; if (!bVal) return -1;
         const order = sortDirection === 'asc' ? 1 : -1;
-        if (typeof aVal === 'number' && typeof bValue === 'number') return (aVal - bVal) * order;
+        if (typeof aVal === 'number' && typeof bValue === 'number') return (aVal - bValue) * order;
         return String(aVal).localeCompare(String(bVal)) * order;
       });
     }
