@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location } from '@/types';
+import type { SparePart, Location, PartType } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -48,7 +48,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogClose,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -61,7 +60,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Card, CardContent } from '@/components/ui/card';
-import { CreateSparePartForm } from '@/components/CreateSparePartForm';
+import { CreatePartForm } from '@/components/CreatePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
 import { CreateTransactionForm } from '@/components/CreateTransactionForm';
@@ -160,12 +159,13 @@ export default function CatalogPage() {
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'location_name', label: 'Location Name', visible: true, sortable: true },
     { id: 'stock_name', label: 'Stock', visible: true, sortable: true },
+    { id: 'received_quantity', label: 'Received', visible: true, sortable: true },
+    { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
     { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
     { id: 'opening_balance_quantity', label: 'Opening Balance', visible: false, sortable: true },
     { id: 'opening_balance_value', label: 'Opening Balance Value', visible: false, sortable: true },
-    { id: 'received_quantity', label: 'Received', visible: false, sortable: true },
     { id: 'total_quantity', label: 'Total', visible: false, sortable: true },
     { id: 'unit_of_measure', label: 'UoM', visible: false, sortable: true },
     { id: 'original_currency', label: 'Currency', visible: false, sortable: true },
@@ -174,12 +174,12 @@ export default function CatalogPage() {
     { id: 'exchange_rate', label: 'Exchange Rate', visible: false, sortable: true },
     { id: 'equivalent_in_usd', label: 'Equivalent in USD', visible: false, sortable: true },
     { id: 'unit_price_usd', label: 'Unit Price (USD)', visible: false, sortable: true },
-    { id: 'issued_quantity', label: 'Issued', visible: false, sortable: true },
     { id: 'issued_value_usd', label: 'Issued Value (USD)', visible: false, sortable: true },
     { id: 'remaining_value_usd', label: 'Remaining Value (USD)', visible: false, sortable: true },
     { id: 'item_barcode', label: 'Barcode', visible: false, sortable: true },
     { id: 'recorded_by', label: 'Recorded By', visible: false, sortable: true },
     { id: 'record_date', label: 'Record Date', visible: false, sortable: true },
+    { id: 'notes', label: 'Notes', visible: false, sortable: true },
   ]);
 
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
@@ -226,27 +226,67 @@ export default function CatalogPage() {
   const fetchParts = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from('spare_parts')
-        .select(`
-          *,
-          image_url,
-          groups (
-            name,
-            code,
-            categories (
+      
+      const [partsRes, transRes] = await Promise.all([
+        supabase
+          .from('spare_parts')
+          .select(`
+            *,
+            image_url,
+            groups (
               name,
-              code
-            )
-          ),
-          locations (name),
-          stocks (name, code),
-          uom (name)
-        `)
-        .order('created_at', { ascending: false });
+              code,
+              categories (
+                name,
+                code
+              )
+            ),
+            locations (name),
+            stocks (name, code),
+            uom (name)
+          `),
+        supabase
+          .from('transactions')
+          .select('item_code, location_id, transaction_type, received_quantity, issued_quantity')
+          .eq('part_type', 'spare_parts')
+      ]);
 
-      if (error) throw error;
-      if (data) setParts(data);
+      if (partsRes.error) throw partsRes.error;
+      if (transRes.error) throw transRes.error;
+
+      const transMap = new Map<string, { received: number, issued: number }>();
+      (transRes.data || []).forEach(t => {
+        if (!t.item_code) return;
+        const normalizedCode = String(t.item_code).trim();
+        const key = `${normalizedCode}_${t.location_id || ''}`;
+        const current = transMap.get(key) || { received: 0, issued: 0 };
+        if (t.transaction_type === 'Receive') {
+          current.received += (t.received_quantity || 0);
+        } else if (t.transaction_type === 'Issue') {
+          current.issued += (t.issued_quantity || 0);
+        }
+        transMap.set(key, current);
+      });
+
+      const mergedParts = (partsRes.data || []).map(part => {
+        const normalizedCode = String(part.item_code).trim();
+        const key = `${normalizedCode}_${part.location_id || ''}`;
+        const aggregates = transMap.get(key) || { received: 0, issued: 0 };
+        const openingQty = part.opening_balance_quantity || 0;
+        const received = aggregates.received;
+        const issued = aggregates.issued;
+        const remaining = openingQty + received - issued;
+        
+        return {
+          ...part,
+          received_quantity: received,
+          issued_quantity: issued,
+          remaining_quantity: remaining,
+          total_quantity: openingQty + received
+        };
+      });
+
+      setParts(mergedParts);
     } catch (error) {
       toast({
         title: 'Error fetching parts',
@@ -340,7 +380,7 @@ export default function CatalogPage() {
       "opening_balance_quantity", "opening_balance_value", "received_quantity", "total_quantity",
       "unit_of_measure", "original_currency", "monthly_received_value", "cumulative_received_value",
       "exchange_rate", "equivalent_in_usd", "unit_price_usd", "issued_quantity", "issued_value_usd",
-      "remaining_quantity", "remaining_value_usd", "status", "item_barcode", "recorded_by", "record_date"
+      "remaining_quantity", "remaining_value_usd", "status", "item_barcode", "recorded_by", "record_date", "notes"
     ];
     const csvData = parts.map(part => {
         const row: any = {};
@@ -505,7 +545,7 @@ export default function CatalogPage() {
       case 'stock_name': return part.stock_name || (part.stocks ? `${part.stocks.name} (${part.stocks.code})` : 'N/A');
       case 'opening_balance_quantity': return part.opening_balance_quantity || 0;
       case 'opening_balance_value': return part.opening_balance_value || 0;
-      case 'received_quantity': return part.received_quantity || 0;
+      case 'received_quantity': return <span className="text-success font-bold">+{part.received_quantity || 0}</span>;
       case 'total_quantity': return part.total_quantity || 0;
       case 'unit_of_measure': return part.uom?.name || 'N/A';
       case 'original_currency': return part.original_currency || 'N/A';
@@ -514,13 +554,13 @@ export default function CatalogPage() {
       case 'exchange_rate': return part.exchange_rate || 0;
       case 'equivalent_in_usd': return part.equivalent_in_usd || 0;
       case 'unit_price_usd': return `$${(part.unit_price_usd || 0).toFixed(2)}`;
-      case 'issued_quantity': return part.issued_quantity || 0;
-      case 'issued_value_usd': return part.issued_value_usd || 0;
-      case 'remaining_quantity': return part.remaining_quantity || 0;
+      case 'issued_quantity': return <span className="text-destructive font-bold">-{part.issued_quantity || 0}</span>;
+      case 'remaining_quantity': return <span className="font-bold">{part.remaining_quantity || 0}</span>;
       case 'remaining_value_usd': return part.remaining_value_usd || 0;
       case 'item_barcode': return part.item_barcode || 'N/A';
       case 'recorded_by': return part.recorded_by || 'N/A';
       case 'record_date': return part.record_date ? new Date(part.record_date).toLocaleDateString() : 'N/A';
+      case 'notes': return part.notes || '-';
       case 'status':
         const status = getPartStatus(part.remaining_quantity);
         const variant = getStatusVariant(status);
@@ -584,7 +624,7 @@ export default function CatalogPage() {
                     </DialogHeader>
                   </div>
                   <div className="p-8 overflow-y-auto flex-1">
-                    <CreateSparePartForm onPartCreated={handlePartCreated} />
+                    <CreatePartForm onPartCreated={handlePartCreated} tableName="spare_parts" />
                   </div>
                 </DialogContent>
               </Dialog>
