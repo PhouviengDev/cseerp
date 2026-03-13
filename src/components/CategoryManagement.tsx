@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -25,7 +26,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { PlusCircle, Edit, Trash2, Search, ArrowUpDown, Hash, Info, MessageSquare, ChevronRight, LayoutGrid, Save, Loader2 } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, Search, ArrowUpDown, Hash, Info, MessageSquare, ChevronRight, LayoutGrid, Save, Loader2, Database } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,6 +41,8 @@ import { Skeleton } from './ui/skeleton';
 import { Card, CardContent } from './ui/card';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Badge } from './ui/badge';
 
 export function CategoryManagement() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -47,11 +50,14 @@ export function CategoryManagement() {
   const [isFormOpen, setFormOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+  
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [module, setModule] = useState<string>('spare_parts');
   
   const [searchQuery, setSearchQuery] = useState('');
+  const [moduleFilter, setModuleFilter] = useState<string>('all');
   const [sortColumn, setSortColumn] = useState<string>('code');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
@@ -93,6 +99,11 @@ export function CategoryManagement() {
 
   const filteredAndSortedCategories = useMemo(() => {
     let result = [...categories];
+    
+    if (moduleFilter !== 'all') {
+        result = result.filter(c => c.module === moduleFilter);
+    }
+
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       result = result.filter(
@@ -102,12 +113,14 @@ export function CategoryManagement() {
           (c.description || '').toLowerCase().includes(query)
       );
     }
+    
     result.sort((a, b) => {
       let aVal: any;
       let bVal: any;
       switch (sortColumn) {
         case 'code': aVal = a.code; bVal = b.code; break;
         case 'name': aVal = a.name; bVal = b.name; break;
+        case 'module': aVal = a.module || ''; bVal = b.module || ''; break;
         default: aVal = a.code; bVal = b.code;
       }
       if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
@@ -115,7 +128,7 @@ export function CategoryManagement() {
       return 0;
     });
     return result;
-  }, [categories, searchQuery, sortColumn, sortDirection]);
+  }, [categories, searchQuery, moduleFilter, sortColumn, sortDirection]);
 
   const openFormDialog = (category: Category | null) => {
     setSelectedCategory(category);
@@ -123,6 +136,7 @@ export function CategoryManagement() {
       setCode(category.code);
       setName(category.name);
       setDescription(category.description || '');
+      setModule(category.module || 'spare_parts');
     } else {
       let maxNum = 0;
       categories.forEach(c => {
@@ -132,6 +146,7 @@ export function CategoryManagement() {
       setCode(String(maxNum + 1).padStart(2, '0'));
       setName('');
       setDescription('');
+      setModule('spare_parts');
     }
     setFormOpen(true);
   };
@@ -143,19 +158,20 @@ export function CategoryManagement() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!code || !name) {
-      toast({ title: 'Validation Error', description: 'Code and Name are required.', variant: 'destructive' });
+    if (!code || !name || !module) {
+      toast({ title: 'Validation Error', description: 'Module, Code and Name are required.', variant: 'destructive' });
       return;
     }
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
     try {
+      const payload = { code, name, description, module, user_id: user.id };
       if (selectedCategory) {
-        const { error } = await supabase.from('categories').update({ code, name, description }).eq('id', selectedCategory.id);
+        const { error } = await supabase.from('categories').update(payload).eq('id', selectedCategory.id);
         if (error) throw error;
         toast({ title: 'Category Updated' });
       } else {
-        const { error } = await supabase.from('categories').insert({ code, name, description, user_id: user.id });
+        const { error } = await supabase.from('categories').insert(payload);
         if (error) throw error;
         toast({ title: 'Category Created' });
       }
@@ -176,6 +192,15 @@ export function CategoryManagement() {
       fetchCategories();
     } catch(error) {
       toast({ title: 'Error Deleting', description: (error as Error).message, variant: 'destructive' });
+    }
+  }
+
+  const getModuleBadge = (mod?: string | null) => {
+    switch(mod) {
+        case 'spare_parts': return <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10">Spare Parts</Badge>;
+        case 'inventory_parts': return <Badge variant="outline" className="bg-success/5 text-success border-success/10">Inventory</Badge>;
+        case 'asset_parts': return <Badge variant="outline" className="bg-amber-500/5 text-amber-600 border-amber-500/10">Assets</Badge>;
+        default: return <Badge variant="outline" className="text-slate-300">Unset</Badge>;
     }
   }
 
@@ -205,6 +230,20 @@ export function CategoryManagement() {
             className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
           />
         </div>
+        <div className="flex items-center gap-2 bg-white rounded-xl px-3 h-12 border-none shadow-sm">
+            <Database className="h-4 w-4 text-slate-400" />
+            <Select value={moduleFilter} onValueChange={setModuleFilter}>
+                <SelectTrigger className="border-none shadow-none focus:ring-0 h-10 min-w-[160px] text-[10px] font-bold uppercase tracking-widest text-slate-600">
+                    <SelectValue placeholder="All Modules" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-none shadow-2xl">
+                    <SelectItem value="all" className="text-xs">All Modules</SelectItem>
+                    <SelectItem value="spare_parts" className="text-xs">Spare Parts</SelectItem>
+                    <SelectItem value="inventory_parts" className="text-xs">Inventory</SelectItem>
+                    <SelectItem value="asset_parts" className="text-xs">Assets</SelectItem>
+                </SelectContent>
+            </Select>
+        </div>
       </div>
 
       <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
@@ -213,7 +252,12 @@ export function CategoryManagement() {
             <Table>
               <TableHeader className="bg-slate-50/50">
                 <TableRow className="hover:bg-transparent border-b border-slate-100">
-                  <TableHead className="h-14 px-6">
+                  <TableHead className="h-14 px-6 text-center">
+                    <Button variant="ghost" onClick={() => handleSort('module')} className="h-8 px-2 mx-auto text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900">
+                      Module <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
+                    </Button>
+                  </TableHead>
+                  <TableHead className="h-14">
                     <Button variant="ghost" onClick={() => handleSort('code')} className="h-8 px-2 -ml-2 text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900">
                       Code <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
                     </Button>
@@ -230,12 +274,13 @@ export function CategoryManagement() {
               <TableBody>
                 {loading ? (
                   [...Array(5)].map((_, i) => (
-                    <TableRow key={i} className="h-20 border-b border-slate-50"><TableCell colSpan={4} className="px-6"><Skeleton className="h-4 w-full rounded-md" /></TableCell></TableRow>
+                    <TableRow key={i} className="h-20 border-b border-slate-50"><TableCell colSpan={5} className="px-6"><Skeleton className="h-4 w-full rounded-md" /></TableCell></TableRow>
                   ))
                 ) : filteredAndSortedCategories.length > 0 ? (
                   filteredAndSortedCategories.map((category) => (
                     <TableRow key={category.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
-                      <TableCell className="px-6 font-mono text-[11px] font-bold text-slate-400">{category.code}</TableCell>
+                      <TableCell className="px-6 text-center">{getModuleBadge(category.module)}</TableCell>
+                      <TableCell className="font-mono text-[11px] font-bold text-slate-400">{category.code}</TableCell>
                       <TableCell className="font-bold text-slate-900 text-sm">{category.name}</TableCell>
                       <TableCell className="text-slate-500 text-xs italic max-w-[400px] truncate">{category.description || '—'}</TableCell>
                       <TableCell className="text-right pr-10">
@@ -247,7 +292,7 @@ export function CategoryManagement() {
                     </TableRow>
                   ))
                 ) : (
-                  <TableRow><TableCell colSpan={4} className="h-64 text-center text-muted-foreground italic">No categories found matching your search.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={5} className="h-64 text-center text-muted-foreground italic">No categories found matching your search.</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
@@ -271,11 +316,24 @@ export function CategoryManagement() {
           <form onSubmit={handleSubmit} className="p-8 space-y-6">
             <div className="grid grid-cols-1 gap-6">
               <div className="space-y-2">
-                <Label htmlFor="code" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Hash className="h-3.5 w-3.5" /> Classification Code</Label>
+                <Label htmlFor="module" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Database className="h-3.5 w-3.5" /> System Module *</Label>
+                <Select value={module} onValueChange={setModule}>
+                    <SelectTrigger className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-bold focus:bg-white transition-all">
+                        <SelectValue placeholder="Assign to module" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-none shadow-2xl">
+                        <SelectItem value="spare_parts" className="text-xs py-2.5">Spare Parts Registry</SelectItem>
+                        <SelectItem value="inventory_parts" className="text-xs py-2.5">Bulk Inventory</SelectItem>
+                        <SelectItem value="asset_parts" className="text-xs py-2.5">Hardware Asset Registry</SelectItem>
+                    </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="code" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Hash className="h-3.5 w-3.5" /> Classification Code *</Label>
                 <Input id="code" value={code} onChange={(e) => setCode(e.target.value)} className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-mono font-bold focus:bg-white transition-all" placeholder="e.g. 01" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="name" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Info className="h-3.5 w-3.5" /> Category Name</Label>
+                <Label htmlFor="name" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Info className="h-3.5 w-3.5" /> Category Name *</Label>
                 <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-bold focus:bg-white transition-all" placeholder="e.g. IT Equipment" />
               </div>
               <div className="space-y-2">

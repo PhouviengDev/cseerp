@@ -40,6 +40,7 @@ export interface Category {
   code: string;
   name: string;
   description?: string | null;
+  module?: 'spare_parts' | 'inventory_parts' | 'asset_parts' | null;
   user_id: string;
   created_at: string;
 }
@@ -52,7 +53,7 @@ export interface Group {
   user_id: string;
   created_at: string;
   useful_life?: number;
-  categories?: { id: string, name: string, code: string };
+  categories?: { id: string, name: string, code: string, module?: string | null };
 }
 
 export interface Subgroup {
@@ -292,6 +293,7 @@ export interface SparePart {
       id: string;
       name: string;
       code: string;
+      module?: string | null;
     }
   } | null;
   subgroups?: Subgroup | null;
