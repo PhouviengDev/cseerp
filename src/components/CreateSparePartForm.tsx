@@ -35,26 +35,22 @@ import {
   CheckCircle2, 
   Info, 
   Layers, 
-  Building, 
   Settings2, 
   RefreshCw,
   Barcode,
-  FlaskConical,
   ClipboardList,
   Image as ImageIcon,
   Package,
   Clock,
-  CalendarCheck,
   User,
   Check,
   ChevronsUpDown,
-  Search,
   MessageSquare
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { format } from 'date-fns';
+import { format, isValid } from 'date-fns';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import type { Category, Group, Location, Project, Uom } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -87,6 +83,7 @@ const formSchema = z.object({
   item_barcode: z.string().optional(),
   recorded_by: z.string().optional(),
   record_date: z.date().optional(),
+  notes: z.string().optional(),
 });
 
 type CreateSparePartFormValues = z.infer<typeof formSchema>;
@@ -136,6 +133,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
       item_barcode: '',
       recorded_by: '',
       record_date: new Date(),
+      notes: '',
     },
   });
 
@@ -229,7 +227,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
       return;
     }
     setLocations(prev => [...prev, newLoc]);
-    toast({ title: "Success", description: "New geographic location created." });
+    toast({ title: "Success", description: "New location created." });
     setIsNewLocation(false);
     setNewLocationCode('');
     setNewLocationName('');
@@ -480,7 +478,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
 
                   <FormField control={form.control} name="stock_name" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><FlaskConical className="h-3.5 w-3.5" />Primary Stock *</FormLabel>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Package className="h-3.5 w-3.5" />Primary Stock *</FormLabel>
                       <FormControl><Input {...field} placeholder="e.g. Main Warehouse" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                       <FormMessage />
                     </FormItem>
@@ -513,7 +511,6 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
           </CardContent>
         </Card>
 
-        {/* Section 4: Valuation */}
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
@@ -580,7 +577,6 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
           </CardContent>
         </Card>
 
-        {/* Section 5: Audit Context */}
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
@@ -616,10 +612,28 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
           </CardContent>
         </Card>
 
+        <Card className={cn("border shadow-sm", cardStyle)}>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <MessageSquare className="h-3.5 w-3.5 text-primary"/>
+              Remarks & Notes
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+              <FormField control={form.control} name="notes" render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Textarea placeholder="Any additional information about this spare part..." className="min-h-[120px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs" {...field} value={field.value ?? ''}/>
+                  </FormControl>
+                </FormItem>
+              )} />
+          </CardContent>
+        </Card>
+
         <div className="flex justify-end pt-4 pb-10">
             <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95 uppercase tracking-widest">
               {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              {isSubmitting ? 'Archiving Spare Part...' : 'Save Spare Part'}
+              {isSubmitting ? 'Archiving Records...' : 'Save Spare Part'}
             </Button>
         </div>
       </form>

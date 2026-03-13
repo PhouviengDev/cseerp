@@ -60,7 +60,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Card, CardContent } from '@/components/ui/card';
-import { CreatePartForm } from '@/components/CreatePartForm';
+import { CreateSparePartForm } from '@/components/CreateSparePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
 import { CreateTransactionForm } from '@/components/CreateTransactionForm';
@@ -624,7 +624,7 @@ export default function CatalogPage() {
                     </DialogHeader>
                   </div>
                   <div className="p-8 overflow-y-auto flex-1">
-                    <CreatePartForm onPartCreated={handlePartCreated} tableName="spare_parts" />
+                    <CreateSparePartForm onPartCreated={handlePartCreated} />
                   </div>
                 </DialogContent>
               </Dialog>
