@@ -48,7 +48,10 @@ import {
   Boxes,
   Package,
   History,
-  Info
+  Info,
+  ExternalLink,
+  ArrowDownLeft,
+  ArrowUpRight
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -66,6 +69,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogFooter,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -107,7 +111,7 @@ import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 function CatalogSkeleton() {
   return (
@@ -385,6 +389,7 @@ function CatalogPageContent() {
         const openingQty = part.opening_balance_quantity || 0;
         const received = aggregates.received;
         const issued = aggregates.issued;
+        // Enforce safety floor of zero for remaining quantity
         const remaining = Math.max(0, openingQty + received - issued);
         
         return {
@@ -931,7 +936,7 @@ function CatalogPageContent() {
       <Dialog open={isSaveViewDialogOpen} onOpenChange={setSaveViewDialogOpen}>
         <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save View Layout</DialogTitle>
+            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Current Layout</DialogTitle>
             <DialogDescription className="font-medium text-slate-500">
               Preserve your current column configuration as a reusable template.
             </DialogDescription>
@@ -1038,7 +1043,7 @@ function CatalogPageContent() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </AppLayout>
+    </div>
   );
 }
 
