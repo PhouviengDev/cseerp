@@ -45,7 +45,6 @@ import {
   Hash,
   FilterX,
   ExternalLink,
-  ScanLine,
   RotateCcw,
   FileDown,
   ArrowUpDown,
@@ -56,7 +55,10 @@ import {
   Boxes,
   Clock,
   Banknote,
-  ClipboardList
+  ClipboardList,
+  Info,
+  History,
+  ImageIcon
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -113,14 +115,17 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Link from 'next/link';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format, isToday } from 'date-fns';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Separator } from '@/components/ui/separator';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v1';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v1';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v1';
-const VIEW_MODE_KEY = 'catalogViewMode_v1';
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v5';
+const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v5';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v5';
+const VIEW_MODE_KEY = 'catalogViewMode_v5';
 
 type ColumnTemplate = {
   id: string;
@@ -231,9 +236,9 @@ const initialColumnsList = [
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
     { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
+    { id: 'received_quantity', label: 'Receive', visible: true, sortable: true },
+    { id: 'issued_quantity', label: 'Issue', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
-    { id: 'received_quantity', label: 'Received', visible: true, sortable: true },
-    { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
     { id: 'unit_of_measure', label: 'UoM', visible: false, sortable: true },
@@ -949,7 +954,7 @@ function CatalogPageContent() {
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Previous</Button>
-            <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-widest shadow-inner">
+            <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-widest shadow-inner">
               Page {page} of {totalPages || 1}
             </div>
             <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Next</Button>
