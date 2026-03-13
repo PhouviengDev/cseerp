@@ -93,6 +93,7 @@ const formSchema = z.object({
   // Universal
   remaining_quantity: z.coerce.number().optional(),
 }).superRefine((data, ctx) => {
+  // Prevent issuing more than what is remaining
   if (data.issued_quantity !== undefined && data.remaining_quantity !== undefined && data.issued_quantity > 0) {
     if (data.issued_quantity > data.remaining_quantity) {
       ctx.addIssue({
@@ -423,7 +424,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
                   <FormControl>
                     <Textarea 
                       placeholder="Add any contextual information regarding this handover..." 
-                      className="min-h-[100px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs" 
+                      className="min-h-[100px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs shadow-inner" 
                       {...field} 
                       value={field.value ?? ''}
                     />

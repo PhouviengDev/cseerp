@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, PartType } from '@/types';
+import type { SparePart, Location, PartType, Group, Category, Project, Uom } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -30,6 +30,7 @@ import {
   MapPin, 
   Save, 
   List,
+  X,
   ChevronDown,
   Loader2,
   CheckCircle2,
@@ -81,6 +82,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { CreateSparePartForm } from '@/components/CreateSparePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
@@ -107,23 +109,21 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
-function CatalogSkeleton() {
-  return (
-    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
-      <Skeleton className="h-4 w-48 rounded-md" />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
-      </div>
-      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
-    </div>
-  );
-}
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v6';
+const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v5';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v4';
+const VIEW_MODE_KEY = 'catalogViewMode_v4';
+
+type ColumnTemplate = {
+  id: string;
+  name: string;
+  columns: { id: string; visible: boolean }[];
+  widths: Record<string, number>;
+};
 
 const SortableHeader = ({ 
   id, 
@@ -224,12 +224,17 @@ const initialColumnsList = [
     { id: 'location_name', label: 'Site', visible: true, sortable: true },
 ];
 
-type ColumnTemplate = {
-  id: string;
-  name: string;
-  columns: { id: string; visible: boolean }[];
-  widths: Record<string, number>;
-};
+function CatalogSkeleton() {
+  return (
+    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
+      <Skeleton className="h-4 w-48 rounded-md" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
+      </div>
+      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
+    </div>
+  );
+}
 
 function CatalogPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -274,7 +279,7 @@ function CatalogPageContent() {
   const handleResize = useCallback((id: string, newWidth: number) => {
     setColumnWidths(prev => {
       const next = { ...prev, [id]: newWidth };
-      if (typeof window !== 'undefined') localStorage.setItem('catalogColumnWidths_v3', JSON.stringify(next));
+      if (typeof window !== 'undefined') localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
@@ -296,7 +301,7 @@ function CatalogPageContent() {
     setIsInitialLoad(true);
     if (typeof window !== 'undefined') {
       try {
-        const savedCols = localStorage.getItem('catalogColumnsOrder_v5');
+        const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
         if (savedCols) {
           const savedColumns = JSON.parse(savedCols);
           if (Array.isArray(savedColumns) && savedColumns.length > 0) {
@@ -315,14 +320,14 @@ function CatalogPageContent() {
           }
         }
 
-        const savedWidths = localStorage.getItem('catalogColumnWidths_v3');
+        const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
         if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
 
-        const savedTmpl = localStorage.getItem('catalogColumnTemplates_v4');
+        const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
         if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
 
-        const savedViewMode = localStorage.getItem('catalogViewMode_v3');
-        if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as any);
+        const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
+        if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as 'list' | 'grid');
       } catch (e) {
         console.error("Failed to load configs", e);
       }
@@ -332,8 +337,8 @@ function CatalogPageContent() {
 
   useEffect(() => {
     if (!isInitialLoad && mounted && typeof window !== 'undefined') {
-      localStorage.setItem('catalogColumnsOrder_v5', JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
-      localStorage.setItem('catalogViewMode_v3', viewMode);
+      localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
+      localStorage.setItem(VIEW_MODE_KEY, viewMode);
     }
   }, [columns, viewMode, isInitialLoad, mounted]);
 
@@ -535,7 +540,7 @@ function CatalogPageContent() {
     setSelectedViewId(viewId);
     if (viewId === 'default') {
       setColumns(initialColumnsList);
-      toast({ title: 'Default View Applied' });
+      toast({ title: 'Default Layout Applied' });
       return;
     }
     const view = savedViews.find(v => v.id === viewId);
@@ -560,7 +565,7 @@ function CatalogPageContent() {
     };
     const updated = [...savedViews, newView];
     setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem('catalogColumnTemplates_v4', JSON.stringify(updated));
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
     setNewViewName('');
     setSaveViewDialogOpen(false);
     setSelectedViewId(newView.id);
@@ -571,7 +576,7 @@ function CatalogPageContent() {
     e.stopPropagation();
     const updated = savedViews.filter(v => v.id !== id);
     setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem('catalogColumnTemplates_v4', JSON.stringify(updated));
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
     if (selectedViewId === id) setSelectedViewId('default');
     toast({ title: 'Layout Removed' });
   };
@@ -808,7 +813,7 @@ function CatalogPageContent() {
                         paginatedParts.map((part) => (
                           <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
                             {visibleColumns.map(column => (
-                              <TableCell key={column.id} className="py-4 border-none align-middle overflow-hidden">
+                              <TableCell key={column.id} className="py-4 border-none align-middle overflow-hidden text-center">
                                 {renderCellContent(part, column.id)}
                               </TableCell>
                             ))}
@@ -1043,7 +1048,7 @@ function CatalogPageContent() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </AppLayout>
   );
 }
 
