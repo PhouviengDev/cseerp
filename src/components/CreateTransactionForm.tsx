@@ -246,7 +246,6 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
     } catch (error) {
       toast({ title: 'Submission Error', description: (error as Error).message, variant: 'destructive' });
     } finally {
-      setLoading(false);
       setIsSubmitting(false);
     }
   };
@@ -355,15 +354,17 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <FormField control={form.control} name="location_id" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Physical Site</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value || ''} disabled={!!initialPart}>
-                    <FormControl><SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="Select site" /></SelectTrigger></FormControl>
-                    <SelectContent className="rounded-xl border-none shadow-2xl">{allLocations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs py-2.5">{l.name}</SelectItem>)}</SelectContent>
-                  </Select>
-                </FormItem>
-              )} />
+              <div className="flex flex-col gap-2">
+                <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Physical Site</FormLabel>
+                <FormField control={form.control} name="location_id" render={({ field }) => (
+                  <FormItem>
+                    <Select onValueChange={field.onChange} value={field.value || ''} disabled={!!initialPart}>
+                      <FormControl><SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="Select site" /></SelectTrigger></FormControl>
+                      <SelectContent className="rounded-xl border-none shadow-2xl">{allLocations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs py-2.5">{l.name}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </FormItem>
+                )} />
+              </div>
 
               {isReceive ? (
                 <>

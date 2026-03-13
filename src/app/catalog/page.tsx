@@ -52,7 +52,8 @@ import {
   Info,
   ExternalLink,
   ArrowDownLeft,
-  ArrowUpRight
+  ArrowUpRight,
+  Clock
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -238,6 +239,7 @@ function CatalogSkeleton() {
 
 function CatalogPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
+  const sessionRef = useRef<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [parts, setParts] = useState<SparePart[]>([]);
@@ -416,13 +418,32 @@ function CatalogPageContent() {
   
   useEffect(() => {
     const getSessionAndData = async () => {
-      const { data: { session: currentSession } } = await supabase.auth.getSession();
-      setSession(currentSession);
-      if (!currentSession) { router.push('/login'); return; }
-      await fetchParts();
+      try {
+        setLoading(true);
+        const { data: { session: currentSession }, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        
+        if (currentSession?.user.id !== sessionRef.current?.user.id) {
+          sessionRef.current = currentSession;
+          setSession(currentSession);
+        }
+        
+        if (!currentSession) {
+          router.push('/login');
+          return;
+        }
+        await fetchParts();
+      } catch (err) {
+        console.error('Initial session fetch failed:', err);
+      } finally {
+        setLoading(false);
+      }
     };
-    getSessionAndData();
-  }, [router, toast]);
+    
+    if (mounted) {
+      getSessionAndData();
+    }
+  }, [router, toast, mounted]);
 
   const handleActionComplete = () => { 
     fetchParts(); 
@@ -996,7 +1017,9 @@ function CatalogPageContent() {
           <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
             <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
               <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-out / Issue</DialogTitle></DialogHeader>
+                <DialogHeader>
+                  <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-out / Issue</DialogTitle>
+                </DialogHeader>
               </div>
               <div className="p-8 overflow-y-auto flex-1">
                 <CreateTransactionForm
@@ -1012,7 +1035,9 @@ function CatalogPageContent() {
           <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
             <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
               <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-in / Receive</DialogTitle></DialogHeader>
+                <DialogHeader>
+                  <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-in / Receive</DialogTitle>
+                </DialogHeader>
               </div>
               <div className="p-8 overflow-y-auto flex-1">
                 <CreateTransactionForm
