@@ -34,8 +34,6 @@ import {
   CheckCircle2, 
   Save, 
   Loader2, 
-  Info, 
-  Hash,
   Search,
   MessageSquare,
   Layers
@@ -79,13 +77,13 @@ const formSchema = z.object({
   
   // Receive specific
   pr_code: z.string().optional(),
-  received_quantity: z.coerce.number().optional(),
+  received_quantity: z.coerce.number().min(1, "Must be at least 1").optional(),
   total_price: z.coerce.number().optional(),
   received_by: z.string().optional(),
   receiving_datetime: z.date().optional(),
   
   // Issue specific
-  issued_quantity: z.coerce.number().optional(),
+  issued_quantity: z.coerce.number().min(1, "Must be at least 1").optional(),
   total_price_usd: z.coerce.number().optional(),
   requested_by: z.string().optional(),
   issued_by: z.string().optional(),
@@ -94,6 +92,16 @@ const formSchema = z.object({
   
   // Universal
   remaining_quantity: z.coerce.number().optional(),
+}).superRefine((data, ctx) => {
+  if (data.issued_quantity !== undefined && data.remaining_quantity !== undefined && data.issued_quantity > 0) {
+    if (data.issued_quantity > data.remaining_quantity) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Issuance cannot exceed remaining stock (${data.remaining_quantity} available).`,
+        path: ["issued_quantity"],
+      });
+    }
+  }
 });
 
 type CreateTransactionFormValues = z.infer<typeof formSchema>;
@@ -360,6 +368,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
                     <FormItem>
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Received Volume</FormLabel>
                       <FormControl><Input type="number" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormMessage />
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="total_price" render={({ field }) => (
@@ -381,6 +390,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
                     <FormItem>
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Issuance Volume</FormLabel>
                       <FormControl><Input type="number" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormMessage />
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="total_price_usd" render={({ field }) => (

@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, PartType, Category, Group, Uom } from '@/types';
+import type { SparePart, Location, PartType } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -19,48 +19,36 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { 
   PlusCircle, 
-  Edit,
-  Trash2,
+  Edit, 
+  Trash2, 
   Upload, 
   Download, 
   Search, 
   ChevronRight, 
-  ArrowUpRight, 
   Archive, 
   User, 
   MapPin, 
   Save, 
   List,
-  X,
   ChevronDown,
   Loader2,
   CheckCircle2,
   Filter as FilterIcon,
   Layers,
-  ShieldCheck,
-  Briefcase,
   LayoutGrid,
   MoreVertical,
-  ArrowDownLeft,
   Check,
   ChevronsUpDown,
   Hash,
   FilterX,
-  ExternalLink,
-  RotateCcw,
-  FileDown,
   ArrowUpDown,
   GripVertical,
   Columns,
   ArrowRight,
-  Package,
   Boxes,
-  Clock,
-  Banknote,
-  ClipboardList,
-  Info,
+  Package,
   History,
-  ImageIcon
+  Info
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -78,7 +66,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -116,23 +103,11 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import Link from 'next/link';
+import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v5';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v5';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v5';
-const VIEW_MODE_KEY = 'catalogViewMode_v5';
-
-type ColumnTemplate = {
-  id: string;
-  name: string;
-  columns: { id: string; visible: boolean }[];
-  widths: Record<string, number>;
-};
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 function CatalogSkeleton() {
   return (
@@ -241,20 +216,22 @@ const initialColumnsList = [
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
-    { id: 'unit_of_measure', label: 'UoM', visible: false, sortable: true },
     { id: 'unit_price_usd', label: 'Unit Price', visible: true, sortable: true },
     { id: 'location_name', label: 'Site', visible: true, sortable: true },
-    { id: 'stock_name', label: 'Warehouse', visible: false, sortable: true },
-    { id: 'recorded_by', label: 'Recorded By', visible: false, sortable: true },
-    { id: 'record_date', label: 'Record Date', visible: false, sortable: true },
 ];
+
+type ColumnTemplate = {
+  id: string;
+  name: string;
+  columns: { id: string; visible: boolean }[];
+  widths: Record<string, number>;
+};
 
 function CatalogPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [parts, setParts] = useState<SparePart[]>([]);
-  const [allLocations, setAllLocations] = useState<Location[]>([]);
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
   const [isImportDialogOpen, setImportDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
@@ -263,8 +240,6 @@ function CatalogPageContent() {
   const [isCheckinDialogOpen, setCheckinDialogOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [locationFilter, setLocationFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(25);
@@ -278,8 +253,7 @@ function CatalogPageContent() {
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
       image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120,
       remaining_quantity: 100, received_quantity: 100, issued_quantity: 100,
-      category_name: 150, group_name: 150, unit_of_measure: 100, unit_price_usd: 120,
-      location_name: 150, stock_name: 150, recorded_by: 150, record_date: 150,
+      category_name: 150, group_name: 150, unit_price_usd: 120, location_name: 150,
   }));
 
   const [isInitialLoad, setIsInitialLoad] = useState(true);
@@ -296,7 +270,7 @@ function CatalogPageContent() {
   const handleResize = useCallback((id: string, newWidth: number) => {
     setColumnWidths(prev => {
       const next = { ...prev, [id]: newWidth };
-      if (typeof window !== 'undefined') localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(next));
+      if (typeof window !== 'undefined') localStorage.setItem('catalogColumnWidths_v3', JSON.stringify(next));
       return next;
     });
   }, []);
@@ -318,7 +292,7 @@ function CatalogPageContent() {
     setIsInitialLoad(true);
     if (typeof window !== 'undefined') {
       try {
-        const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
+        const savedCols = localStorage.getItem('catalogColumnsOrder_v5');
         if (savedCols) {
           const savedColumns = JSON.parse(savedCols);
           if (Array.isArray(savedColumns) && savedColumns.length > 0) {
@@ -337,16 +311,14 @@ function CatalogPageContent() {
           }
         }
 
-        const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
+        const savedWidths = localStorage.getItem('catalogColumnWidths_v3');
         if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
 
-        const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
+        const savedTmpl = localStorage.getItem('catalogColumnTemplates_v4');
         if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
 
-        const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
-        if (savedViewMode === 'grid' || savedViewMode === 'list') {
-          setViewMode(savedViewMode as 'list' | 'grid');
-        }
+        const savedViewMode = localStorage.getItem('catalogViewMode_v3');
+        if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as any);
       } catch (e) {
         console.error("Failed to load configs", e);
       }
@@ -356,8 +328,8 @@ function CatalogPageContent() {
 
   useEffect(() => {
     if (!isInitialLoad && mounted && typeof window !== 'undefined') {
-      localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
-      localStorage.setItem(VIEW_MODE_KEY, viewMode);
+      localStorage.setItem('catalogColumnsOrder_v5', JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
+      localStorage.setItem('catalogViewMode_v3', viewMode);
     }
   }, [columns, viewMode, isInitialLoad, mounted]);
 
@@ -413,7 +385,7 @@ function CatalogPageContent() {
         const openingQty = part.opening_balance_quantity || 0;
         const received = aggregates.received;
         const issued = aggregates.issued;
-        const remaining = openingQty + received - issued;
+        const remaining = Math.max(0, openingQty + received - issued);
         
         return {
           ...part,
@@ -437,10 +409,7 @@ function CatalogPageContent() {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       setSession(currentSession);
       if (!currentSession) { router.push('/login'); return; }
-      await Promise.all([
-        fetchParts(),
-        supabase.from('locations').select('*').order('name').then(({data}) => setAllLocations(data || []))
-      ]);
+      await fetchParts();
     };
     getSessionAndData();
   }, [router, toast]);
@@ -528,10 +497,7 @@ function CatalogPageContent() {
         part.item_code?.toLowerCase().includes(query) ||
         part.item_name?.toLowerCase().includes(query)
       );
-      const locationMatch = locationFilter === 'all' || part.location_id === locationFilter;
-      const partStatus = getPartStatus(part.remaining_quantity);
-      const statusMatch = statusFilter === 'all' || partStatus === statusFilter;
-      return searchMatch && locationMatch && statusMatch;
+      return searchMatch;
     });
 
     if (sortColumn) {
@@ -555,7 +521,7 @@ function CatalogPageContent() {
       });
     }
     return filtered;
-  }, [parts, searchQuery, locationFilter, statusFilter, sortColumn, sortDirection]);
+  }, [parts, searchQuery, sortColumn, sortDirection]);
 
   const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
@@ -589,7 +555,7 @@ function CatalogPageContent() {
     };
     const updated = [...savedViews, newView];
     setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    if (typeof window !== 'undefined') localStorage.setItem('catalogColumnTemplates_v4', JSON.stringify(updated));
     setNewViewName('');
     setSaveViewDialogOpen(false);
     setSelectedViewId(newView.id);
@@ -600,7 +566,7 @@ function CatalogPageContent() {
     e.stopPropagation();
     const updated = savedViews.filter(v => v.id !== id);
     setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    if (typeof window !== 'undefined') localStorage.setItem('catalogColumnTemplates_v4', JSON.stringify(updated));
     if (selectedViewId === id) setSelectedViewId('default');
     toast({ title: 'Layout Removed' });
   };
@@ -703,7 +669,7 @@ function CatalogPageContent() {
             </div>
             <div className="space-y-0 min-w-0 flex-1">
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Low Stock Alert</p>
-              <h3 className="text-lg font-bold text-amber-600 leading-tight">{parts.filter(p => (p.remaining_quantity || 0) < 10).length}</h3>
+              <h3 className="text-lg font-bold text-amber-600 leading-tight">{parts.filter(p => (p.remaining_quantity || 0) < 10 && (p.remaining_quantity || 0) > 0).length}</h3>
             </div>
           </Card>
         </div>
@@ -913,14 +879,14 @@ function CatalogPageContent() {
                         className="flex-1 h-9 rounded-xl border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-bold text-[9px] uppercase tracking-widest shadow-sm active:scale-95 transition-all"
                         onClick={() => openCheckinDialog(part)}
                       >
-                        <ArrowDownLeft className="h-3 w-3 mr-1.5" /> In
+                        In
                       </Button>
                       <Button 
                         className="flex-1 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[9px] uppercase tracking-widest shadow-lg active:scale-95 transition-all"
                         onClick={() => openCheckoutDialog(part)}
                         disabled={(part.remaining_quantity || 0) <= 0}
                       >
-                        <ArrowUpRight className="h-3 w-3 mr-1.5" /> Out
+                        Out
                       </Button>
                     </div>
                   </CardContent>
@@ -1001,22 +967,22 @@ function CatalogPageContent() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
-          <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-            <DialogHeader>
-              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Catalog Record</DialogTitle>
-              <DialogDescription className="text-slate-500 font-medium">Update technical metadata for "{selectedPart?.item_name}".</DialogDescription>
-            </DialogHeader>
-          </div>
-          <div className="p-8 overflow-y-auto flex-1">
-            {selectedPart && <EditPartForm part={selectedPart} onPartUpdated={handleActionComplete} tableName="spare_parts" />}
-          </div>
-        </DialogContent>
-      </Dialog>
-
       {selectedPart && (
         <>
+          <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
+              <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
+                <DialogHeader>
+                  <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Catalog Record</DialogTitle>
+                  <DialogDescription className="text-slate-500 font-medium">Update technical metadata for "{selectedPart?.item_name}".</DialogDescription>
+                </DialogHeader>
+              </div>
+              <div className="p-8 overflow-y-auto flex-1">
+                <EditPartForm part={selectedPart} onPartUpdated={handleActionComplete} tableName="spare_parts" />
+              </div>
+            </DialogContent>
+          </Dialog>
+
           <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
             <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
               <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
