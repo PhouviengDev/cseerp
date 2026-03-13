@@ -6,6 +6,7 @@ import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
 import type { SparePart, Location } from '@/types';
+import { TransactionType } from '@/types';
 import {
   Table,
   TableBody,
@@ -28,7 +29,10 @@ import {
   Trash2, 
   Boxes,
   Loader2,
-  ChevronRight
+  ChevronRight,
+  Save,
+  ArrowUpRight,
+  ArrowDownLeft
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -60,6 +64,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { CreateSparePartForm } from '@/components/CreateSparePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
+import { CreateTransactionForm } from '@/components/CreateTransactionForm';
 import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -138,6 +143,8 @@ export default function CatalogPage() {
   const [isImportDialogOpen, setImportDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isCheckoutDialogOpen, setCheckoutDialogOpen] = useState(false);
+  const [isCheckinDialogOpen, setCheckinDialogOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [locationFilter, setLocationFilter] = useState('all');
@@ -155,6 +162,7 @@ export default function CatalogPage() {
     { id: 'stock_name', label: 'Stock', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
+    { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
     { id: 'opening_balance_quantity', label: 'Opening Balance', visible: false, sortable: true },
     { id: 'opening_balance_value', label: 'Opening Balance Value', visible: false, sortable: true },
     { id: 'received_quantity', label: 'Received', visible: false, sortable: true },
@@ -311,6 +319,15 @@ export default function CatalogPage() {
     fetchParts();
     setImportDialogOpen(false);
   };
+
+  const handleActionComplete = () => {
+    fetchParts();
+    setCheckinDialogOpen(false);
+    setCheckoutDialogOpen(false);
+    setEditDialogOpen(false);
+    setCreateDialogOpen(false);
+    setSelectedPart(null);
+  };
   
   const handleExport = () => {
     if (parts.length === 0) {
@@ -355,6 +372,9 @@ export default function CatalogPage() {
     setSelectedPart(part);
     setDeleteDialogOpen(true);
   };
+
+  const openCheckinDialog = (p: SparePart) => { setSelectedPart(p); setCheckinDialogOpen(true); };
+  const openCheckoutDialog = (p: SparePart) => { setSelectedPart(p); setCheckoutDialogOpen(true); };
 
   const handleDeleteConfirm = async () => {
     if (!selectedPart) return;
@@ -505,6 +525,28 @@ export default function CatalogPage() {
         const status = getPartStatus(part.remaining_quantity);
         const variant = getStatusVariant(status);
         return <Badge variant={variant}>{status}</Badge>;
+      case 'stock_in_out':
+        return (
+          <div className="flex justify-center gap-1">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => openCheckoutDialog(part)} 
+              disabled={(part.remaining_quantity || 0) <= 0}
+              className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100"
+            >
+              Out
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => openCheckinDialog(part)} 
+              className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100"
+            >
+              In
+            </Button>
+          </div>
+        );
       default: return null;
     }
   };
@@ -603,7 +645,7 @@ export default function CatalogPage() {
                       <SelectValue placeholder="All Sites" />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border-none shadow-2xl">
-                      <SelectItem value="all" className="text-xs">All Locations</SelectItem>
+                      <SelectItem value="all">All Locations</SelectItem>
                       {allLocations.map(loc => (
                           <SelectItem key={loc.id} value={loc.id} className="text-xs">
                               {loc.name}
@@ -732,23 +774,57 @@ export default function CatalogPage() {
       </div>
        
       {selectedPart && (
-        <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
-            <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-              <DialogHeader>
-                <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Spare Part</DialogTitle>
-                <DialogDescription className="text-slate-500 font-medium">Modify technical metadata for: <span className="text-primary font-bold">{selectedPart.item_name}</span></DialogDescription>
-              </DialogHeader>
-            </div>
-            <div className="p-8 overflow-y-auto flex-1">
-              <EditPartForm
-                part={selectedPart}
-                onPartUpdated={handlePartUpdated}
-                tableName="spare_parts"
-              />
-            </div>
-          </DialogContent>
-        </Dialog>
+        <>
+          <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
+              <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
+                <DialogHeader>
+                  <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Spare Part</DialogTitle>
+                  <DialogDescription className="text-slate-500 font-medium">Modify technical metadata for: <span className="text-primary font-bold">{selectedPart.item_name}</span></DialogDescription>
+                </DialogHeader>
+              </div>
+              <div className="p-8 overflow-y-auto flex-1">
+                <EditPartForm
+                  part={selectedPart}
+                  onPartUpdated={handleActionComplete}
+                  tableName="spare_parts"
+                />
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
+            <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
+              <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
+                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-out / Issue</DialogTitle></DialogHeader>
+              </div>
+              <div className="p-8 overflow-y-auto flex-1">
+                <CreateTransactionForm
+                  key={`checkout-${selectedPart.id}`}
+                  transactionType="Issue"
+                  onTransactionCreated={handleActionComplete}
+                  initialPart={{...selectedPart, part_type: 'spare_parts'} as any}
+                />
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
+            <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
+              <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
+                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-in / Receive</DialogTitle></DialogHeader>
+              </div>
+              <div className="p-8 overflow-y-auto flex-1">
+                <CreateTransactionForm
+                  key={`checkin-${selectedPart.id}`}
+                  transactionType="Receive"
+                  onTransactionCreated={handleActionComplete}
+                  initialPart={{...selectedPart, part_type: 'spare_parts'} as any}
+                />
+              </div>
+            </DialogContent>
+          </Dialog>
+        </>
       )}
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
