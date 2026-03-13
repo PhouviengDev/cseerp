@@ -19,6 +19,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { 
   PlusCircle, 
+  Edit,
+  Trash2,
   Upload, 
   Download, 
   Search, 
@@ -114,13 +116,11 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { format, isToday } from 'date-fns';
+import { format } from 'date-fns';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Separator } from '@/components/ui/separator';
 
 const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v5';
 const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v5';
