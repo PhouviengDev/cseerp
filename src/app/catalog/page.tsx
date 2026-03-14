@@ -6,7 +6,8 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, PartType } from '@/types';
+import type { SparePart, Location, PartType, Category, Group } from '@/types';
+import { TransactionType } from '@/types';
 import {
   Table,
   TableBody,
@@ -43,7 +44,8 @@ import {
   ExternalLink,
   ArrowDownLeft,
   ArrowUpRight,
-  RefreshCw
+  RefreshCw,
+  Calculator
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -62,7 +64,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  DialogClose,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -103,9 +104,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v11';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v11';
-const VIEW_MODE_KEY = 'catalogViewMode_v11';
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v15';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v15';
+const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v15';
+const VIEW_MODE_KEY = 'catalogViewMode_v15';
 
 interface ColumnTemplate {
   id: string;
@@ -215,7 +217,6 @@ const initialColumnsList = [
 
 function CatalogPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
-  const sessionRef = useRef<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [parts, setParts] = useState<SparePart[]>([]);
@@ -381,6 +382,42 @@ function CatalogPageContent() {
     }
   };
 
+  const handleSaveView = () => {
+    if (!newViewName.trim()) return;
+    const newView: ColumnTemplate = {
+      id: crypto.randomUUID(),
+      name: newViewName.trim(),
+      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
+      widths: columnWidths
+    };
+    const updated = [...savedViews, newView];
+    setSavedViews(updated);
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    setNewViewName('');
+    setSaveViewDialogOpen(false);
+    setSelectedViewId(newView.id);
+    toast({ title: 'View Saved' });
+  };
+
+  const handleApplyView = (viewId: string) => {
+    setSelectedViewId(viewId);
+    if (viewId === 'default') {
+      setColumns(initialColumnsList);
+      toast({ title: 'Default View Applied' });
+      return;
+    }
+    const view = savedViews.find(v => v.id === viewId);
+    if (view) {
+      const visibilityMap = new Map(view.columns.map(c => [c.id, c.visible]));
+      setColumns(prev => prev.map(c => ({
+        ...c,
+        visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
+      })));
+      if (view.widths) setColumnWidths(view.widths);
+      toast({ title: 'View Applied' });
+    }
+  };
+
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
       case 'image': return <div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div>;
@@ -438,28 +475,6 @@ function CatalogPageContent() {
   const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
 
-  const handleApplyView = (viewId: string) => {
-    setSelectedViewId(viewId);
-    if (viewId === 'default') { setColumns(initialColumnsList); toast({ title: 'Default Layout Applied' }); return; }
-    const view = savedViews.find(v => v.id === viewId);
-    if (view) {
-      const visibilityMap = new Map(view.columns.map(c => [c.id, c.visible]));
-      setColumns(prev => prev.map(c => ({ ...c, visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible })));
-      if (view.widths) setColumnWidths(view.widths);
-      toast({ title: 'Layout Applied' });
-    }
-  };
-
-  const handleSaveView = () => {
-    if (!newViewName.trim()) return;
-    const newView = { id: crypto.randomUUID(), name: newViewName.trim(), columns: columns.map(c => ({ id: c.id, visible: c.visible })), widths: columnWidths };
-    const updated = [...savedViews, newView];
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    setNewViewName(''); setSaveViewDialogOpen(false); setSelectedViewId(newView.id);
-    toast({ title: 'View Saved' });
-  };
-
   const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
     setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
     setSelectedViewId('custom');
@@ -467,7 +482,22 @@ function CatalogPageContent() {
 
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
-  if (!mounted || loading || !session) return <AppLayout session={null}><CatalogSkeleton /></AppLayout>;
+  const handleDeleteConfirm = async () => {
+    if (!selectedPart) return;
+    try {
+      const { error } = await supabase.from('spare_parts').delete().eq('id', selectedPart.id);
+      if (error) throw error;
+      toast({ title: 'Success!' });
+      fetchParts();
+    } catch (e) {
+      toast({ title: 'Error', variant: 'destructive' });
+    } finally {
+      setDeleteDialogOpen(false);
+      setSelectedPart(null);
+    }
+  };
+
+  if (!mounted || loading || !session) return <AppLayout session={null}><div className="p-8 space-y-5 bg-[#F5F2ED] min-h-full"><Skeleton className="h-4 w-48"/><Skeleton className="h-20 w-full"/><Skeleton className="h-[500px] w-full"/></div></AppLayout>;
 
   return (
     <AppLayout session={session}>
@@ -481,7 +511,7 @@ function CatalogPageContent() {
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Spare Parts Catalog</h1>
             <div className="flex items-center gap-2 w-full lg:w-auto">
-              <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none h-10 px-8 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
+              <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none h-10 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
                 <PlusCircle className="mr-2 h-4 w-4" /> New Part
               </Button>
               <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-10 px-3 rounded-xl border-slate-200"><Upload className="h-4 w-4 text-slate-400" /></Button>
@@ -633,20 +663,6 @@ function CatalogPageContent() {
         <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10"><AlertDialogHeader className="space-y-4"><div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0"><Trash2 className="h-8 w-8 text-destructive" /></div><div className="space-y-2"><AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Catalog Record?</AlertDialogTitle><AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">This will permanently remove <strong>"{selectedPart?.item_name}"</strong> from the catalog. All historical balance data for this SKU will be lost.</AlertDialogDescription></div></AlertDialogHeader><AlertDialogFooter className="mt-10 gap-3"><AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel><AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
       </AlertDialog>
     </AppLayout>
-  );
-}
-
-function CatalogSkeleton() {
-  return (
-    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
-      <Skeleton className="h-4 w-48 rounded-md" />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-        <Skeleton className="h-20 w-full rounded-[1.25rem]" />
-        <Skeleton className="h-20 w-full rounded-[1.25rem]" />
-        <Skeleton className="h-20 w-full rounded-[1.25rem]" />
-      </div>
-      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
-    </div>
   );
 }
 

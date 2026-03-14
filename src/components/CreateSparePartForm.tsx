@@ -44,7 +44,8 @@ import {
   Package,
   Trash2,
   User,
-  MessageSquare
+  MessageSquare,
+  Maximize
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
@@ -66,6 +67,8 @@ const formatWithCommas = (value: string | number | undefined | null) => {
 const formSchema = z.object({
   item_name: z.string().min(2, 'Item Name is required.'),
   item_code: z.string().min(1, 'Item Code is required.'),
+  brand: z.string().optional().or(z.literal('')),
+  size: z.string().optional().or(z.literal('')),
   image_url: z.string().url().optional().or(z.literal('')),
   group_id: z.string().min(1, 'Group classification is required.'),
   category_id: z.string().optional(),
@@ -542,9 +545,9 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl><SelectTrigger className="rounded-r-none border-r-0 h-10 bg-slate-50/50 border-slate-200 rounded-l-xl font-bold px-3 text-xs"><SelectValue /></SelectTrigger></FormControl>
                       <SelectContent className="rounded-xl border-none shadow-2xl">
-                        <SelectItem value="USD" className="text-xs py-2.5">USD</SelectItem>
-                        <SelectItem value="LAK" className="text-xs py-2.5">LAK</SelectItem>
-                        <SelectItem value="THB" className="text-xs py-2.5">THB</SelectItem>
+                        <SelectItem value="USD">USD</SelectItem>
+                        <SelectItem value="LAK">LAK</SelectItem>
+                        <SelectItem value="THB">THB</SelectItem>
                       </SelectContent>
                     </Select>
                   </FormItem>

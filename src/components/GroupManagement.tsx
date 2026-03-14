@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -190,7 +191,6 @@ export function GroupManagement() {
         let maxNum = 0;
         categoryGroups.forEach(g => {
           if (!g.code) return;
-          // Match digits at the end
           const match = g.code.match(/(\d+)$/);
           if (match) {
             const num = parseInt(match[1], 10);
@@ -200,10 +200,8 @@ export function GroupManagement() {
         
         const nextNum = String(maxNum + 1);
         if (formModule === 'inventory_parts') {
-          // Format as X1 for Bulk Inventory (e.g. B1)
           setCode(`${prefix}${nextNum}`);
         } else {
-          // Format as X-1 for others (e.g. B-1)
           setCode(`${prefix}-${nextNum}`);
         }
       }
@@ -318,7 +316,7 @@ export function GroupManagement() {
           <div className="overflow-x-auto">
             <Table>
               <TableHeader className="bg-slate-50/50">
-                <TableRow className="hover:bg-transparent border-b border-slate-100">
+                <TableRow className="hover:bg-transparent border-b border-slate-100 h-14">
                   <TableHead className="h-14 px-6 text-center">
                     <Button variant="ghost" onClick={() => handleSort('module')} className="h-8 px-2 mx-auto text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900">
                       Module <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
@@ -483,7 +481,7 @@ export function GroupManagement() {
             </div>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-10 gap-3">
-            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">Keep Group</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Group</AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg">Confirm Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
