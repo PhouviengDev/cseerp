@@ -224,6 +224,11 @@ export default function Home() {
     return monthlyReceived.inventory_parts;
   }, [monthlyReceived.inventory_parts]);
 
+  const totalIssuedCount = useMemo(() => {
+    // Only calculate for Bulk Inventory (inventory_parts)
+    return monthlyIssued.inventory_parts;
+  }, [monthlyIssued.inventory_parts]);
+
   const StatCard = ({ icon: Icon, label, value, sublabel, color, trend }: { icon: any, label: string, value: string | number, sublabel: string, color: string, trend?: number }) => (
     <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
       <CardContent className="p-1 px-3 flex items-center gap-3">
@@ -298,11 +303,11 @@ export default function Home() {
             trend={5}
           />
           <StatCard 
-            icon={Archive} 
-            label="Fixed Assets" 
-            value={assetPartsCount.toLocaleString()} 
-            sublabel="Registered units" 
-            color="bg-purple-500" 
+            icon={ArrowUpRight} 
+            label="Inventory Issued" 
+            value={totalIssuedCount.toLocaleString()} 
+            sublabel="Bulk outbound units" 
+            color="bg-amber-500" 
           />
           <StatCard 
             icon={ShieldAlert} 
