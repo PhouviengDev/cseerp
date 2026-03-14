@@ -32,7 +32,10 @@ import {
   Filter,
   CheckCircle2,
   Clock,
-  ExternalLink
+  ExternalLink,
+  MapPin,
+  ArrowRight,
+  Loader2
 } from 'lucide-react';
 import { startOfMonth, endOfMonth, eachDayOfInterval, format, isToday } from 'date-fns';
 import { TransactionType } from '@/types';
@@ -47,6 +50,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface MonthlySummaryData {
     name: string;
