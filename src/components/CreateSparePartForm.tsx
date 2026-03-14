@@ -55,8 +55,6 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import type { Category, Group, Project, Uom } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { Textarea } from '@/components/ui/textarea';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 
 const formatWithCommas = (value: string | number | undefined | null) => {
   if (value === undefined || value === null || value === '') return '';
@@ -94,7 +92,7 @@ type CreateSparePartFormValues = z.infer<typeof formSchema>;
 
 export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => void }) {
   const { toast } = useToast();
-  const [allCategories, setAllCategories] = useState<Category[]>([]);
+  const [categories, setAllCategories] = useState<Category[]>([]);
   const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -201,7 +199,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
       }
 
       const runningNumber = String(nextNumber).padStart(4, '0');
-      form.setValue('item_code', `${prefix}-${runningNumber}`);
+      form.setValue('item_code', `${prefix}-${runningNumber}`, { shouldValidate: true });
     } catch (err) {
       console.error('Error generating item code:', err);
     } finally {
@@ -357,7 +355,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                         <PopoverTrigger asChild>
                           <FormControl>
                             <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                              <span className="truncate">{field.value ? allCategories.find(c => c.id === field.value)?.name : "Select category"}</span>
+                              <span className="truncate">{field.value ? categories.find(c => c.id === field.value)?.name : "Select category"}</span>
                               <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
@@ -368,7 +366,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                             <CommandList>
                               <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No category found.</CommandEmpty>
                               <CommandGroup>
-                                {allCategories.map(c => (
+                                {categories.map(c => (
                                   <CommandItem key={c.id} onSelect={() => { handleCategoryChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                     <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {c.code} — {c.name}

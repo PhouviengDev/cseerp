@@ -93,6 +93,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
   
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGeneratingCode, setIsGeneratingCode] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [recordDateOpen, setRecordDateOpen] = useState(false);
@@ -127,6 +128,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
   });
 
   const watchedCategoryId = form.watch('category_id');
+  const watchedGroupId = form.watch('group_id');
   const watchedOpeningQty = form.watch('opening_balance_quantity');
   const watchedOpeningValue = form.watch('opening_balance_value');
   const watchedExchangeRate = form.watch('exchange_rate');
@@ -136,7 +138,6 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
     async function fetchData() {
       try {
         const [catRes, grpRes, projRes, uomRes] = await Promise.all([
-          // Only fetch categories tagged for Inventory
           supabase.from('categories').select('*').eq('module', 'inventory_parts').order('name'),
           supabase.from('groups').select('*').order('name'),
           supabase.from('projects').select('*').order('name'),
@@ -158,6 +159,54 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
     setFilteredGroups(allGroups.filter(g => g.category_id === val));
     form.setValue('group_id', '');
   }
+
+  const handleAutoGenerateItemCode = useCallback(async () => {
+    const gId = form.getValues('group_id');
+    if (!gId) return;
+
+    setIsGeneratingCode(true);
+    try {
+      const group = allGroups.find(g => g.id === gId);
+      if (!group) return;
+
+      const prefix = group.code.toUpperCase();
+      
+      const { data, error } = await supabase
+        .from('inventory_parts')
+        .select('item_code')
+        .like('item_code', `${prefix}-%`)
+        .order('item_code', { ascending: false })
+        .limit(1);
+
+      if (error) throw error;
+
+      let nextNumber = 1;
+      if (data && data.length > 0) {
+        const lastCode = data[0].item_code;
+        if (lastCode) {
+          const lastParts = lastCode.split('-');
+          const lastNumStr = lastParts[lastParts.length - 1];
+          const lastNum = parseInt(lastNumStr, 10);
+          if (!isNaN(lastNum)) {
+            nextNumber = lastNum + 1;
+          }
+        }
+      }
+
+      const newItemCode = `${prefix}-${nextNumber}`;
+      form.setValue('item_code', newItemCode, { shouldValidate: true });
+    } catch (err) {
+      console.error('Error generating item code:', err);
+    } finally {
+      setIsGeneratingCode(false);
+    }
+  }, [allGroups, form]);
+
+  useEffect(() => {
+    if (watchedGroupId) {
+      handleAutoGenerateItemCode();
+    }
+  }, [watchedGroupId, handleAutoGenerateItemCode]);
 
   useEffect(() => {
     const qty = Number(watchedOpeningQty) || 0;
@@ -381,8 +430,26 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                   {/* 5. Internal SKU / Code */}
                   <FormField control={form.control} name="item_code" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Internal SKU / Code *</FormLabel>
-                      <FormControl><Input {...field} placeholder="INV-XXXXX" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                        <Hash className="h-3.5 w-3.5" />
+                        Internal SKU / Code *
+                        {isGeneratingCode && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+                      </FormLabel>
+                      <FormControl>
+                        <div className="relative group">
+                          <Input {...field} value={field.value ?? ''} className="h-10 font-mono pr-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs" placeholder="AUTO-GENERATED" />
+                          <Button 
+                            type="button" 
+                            variant="ghost" 
+                            size="icon" 
+                            className="absolute right-0 top-0 h-10 w-10 opacity-50 hover:opacity-100 transition-opacity"
+                            onClick={handleAutoGenerateItemCode}
+                            disabled={isGeneratingCode || !watchedGroupId}
+                          >
+                            <RefreshCw className={cn("h-3.5 w-3.5", isGeneratingCode && "animate-spin")} />
+                          </Button>
+                        </div>
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
