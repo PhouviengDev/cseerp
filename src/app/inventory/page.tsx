@@ -206,7 +206,7 @@ const SortableHeader = ({
             
             <div 
               onMouseDown={handleMouseDown}
-              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover/header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
+              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover:header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
             />
         </div>
     </TableHead>
@@ -218,7 +218,7 @@ const initialColumnsList = [
     { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
-    { id: 'project_name', label: 'Budget/Project', visible: true, sortable: true },
+    { id: 'project_name', label: 'Project', visible: true, sortable: true },
     { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
     { id: 'brand', label: 'Brand', visible: true, sortable: true },
     { id: 'size', label: 'Size', visible: true, sortable: true },
@@ -255,6 +255,11 @@ function InventoryPageContent() {
   const [rowsPerPage, setRowsPerPage] = useState(25);
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+
+  const [allLocations, setAllLocations] = useState<Location[]>([]);
+  const [allProjects, setAllProjects] = useState<Project[]>([]);
+  const [allCategories, setAllCategories] = useState<Category[]>([]);
+  const [allGroups, setAllGroups] = useState<Group[]>([]);
 
   const router = useRouter();
   const { toast } = useToast();
@@ -349,13 +354,19 @@ function InventoryPageContent() {
     try {
       setLoading(true);
       
-      const [{ data: partsData, error: partsError }, { data: transData, error: transError }] = await Promise.all([
-        supabase.from('inventory_parts').select('*, image_url, groups(name, categories(id, name, code)), uom(name), projects(name)').order('created_at', { ascending: false }),
-        supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'inventory_parts')
+      const [
+        { data: partsData, error: partsError }, 
+        { data: transData, error: transError },
+        { data: projectsData, error: projectsError }
+      ] = await Promise.all([
+        supabase.from('inventory_parts').select('*, image_url, groups(name, categories(id, name, code)), uom(name)').order('created_at', { ascending: false }),
+        supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'inventory_parts'),
+        supabase.from('projects').select('id, name')
       ]);
 
       if (partsError) throw partsError;
       if (transError) throw transError;
+      if (projectsError) throw projectsError;
 
       const transMap = new Map<string, { received: number, issued: number }>();
       (transData || []).forEach(t => {
@@ -368,6 +379,8 @@ function InventoryPageContent() {
         transMap.set(key, current);
       });
 
+      const projectMap = new Map(projectsData?.map(p => [p.id, p.name]));
+
       const mergedParts = (partsData || []).map(part => {
         const normalizedCode = String(part.item_code).trim();
         const key = `${normalizedCode}_${part.location_id || ''}`;
@@ -378,7 +391,8 @@ function InventoryPageContent() {
           received_quantity: aggregates.received,
           issued_quantity: aggregates.issued,
           remaining_quantity: remaining,
-          total_quantity: (part.opening_balance_quantity || 0) + aggregates.received
+          total_quantity: (part.opening_balance_quantity || 0) + aggregates.received,
+          project_name: projectMap.get(part.project_id) || null
         };
       });
 
@@ -395,7 +409,14 @@ function InventoryPageContent() {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       setSession(currentSession);
       if (!currentSession) { router.push('/login'); return; }
-      await fetchParts();
+      
+      await Promise.all([
+        fetchParts(),
+        supabase.from('locations').select('*').order('name', { ascending: true }).then(({data}) => setAllLocations(data || [])),
+        supabase.from('projects').select('*').order('name', { ascending: true }).then(({data}) => setAllProjects(data || [])),
+        supabase.from('categories').select('*').order('name', { ascending: true }).then(({data}) => setAllCategories(data || [])),
+        supabase.from('groups').select('*').order('name', { ascending: true }).then(({data}) => setAllGroups(data || [])),
+      ]);
     };
     getSessionAndData();
   }, [router, toast]);
@@ -445,7 +466,7 @@ function InventoryPageContent() {
       case 'remaining_quantity': return <span className="text-sm font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
       case 'purchase_value': return <span className="font-mono text-xs block text-center">{(part.opening_balance_value || 0).toLocaleString('en-US', { style: 'currency', currency: part.original_currency || 'USD' })}</span>;
       case 'unit_price_usd': return <span className="font-mono text-xs font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
-      case 'project_name': return <span className="text-xs font-medium text-slate-600 block text-center">{part.projects?.name || '—'}</span>;
+      case 'project_name': return <span className="text-xs font-medium text-slate-600 block text-center">{(part as any).project_name || '—'}</span>;
       case 'status':
         const status = getPartStatus(part.remaining_quantity);
         return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
@@ -495,7 +516,7 @@ function InventoryPageContent() {
           switch(column) {
             case 'category_name': return part.groups?.categories?.name;
             case 'group_name': return part.groups?.name;
-            case 'project_name': return part.projects?.name;
+            case 'project_name': return (part as any).project_name;
             case 'status': return getPartStatus(part.remaining_quantity);
             default: return (part as any)[column];
           }
@@ -569,7 +590,7 @@ function InventoryPageContent() {
         switch(col.id) {
           case 'category_name': val = part.groups?.categories?.name; break;
           case 'group_name': val = part.groups?.name; break;
-          case 'project_name': val = part.projects?.name; break;
+          case 'project_name': val = (part as any).project_name; break;
           case 'status': val = getPartStatus(part.remaining_quantity); break;
           case 'unit_price_usd': val = part.unit_price_usd?.toFixed(2); break;
           default: val = (part as any)[col.id];
