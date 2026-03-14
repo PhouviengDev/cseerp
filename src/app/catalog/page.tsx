@@ -481,6 +481,41 @@ function CatalogPageContent() {
 
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
+  const handleExport = () => {
+    if (filteredAndSortedParts.length === 0) {
+      toast({ title: 'No data to export', description: 'There are no parts matching your current filters.' });
+      return;
+    }
+    const exportData = filteredAndSortedParts.map(part => {
+      const row: any = {};
+      visibleColumns.forEach(col => {
+        let val: any;
+        switch(col.id) {
+          case 'category_name': val = part.groups?.categories?.name; break;
+          case 'group_name': val = part.groups?.name; break;
+          case 'location_name': val = part.locations?.name; break;
+          case 'status':
+            val = getPartStatus(part.remaining_quantity);
+            break;
+          default:
+            val = (part as any)[col.id];
+        }
+        row[col.label] = val ?? '';
+      });
+      return row;
+    });
+    const csv = Papa.unparse(exportData);
+    const bom = '\uFEFF';
+    const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.setAttribute('href', URL.createObjectURL(blob));
+    link.setAttribute('download', `spare_parts_catalog_${format(new Date(), 'yyyyMMdd')}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Export Successful' });
+  };
+
   const handleDeleteConfirm = async () => {
     if (!selectedPart) return;
     try {
@@ -513,7 +548,12 @@ function CatalogPageContent() {
               <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none h-10 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
                 <PlusCircle className="mr-2 h-4 w-4" /> New Part
               </Button>
-              <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-10 px-3 rounded-xl border-slate-200"><Upload className="h-4 w-4 text-slate-400" /></Button>
+              <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-10 px-3 rounded-xl border-slate-200" title="Import CSV">
+                <Upload className="h-4 w-4 text-slate-400" />
+              </Button>
+              <Button variant="outline" onClick={handleExport} className="bg-white h-10 px-3 rounded-xl border-slate-200" title="Download CSV">
+                <Download className="h-4 w-4 text-slate-400" />
+              </Button>
             </div>
           </div>
         </div>
