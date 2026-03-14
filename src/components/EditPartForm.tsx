@@ -58,13 +58,15 @@ import {
   Briefcase,
   Clock,
   ChevronsUpDown,
-  Check
+  Check,
+  ClipboardList,
+  Boxes
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format, addMonths, isValid } from 'date-fns';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
-import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor, Department } from '@/types';
+import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor, Department, Uom } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
@@ -121,6 +123,13 @@ const formSchema = z.object({
   vin: z.string().optional().or(z.literal('')),
   year: z.coerce.number().optional(),
   mileage: z.coerce.number().optional(),
+  // Inventory Specific
+  opening_balance_quantity: z.coerce.number().optional(),
+  opening_balance_value: z.coerce.number().optional(),
+  unit_price_usd: z.coerce.number().optional(),
+  recorded_by: z.string().optional().or(z.literal('')),
+  record_date: z.date().optional(),
+  uom_id: z.string().optional().or(z.literal('')),
 });
 
 type EditPartFormValues = z.infer<typeof formSchema>;
@@ -138,6 +147,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [projects, setProjects] = useState<Project[]>([]);
   const [types, setTypes] = useState<Type[]>([]);
   const [colors, setColors] = useState<Color[]>([]);
+  const [uoms, setUoms] = useState<Uom[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [conditions, setConditions] = useState<Condition[]>([]);
@@ -203,6 +213,13 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       vin: part.vin ?? '',
       year: part.year ?? 0,
       mileage: part.mileage ?? 0,
+      // Inventory specific
+      opening_balance_quantity: part.opening_balance_quantity ?? 0,
+      opening_balance_value: part.opening_balance_value ?? 0,
+      unit_price_usd: part.unit_price_usd ?? 0,
+      recorded_by: part.recorded_by ?? '',
+      record_date: part.record_date ? new Date(part.record_date) : undefined,
+      uom_id: part.uom_id ?? '',
     };
   };
 
@@ -281,7 +298,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   useEffect(() => {
     const fetchFormData = async () => {
       try {
-        const [catRes, grpRes, projRes, typeRes, colRes, locRes, depRes, condRes, floorRes] = await Promise.all([
+        const [catRes, grpRes, projRes, typeRes, colRes, locRes, depRes, condRes, floorRes, uomRes] = await Promise.all([
           supabase.from('categories').select('*'),
           supabase.from('groups').select('*'),
           supabase.from('projects').select('*'),
@@ -291,6 +308,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           supabase.from('departments').select('*'),
           supabase.from('conditions').select('*'),
           supabase.from('floors').select('*'),
+          supabase.from('uom').select('*').order('name')
         ]);
         setAllCategories(catRes.data || []);
         setAllGroups(grpRes.data || []);
@@ -301,6 +319,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         setDepartments(depRes.data || []);
         setConditions(condRes.data || []);
         setFloors(floorRes.data || []);
+        setUoms(uomRes.data || []);
         
         const initialCatId = part.category_id || part.groups?.category_id;
         if (initialCatId) {
@@ -418,7 +437,11 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         warranty_expiry: toDateString(values.warranty_expiry),
       };
 
-      const uuidFields = ['group_id', 'type_id', 'color_id', 'project_id', 'location_id', 'department_id', 'floor_id', 'category_id'];
+      if (tableName === 'inventory_parts') {
+          submissionValues.record_date = toDateString(values.record_date);
+      }
+
+      const uuidFields = ['group_id', 'type_id', 'color_id', 'project_id', 'location_id', 'department_id', 'floor_id', 'category_id', 'uom_id'];
       for (const key of uuidFields) {
         if (submissionValues[key] === '' || submissionValues[key] === 'new') submissionValues[key] = null;
       }
@@ -440,7 +463,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     }
   };
 
-  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl";
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   return (
     <Form {...form}>
@@ -496,7 +519,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                         <PopoverTrigger asChild>
                           <FormControl>
                             <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                              <span className="truncate">{field.value ? allCategories.find(c => c.id === field.value)?.name : "Select category"}</span>
+                              <span className="truncate">{field.value ? allCategories.find(c => c.id === field.value)?.name : "Select asset category"}</span>
                               <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
@@ -721,6 +744,76 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           </CardContent>
         </Card>
 
+        {tableName === 'inventory_parts' && (
+          <Card className={cn("border shadow-sm", cardStyle)}>
+            <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+              <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+                <Package className="h-3.5 w-3.5 text-primary"/>
+                Inventory Configuration
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <FormField control={form.control} name="uom_id" render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Boxes className="h-3.5 w-3.5" />Unit of Measure</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value || ''}>
+                      <FormControl>
+                        <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                          <SelectValue placeholder="Select UoM" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent className="rounded-xl border-none shadow-2xl">
+                        {uoms.map(u => <SelectItem key={u.id} value={u.id} className="text-xs py-2.5">{u.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="opening_balance_quantity" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ClipboardList className="h-3.5 w-3.5" />Opening Balance Qty</FormLabel>
+                    <FormControl><Input type="number" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="opening_balance_value" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Opening Balance Value</FormLabel>
+                    <FormControl><Input type="number" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="unit_price_usd" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Unit Cost (USD)</FormLabel>
+                    <FormControl><Input type="number" step="0.01" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="recorded_by" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Recorded By</FormLabel>
+                    <FormControl><Input {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="record_date" render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Record Date</FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
+                            {field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}
+                            <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false}>
+                        <CalendarComponent mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                      </PopoverContent>
+                    </Popover>
+                  </FormItem>
+                )} />
+            </CardContent>
+          </Card>
+        )}
+
         {categoryType === 'computer' && (
           <Card className={cn("border shadow-sm", cardStyle)}>
             <CardHeader className="bg-primary/5 pb-4 border-b border-primary/10">
@@ -759,25 +852,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                 <FormItem>
                   <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Gauge className="h-3.5 w-3.5" />Odometer (km)</FormLabel>
                   <FormControl><Input type="number" {...field} value={field.value ?? 0} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
-                </FormItem>
-              )} />
-            </CardContent>
-          </Card>
-        )}
-
-        {categoryType === 'general' && (
-          <Card className={cn("border shadow-sm", cardStyle)}>
-            <CardHeader className="bg-slate-400/5 pb-4 border-b border-slate-400/10">
-              <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-700 flex items-center gap-2">
-                <Settings2 className="h-3.5 w-3.5"/>
-                Extended Attributes
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <FormField control={form.control} name="size" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Maximize className="h-3.5 w-3.5" />Physical Size</FormLabel>
-                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Small, 14 inch, XL" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                 </FormItem>
               )} />
             </CardContent>
@@ -915,7 +989,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                   <Popover open={receiveDateOpen} onOpenChange={setReceiveDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button type="button" variant={'outline'} className={cn('w-full pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
+                        <Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
                           {field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}
                           <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
                         </Button>
@@ -949,7 +1023,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                   <Popover open={warrantyDateOpen} onOpenChange={setWarrantyDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button type="button" variant={'outline'} className={cn('w-full pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
+                        <Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
                           {field.value ? format(field.value, 'MMM do, yyyy') : <span>mm/dd/yyyy</span>}
                           <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
                         </Button>
