@@ -48,7 +48,9 @@ import {
   Archive,
   Package,
   ShoppingBag,
-  Info
+  Info,
+  Target,
+  ArrowDownLeft
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { 
@@ -75,16 +77,6 @@ import Image from 'next/image';
 import placeholderImages from '@/app/lib/placeholder-images.json';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
-// Re-calibrated coordinates for the specific green territory map style
-const locationDistribution = [
-  { name: 'Vientiane Capital', count: 42, top: '54%', left: '44%' },
-  { name: 'Luang Prabang', count: 35, top: '34%', left: '34%' },
-  { name: 'Savannakhet', count: 25, top: '70%', left: '68%' },
-  { name: 'Champasak', count: 12, top: '88%', left: '78%' },
-  { name: 'Bokeo', count: 8, top: '22%', left: '18%' },
-  { name: 'Khammouane', count: 15, top: '62%', left: '62%' },
-];
-
 const CHART_COLORS = [
   '#3B82F6', // Blue
   '#10B981', // Green
@@ -103,7 +95,6 @@ export default function AssetDashboardPage() {
   const [dashboardLoading, setDashboardLoading] = useState(true);
   const [distributionType, setDistributionType] = useState<'value' | 'count'>('count');
   const [distChartType, setDistChartType] = useState<'bar' | 'pie' | 'line'>('bar');
-  const [mapType, setMapType] = useState<'territory' | 'satellite'>('territory');
   
   const router = useRouter();
   const { toast } = useToast();
@@ -150,12 +141,12 @@ export default function AssetDashboardPage() {
         .map(([name, stats]) => ({ name, ...stats }));
       
       const projectData = Array.from(projectMap.entries())
-        .map(([name, stats]) => ({ name, ...stats }));
+        .map(([name, stats]) => ({ name, ...stats }))
+        .sort((a, b) => b.count - a.count);
 
       // Generate timeline data (mock growth for the Total Assets chart style)
       const monthsList = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'];
       const timelineData = monthsList.map((m, i) => {
-        // Mock a slight variation around the total
         const variance = Math.sin(i) * 5;
         const count = Math.max(0, Math.floor(assets.length - (12 - i) + variance));
         return { month: m, count };
@@ -216,7 +207,6 @@ export default function AssetDashboardPage() {
       <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
         <CardContent className="p-1.5 flex flex-row items-center gap-2">
           <div className="relative size-8 flex items-center justify-center shrink-0">
-            {/* Swapped circular progress for a thematic Asset backdrop icon */}
             <Archive className={cn("absolute inset-0 size-full opacity-10 transition-transform group-hover:scale-110 duration-500", color.replace('stroke-', 'text-'))} />
             <div className={cn("size-5 rounded-full flex items-center justify-center bg-white shadow-md z-10", color.replace('stroke-', 'text-'))}>
               <Icon className="h-2.5 w-2.5" />
@@ -420,7 +410,7 @@ export default function AssetDashboardPage() {
             </div>
           </Card>
 
-          {/* Total Assets Timeline Chart - Added matching requested style */}
+          {/* Total Assets Timeline Chart */}
           <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden p-8 space-y-6">
             <div className="flex justify-between items-start">
               <div className="space-y-1">
@@ -476,104 +466,76 @@ export default function AssetDashboardPage() {
           </Card>
         </div>
 
-        {/* Asset Locations Row */}
+        {/* Asset Projects Row */}
         <div className="grid grid-cols-1 gap-8">
           <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden p-8 space-y-8">
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-              <h3 className="text-lg font-bold text-slate-900">Asset locations</h3>
-              <Button variant="ghost" className="text-xs font-bold text-slate-400 uppercase tracking-widest hover:text-primary transition-colors">See all</Button>
+              <h3 className="text-lg font-bold text-slate-900">Asset projects</h3>
+              <Button variant="ghost" asChild className="text-xs font-bold text-slate-400 uppercase tracking-widest hover:text-primary transition-colors">
+                <Link href="/data-manage/projects">See all</Link>
+              </Button>
             </div>
             
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
               <div className="relative aspect-square max-h-[500px] mx-auto w-full flex items-center justify-center bg-slate-50/50 rounded-[2.5rem] overflow-hidden border border-slate-100/50 shadow-inner group">
-                {/* Territory Map View of Laos matching the light green terrain style */}
-                <Image 
-                  src={placeholderImages.laos_territory_map.url}
-                  alt="Laos Territory Map"
-                  fill
-                  className="object-cover opacity-90 group-hover:scale-105 transition-transform duration-1000"
-                  data-ai-hint={placeholderImages.laos_territory_map.hint}
-                />
+                <div className="absolute inset-0 p-12">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Tooltip 
+                        contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                        formatter={(value: number) => `${value} Assets`}
+                      />
+                      <Pie
+                        data={dashboardData?.projectData || []}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={80}
+                        outerRadius={140}
+                        paddingAngle={8}
+                        dataKey="count"
+                        stroke="none"
+                      >
+                        {(dashboardData?.projectData || []).map((entry: any, index: number) => (
+                          <Cell key={`cell-proj-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} className="hover:opacity-80 transition-opacity" />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
                 
-                {/* Overlay for depth and readability */}
-                <div className="absolute inset-0 bg-slate-900/5 pointer-events-none" />
-                
-                {/* Interactive Location Markers */}
-                {locationDistribution.map((loc) => (
-                  <div 
-                    key={loc.name} 
-                    className="absolute z-10 transition-all hover:scale-125 duration-300" 
-                    style={{ top: loc.top, left: loc.left }}
-                  >
-                    <div className="relative flex items-center justify-center group/pin">
-                      <span className="absolute size-10 bg-primary/20 rounded-full animate-ping" />
-                      <div className="size-4 bg-primary rounded-full border-2 border-white shadow-xl flex items-center justify-center">
-                        <div className="size-1.5 bg-white rounded-full" />
-                      </div>
-                      
-                      {/* Tooltip on Hover */}
-                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 opacity-0 group-hover/pin:opacity-100 transition-all bg-slate-900 text-white p-3 rounded-2xl whitespace-nowrap pointer-events-none shadow-2xl border border-slate-800">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-primary mb-1">{loc.name}</p>
-                        <p className="text-xl font-bold">{loc.count} <span className="text-[10px] text-slate-400 uppercase font-medium">Assets</span></p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-                
-                {/* Map Type & Control UI */}
-                <div className="absolute bottom-8 left-8 flex flex-col gap-2 bg-white/90 backdrop-blur-md rounded-2xl shadow-2xl border border-white/50 p-1.5 z-20">
-                  <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-white transition-all shadow-sm"><Plus className="h-5 w-5 text-slate-600" /></Button>
-                  <div className="h-px w-6 bg-slate-200 mx-auto" />
-                  <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-white transition-all shadow-sm"><Minus className="h-5 w-5 text-slate-600" /></Button>
+                <div className="absolute top-6 right-6 z-20 flex flex-col items-end gap-3">
+                  <Badge className="bg-slate-900 text-white border-none px-4 py-2 rounded-full text-[9px] font-bold uppercase tracking-[0.2em] flex items-center gap-2 shadow-2xl">
+                    <Target className="h-3 w-3 text-primary animate-pulse" />
+                    Project Scope Distribution
+                  </Badge>
                 </div>
 
-                <div className="absolute top-6 right-6 z-20 flex flex-col items-end gap-3">
-                  <div className="bg-white/90 backdrop-blur-md p-1.5 rounded-2xl shadow-2xl border border-white/50 flex gap-1">
-                    <Button 
-                      variant={mapType === 'territory' ? 'secondary' : 'ghost'} 
-                      size="sm" 
-                      onClick={() => setMapType('territory')}
-                      className="rounded-xl px-4 text-[9px] font-bold uppercase tracking-widest"
-                    >
-                      Territory
-                    </Button>
-                    <Button 
-                      variant={mapType === 'satellite' ? 'secondary' : 'ghost'} 
-                      size="sm" 
-                      onClick={() => setMapType('satellite')}
-                      className="rounded-xl px-4 text-[9px] font-bold uppercase tracking-widest"
-                    >
-                      Satellite
-                    </Button>
-                  </div>
-                  
-                  <Badge className="bg-slate-900 text-white border-none px-4 py-2 rounded-full text-[9px] font-bold uppercase tracking-[0.2em] flex items-center gap-2 shadow-2xl">
-                    <Navigation className="h-3 w-3 text-primary animate-pulse" />
-                    Live Asset Geo-Tracking
-                  </Badge>
+                <div className="flex flex-col items-center justify-center z-10 pointer-events-none">
+                  <Briefcase className="h-10 w-10 text-slate-200 mb-2" />
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Active Portfolios</p>
                 </div>
               </div>
 
               <div className="space-y-2">
                 <div className="px-6 py-2">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Regional Breakdown</p>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Budget Allocation & Scope</p>
                 </div>
                 <ScrollArea className="h-[400px] pr-4">
                   <div className="space-y-1">
-                    {locationDistribution.map((loc) => (
-                      <div key={loc.name} className={cn(
+                    {(dashboardData?.projectData || []).map((proj: any, index: number) => (
+                      <div key={proj.name} className={cn(
                         "flex justify-between items-center py-5 border-b border-slate-50 last:border-0 group cursor-pointer",
                         "hover:bg-slate-50 px-6 rounded-2xl transition-all duration-300"
                       )}>
                         <div className="flex items-center gap-4">
-                          <div className="size-2.5 rounded-full bg-slate-200 group-hover:bg-primary transition-all group-hover:scale-125" />
+                          <div className="size-2.5 rounded-full transition-all group-hover:scale-125" style={{ backgroundColor: CHART_COLORS[index % CHART_COLORS.length] }} />
                           <div className="space-y-0.5">
-                            <span className="text-sm font-bold text-slate-600 group-hover:text-slate-900 transition-colors">{loc.name}</span>
-                            <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity">View Details</p>
+                            <span className="text-sm font-bold text-slate-600 group-hover:text-slate-900 transition-colors">{proj.name}</span>
+                            <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity">View Portfolio</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-3">
-                          <span className="text-sm font-bold text-slate-900 bg-slate-50 group-hover:bg-primary group-hover:text-white px-4 py-1.5 rounded-xl transition-all shadow-sm">{loc.count}</span>
+                          <span className="text-sm font-bold text-slate-900 bg-slate-50 group-hover:bg-primary group-hover:text-white px-4 py-1.5 rounded-xl transition-all shadow-sm">{proj.count}</span>
                           <ChevronRight className="h-4 w-4 text-slate-300 group-hover:text-primary transition-all transform group-hover:translate-x-1" />
                         </div>
                       </div>
