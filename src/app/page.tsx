@@ -220,8 +220,9 @@ export default function Home() {
   }, [session, dateRange, locationFilter]);
 
   const totalReceivedCount = useMemo(() => {
-    return monthlyReceived.spare_parts + monthlyReceived.inventory_parts + monthlyReceived.asset_parts;
-  }, [monthlyReceived]);
+    // Only calculate for Bulk Inventory (inventory_parts)
+    return monthlyReceived.inventory_parts;
+  }, [monthlyReceived.inventory_parts]);
 
   const StatCard = ({ icon: Icon, label, value, sublabel, color, trend }: { icon: any, label: string, value: string | number, sublabel: string, color: string, trend?: number }) => (
     <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
@@ -285,7 +286,7 @@ export default function Home() {
             icon={ArrowDownLeft} 
             label="Inventory Received" 
             value={totalReceivedCount.toLocaleString()} 
-            sublabel="Total inbound units" 
+            sublabel="Bulk inbound units" 
             color="bg-success" 
           />
           <StatCard 
