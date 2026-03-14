@@ -42,7 +42,8 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   RefreshCw,
-  Filter as FilterIcon
+  Filter as FilterIcon,
+  MoreVertical
 } from 'lucide-react';
 import {
   DropdownMenu,
