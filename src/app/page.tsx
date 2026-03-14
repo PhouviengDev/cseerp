@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useRef, useMemo } from 'react';
@@ -52,6 +51,7 @@ import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
 
 interface MonthlySummaryData {
     name: string;
@@ -377,8 +377,8 @@ export default function Home() {
                     </PopoverContent>
                 </Popover>
 
-                <Button variant="ghost" size="sm" onClick={() => router.push('/catalog')} className="h-10 px-4 rounded-xl text-[10px] font-bold uppercase tracking-widest text-primary hover:bg-primary/5 ml-auto">
-                    View Registry <ArrowRight className="ml-2 h-3.5 w-3.5" />
+                <Button variant="ghost" size="sm" onClick={() => router.push('/inventory')} className="h-10 px-4 rounded-xl text-[10px] font-bold uppercase tracking-widest text-primary hover:bg-primary/5 ml-auto">
+                    Inventory <ArrowRight className="ml-2 h-3.5 w-3.5" />
                 </Button>
             </div>
         </div>
