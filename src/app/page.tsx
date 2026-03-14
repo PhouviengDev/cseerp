@@ -129,10 +129,12 @@ export default function Home() {
         const startDate = dateRange.from;
         const endDate = dateRange.to;
 
-        // Base queries
+        // Base queries for current catalog state
         let spQuery = supabase.from('spare_parts').select('id, remaining_quantity, minimum_quantity', { count: 'exact' });
-        let ipQuery = supabase.from('inventory_parts').select('id, remaining_quantity, minimum_quantity', { count: 'exact' });
+        let ipQuery = supabase.from('inventory_parts').select('id, opening_balance_quantity, remaining_quantity, minimum_quantity', { count: 'exact' });
         let apQuery = supabase.from('asset_parts').select('id', { count: 'exact', head: true });
+        
+        // Transactional query for the selected reporting period
         let transQuery = supabase.from('transactions').select('*').gte('created_at', startDate.toISOString()).lte('created_at', endDate.toISOString()).order('created_at', { ascending: false });
 
         if (locationFilter !== 'all') {
@@ -144,7 +146,7 @@ export default function Home() {
 
         const [
           { data: spData, count: spCount },
-          { data: ipData, count: ipCount },
+          { data: ipData },
           { count: apCount },
           { data: monthlyTransactions },
           { data: locationsData }
@@ -156,16 +158,39 @@ export default function Home() {
           supabase.from('locations').select('*').order('name', { ascending: true })
         ]);
 
-        // Calculate Bulk Inventory total remaining volume
-        const ipVolume = (ipData || []).reduce((acc, curr) => acc + (curr.remaining_quantity || 0), 0);
+        // Calculate Bulk Inventory total volume (Balance at the end of the selected period)
+        // Historical Balance = Sum(Opening) + Sum(Received up to endDate) - Sum(Issued up to endDate)
+        const ipOpeningSum = (ipData || []).reduce((acc, curr) => acc + (curr.opening_balance_quantity || 0), 0);
+        
+        let allTimeIpTransQuery = supabase
+            .from('transactions')
+            .select('transaction_type, received_quantity, issued_quantity')
+            .eq('part_type', 'inventory_parts')
+            .lte('created_at', endDate.toISOString());
+        
+        if (locationFilter !== 'all') {
+            allTimeIpTransQuery = allTimeIpTransQuery.eq('location_id', locationFilter);
+        }
+        
+        const { data: allIpTransactions } = await allTimeIpTransQuery;
+
+        const ipReceivedTotal = (allIpTransactions || [])
+            .filter(t => t.transaction_type === TransactionType.Receive)
+            .reduce((acc, t) => acc + (t.received_quantity || 0), 0);
+            
+        const ipIssuedTotal = (allIpTransactions || [])
+            .filter(t => t.transaction_type === TransactionType.Issue)
+            .reduce((acc, t) => acc + (t.issued_quantity || 0), 0);
+
+        const ipVolumeAtPeriodEnd = Math.max(0, ipOpeningSum + ipReceivedTotal - ipIssuedTotal);
 
         setSparePartsCount(spCount || 0);
-        setInventoryPartsCount(ipVolume);
+        setInventoryPartsCount(ipVolumeAtPeriodEnd);
         setAssetPartsCount(apCount || 0);
         setAllLocations(locationsData || []);
         setRecentActivity((monthlyTransactions || []).slice(0, 5) as any);
 
-        // Low stock calculation
+        // Low stock calculation (Based on current catalog state)
         const spLow = (spData || []).filter(p => p.minimum_quantity > 0 && p.remaining_quantity < p.minimum_quantity).length;
         const ipLow = (ipData || []).filter(p => p.minimum_quantity > 0 && p.remaining_quantity < p.minimum_quantity).length;
         setLowStockCount(spLow + ipLow);
