@@ -46,15 +46,17 @@ import {
   MessageSquare,
   Maximize,
   ChevronsUpDown,
-  Check
+  Check,
+  Briefcase
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import type { Category, Group, Project, Uom } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 
 const formatWithCommas = (value: string | number | undefined | null) => {
   if (value === undefined || value === null || value === '') return '';
@@ -92,7 +94,7 @@ type CreateSparePartFormValues = z.infer<typeof formSchema>;
 
 export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => void }) {
   const { toast } = useToast();
-  const [categories, setAllCategories] = useState<Category[]>([]);
+  const [allCategories, setAllCategories] = useState<Category[]>([]);
   const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -275,7 +277,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-              <Info className="h-3.5 w-3.5 text-primary"/>
+              <ImageIcon className="h-3.5 w-3.5 text-primary"/>
               Primary Classification & Identity
             </CardTitle>
           </CardHeader>
@@ -318,7 +320,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   <FormField control={form.control} name="project_id" render={({ field }) => (
                     <FormItem className="flex flex-col">
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Settings2 className="h-3.5 w-3.5" />Project Context</FormLabel>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Briefcase className="h-3.5 w-3.5" />Project Context</FormLabel>
                       <Popover open={projectPopoverOpen} onOpenChange={setProjectPopoverOpen}>
                         <PopoverTrigger asChild>
                           <FormControl>
@@ -335,7 +337,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                               <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No project found.</CommandEmpty>
                               <CommandGroup>
                                 {projects.map(p => (
-                                  <CommandItem key={p.id} onSelect={() => { field.onChange(p.id); setProjectPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <CommandItem key={p.id} value={p.name} onSelect={() => { field.onChange(p.id); setProjectPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                     <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", p.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {p.name}
                                   </CommandItem>
@@ -355,7 +357,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                         <PopoverTrigger asChild>
                           <FormControl>
                             <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                              <span className="truncate">{field.value ? categories.find(c => c.id === field.value)?.name : "Select category"}</span>
+                              <span className="truncate">{field.value ? allCategories.find(c => c.id === field.value)?.name : "Select category"}</span>
                               <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
@@ -366,8 +368,8 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                             <CommandList>
                               <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No category found.</CommandEmpty>
                               <CommandGroup>
-                                {categories.map(c => (
-                                  <CommandItem key={c.id} onSelect={() => { handleCategoryChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                {allCategories.map(c => (
+                                  <CommandItem key={c.id} value={c.name} onSelect={() => { handleCategoryChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                     <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {c.code} — {c.name}
                                   </CommandItem>
@@ -399,7 +401,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                               <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No group found.</CommandEmpty>
                               <CommandGroup>
                                 {filteredGroups.map(g => (
-                                  <CommandItem key={g.id} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <CommandItem key={g.id} value={g.name} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                     <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", g.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {g.code} — {g.name}
                                   </CommandItem>
@@ -483,7 +485,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                               <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No location found.</CommandEmpty>
                               <CommandGroup>
                                 {locations.map(l => (
-                                  <CommandItem key={l.id} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <CommandItem key={l.id} value={l.name} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                     <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", l.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {l.name}
                                   </CommandItem>
@@ -500,7 +502,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                   <FormField control={form.control} name="stock_name" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Package className="h-3.5 w-3.5" />Primary Stock *</FormLabel>
-                      <FormControl><Input {...field} placeholder="e.g. Main Warehouse" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Main Warehouse" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />

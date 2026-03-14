@@ -5,8 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, PartType, Category, Group } from '@/types';
-import { TransactionType } from '@/types';
+import type { SparePart, PartType } from '@/types';
 import {
   Table,
   TableBody,
@@ -14,7 +13,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  TableFooter
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -104,10 +102,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v18';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v18';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v18';
-const VIEW_MODE_KEY = 'catalogViewMode_v18';
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v10';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v10';
+const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v10';
+const VIEW_MODE_KEY = 'catalogViewMode_v10';
 
 interface ColumnTemplate {
   id: string;
@@ -193,7 +191,7 @@ const SortableHeader = ({
             
             <div 
               onMouseDown={handleMouseDown}
-              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover/header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
+              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
             />
         </div>
     </TableHead>
