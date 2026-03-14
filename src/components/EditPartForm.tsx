@@ -60,7 +60,8 @@ import {
   ChevronsUpDown,
   Check,
   ClipboardList,
-  Boxes
+  Boxes,
+  ExternalLink
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format, addMonths, isValid } from 'date-fns';
@@ -155,6 +156,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [locations, setLocations] = useState<Location[]>([]);
   const [isGeneratingCode, setIsGeneratingCode] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [receiveDateOpen, setReceiveDateOpen] = useState(false);
   const [warrantyDateOpen, setWarrantyDateOpen] = useState(false);
   const [recordDateOpen, setRecordDateOpen] = useState(false);
@@ -993,7 +995,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                   <Popover open={receiveDateOpen} onOpenChange={setReceiveDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
+                        <Button type="button" variant={'outline'} className={cn('w-full pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs', !field.value && 'text-muted-foreground')}>
                           {field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}
                           <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
                         </Button>
