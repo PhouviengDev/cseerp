@@ -439,7 +439,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
 
         <div className="flex justify-end gap-3 pt-4">
             <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
-              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4" />}
               {isSubmitting ? 'Archiving...' : `Confirm ${transactionType}`}
             </Button>
         </div>

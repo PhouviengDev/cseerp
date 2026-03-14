@@ -5,8 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, PartType, Group, Category, Project, Uom } from '@/types';
-import { TransactionType } from '@/types';
+import type { SparePart, Location, PartType, Group, Category } from '@/types';
 import {
   Table,
   TableBody,

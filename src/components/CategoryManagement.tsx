@@ -25,7 +25,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { PlusCircle, Edit, Trash2, Search, ArrowUpDown, Hash, Info, MessageSquare, ChevronRight, LayoutGrid, Save, Loader2, Database } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, Search, ArrowUpDown, Hash, Info, MessageSquare, ChevronRight, LayoutGrid, Save, Database } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,

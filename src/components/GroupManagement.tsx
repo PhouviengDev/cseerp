@@ -189,16 +189,23 @@ export function GroupManagement() {
         
         let maxNum = 0;
         categoryGroups.forEach(g => {
-          if (g.code && g.code.includes('-')) {
-            const parts = g.code.split('-');
-            const numPart = parts[parts.length - 1];
-            const num = parseInt(numPart, 10);
+          if (!g.code) return;
+          // Try to extract number from end
+          const match = g.code.match(/(\d+)$/);
+          if (match) {
+            const num = parseInt(match[1], 10);
             if (!isNaN(num) && num > maxNum) maxNum = num;
           }
         });
         
         const nextNum = String(maxNum + 1);
-        setCode(`${prefix}-${nextNum}`);
+        if (formModule === 'inventory_parts') {
+          // Format as X1 for Bulk Inventory
+          setCode(`${prefix}${nextNum}`);
+        } else {
+          // Format as X-1 for others
+          setCode(`${prefix}-${nextNum}`);
+        }
       }
     }
   };
