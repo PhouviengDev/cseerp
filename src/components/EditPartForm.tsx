@@ -589,31 +589,31 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
             <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
               <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
                 <ClipboardList className="h-3.5 w-3.5 text-primary"/>
-                Inventory Information
+                Inventory Configuration
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <FormField control={form.control} name="opening_balance_quantity" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Opening Balance Quantity</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Opening Balance</FormLabel>
                   <FormControl><Input type="number" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                 </FormItem>
               )} />
               <FormField control={form.control} name="opening_balance_value" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Opening Balance Value</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Opening Value</FormLabel>
                   <FormControl><Input type="text" value={formatWithCommas(field.value)} onChange={(e) => { const val = e.target.value.replace(/,/g, ''); if (val === '' || /^\d*\.?\d*$/.test(val)) field.onChange(val); }} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                 </FormItem>
               )} />
               <FormField control={form.control} name="unit_price_usd" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Unit Price (USD)</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Unit Cost (USD)</FormLabel>
                   <FormControl><Input type="number" step="0.01" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                 </FormItem>
               )} />
               <FormField control={form.control} name="minimum_quantity" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />Reorder Threshold (Alert)</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />Reorder Threshold</FormLabel>
                   <FormControl><Input type="number" {...field} placeholder="Alert when below..." className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                 </FormItem>
               )} />
@@ -869,7 +869,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                         <FormControl>
                           <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
                             <span className="truncate">{field.value ? departments.find(d => d.id === field.value)?.name : "Select unit"}</span>
-                            <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
@@ -944,7 +944,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           <CardContent className="p-6">
               <FormField control={form.control} name="notes" render={({ field }) => (
                 <FormItem>
-                  <FormControl><Textarea placeholder="Any additional archival or administrative notes..." className="min-h-[100px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs shadow-inner" {...field} value={field.value ?? ''}/></FormControl>
+                  <FormControl><Textarea placeholder="Any additional information about this asset..." className="min-h-[100px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs shadow-inner" {...field} value={field.value ?? ''}/></FormControl>
                 </FormItem>
               )} />
           </CardContent>

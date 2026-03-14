@@ -366,10 +366,11 @@ function CatalogPageContent() {
     fetchParts(); setCheckinDialogOpen(false); setCheckoutDialogOpen(false); setEditDialogOpen(false); setCreateDialogOpen(false); setSelectedPart(null); 
   };
 
-  const getPartStatus = (remainingQuantity: number | null | undefined): string => {
-    const qty = remainingQuantity || 0;
+  const getPartStatus = (part: SparePart): string => {
+    const qty = part.remaining_quantity || 0;
+    const min = part.minimum_quantity || 0;
     if (qty < 1) return 'Empty';
-    if (qty < 10) return 'Need to refill';
+    if (min > 0 && qty < min) return 'Need to refill';
     return 'Available';
   };
 
@@ -431,7 +432,7 @@ function CatalogPageContent() {
       case 'unit_price_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
       case 'location_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.locations?.name}</span>;
       case 'status':
-        const status = getPartStatus(part.remaining_quantity);
+        const status = getPartStatus(part);
         return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
       case 'stock_in_out':
         return (
@@ -456,7 +457,7 @@ function CatalogPageContent() {
             case 'category_name': return part.groups?.categories?.name;
             case 'group_name': return part.groups?.name;
             case 'location_name': return part.locations?.name;
-            case 'status': return getPartStatus(part.remaining_quantity);
+            case 'status': return getPartStatus(part);
             default: return (part as any)[column];
           }
         }
@@ -496,7 +497,7 @@ function CatalogPageContent() {
           case 'group_name': val = part.groups?.name; break;
           case 'location_name': val = part.locations?.name; break;
           case 'status':
-            val = getPartStatus(part.remaining_quantity);
+            val = getPartStatus(part);
             break;
           default:
             val = (part as any)[col.id];
@@ -570,7 +571,7 @@ function CatalogPageContent() {
           </Card>
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
             <div className="size-7 bg-amber-50 rounded-xl flex items-center justify-center group-hover:bg-amber-100 shadow-inner"><History className="h-4.5 w-4.5 text-amber-600" /></div>
-            <div className="space-y-0 min-w-0 flex-1"><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Low Stock Alert</p><h3 className="text-lg font-bold text-amber-600 leading-tight">{parts.filter(p => (p.remaining_quantity || 0) < 10 && (p.remaining_quantity || 0) > 0).length}</h3></div>
+            <div className="space-y-0 min-w-0 flex-1"><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Low Stock Alert</p><h3 className="text-lg font-bold text-amber-600 leading-tight">{parts.filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0)).length}</h3></div>
           </Card>
         </div>
 
@@ -649,7 +650,7 @@ function CatalogPageContent() {
                       {part.image_url ? <img src={part.image_url} alt="" className="h-full w-full object-cover" /> : <Package className="h-6 w-6 text-slate-200" />}
                     </div>
                     <div className="flex flex-col items-end gap-1.5">
-                      <Badge variant={getStatusVariant(getPartStatus(part.remaining_quantity))} className="text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 border-none shadow-sm">{getPartStatus(part.remaining_quantity)}</Badge>
+                      <Badge variant={getStatusVariant(getPartStatus(part))} className="text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 border-none shadow-sm">{getPartStatus(part)}</Badge>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg opacity-40 hover:opacity-100"><MoreVertical className="h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl w-40 p-1.5"><DropdownMenuItem onClick={() => { setSelectedPart(part); setEditDialogOpen(true); }} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />Edit Record</DropdownMenuItem><DropdownMenuSeparator className="bg-slate-50" /><DropdownMenuItem onClick={() => { setSelectedPart(part); setDeleteDialogOpen(true); }} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />Delete Part</DropdownMenuItem></DropdownMenuContent>

@@ -653,7 +653,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
               <FormField control={form.control} name="notes" render={({ field }) => (
                 <FormItem>
                   <FormControl>
-                    <Textarea placeholder="Any additional information about this spare part..." className="min-h-[120px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs" {...field} value={field.value ?? ''}/>
+                    <Textarea placeholder="Any additional information about this spare part..." className="min-h-[120px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs shadow-inner" {...field} value={field.value ?? ''}/>
                   </FormControl>
                 </FormItem>
               )} />
