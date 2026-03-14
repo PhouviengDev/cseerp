@@ -218,6 +218,10 @@ export default function Home() {
     }
   }, [session, dateRange, locationFilter]);
 
+  const totalReceivedCount = useMemo(() => {
+    return monthlyReceived.spare_parts + monthlyReceived.inventory_parts + monthlyReceived.asset_parts;
+  }, [monthlyReceived]);
+
   const StatCard = ({ icon: Icon, label, value, sublabel, color, trend }: { icon: any, label: string, value: string | number, sublabel: string, color: string, trend?: number }) => (
     <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
       <CardContent className="p-1 px-3 flex items-center gap-3">
@@ -277,12 +281,11 @@ export default function Home() {
         {/* Analytical Hub Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5">
           <StatCard 
-            icon={Boxes} 
-            label="Spare Parts" 
-            value={sparePartsCount.toLocaleString()} 
-            sublabel="Catalog SKUs" 
-            color="bg-primary" 
-            trend={12}
+            icon={ArrowDownLeft} 
+            label="Received" 
+            value={totalReceivedCount.toLocaleString()} 
+            sublabel="Items Received" 
+            color="bg-success" 
           />
           <StatCard 
             icon={FlaskConical} 
@@ -515,7 +518,7 @@ export default function Home() {
                             <span className="text-xs font-medium text-slate-600">{tx.requested_by}</span>
                           </div>
                         </TableCell>
-                        <TableCell className="text-right pr-8 text-[10px] font-bold text-slate-400 uppercase">{format(new Date(tx.created_at), 'dd MMM')}</TableCell>
+                        <TableCell className="text-right pr-8 text-[10px] font-bold uppercase">{format(new Date(tx.created_at), 'dd MMM')}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
