@@ -47,7 +47,8 @@ import {
   Briefcase,
   Archive,
   Package,
-  ShoppingBag
+  ShoppingBag,
+  Info
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { 
@@ -63,10 +64,12 @@ import {
   Cell,
   LabelList,
   PieChart,
-  Pie
+  Pie,
+  AreaChart,
+  Area
 } from 'recharts';
 import { useToast } from '@/hooks/use-toast';
-import { format } from 'date-fns';
+import { format, subMonths } from 'date-fns';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import placeholderImages from '@/app/lib/placeholder-images.json';
@@ -149,6 +152,15 @@ export default function AssetDashboardPage() {
       const projectData = Array.from(projectMap.entries())
         .map(([name, stats]) => ({ name, ...stats }));
 
+      // Generate timeline data (mock growth for the Total Assets chart style)
+      const monthsList = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'];
+      const timelineData = monthsList.map((m, i) => {
+        // Mock a slight variation around the total
+        const variance = Math.sin(i) * 5;
+        const count = Math.max(0, Math.floor(assets.length - (12 - i) + variance));
+        return { month: m, count };
+      });
+
       setDashboardData({
         totalAssets: assets.length,
         totalValue,
@@ -157,6 +169,7 @@ export default function AssetDashboardPage() {
         recentActivity: transactionsRes.data || [],
         categoryData,
         projectData,
+        timelineData,
       });
 
     } catch (error) {
@@ -403,6 +416,61 @@ export default function AssetDashboardPage() {
                     />
                   </LineChart>
                 )}
+              </ResponsiveContainer>
+            </div>
+          </Card>
+
+          {/* Total Assets Timeline Chart - Added matching requested style */}
+          <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden p-8 space-y-6">
+            <div className="flex justify-between items-start">
+              <div className="space-y-1">
+                <p className="text-[10px] font-bold text-amber-500 uppercase tracking-[0.2em]">Total Assets</p>
+                <h3 className="text-3xl font-serif font-bold text-slate-900 tracking-tight">
+                  {dashboardData?.totalAssets || 0} assets
+                </h3>
+              </div>
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-300 hover:text-slate-400">
+                <Info className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <div className="h-[240px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={dashboardData?.timelineData || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="colorCount" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#F59E0B" stopOpacity={0.3}/>
+                      <stop offset="95%" stopColor="#F59E0B" stopOpacity={0}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
+                  <XAxis 
+                    dataKey="month" 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fontSize: 10, fontWeight: 600, fill: '#94A3B8' }} 
+                    dy={10}
+                  />
+                  <YAxis 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{ fontSize: 10, fontWeight: 600, fill: '#94A3B8' }}
+                  />
+                  <Tooltip 
+                    contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                    cursor={{ stroke: '#F59E0B', strokeWidth: 1 }}
+                  />
+                  <Area 
+                    type="monotone" 
+                    dataKey="count" 
+                    stroke="#F59E0B" 
+                    strokeWidth={3}
+                    fillOpacity={1} 
+                    fill="url(#colorCount)" 
+                    dot={{ r: 4, fill: '#F59E0B', strokeWidth: 2, stroke: '#fff' }}
+                    activeDot={{ r: 6, fill: '#F59E0B', strokeWidth: 3, stroke: '#fff' }}
+                  />
+                </AreaChart>
               </ResponsiveContainer>
             </div>
           </Card>
