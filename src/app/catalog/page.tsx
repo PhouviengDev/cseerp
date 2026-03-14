@@ -191,7 +191,7 @@ const SortableHeader = ({
             
             <div 
               onMouseDown={handleMouseDown}
-              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
+              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover/header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
             />
         </div>
     </TableHead>
@@ -633,7 +633,7 @@ function CatalogPageContent() {
         </div>
 
         <Dialog open={isSaveViewDialogOpen} onOpenChange={setSaveViewDialogOpen}>
-          <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8">
+          <DialogContent className="max-w-xl rounded-[2rem] border-none shadow-2xl p-8">
             <DialogHeader>
               <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Current Layout</DialogTitle>
               <DialogDescription className="font-medium text-slate-500">Preserve your current column configuration as a reusable template.</DialogDescription>

@@ -57,6 +57,7 @@ import type { Category, Group, Project, Uom } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Textarea } from '@/components/ui/textarea';
 
 const formatWithCommas = (value: string | number | undefined | null) => {
   if (value === undefined || value === null || value === '') return '';
@@ -94,7 +95,7 @@ type CreateSparePartFormValues = z.infer<typeof formSchema>;
 
 export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => void }) {
   const { toast } = useToast();
-  const [allCategories, setAllCategories] = useState<Category[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -154,7 +155,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
           supabase.from('locations').select('*').order('name'),
           supabase.from('uom').select('*').order('name')
         ]);
-        setAllCategories(catRes.data || []);
+        setCategories(catRes.data || []);
         setAllGroups(grpRes.data || []);
         setProjects(projRes.data || []);
         setLocations(locRes.data || []);
@@ -282,6 +283,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 space-y-8">
+              {/* Technical Visual Reference at the top */}
               <FormField control={form.control} name="image_url" render={({ field }) => (
                 <FormItem className="mb-8">
                   <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
@@ -318,6 +320,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
               )} />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {/* Project Context first */}
                   <FormField control={form.control} name="project_id" render={({ field }) => (
                     <FormItem className="flex flex-col">
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Briefcase className="h-3.5 w-3.5" />Project Context</FormLabel>
@@ -357,7 +360,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                         <PopoverTrigger asChild>
                           <FormControl>
                             <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                              <span className="truncate">{field.value ? allCategories.find(c => c.id === field.value)?.name : "Select category"}</span>
+                              <span className="truncate">{field.value ? categories.find(c => c.id === field.value)?.name : "Select category"}</span>
                               <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
@@ -368,7 +371,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                             <CommandList>
                               <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No category found.</CommandEmpty>
                               <CommandGroup>
-                                {allCategories.map(c => (
+                                {categories.map(c => (
                                   <CommandItem key={c.id} value={c.name} onSelect={() => { handleCategoryChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                     <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {c.code} — {c.name}
