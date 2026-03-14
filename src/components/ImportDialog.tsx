@@ -38,11 +38,11 @@ const ASSET_IMPORT_HEADERS = [
   'original_currency', 'purchase_date', 'receive_date', 'warranty_period', 'status', 
   'condition', 'size', 'notes', 'asset_po_number', 'order_number', 'brand', 'vehicle_model', 
   'license_plate', 'engine_no', 'vin', 'year', 'mileage', 'cpu', 'gpu', 'ram', 
-  'storage_size', 'screen_size', 'operating_system', 'equivalent_in_usd', 'exchange_rate'
+  'storage_size', 'screen_size', 'operating_system', 'equivalent_in_usd', 'exchange_rate', 'unit_of_measure'
 ];
 
 const NUMERIC_COLUMNS = [
-  'purchase_value', 'exchange_rate', 'equivalent_in_usd', 'warranty_period', 'year', 'mileage', 'useful_life'
+  'purchase_value', 'exchange_rate', 'equivalent_in_usd', 'warranty_period', 'year', 'mileage', 'useful_life', 'opening_balance_quantity', 'opening_balance_value'
 ];
 
 const DATE_COLUMNS = [
@@ -55,7 +55,7 @@ const PRIMITIVE_DB_COLUMNS = [
   'receive_date', 'warranty_period', 'warranty_expiry', 'status', 'condition', 'size', 'notes', 
   'asset_po_number', 'order_number', 'brand', 'vehicle_model', 'license_plate', 
   'engine_no', 'vin', 'year', 'mileage', 'cpu', 'gpu', 'ram', 'storage_size', 
-  'screen_size', 'operating_system', 'location_details', 'useful_life'
+  'screen_size', 'operating_system', 'location_details', 'useful_life', 'opening_balance_quantity', 'opening_balance_value'
 ];
 
 const HEADER_MAP: { [key: string]: string } = {
@@ -78,7 +78,8 @@ const HEADER_MAP: { [key: string]: string } = {
   'comment': 'notes',
   'comments': 'notes',
   'useful_life_years': 'useful_life',
-  'life': 'useful_life'
+  'life': 'useful_life',
+  'uom': 'unit_of_measure'
 };
 
 export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {
@@ -172,7 +173,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 { data: projs },
                 { data: flrs },
                 { data: typs },
-                { data: clrs }
+                { data: clrs },
+                { data: uoms }
             ] = await Promise.all([
                 supabase.from('categories').select('id, name'),
                 supabase.from('groups').select('id, name'),
@@ -181,7 +183,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 supabase.from('projects').select('id, name'),
                 supabase.from('floors').select('id, name'),
                 supabase.from('types').select('id, name'),
-                supabase.from('colors').select('id, name')
+                supabase.from('colors').select('id, name'),
+                supabase.from('uom').select('id, name')
             ]);
 
             const lookup = {
@@ -192,7 +195,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 projects: new Map(projs?.map(p => [p.name.toLowerCase(), p.id])),
                 floors: new Map(flrs?.map(f => [f.name.toLowerCase(), f.id])),
                 types: new Map(typs?.map(t => [t.name.toLowerCase(), t.id])),
-                colors: new Map(clrs?.map(c => [c.name.toLowerCase(), c.id]))
+                colors: new Map(clrs?.map(c => [c.name.toLowerCase(), c.id])),
+                uom: new Map(uoms?.map(u => [u.name.toLowerCase(), u.id]))
             };
 
             const entitiesToCreate = {
@@ -211,7 +215,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                     entitiesToCreate.categories.set(catName.toLowerCase(), { 
                         name: catName, 
                         code: row['category_code'] || catName.substring(0, 3).toUpperCase(), 
-                        user_id: user.id 
+                        user_id: user.id,
+                        module: tableName
                     });
                 }
                 
@@ -224,13 +229,42 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                     });
                 }
 
-                const deptName = row['department_name'];
-                if (deptName && !lookup.departments.has(deptName.toLowerCase())) {
-                    entitiesToCreate.departments.set(deptName.toLowerCase(), { 
-                        name: deptName, 
-                        code: row['department_code'] || deptName.substring(0, 3).toUpperCase(), 
-                        user_id: user.id 
-                    });
+                if (tableName === 'asset_parts') {
+                  const deptName = row['department_name'];
+                  if (deptName && !lookup.departments.has(deptName.toLowerCase())) {
+                      entitiesToCreate.departments.set(deptName.toLowerCase(), { 
+                          name: deptName, 
+                          code: row['department_code'] || deptName.substring(0, 3).toUpperCase(), 
+                          user_id: user.id 
+                      });
+                  }
+
+                  const floorName = row['floor_name'];
+                  if (floorName && !lookup.floors.has(floorName.toLowerCase())) {
+                      entitiesToCreate.floors.set(floorName.toLowerCase(), { 
+                          name: floorName, 
+                          code: row['floor_code'] || floorName.substring(0, 3).toUpperCase(), 
+                          user_id: user.id 
+                      });
+                  }
+
+                  const typeName = row['type_name'];
+                  if (typeName && !lookup.types.has(typeName.toLowerCase())) {
+                      entitiesToCreate.types.set(typeName.toLowerCase(), { 
+                          name: typeName, 
+                          code: row['type_code'] || typeName.substring(0, 3).toUpperCase(), 
+                          user_id: user.id, 
+                          category: 'A-TYPE' 
+                      });
+                  }
+
+                  const colorName = row['color_name'];
+                  if (colorName && !lookup.colors.has(colorName.toLowerCase())) {
+                      entitiesToCreate.colors.set(colorName.toLowerCase(), {
+                          name: colorName,
+                          code: row['color_code'] || colorName.substring(0, 2).toUpperCase()
+                      });
+                  }
                 }
 
                 const projName = row['project_name'];
@@ -239,33 +273,6 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                         name: projName, 
                         code: row['project_code'] || projName.substring(0, 3).toUpperCase(), 
                         user_id: user.id 
-                    });
-                }
-
-                const floorName = row['floor_name'];
-                if (floorName && !lookup.floors.has(floorName.toLowerCase())) {
-                    entitiesToCreate.floors.set(floorName.toLowerCase(), { 
-                        name: floorName, 
-                        code: row['floor_code'] || floorName.substring(0, 3).toUpperCase(), 
-                        user_id: user.id 
-                    });
-                }
-
-                const typeName = row['type_name'];
-                if (typeName && !lookup.types.has(typeName.toLowerCase())) {
-                    entitiesToCreate.types.set(typeName.toLowerCase(), { 
-                        name: typeName, 
-                        code: row['type_code'] || typeName.substring(0, 3).toUpperCase(), 
-                        user_id: user.id, 
-                        category: 'A-TYPE' 
-                    });
-                }
-
-                const colorName = row['color_name'];
-                if (colorName && !lookup.colors.has(colorName.toLowerCase())) {
-                    entitiesToCreate.colors.set(colorName.toLowerCase(), {
-                        name: colorName,
-                        code: row['color_code'] || colorName.substring(0, 2).toUpperCase()
                     });
                 }
             });
@@ -335,14 +342,18 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
 
                 part.group_id = lookup.groups.get(row['group_name']?.toLowerCase());
                 part.location_id = lookup.locations.get(row['location_name']?.toLowerCase());
-                part.department_id = lookup.departments.get(row['department_name']?.toLowerCase());
                 part.project_id = lookup.projects.get(row['project_name']?.toLowerCase());
-                part.floor_id = lookup.floors.get(row['floor_name']?.toLowerCase());
-                part.type_id = lookup.types.get(row['type_name']?.toLowerCase());
                 part.category_id = lookup.categories.get(row['category_name']?.toLowerCase());
                 
-                // Color ID is ONLY for assets. Spares and Inventory parts do not use this.
+                if (row['unit_of_measure']) {
+                    part.uom_id = lookup.uom.get(row['unit_of_measure'].toLowerCase());
+                }
+
+                // Table-specific schema mapping
                 if (tableName === 'asset_parts') {
+                  part.department_id = lookup.departments.get(row['department_name']?.toLowerCase());
+                  part.floor_id = lookup.floors.get(row['floor_name']?.toLowerCase());
+                  part.type_id = lookup.types.get(row['type_name']?.toLowerCase());
                   part.color_id = lookup.colors.get(row['color_name']?.toLowerCase());
                 }
 
@@ -402,8 +413,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
               <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10 text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md">Step 01</Badge>
               <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Preparation</span>
             </div>
-            <Card className="bg-white border-slate-100 shadow-sm overflow-hidden group hover:border-primary/20 transition-colors">
-              <CardContent className="p-0">
+            <div className="rounded-2xl border bg-card text-card-foreground shadow-sm bg-white border-slate-100 overflow-hidden group hover:border-primary/20 transition-colors">
+              <div className="p-0">
                 <div className="flex items-center justify-between p-5 bg-slate-50/50">
                   <div className="flex items-center gap-4">
                     <div className="size-12 bg-white rounded-xl shadow-sm border border-slate-100 flex items-center justify-center">
@@ -418,8 +429,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                     Download CSV
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           </div>
 
           <div className="space-y-4">
@@ -473,11 +484,3 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
     </Dialog>
   );
 }
-
-const Card = ({ children, className }: { children: React.ReactNode, className?: string }) => (
-  <div className={cn("rounded-2xl border bg-card text-card-foreground shadow-sm", className)}>{children}</div>
-);
-
-const CardContent = ({ children, className }: { children: React.ReactNode, className?: string }) => (
-  <div className={cn("p-6 pt-0", className)}>{children}</div>
-);
