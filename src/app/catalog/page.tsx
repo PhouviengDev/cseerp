@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, PartType } from '@/types';
+import type { SparePart, PartType, Category, Group, Project } from '@/types';
 import {
   Table,
   TableBody,
@@ -24,7 +24,6 @@ import {
   Download, 
   Search, 
   ChevronRight, 
-  Archive, 
   Save, 
   List,
   ChevronDown,

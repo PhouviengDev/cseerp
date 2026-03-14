@@ -323,7 +323,6 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                     }
                 });
 
-                // Auto-calculate warranty expiry if period and receive date exist
                 if (!part.warranty_expiry && part.receive_date && part.warranty_period > 0) {
                   const receiveDate = parseFlexibleDate(part.receive_date);
                   if (receiveDate && isValid(receiveDate)) {
@@ -332,8 +331,6 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                   }
                 }
 
-                // Default status to 'Ready to Deploy' if not provided
-                // This prevents issues with SQL filters excluding NULL status rows
                 if (!part.status) part.status = 'Ready to Deploy';
 
                 part.group_id = lookup.groups.get(row['group_name']?.toLowerCase());
@@ -343,14 +340,17 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 part.floor_id = lookup.floors.get(row['floor_name']?.toLowerCase());
                 part.type_id = lookup.types.get(row['type_name']?.toLowerCase());
                 part.category_id = lookup.categories.get(row['category_name']?.toLowerCase());
-                part.color_id = lookup.colors.get(row['color_name']?.toLowerCase());
+                
+                // Color ID is ONLY for assets. Spares and Inventory parts do not use this.
+                if (tableName === 'asset_parts') {
+                  part.color_id = lookup.colors.get(row['color_name']?.toLowerCase());
+                }
 
                 return part;
             }).filter(p => p.item_code || p.serial_number);
 
             if (partsToImport.length === 0) throw new Error("No valid records found to import.");
 
-            // Use composite unique constraint if available, otherwise fallback to id
             const conflictCols = tableName === 'asset_parts' ? 'item_code,location_id' : 'id';
             
             const { error: importError } = await supabase
