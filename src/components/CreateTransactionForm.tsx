@@ -78,13 +78,13 @@ const formSchema = z.object({
   
   // Receive specific
   pr_code: z.string().optional(),
-  received_quantity: z.coerce.number().min(1, "Must be at least 1").optional(),
+  received_quantity: z.coerce.number().optional(),
   total_price: z.coerce.number().optional(),
   received_by: z.string().optional(),
   receiving_datetime: z.date().optional(),
   
   // Issue specific
-  issued_quantity: z.coerce.number().min(1, "Must be at least 1").optional(),
+  issued_quantity: z.coerce.number().optional(),
   total_price_usd: z.coerce.number().optional(),
   requested_by: z.string().optional(),
   issued_by: z.string().optional(),
@@ -93,17 +93,6 @@ const formSchema = z.object({
   
   // Universal
   remaining_quantity: z.coerce.number().optional(),
-}).superRefine((data, ctx) => {
-  // Strict stock validation for field deployment
-  if (data.issued_quantity !== undefined && data.remaining_quantity !== undefined && data.issued_quantity > 0) {
-    if (data.issued_quantity > data.remaining_quantity) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: `Deployment volume exceeds remaining catalog stock (${data.remaining_quantity} available).`,
-        path: ["issued_quantity"],
-      });
-    }
-  }
 });
 
 type CreateTransactionFormValues = z.infer<typeof formSchema>;
@@ -144,8 +133,41 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
     issue_date: new Date(),
   };
 
+  // Dynamically build validation based on transaction type to avoid validation errors on hidden fields
+  const schemaWithRefinement = useMemo(() => {
+    return formSchema.superRefine((data, ctx) => {
+      if (isReceive) {
+        if ((data.received_quantity ?? 0) < 1) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Quantity must be at least 1",
+            path: ["received_quantity"],
+          });
+        }
+      } else {
+        if ((data.issued_quantity ?? 0) < 1) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Quantity must be at least 1",
+            path: ["issued_quantity"],
+          });
+        }
+        // Strict stock validation for field deployment
+        if (data.issued_quantity !== undefined && data.remaining_quantity !== undefined && data.issued_quantity > 0) {
+          if (data.issued_quantity > data.remaining_quantity) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: `Deployment volume exceeds remaining catalog stock (${data.remaining_quantity} available).`,
+              path: ["issued_quantity"],
+            });
+          }
+        }
+      }
+    });
+  }, [isReceive]);
+
   const form = useForm<CreateTransactionFormValues>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(schemaWithRefinement),
     defaultValues,
   });
 
@@ -164,7 +186,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
     } else if (isIssue) {
         form.setValue('total_price_usd', total);
     }
-  }, [received_quantity, issued_quantity, unit_price, form, isReceive, isIssue]);
+  }, [received_quantity, issued_quantity, unit_price, form, isReceive]);
 
   useEffect(() => {
     async function fetchAllParts() {
