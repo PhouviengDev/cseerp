@@ -191,7 +191,7 @@ const SortableHeader = ({
             
             <div 
               onMouseDown={handleMouseDown}
-              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover/header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
+              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover:header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
             />
         </div>
     </TableHead>

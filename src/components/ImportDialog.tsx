@@ -42,7 +42,7 @@ const ASSET_IMPORT_HEADERS = [
 ];
 
 const NUMERIC_COLUMNS = [
-  'purchase_value', 'exchange_rate', 'equivalent_in_usd', 'warranty_period', 'year', 'mileage', 'useful_life', 'opening_balance_quantity', 'opening_balance_value'
+  'purchase_value', 'exchange_rate', 'equivalent_in_usd', 'warranty_period', 'year', 'mileage', 'useful_life', 'opening_balance_quantity', 'opening_balance_value', 'unit_price_usd'
 ];
 
 const DATE_COLUMNS = [
@@ -55,7 +55,7 @@ const PRIMITIVE_DB_COLUMNS = [
   'receive_date', 'warranty_period', 'warranty_expiry', 'status', 'condition', 'size', 'notes', 
   'asset_po_number', 'order_number', 'brand', 'vehicle_model', 'license_plate', 
   'engine_no', 'vin', 'year', 'mileage', 'cpu', 'gpu', 'ram', 'storage_size', 
-  'screen_size', 'operating_system', 'location_details', 'useful_life', 'opening_balance_quantity', 'opening_balance_value'
+  'screen_size', 'operating_system', 'location_details', 'useful_life', 'opening_balance_quantity', 'opening_balance_value', 'unit_price_usd'
 ];
 
 const HEADER_MAP: { [key: string]: string } = {
@@ -68,6 +68,7 @@ const HEADER_MAP: { [key: string]: string } = {
   'type': 'type_name',
   'color': 'color_name',
   'uom': 'unit_of_measure',
+  'unit_of_measure': 'unit_of_measure',
   'equivalent_in_use': 'equivalent_in_usd',
   'cost_usd': 'equivalent_in_usd',
   'warranty_period_months': 'warranty_period',
@@ -88,6 +89,13 @@ const HEADER_MAP: { [key: string]: string } = {
   'comments': 'notes',
   'useful_life_years': 'useful_life',
   'life': 'useful_life',
+  'open_value': 'opening_balance_value',
+  'opening_value': 'opening_balance_value',
+  'unit_cost': 'unit_price_usd',
+  'unit_price': 'unit_price_usd',
+  'open_qty': 'opening_balance_quantity',
+  'opening_qty': 'opening_balance_quantity',
+  'opening_balance': 'opening_balance_quantity',
 };
 
 export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {
