@@ -94,7 +94,7 @@ type CreateSparePartFormValues = z.infer<typeof formSchema>;
 
 export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => void }) {
   const { toast } = useToast();
-  const [categories, setAllCategories] = useState<Category[]>([]);
+  const [allCategories, setAllCategories] = useState<Category[]>([]);
   const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -159,7 +159,9 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
         setProjects(projRes.data || []);
         setLocations(locRes.data || []);
         setUoms(uomRes.data || []);
-      } catch (err) { console.error(err); }
+      } catch (err) {
+        console.error(err);
+      }
     }
     fetchData();
   }, []);
@@ -334,7 +336,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                             <CommandList>
                               <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No category found.</CommandEmpty>
                               <CommandGroup>
-                                {categories.map(c => (
+                                {allCategories.map(c => (
                                   <CommandItem key={c.id} onSelect={() => { handleCategoryChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                     <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {c.code} — {c.name}
