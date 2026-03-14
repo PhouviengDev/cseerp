@@ -260,11 +260,21 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   }, [watchedReceiveDate, watchedWarrantyPeriod, form]);
 
   useEffect(() => {
+    // Check if the source fields are dirty (modified by the user)
+    // before applying calculation to prevent overwriting DB values on mount
+    const { isDirty: currencyDirty } = form.getFieldState('original_currency');
+    const { isDirty: valueDirty } = form.getFieldState('purchase_value');
+    const { isDirty: rateDirty } = form.getFieldState('exchange_rate');
+
+    if (!currencyDirty && !valueDirty && !rateDirty) {
+      return;
+    }
+
     if (originalCurrency === 'USD') {
-      form.setValue('equivalent_in_usd', purchaseValue || 0);
-      form.setValue('exchange_rate', 1);
+      form.setValue('equivalent_in_usd', purchaseValue || 0, { shouldDirty: true });
+      form.setValue('exchange_rate', 1, { shouldDirty: true });
     } else if (purchaseValue && exchangeRate && exchangeRate > 0) {
-      form.setValue('equivalent_in_usd', purchaseValue / exchangeRate);
+      form.setValue('equivalent_in_usd', purchaseValue / exchangeRate, { shouldDirty: true });
     }
   }, [originalCurrency, purchaseValue, exchangeRate, form]);
 
@@ -343,6 +353,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       toast({ title: 'Upload Error', description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
@@ -771,10 +782,10 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                     <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Warranty Expiry</FormLabel>
                     <Popover open={warrantyDateOpen} onOpenChange={setWarrantyDateOpen}>
                       <PopoverTrigger asChild>
-                        <FormControl><Button variant={'outline'} className={cn('w-full h-10 pl-4 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs', !field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'MMM do, yyyy') : <span>mm/dd/yyyy</span>}<CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" /></Button></FormControl>
+                        <FormControl><Button variant={'outline'} className={cn('w-full h-10 pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'MMM do, yyyy') : <span>mm/dd/yyyy</span>}<CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" /></Button></FormControl>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
-                        <CalendarComponent mode="single" selected={field.value} onSelect={(d) => { if(d) field.onChange(d); setWarrantyDateOpen(false); }} initialFocus />
+                        <CalendarComponent mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setWarrantyDateOpen(false); }} initialFocus />
                       </PopoverContent>
                     </Popover>
                   </FormItem>
@@ -913,10 +924,10 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           </CardContent>
         </Card>
 
-        <div className="flex justify-end gap-3 pt-4 pb-10">
+        <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 pb-10">
             <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
-              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4" />}
-              {isSubmitting ? 'Archiving...' : 'Save Changes'}
+              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+              Save Changes
             </Button>
         </div>
       </form>
