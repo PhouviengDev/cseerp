@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, PartType } from '@/types';
+import type { SparePart, Location, PartType, ColumnTemplate } from '@/types';
 import {
   Table,
   TableBody,
@@ -36,7 +36,8 @@ import {
   Package,
   History,
   Info,
-  Hash
+  Hash,
+  LayoutGrid
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -66,7 +67,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { CreatePartForm } from '@/components/CreatePartForm';
+import { CreateSparePartForm } from '@/components/CreateSparePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
 import { CreateTransactionForm } from '@/components/CreateTransactionForm';
@@ -96,7 +97,12 @@ import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v6';
+const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v5';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v4';
+const VIEW_MODE_KEY = 'catalogViewMode_v4';
 
 function CatalogSkeleton() {
   return (
@@ -187,7 +193,7 @@ const SortableHeader = ({
             
             <div 
               onMouseDown={handleMouseDown}
-              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover:header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
+              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover/header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
             />
         </div>
     </TableHead>
@@ -253,7 +259,7 @@ function CatalogPageContent() {
   const handleResize = useCallback((id: string, newWidth: number) => {
     setColumnWidths(prev => {
       const next = { ...prev, [id]: newWidth };
-      if (typeof window !== 'undefined') localStorage.setItem('catalogColumnWidths_v4', JSON.stringify(next));
+      if (typeof window !== 'undefined') localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
@@ -275,7 +281,7 @@ function CatalogPageContent() {
     setIsInitialLoad(true);
     if (typeof window !== 'undefined') {
       try {
-        const savedCols = localStorage.getItem('catalogColumnsOrder_v6');
+        const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
         if (savedCols) {
           const savedColumns = JSON.parse(savedCols);
           if (Array.isArray(savedColumns) && savedColumns.length > 0) {
@@ -294,13 +300,13 @@ function CatalogPageContent() {
           }
         }
 
-        const savedWidths = localStorage.getItem('catalogColumnWidths_v4');
+        const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
         if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
 
-        const savedTmpl = localStorage.getItem('catalogColumnTemplates_v5');
+        const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
         if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
 
-        const savedViewMode = localStorage.getItem('catalogViewMode_v4');
+        const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
         if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as 'list' | 'grid');
       } catch (e) {
         console.error("Failed to load configs", e);
@@ -311,7 +317,7 @@ function CatalogPageContent() {
 
   useEffect(() => {
     if (!isInitialLoad && mounted && typeof window !== 'undefined') {
-      localStorage.setItem('catalogColumnsOrder_v6', JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
+      localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
       localStorage.setItem(VIEW_MODE_KEY, viewMode);
     }
   }, [columns, viewMode, isInitialLoad, mounted]);
@@ -345,7 +351,7 @@ function CatalogPageContent() {
       ]);
 
       if (partsRes.error) throw partsRes.error;
-      if (transRes.error) throw transRes.error;
+      if (transRes.error) throw transError;
 
       const transMap = new Map<string, { received: number, issued: number }>();
       (transRes.data || []).forEach(t => {
