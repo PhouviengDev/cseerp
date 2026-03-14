@@ -55,7 +55,8 @@ import {
   ArrowUpRight,
   ImageIcon,
   Hash,
-  MoreVertical
+  MoreVertical,
+  Briefcase
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -205,7 +206,7 @@ const SortableHeader = ({
             
             <div 
               onMouseDown={handleMouseDown}
-              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover:header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
+              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover/header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
             />
         </div>
     </TableHead>
@@ -217,6 +218,7 @@ const initialColumnsList = [
     { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
+    { id: 'project_name', label: 'Budget/Project', visible: true, sortable: true },
     { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
     { id: 'brand', label: 'Brand', visible: true, sortable: true },
     { id: 'size', label: 'Size', visible: true, sortable: true },
@@ -262,7 +264,7 @@ function InventoryPageContent() {
       image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120, brand: 120,
       size: 100, opening_balance_quantity: 120, received_quantity: 100, issued_quantity: 100, remaining_quantity: 100,
       category_name: 150, group_name: 150, unit_of_measure: 100, purchase_value: 120,
-      unit_price_usd: 120, recorded_by: 150, record_date: 150,
+      unit_price_usd: 120, recorded_by: 150, record_date: 150, project_name: 150,
   }));
 
   const [isInitialLoad, setIsInitialLoad] = useState(true);
@@ -348,7 +350,7 @@ function InventoryPageContent() {
       setLoading(true);
       
       const [{ data: partsData, error: partsError }, { data: transData, error: transError }] = await Promise.all([
-        supabase.from('inventory_parts').select('*, image_url, groups(name, categories(id, name, code)), uom(name)').order('created_at', { ascending: false }),
+        supabase.from('inventory_parts').select('*, image_url, groups(name, categories(id, name, code)), uom(name), projects(name)').order('created_at', { ascending: false }),
         supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'inventory_parts')
       ]);
 
@@ -443,6 +445,7 @@ function InventoryPageContent() {
       case 'remaining_quantity': return <span className="text-sm font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
       case 'purchase_value': return <span className="font-mono text-xs block text-center">{(part.opening_balance_value || 0).toLocaleString('en-US', { style: 'currency', currency: part.original_currency || 'USD' })}</span>;
       case 'unit_price_usd': return <span className="font-mono text-xs font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
+      case 'project_name': return <span className="text-xs font-medium text-slate-600 block text-center">{part.projects?.name || '—'}</span>;
       case 'status':
         const status = getPartStatus(part.remaining_quantity);
         return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
@@ -492,6 +495,7 @@ function InventoryPageContent() {
           switch(column) {
             case 'category_name': return part.groups?.categories?.name;
             case 'group_name': return part.groups?.name;
+            case 'project_name': return part.projects?.name;
             case 'status': return getPartStatus(part.remaining_quantity);
             default: return (part as any)[column];
           }
@@ -565,6 +569,7 @@ function InventoryPageContent() {
         switch(col.id) {
           case 'category_name': val = part.groups?.categories?.name; break;
           case 'group_name': val = part.groups?.name; break;
+          case 'project_name': val = part.projects?.name; break;
           case 'status': val = getPartStatus(part.remaining_quantity); break;
           case 'unit_price_usd': val = part.unit_price_usd?.toFixed(2); break;
           default: val = (part as any)[col.id];
@@ -672,7 +677,7 @@ function InventoryPageContent() {
                   </DropdownMenu>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary"><div className="flex items-center"><List className="h-3 w-3 mr-1 text-primary" /><span className="truncate">{selectedViewId === 'default' ? 'Default View' : selectedViewId === 'custom' ? 'Custom View' : savedViews.find(v => v.id === selectedViewId)?.name || 'View'}</span></div><ChevronDown className="h-2.5 w-2.5 opacity-50 ml-1" /></Button></DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-[240px] p-2 rounded-2xl shadow-xl border-none"><DropdownMenuItem onClick={() => handleApplyView('default')} className="rounded-xl text-xs py-2.5 font-semibold">Restore Default View</DropdownMenuItem>{selectedViewId === 'custom' && (<DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">Unsaved Custom View</DropdownMenuItem>)}{savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}{savedViews.map(view => (<div key={view.id} className="flex items-center justify-between group px-1 py-0.5"><DropdownMenuItem onClick={() => handleApplyView(view.id)} className="flex-1 rounded-xl text-xs py-2.5 font-semibold">{view.name}</DropdownMenuItem><Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg" onClick={(e) => { e.stopPropagation(); handleDeleteView(e, view.id); }}><Trash2 className="h-3.5 w-3.5" /></Button></div>))}<DropdownMenuSeparator className="bg-slate-50" /><DropdownMenuItem onClick={() => setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold"><Save className="h-4 w-4 mr-2" /> Save Current Layout</DropdownMenuItem></DropdownMenuContent>
+                    <DropdownMenuContent align="end" className="w-[240px] p-2 rounded-2xl shadow-xl border-none"><DropdownMenuItem onClick={() => handleApplyView('default')} className="rounded-xl text-xs py-2.5 font-semibold">Restore Default View</DropdownMenuItem>{selectedViewId === 'custom' && (<DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">Unsaved Custom View</DropdownMenuItem>)}{savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}{savedViews.map(view => (<div key={view.id} className="flex items-center justify-between group px-1 py-0.5"><DropdownMenuItem onClick={() => handleApplyView(view.id)} className="flex-1 rounded-xl text-xs py-2.5 font-semibold">{view.name}</DropdownMenuItem><Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg" onClick={(e) => { e.stopPropagation(); const updated = savedViews.filter(v => v.id !== view.id); setSavedViews(updated); if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated)); if (selectedViewId === view.id) setSelectedViewId('default'); toast({ title: 'Layout Removed' }); }}><Trash2 className="h-3.5 w-3.5" /></Button></div>))}<DropdownMenuSeparator className="bg-slate-50" /><DropdownMenuItem onClick={() => setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold"><Save className="h-4 w-4 mr-2" /> Save Current Layout</DropdownMenuItem></DropdownMenuContent>
                   </DropdownMenu>
                 </div>
             </div>
@@ -766,7 +771,13 @@ function InventoryPageContent() {
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8"><div className="flex items-center gap-2 px-2"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inventory Scope</span><span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span></div><div className="h-4 w-px bg-slate-300 hidden sm:block" /><div className="flex items-center gap-3"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span><Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}><SelectTrigger className="w-[60px] h-8 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl">{[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}</SelectContent></Select></div></div>
-          <div className="flex items-center gap-2"><Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Previous</Button><div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-widest shadow-inner">Page {page} of {totalPages || 1}</div><Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Next</Button></div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Previous</Button>
+            <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-widest shadow-inner">
+              Page {page} of {totalPages || 1}
+            </div>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Next &gt;</Button>
+          </div>
         </div>
       </div>
 
