@@ -61,7 +61,8 @@ import {
   Check,
   ClipboardList,
   Boxes,
-  User
+  User,
+  CalendarCheck
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format, addMonths, isValid } from 'date-fns';
@@ -93,6 +94,7 @@ const formSchema = z.object({
   asset_po_number: z.string().optional().or(z.literal('')),
   purchase_value: z.coerce.number().optional(),
   original_currency: z.string().optional(),
+  purchase_date: z.date().optional(),
   receive_date: z.date().optional(),
   exchange_rate: z.coerce.number().optional(),
   equivalent_in_usd: z.coerce.number().optional(),
@@ -158,11 +160,13 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [locations, setLocations] = useState<Location[]>([]);
   const [isGeneratingCode, setIsGeneratingCode] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  
+  // Controlled Popover Open states
+  const [purchaseDateOpen, setPurchaseDateOpen] = useState(false);
   const [receiveDateOpen, setReceiveDateOpen] = useState(false);
   const [warrantyDateOpen, setWarrantyDateOpen] = useState(false);
   const [recordDateOpen, setRecordDateOpen] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
+  
   const [categoryPopoverOpen, setCategoryPopoverOpen] = useState(false);
   const [groupPopoverOpen, setGroupPopoverOpen] = useState(false);
   const [projectPopoverOpen, setProjectPopoverOpen] = useState(false);
@@ -173,56 +177,59 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [floorPopoverOpen, setFloorPopoverOpen] = useState(false);
   const [departmentPopoverOpen, setDepartmentPopoverOpen] = useState(false);
 
-  const getDefaultValues = (part: SparePart): EditPartFormValues => {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const getDefaultValues = (p: SparePart): EditPartFormValues => {
     return {
-      group_id: part.group_id || '',
-      item_code: part.item_code ?? '',
-      item_name: part.item_name || '',
-      image_url: part.image_url ?? '',
-      category_id: part.category_id ?? part.groups?.category_id ?? '',
-      type_id: part.type_id ?? '',
-      color_id: part.color_id ?? '',
-      owner: part.owner ?? '',
-      asset_po_number: part.asset_po_number ?? '',
-      purchase_value: part.purchase_value ?? 0,
-      original_currency: part.original_currency ?? 'USD',
-      receive_date: part.receive_date ? new Date(part.receive_date) : undefined,
-      exchange_rate: part.exchange_rate ?? 1,
-      equivalent_in_usd: part.equivalent_in_usd ?? 0,
-      warranty_period: part.warranty_period ?? 0,
-      useful_life: part.useful_life ?? part.groups?.useful_life,
-      cpu: part.cpu ?? '',
-      gpu: part.gpu ?? '',
-      operating_system: part.operating_system ?? '',
-      ram: part.ram ?? '',
-      screen_size: part.screen_size ?? '',
-      storage_size: part.storage_size ?? '',
-      size: part.size ?? '',
-      notes: part.notes ?? '',
-      asset_name: part.asset_name ?? '',
-      serial_number: part.serial_number ?? '',
-      warranty_expiry: part.warranty_expiry ? new Date(part.warranty_expiry) : undefined,
-      order_number: part.order_number ?? '',
-      project_id: part.project_id ?? '',
-      location_id: part.location_id ?? '',
-      location_details: part.location_details ?? '',
-      department_id: part.department_id ?? '',
-      floor_id: part.floor_id ?? '',
-      status: part.status ?? '',
-      condition: part.condition ?? '',
-      brand: part.brand ?? '',
-      vehicle_model: part.vehicle_model ?? '',
-      license_plate: part.license_plate ?? '',
-      engine_no: part.engine_no ?? '',
-      vin: part.vin ?? '',
-      year: part.year ?? 0,
-      mileage: part.mileage ?? 0,
-      opening_balance_quantity: part.opening_balance_quantity ?? 0,
-      opening_balance_value: part.opening_balance_value ?? 0,
-      unit_price_usd: part.unit_price_usd ?? 0,
-      recorded_by: part.recorded_by ?? '',
-      record_date: part.record_date ? new Date(part.record_date) : undefined,
-      uom_id: part.uom_id ?? '',
+      group_id: p.group_id || '',
+      item_code: p.item_code ?? '',
+      item_name: p.item_name || '',
+      image_url: p.image_url ?? '',
+      category_id: p.category_id ?? p.groups?.category_id ?? '',
+      type_id: p.type_id ?? '',
+      color_id: p.color_id ?? '',
+      owner: p.owner ?? '',
+      asset_po_number: p.asset_po_number ?? '',
+      purchase_value: p.purchase_value ?? 0,
+      original_currency: p.original_currency ?? 'USD',
+      purchase_date: p.purchase_date ? new Date(p.purchase_date) : undefined,
+      receive_date: p.receive_date ? new Date(p.receive_date) : undefined,
+      exchange_rate: p.exchange_rate ?? 1,
+      equivalent_in_usd: p.equivalent_in_usd ?? 0,
+      warranty_period: p.warranty_period ?? 0,
+      useful_life: p.useful_life ?? p.groups?.useful_life,
+      cpu: p.cpu ?? '',
+      gpu: p.gpu ?? '',
+      operating_system: p.operating_system ?? '',
+      ram: p.ram ?? '',
+      screen_size: p.screen_size ?? '',
+      storage_size: p.storage_size ?? '',
+      size: p.size ?? '',
+      notes: p.notes ?? '',
+      asset_name: p.asset_name ?? '',
+      serial_number: p.serial_number ?? '',
+      warranty_expiry: p.warranty_expiry ? new Date(p.warranty_expiry) : undefined,
+      order_number: p.order_number ?? '',
+      project_id: p.project_id ?? '',
+      location_id: p.location_id ?? '',
+      location_details: p.location_details ?? '',
+      department_id: p.department_id ?? '',
+      floor_id: p.floor_id ?? '',
+      status: p.status ?? '',
+      condition: p.condition ?? '',
+      brand: p.brand ?? '',
+      vehicle_model: p.vehicle_model ?? '',
+      license_plate: p.license_plate ?? '',
+      engine_no: p.engine_no ?? '',
+      vin: p.vin ?? '',
+      year: p.year ?? 0,
+      mileage: p.mileage ?? 0,
+      opening_balance_quantity: p.opening_balance_quantity ?? 0,
+      opening_balance_value: p.opening_balance_value ?? 0,
+      unit_price_usd: p.unit_price_usd ?? 0,
+      recorded_by: p.recorded_by ?? '',
+      record_date: p.record_date ? new Date(p.record_date) : undefined,
+      uom_id: p.uom_id ?? '',
     };
   };
 
@@ -264,8 +271,9 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   useEffect(() => {
     const fetchFormData = async () => {
       try {
+        const moduleTag = tableName === 'asset_parts' ? 'asset_parts' : tableName === 'inventory_parts' ? 'inventory_parts' : 'spare_parts';
         const [catRes, grpRes, projRes, typeRes, colRes, locRes, depRes, condRes, floorRes, uomRes] = await Promise.all([
-          supabase.from('categories').select('*'),
+          supabase.from('categories').select('*').eq('module', moduleTag).order('name'),
           supabase.from('groups').select('*'),
           supabase.from('projects').select('*'),
           supabase.from('types').select('*').eq('category', 'A-TYPE'),
@@ -298,47 +306,21 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       }
     };
     fetchFormData();
-  }, [part, watchedCategoryId]);
+  }, [part, watchedCategoryId, tableName]);
+
+  const categoryType = useMemo(() => {
+    const cat = allCategories.find(c => c.id === watchedCategoryId);
+    if (!cat) return 'general';
+    const name = cat.name.toLowerCase();
+    if (name.includes('ຄອມພິວເຕີ') || name.includes('computer') || name.includes('it') || name.includes('laptop')) return 'computer';
+    if (name.includes('ພາຫະນະ') || name.includes('vehicle') || name.includes('car')) return 'vehicle';
+    return 'general';
+  }, [watchedCategoryId, allCategories]);
 
   const handleCategoryChange = (val: string) => {
     setFilteredGroups(allGroups.filter(g => g.category_id === val));
     form.setValue('group_id', '');
   }
-
-  const handleAutoGenerateItemCode = useCallback(async () => {
-    const pId = form.getValues('project_id');
-    const tId = form.getValues('type_id');
-    const gId = form.getValues('group_id');
-    if (!pId || !tId || !gId) return;
-    setIsGeneratingCode(true);
-    try {
-      const project = projects.find(p => p.id === pId);
-      const type = types.find(t => t.id === tId);
-      const group = allGroups.find(g => g.id === gId);
-      if (!project || !type || !group) return;
-      const projectPart = project.name.toUpperCase();
-      const typePart = type.name.split(' ')[0].toUpperCase();
-      const groupPart = group.code.toUpperCase();
-      const prefix = `${projectPart}-${typePart}-${groupPart}-`.replace(/\s+/g, '');
-      const { data, error } = await supabase.from(tableName).select('item_code').like('item_code', `${prefix}%`).order('item_code', { ascending: false }).limit(1);
-      if (error) throw error;
-      let nextNumber = 1;
-      if (data && data.length > 0) {
-        const lastCode = data[0].item_code;
-        if (lastCode) {
-          const lastParts = lastCode.split('-');
-          const lastNumStr = lastParts[lastParts.length - 1];
-          const lastNum = parseInt(lastNumStr, 10);
-          if (!isNaN(lastNum)) nextNumber = lastNum + 1;
-        }
-      }
-      form.setValue('item_code', `${prefix}${String(nextNumber).padStart(4, '0')}`);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setIsGeneratingCode(false);
-    }
-  }, [projects, types, allGroups, tableName, form]);
 
   const handleUploadClick = () => fileInputRef.current?.click();
 
@@ -381,29 +363,28 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       const submissionValues: any = {};
       const allKeys = Object.keys(values);
       
-      let validColumns: string[] = [];
-      if (tableName === 'inventory_parts') {
-          validColumns = [
-              'item_name', 'item_code', 'image_url', 'group_id', 'category_id', 'location_id', 
-              'project_id', 'notes', 'original_currency', 'exchange_rate', 'equivalent_in_usd',
-              'opening_balance_quantity', 'opening_balance_value', 'unit_price_usd', 
-              'recorded_by', 'record_date', 'uom_id', 'brand', 'size'
-          ];
-      } else {
-          validColumns = allKeys; 
-      }
+      const isInventory = tableName === 'inventory_parts';
+      const isAsset = tableName === 'asset_parts';
+
+      const validInventoryColumns = [
+          'item_name', 'item_code', 'image_url', 'group_id', 'category_id', 'location_id', 
+          'project_id', 'notes', 'original_currency', 'exchange_rate', 'equivalent_in_usd',
+          'opening_balance_quantity', 'opening_balance_value', 'unit_price_usd', 
+          'recorded_by', 'record_date', 'uom_id', 'brand', 'size'
+      ];
 
       allKeys.forEach(key => {
-          if (validColumns.includes(key)) {
-              let val = (values as any)[key];
-              if (['purchase_date', 'receive_date', 'warranty_expiry', 'record_date', 'end_of_life_date'].includes(key)) {
-                  val = toDateString(val as Date);
-              }
-              if (['group_id', 'type_id', 'color_id', 'project_id', 'location_id', 'department_id', 'floor_id', 'category_id', 'uom_id'].includes(key)) {
-                  val = val === '' || val === 'new' ? null : val;
-              }
-              submissionValues[key] = val;
+          if (isInventory && !validInventoryColumns.includes(key)) return;
+          if (isInventory && key === 'asset_name') return; // Double protection
+
+          let val = (values as any)[key];
+          if (['purchase_date', 'receive_date', 'warranty_expiry', 'record_date', 'end_of_life_date'].includes(key)) {
+              val = toDateString(val as Date);
           }
+          if (['group_id', 'type_id', 'color_id', 'project_id', 'location_id', 'department_id', 'floor_id', 'category_id', 'uom_id'].includes(key)) {
+              val = val === '' || val === 'new' ? null : val;
+          }
+          submissionValues[key] = val;
       });
 
       const { error } = await supabase
@@ -421,9 +402,14 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     }
   };
 
+  const isAsset = tableName === 'asset_parts';
+  const isInventory = tableName === 'inventory_parts';
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        
+        {/* Card 1: Core Identity */}
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
@@ -436,7 +422,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                 <FormItem className="mb-8">
                   <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
                     <ImageIcon className="h-3.5 w-3.5" />
-                    Reference Image
+                    Identification Photo
                   </FormLabel>
                   <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
                   <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 mt-2">
@@ -481,7 +467,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                           <Command>
                             <CommandInput placeholder="Search category..." className="h-10" />
                             <CommandList>
-                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No category found.</CommandEmpty>
+                              <CommandEmpty>No category found.</CommandEmpty>
                               <CommandGroup>
                                 {allCategories.map(c => (
                                   <CommandItem key={c.id} onSelect={() => { handleCategoryChange(c.id); field.onChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
@@ -502,8 +488,8 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                       <Popover open={groupPopoverOpen} onOpenChange={setGroupPopoverOpen}>
                         <PopoverTrigger asChild>
                           <FormControl>
-                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                              <span className="truncate">{field.value ? allGroups.find(g => g.id === field.value)?.name : "Select group"}</span>
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")} disabled={!watchedCategoryId}>
+                              <span className="truncate">{field.value ? allGroups.find(g => g.id === field.value)?.name : (watchedCategoryId ? "Select group" : "Pick category first")}</span>
                               <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
@@ -512,7 +498,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                           <Command>
                             <CommandInput placeholder="Search group..." className="h-10" />
                             <CommandList>
-                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No group found.</CommandEmpty>
+                              <CommandEmpty>No group found.</CommandEmpty>
                               <CommandGroup>
                                 {filteredGroups.map(g => (
                                   <CommandItem key={g.id} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
@@ -529,22 +515,35 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                   )} />
                   <FormField control={form.control} name="item_name" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />Item Name *</FormLabel>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />Display Name *</FormLabel>
                       <FormControl><Input {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="item_code" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                        <Hash className="h-3.5 w-3.5" />
-                        Reference Code
-                      </FormLabel>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Reference Code</FormLabel>
                       <FormControl><Input {...field} value={field.value ?? ''} className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                     </FormItem>
                   )} />
+                  {isAsset && (
+                    <>
+                      <FormField control={form.control} name="asset_name" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />Technical Handle (Asset Name)</FormLabel>
+                          <FormControl><Input {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="serial_number" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Serial Number</FormLabel>
+                          <FormControl><Input {...field} value={field.value ?? ''} className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                        </FormItem>
+                      )} />
+                    </>
+                  )}
                   <FormField control={form.control} name="project_id" render={({ field }) => (
                     <FormItem className="flex flex-col">
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Briefcase className="h-3.5 w-3.5" />Project</FormLabel>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Briefcase className="h-3.5 w-3.5" />Allocated Project</FormLabel>
                       <Popover open={projectPopoverOpen} onOpenChange={setProjectPopoverOpen}>
                         <PopoverTrigger asChild>
                           <FormControl>
@@ -577,7 +576,8 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           </CardContent>
         </Card>
 
-        {tableName === 'inventory_parts' && (
+        {/* Card 2: Inventory-specific Metadata */}
+        {isInventory && (
           <Card className={cn("border shadow-sm", cardStyle)}>
             <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
               <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
@@ -636,23 +636,287 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           </Card>
         )}
 
+        {/* Card 3: Technical Specs (Assets only) */}
+        {isAsset && categoryType === 'computer' && (
+          <Card className={cn("border shadow-sm", cardStyle)}>
+            <CardHeader className="bg-primary/5 pb-4 border-b border-primary/10">
+              <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-primary flex items-center gap-2">
+                <Monitor className="h-3.5 w-3.5"/>
+                Computer Specifications
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <FormField control={form.control} name="cpu" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Cpu className="h-3.5 w-3.5" />Processor</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="ram" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Layers className="h-3.5 w-3.5" />Memory (RAM)</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="storage_size" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><HardDrive className="h-3.5 w-3.5" />Storage</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="gpu" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Cpu className="h-3.5 w-3.5" />Graphics Unit</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="screen_size" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Maximize className="h-3.5 w-3.5" />Display Size</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="operating_system" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Settings className="h-3.5 w-3.5" />OS</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+            </CardContent>
+          </Card>
+        )}
+
+        {isAsset && categoryType === 'vehicle' && (
+          <Card className={cn("border shadow-sm", cardStyle)}>
+            <CardHeader className="bg-amber-500/5 pb-4 border-b border-amber-500/10">
+              <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-amber-700 flex items-center gap-2">
+                <Car className="h-3.5 w-3.5"/>
+                Fleet Data
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <FormField control={form.control} name="brand" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Car className="h-3.5 w-3.5" />Brand</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="vehicle_model" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Car className="h-3.5 w-3.5" />Model</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="license_plate" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Plate</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="engine_no" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Engine No</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="vin" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />VIN</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="year" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Year</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="mileage" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Gauge className="h-3.5 w-3.5" />Mileage (km)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Card 4: Finance & Lifecycle (Assets only) */}
+        {isAsset && (
+          <Card className={cn("border shadow-sm", cardStyle)}>
+            <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+              <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+                <Banknote className="h-3.5 w-3.5 text-primary"/>
+                Finance & Lifecycle
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="flex gap-0 items-end">
+                  <FormField control={form.control} name="original_currency" render={({ field }) => (
+                    <FormItem className="w-[80px] shrink-0">
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Curr.</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl><SelectTrigger className="rounded-r-none border-r-0 h-10 bg-slate-50/50 border-slate-200 rounded-l-xl font-bold px-3 text-xs"><SelectValue /></SelectTrigger></FormControl>
+                        <SelectContent className="rounded-xl border-none shadow-2xl">
+                          <SelectItem value="USD">USD</SelectItem>
+                          <SelectItem value="LAK">LAK</SelectItem>
+                          <SelectItem value="THB">THB</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="purchase_value" render={({ field }) => (
+                    <FormItem className="flex-1">
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Acquisition Cost</FormLabel>
+                      <FormControl><Input type="text" value={formatWithCommas(field.value)} onChange={(e) => { const val = e.target.value.replace(/,/g, ''); if (val === '' || /^\d*\.?\d*$/.test(val)) field.onChange(val); }} className="rounded-l-none h-10 bg-slate-50/50 border-slate-200 rounded-r-xl font-bold px-4 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
+                </div>
+
+                {originalCurrency !== 'USD' && (
+                  <FormField control={form.control} name="exchange_rate" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Exchange Rate</FormLabel>
+                      <FormControl><Input {...field} value={formatWithCommas(field.value)} onChange={(e) => { const val = e.target.value.replace(/,/g, ''); if (val === '' || /^\d*\.?\d*$/.test(val)) field.onChange(val); }} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
+                )}
+
+                <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Cost (USD)</FormLabel>
+                    <FormControl><Input readOnly value={formatWithCommas(field.value)} className="h-10 bg-primary/5 border-primary/10 rounded-xl font-bold px-4 text-xs text-primary shadow-inner"/></FormControl>
+                  </FormItem>
+                )} />
+
+                <FormField control={form.control} name="purchase_date" render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Acquisition Date</FormLabel>
+                    <Popover open={purchaseDateOpen} onOpenChange={setPurchaseDateOpen}>
+                      <PopoverTrigger asChild>
+                        <FormControl><Button variant={'outline'} className={cn('w-full h-10 pl-4 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs', !field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" /></Button></FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                        <CalendarComponent mode="single" selected={field.value} onSelect={(d) => { if(d) field.onChange(d); setPurchaseDateOpen(false); }} initialFocus />
+                      </PopoverContent>
+                    </Popover>
+                  </FormItem>
+                )} />
+
+                <FormField control={form.control} name="receive_date" render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Receive Date</FormLabel>
+                    <Popover open={receiveDateOpen} onOpenChange={setReceiveDateOpen}>
+                      <PopoverTrigger asChild>
+                        <FormControl><Button variant={'outline'} className={cn('w-full h-10 pl-4 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs', !field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" /></Button></FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                        <CalendarComponent mode="single" selected={field.value} onSelect={(d) => { if(d) field.onChange(d); setReceiveDateOpen(false); }} initialFocus />
+                      </PopoverContent>
+                    </Popover>
+                  </FormItem>
+                )} />
+
+                <FormField control={form.control} name="useful_life" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Clock className="h-3.5 w-3.5" />Useful Life (Yrs)</FormLabel>
+                    <FormControl><Input type="number" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                  </FormItem>
+                )} />
+
+                <FormField control={form.control} name="warranty_period" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Warranty (Months)</FormLabel>
+                    <FormControl><Input type="number" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                  </FormItem>
+                )} />
+
+                <FormField control={form.control} name="warranty_expiry" render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Warranty Expiry</FormLabel>
+                    <Popover open={warrantyDateOpen} onOpenChange={setWarrantyDateOpen}>
+                      <PopoverTrigger asChild>
+                        <FormControl><Button variant={'outline'} className={cn('w-full h-10 pl-4 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs', !field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'MMM do, yyyy') : <span>mm/dd/yyyy</span>}<CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" /></Button></FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                        <CalendarComponent mode="single" selected={field.value} onSelect={(d) => { if(d) field.onChange(d); setWarrantyDateOpen(false); }} initialFocus />
+                      </PopoverContent>
+                    </Popover>
+                  </FormItem>
+                )} />
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Card 5: Placement Context (Assets only) */}
+        {isAsset && (
+          <Card className={cn("border shadow-sm", cardStyle)}>
+            <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+              <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+                <MapPin className="h-3.5 w-3.5 text-primary"/>
+                Placement & Logistics
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <FormField control={form.control} name="location_id" render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Location Site</FormLabel>
+                    <Popover open={locationPopoverOpen} onOpenChange={setLocationPopoverOpen}>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                            <span className="truncate">{field.value ? locations.find(l => l.id === field.value)?.name : "Select site"}</span>
+                            <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                        <Command>
+                          <CommandInput placeholder="Search location..." className="h-10" />
+                          <CommandList>
+                            <CommandEmpty>No location found.</CommandEmpty>
+                            <CommandGroup>
+                              {locations.map(l => (
+                                <CommandItem key={l.id} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", l.id === field.value ? "opacity-100" : "opacity-0")} />
+                                  {l.name}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="department_id" render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Briefcase className="h-3.5 w-3.5" />Department</FormLabel>
+                    <Popover open={departmentPopoverOpen} onOpenChange={setDepartmentPopoverOpen}>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                            <span className="truncate">{field.value ? departments.find(d => d.id === field.value)?.name : "Select unit"}</span>
+                            <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                        <Command>
+                          <CommandInput placeholder="Search department..." className="h-10" />
+                          <CommandList>
+                            <CommandEmpty>No unit found.</CommandEmpty>
+                            <CommandGroup>
+                              {departments.map(d => (
+                                <CommandItem key={d.id} onSelect={() => { field.onChange(d.id); setDepartmentPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", d.id === field.value ? "opacity-100" : "opacity-0")} />
+                                  {d.name}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="floor_id" render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Layers className="h-3.5 w-3.5" />Floor Level</FormLabel>
+                    <Popover open={floorPopoverOpen} onOpenChange={setFloorPopoverOpen}>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                            <span className="truncate">{field.value ? floors.find(f => f.id === field.value)?.name : "Select level"}</span>
+                            <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                        <Command>
+                          <CommandInput placeholder="Search floor..." className="h-10" />
+                          <CommandList>
+                            <CommandEmpty>No floor found.</CommandEmpty>
+                            <CommandGroup>
+                              {floors.map(f => (
+                                <CommandItem key={f.id} onSelect={() => { field.onChange(f.id); setFloorPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", f.id === field.value ? "opacity-100" : "opacity-0")} />
+                                  {f.name}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                  </FormItem>
+                )} />
+                
+                <FormField control={form.control} name="location_details" render={({ field }) => (
+                  <FormItem className="md:col-span-3">
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Room / Space Details</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="Specific room number, desk, or shelf context..." {...field} value={field.value ?? ''} className="min-h-[80px] bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-colors py-3 text-xs" />
+                    </FormControl>
+                  </FormItem>
+                )} />
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Card 6: Remarks */}
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
-            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2"><MessageSquare className="h-3.5 w-3.5 text-primary"/>Remarks & Notes</CardTitle>
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2"><MessageSquare className="h-3.5 w-3.5 text-primary"/>Notes & Archival Data</CardTitle>
           </CardHeader>
           <CardContent className="p-6">
               <FormField control={form.control} name="notes" render={({ field }) => (
                 <FormItem>
-                  <FormControl><Textarea placeholder="Any additional information..." className="min-h-[100px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs shadow-inner" {...field} value={field.value ?? ''}/></FormControl>
+                  <FormControl><Textarea placeholder="Any additional archival or administrative notes..." className="min-h-[100px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs shadow-inner" {...field} value={field.value ?? ''}/></FormControl>
                 </FormItem>
               )} />
           </CardContent>
         </Card>
 
-        <div className="flex justify-end gap-3 pt-4">
+        <div className="flex justify-end gap-3 pt-4 pb-10">
             <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
               {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Save className="mr-2 h-4 w-4" />}
-              {isSubmitting ? 'Saving...' : 'Save Changes'}
+              {isSubmitting ? 'Archiving...' : 'Save Changes'}
             </Button>
         </div>
       </form>
