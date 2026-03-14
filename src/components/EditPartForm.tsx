@@ -132,6 +132,7 @@ const formSchema = z.object({
   recorded_by: z.string().optional().or(z.literal('')),
   record_date: z.date().optional(),
   uom_id: z.string().optional().or(z.literal('')),
+  minimum_quantity: z.coerce.number().optional(),
 });
 
 type EditPartFormValues = z.infer<typeof formSchema>;
@@ -230,6 +231,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       recorded_by: p.recorded_by ?? '',
       record_date: p.record_date ? new Date(p.record_date) : undefined,
       uom_id: p.uom_id ?? '',
+      minimum_quantity: p.minimum_quantity ?? 0,
     };
   };
 
@@ -239,8 +241,8 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   });
 
   const originalCurrency = form.watch('original_currency');
-  const purchaseValue = form.watch('purchase_value');
-  const exchangeRate = form.watch('exchange_rate');
+  const purchaseValueValue = form.watch('purchase_value');
+  const exchangeRateValue = form.watch('exchange_rate');
   const watchedCategoryId = form.watch('category_id');
   const watchedReceiveDate = form.watch('receive_date');
   const watchedWarrantyPeriod = form.watch('warranty_period');
@@ -260,23 +262,19 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   }, [watchedReceiveDate, watchedWarrantyPeriod, form]);
 
   useEffect(() => {
-    // Check if the source fields are dirty (modified by the user)
-    // before applying calculation to prevent overwriting DB values on mount
     const { isDirty: currencyDirty } = form.getFieldState('original_currency');
     const { isDirty: valueDirty } = form.getFieldState('purchase_value');
     const { isDirty: rateDirty } = form.getFieldState('exchange_rate');
 
-    if (!currencyDirty && !valueDirty && !rateDirty) {
-      return;
-    }
+    if (!currencyDirty && !valueDirty && !rateDirty) return;
 
     if (originalCurrency === 'USD') {
-      form.setValue('equivalent_in_usd', purchaseValue || 0, { shouldDirty: true });
+      form.setValue('equivalent_in_usd', purchaseValueValue || 0, { shouldDirty: true });
       form.setValue('exchange_rate', 1, { shouldDirty: true });
-    } else if (purchaseValue && exchangeRate && exchangeRate > 0) {
-      form.setValue('equivalent_in_usd', purchaseValue / exchangeRate, { shouldDirty: true });
+    } else if (purchaseValueValue && exchangeRateValue && exchangeRateValue > 0) {
+      form.setValue('equivalent_in_usd', purchaseValueValue / exchangeRateValue, { shouldDirty: true });
     }
-  }, [originalCurrency, purchaseValue, exchangeRate, form]);
+  }, [originalCurrency, purchaseValueValue, exchangeRateValue, form]);
 
   useEffect(() => {
     const fetchFormData = async () => {
@@ -375,18 +373,17 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       const allKeys = Object.keys(values);
       
       const isInventory = tableName === 'inventory_parts';
-      const isAsset = tableName === 'asset_parts';
 
       const validInventoryColumns = [
           'item_name', 'item_code', 'image_url', 'group_id', 'category_id', 'location_id', 
           'project_id', 'notes', 'original_currency', 'exchange_rate', 'equivalent_in_usd',
           'opening_balance_quantity', 'opening_balance_value', 'unit_price_usd', 
-          'recorded_by', 'record_date', 'uom_id', 'brand', 'size'
+          'recorded_by', 'record_date', 'uom_id', 'brand', 'size', 'minimum_quantity'
       ];
 
       allKeys.forEach(key => {
           if (isInventory && !validInventoryColumns.includes(key)) return;
-          if (isInventory && key === 'asset_name') return; // Double protection
+          if (isInventory && key === 'asset_name') return;
 
           let val = (values as any)[key];
           if (['purchase_date', 'receive_date', 'warranty_expiry', 'record_date', 'end_of_life_date'].includes(key)) {
@@ -420,7 +417,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         
-        {/* Card 1: Core Identity */}
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
@@ -587,13 +583,13 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           </CardContent>
         </Card>
 
-        {/* Card 2: Inventory-specific Metadata */}
+        {/* Card 2: Inventory Information */}
         {isInventory && (
           <Card className={cn("border shadow-sm", cardStyle)}>
             <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
               <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
                 <ClipboardList className="h-3.5 w-3.5 text-primary"/>
-                Inventory Configuration
+                Inventory Information
               </CardTitle>
             </CardHeader>
             <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -611,8 +607,14 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
               )} />
               <FormField control={form.control} name="unit_price_usd" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Unit Cost (USD)</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Unit Price (USD)</FormLabel>
                   <FormControl><Input type="number" step="0.01" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="minimum_quantity" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />Reorder Threshold (Alert)</FormLabel>
+                  <FormControl><Input type="number" {...field} placeholder="Alert when below..." className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                 </FormItem>
               )} />
               <FormField control={form.control} name="uom_id" render={({ field }) => (
@@ -682,7 +684,31 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
               <FormField control={form.control} name="engine_no" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Engine No</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
               <FormField control={form.control} name="vin" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />VIN</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
               <FormField control={form.control} name="year" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Year</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
-              <FormField control={form.control} name="mileage" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Gauge className="h-3.5 w-3.5" />Mileage (km)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
+              <FormField control={form.control} name="mileage" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Gauge className="h-3.5 w-3.5" />Odometer (km)</FormLabel>
+                  <FormControl><Input type="number" {...field} value={field.value ?? 0} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                </FormItem>
+              )} />
+            </CardContent>
+          </Card>
+        )}
+
+        {isAsset && categoryType === 'general' && (
+          <Card className={cn("border shadow-sm", cardStyle)}>
+            <CardHeader className="bg-slate-400/5 pb-4 border-b border-slate-400/10">
+              <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-700 flex items-center gap-2">
+                <Settings2 className="h-3.5 w-3.5"/>
+                Extended Attributes
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <FormField control={form.control} name="size" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Maximize className="h-3.5 w-3.5" />Physical Size</FormLabel>
+                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Small, 14 inch, XL" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                </FormItem>
+              )} />
             </CardContent>
           </Card>
         )}

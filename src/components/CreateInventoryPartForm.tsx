@@ -46,7 +46,8 @@ import {
   Briefcase,
   Check,
   ChevronsUpDown,
-  MapPin
+  MapPin,
+  ShieldCheck
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
@@ -85,6 +86,7 @@ const formSchema = z.object({
   item_barcode: z.string().optional(),
   recorded_by: z.string().optional(),
   record_date: z.date().optional(),
+  minimum_quantity: z.coerce.number().optional().default(0),
 });
 
 type CreateInventoryPartFormValues = z.infer<typeof formSchema>;
@@ -131,6 +133,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
       item_barcode: '',
       recorded_by: '',
       record_date: new Date(),
+      minimum_quantity: 0,
     },
   });
 
@@ -506,7 +509,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
               <Boxes className="h-3.5 w-3.5 text-primary"/>
-              Initial Balance
+              Inventory Controls
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 space-y-6">
@@ -530,8 +533,15 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
 
                   <FormField control={form.control} name="opening_balance_quantity" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ClipboardList className="h-3.5 w-3.5" />Opening Balance</FormLabel>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ClipboardList className="h-3.5 w-3.5" />Initial Stock Level</FormLabel>
                       <FormControl><Input type="number" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
+
+                  <FormField control={form.control} name="minimum_quantity" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />Reorder Threshold (Alert)</FormLabel>
+                      <FormControl><Input type="number" {...field} placeholder="Alert when below..." className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                     </FormItem>
                   )} />
               </div>

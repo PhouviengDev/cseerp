@@ -46,7 +46,8 @@ import {
   ChevronsUpDown,
   Check,
   Briefcase,
-  MapPin
+  MapPin,
+  ShieldCheck
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
@@ -88,6 +89,7 @@ const formSchema = z.object({
   recorded_by: z.string().optional(),
   record_date: z.date().optional(),
   notes: z.string().optional(),
+  minimum_quantity: z.coerce.number().optional().default(0),
 });
 
 type CreateSparePartFormValues = z.infer<typeof formSchema>;
@@ -134,6 +136,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
       recorded_by: '',
       record_date: new Date(),
       notes: '',
+      minimum_quantity: 0,
     },
   });
 
@@ -398,7 +401,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                           <Command>
                             <CommandInput placeholder="Search group..." className="h-10" />
                             <CommandList>
-                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No group found.</CommandEmpty>
+                              <CommandEmpty>No group found.</CommandEmpty>
                               <CommandGroup>
                                 {filteredGroups.map(g => (
                                   <CommandItem key={g.id} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
@@ -528,6 +531,13 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                     <FormItem>
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ClipboardList className="h-3.5 w-3.5" />Opening Quantity</FormLabel>
                       <FormControl><Input type="number" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
+
+                  <FormField control={form.control} name="minimum_quantity" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />Reorder Threshold (Alert)</FormLabel>
+                      <FormControl><Input type="number" {...field} placeholder="Alert when below..." className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                     </FormItem>
                   )} />
               </div>
