@@ -373,6 +373,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       const allKeys = Object.keys(values);
       
       const isInventory = tableName === 'inventory_parts';
+      const isSpareParts = tableName === 'spare_parts';
 
       const validInventoryColumns = [
           'item_name', 'item_code', 'image_url', 'group_id', 'category_id', 'location_id', 
@@ -382,8 +383,8 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       ];
 
       allKeys.forEach(key => {
-          if (isInventory && !validInventoryColumns.includes(key)) return;
-          if (isInventory && key === 'asset_name') return;
+          if ((isInventory || isSpareParts) && !validInventoryColumns.includes(key)) return;
+          if ((isInventory || isSpareParts) && key === 'asset_name') return;
 
           let val = (values as any)[key];
           if (['purchase_date', 'receive_date', 'warranty_expiry', 'record_date', 'end_of_life_date'].includes(key)) {
@@ -412,6 +413,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
 
   const isAsset = tableName === 'asset_parts';
   const isInventory = tableName === 'inventory_parts';
+  const isSpareParts = tableName === 'spare_parts';
 
   return (
     <Form {...form}>
@@ -584,7 +586,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         </Card>
 
         {/* Card 2: Inventory Information */}
-        {isInventory && (
+        {(isInventory || isSpareParts) && (
           <Card className={cn("border shadow-sm", cardStyle)}>
             <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
               <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
@@ -944,15 +946,15 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           <CardContent className="p-6">
               <FormField control={form.control} name="notes" render={({ field }) => (
                 <FormItem>
-                  <FormControl><Textarea placeholder="Any additional information about this asset..." className="min-h-[100px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs shadow-inner" {...field} value={field.value ?? ''}/></FormControl>
+                  <FormControl><Textarea placeholder="Any additional information about this asset..." className="min-h-[120px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs shadow-inner" {...field} value={field.value ?? ''}/></FormControl>
                 </FormItem>
               )} />
           </CardContent>
         </Card>
 
         <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 pb-10">
-            <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
-              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+            <Button type="submit" size="lg" disabled={form.formState.isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
+              {form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
               Save Changes
             </Button>
         </div>
