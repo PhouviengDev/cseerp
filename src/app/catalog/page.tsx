@@ -351,7 +351,7 @@ function CatalogPageContent() {
       ]);
 
       if (partsRes.error) throw partsRes.error;
-      if (transRes.error) throw transError;
+      if (transRes.error) throw transRes.error;
 
       const transMap = new Map<string, { received: number, issued: number }>();
       (transRes.data || []).forEach(t => {
@@ -374,6 +374,7 @@ function CatalogPageContent() {
         const openingQty = part.opening_balance_quantity || 0;
         const received = aggregates.received;
         const issued = aggregates.issued;
+        // Safety floor at 0 for remaining quantity
         const remaining = Math.max(0, openingQty + received - issued);
         
         return {
