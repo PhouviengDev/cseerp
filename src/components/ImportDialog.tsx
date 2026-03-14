@@ -59,6 +59,15 @@ const PRIMITIVE_DB_COLUMNS = [
 ];
 
 const HEADER_MAP: { [key: string]: string } = {
+  'category': 'category_name',
+  'group': 'group_name',
+  'location': 'location_name',
+  'project': 'project_name',
+  'department': 'department_name',
+  'floor': 'floor_name',
+  'type': 'type_name',
+  'color': 'color_name',
+  'uom': 'unit_of_measure',
   'equivalent_in_use': 'equivalent_in_usd',
   'cost_usd': 'equivalent_in_usd',
   'warranty_period_months': 'warranty_period',
@@ -79,7 +88,6 @@ const HEADER_MAP: { [key: string]: string } = {
   'comments': 'notes',
   'useful_life_years': 'useful_life',
   'life': 'useful_life',
-  'uom': 'unit_of_measure'
 };
 
 export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {
