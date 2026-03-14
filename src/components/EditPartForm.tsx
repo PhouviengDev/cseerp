@@ -61,7 +61,8 @@ import {
   Check,
   ClipboardList,
   Boxes,
-  ExternalLink
+  ExternalLink,
+  User
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format, addMonths, isValid } from 'date-fns';
