@@ -156,6 +156,18 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
   const unit_price = form.watch('unit_price');
 
   useEffect(() => {
+    const qty = Number(isReceive ? received_quantity : issued_quantity) || 0;
+    const price = Number(unit_price) || 0;
+    const total = qty * price;
+
+    if (isReceive) {
+        form.setValue('total_price', total);
+    } else if (isIssue) {
+        form.setValue('total_price_usd', total);
+    }
+  }, [received_quantity, issued_quantity, unit_price, form, isReceive, isIssue]);
+
+  useEffect(() => {
     async function fetchAllParts() {
       const [
           { data: sparePartsData },
@@ -179,18 +191,6 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
     }
     fetchAllParts();
   }, []);
-
-  useEffect(() => {
-    const qty = Number(isReceive ? received_quantity : issued_quantity) || 0;
-    const price = Number(unit_price) || 0;
-    const total = qty * price;
-
-    if (isReceive) {
-        form.setValue('total_price', total);
-    } else if (isIssue) {
-        form.setValue('total_price_usd', total);
-    }
-  }, [received_quantity, issued_quantity, unit_price, form, isReceive, isIssue]);
 
   const onSubmit = async (data: CreateTransactionFormValues) => {
     setIsSubmitting(true);

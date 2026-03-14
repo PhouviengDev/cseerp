@@ -79,6 +79,7 @@ import { CreateSparePartForm } from '@/components/CreateSparePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
 import { CreateTransactionForm } from '@/components/CreateTransactionForm';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -104,10 +105,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v15';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v15';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v15';
-const VIEW_MODE_KEY = 'catalogViewMode_v15';
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v16';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v16';
+const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v16';
+const VIEW_MODE_KEY = 'catalogViewMode_v16';
 
 interface ColumnTemplate {
   id: string;
@@ -193,7 +194,7 @@ const SortableHeader = ({
             
             <div 
               onMouseDown={handleMouseDown}
-              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover/header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
+              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover:header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
             />
         </div>
     </TableHead>
@@ -346,7 +347,7 @@ function CatalogPageContent() {
       });
       setParts(mergedParts);
     } catch (error) {
-      toast({ title: 'Error fetching parts', description: (error as Error).message, variant: 'destructive' });
+      toast({ title: 'Error fetching data', description: (error as Error).message, variant: 'destructive' });
     } finally { setLoading(false); }
   };
   
@@ -662,6 +663,7 @@ function CatalogPageContent() {
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10"><AlertDialogHeader className="space-y-4"><div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0"><Trash2 className="h-8 w-8 text-destructive" /></div><div className="space-y-2"><AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Catalog Record?</AlertDialogTitle><AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">This will permanently remove <strong>"{selectedPart?.item_name}"</strong> from the catalog. All historical balance data for this SKU will be lost.</AlertDialogDescription></div></AlertDialogHeader><AlertDialogFooter className="mt-10 gap-3"><AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel><AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
       </AlertDialog>
+    </div>
     </AppLayout>
   );
 }
