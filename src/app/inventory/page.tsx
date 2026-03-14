@@ -118,16 +118,16 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
 const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v10';
-const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v5';
-const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v5';
-const VIEW_MODE_KEY = 'inventoryViewMode_v4';
+const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v10';
+const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v10';
+const VIEW_MODE_KEY = 'inventoryViewMode_v10';
 
-type ColumnTemplate = {
+interface ColumnTemplate {
   id: string;
   name: string;
   columns: { id: string; visible: boolean }[];
   widths: Record<string, number>;
-};
+}
 
 const SortableHeader = ({ 
   id, 
@@ -234,6 +234,18 @@ const initialColumnsList = [
     { id: 'recorded_by', label: 'Audit By', visible: false, sortable: true },
     { id: 'record_date', label: 'Audit Date', visible: false, sortable: true },
 ];
+
+function AssetSkeleton() {
+  return (
+    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
+      <Skeleton className="h-4 w-48 rounded-md" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
+      </div>
+      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
+    </div>
+  );
+}
 
 function InventoryPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -359,7 +371,7 @@ function InventoryPageContent() {
         { data: transData, error: transError },
         { data: projectsData, error: projectsError }
       ] = await Promise.all([
-        supabase.from('inventory_parts').select('*, image_url, groups(name, categories(id, name, code)), uom(name)').order('created_at', { ascending: false }),
+        supabase.from('inventory_parts').select('*, groups(name, categories(id, name, code)), uom(name)').order('created_at', { ascending: false }),
         supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'inventory_parts'),
         supabase.from('projects').select('id, name')
       ]);
@@ -642,7 +654,7 @@ function InventoryPageContent() {
     }
   };
 
-  if (!mounted || loading || !session) return <AppLayout session={null}><div className="p-8 space-y-5 bg-[#F5F2ED] min-h-full"><Skeleton className="h-4 w-48 rounded-md" /><div className="grid grid-cols-1 md:grid-cols-3 gap-2"><Skeleton className="h-20 w-full rounded-[1.25rem]" /><Skeleton className="h-20 w-full rounded-[1.25rem]" /><Skeleton className="h-20 w-full rounded-[1.25rem]" /></div><Skeleton className="h-[500px] w-full rounded-[2.5rem]" /></div></AppLayout>;
+  if (!mounted || loading || !session) return <AppLayout session={null}><AssetSkeleton /></AppLayout>;
 
   return (
     <AppLayout session={session}>
@@ -829,7 +841,7 @@ function InventoryPageContent() {
         </>
       )}
 
-      <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleActionComplete} tableName="inventory_parts" templateFileName="inventory_parts_template.csv" columns={visibleColumns} />
+      <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleActionComplete} tableName="inventory_parts" templateFileName="inventory_parts_template.csv" columns={columns} />
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10"><AlertDialogHeader className="space-y-4"><div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0"><Trash2 className="h-8 w-8 text-destructive" /></div><div className="space-y-2"><AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Part Record?</AlertDialogTitle><AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">This will permanently remove <strong>"{selectedPart?.item_name}"</strong> from the catalog. All historical data for this item will be lost.</AlertDialogDescription></div></AlertDialogHeader><AlertDialogFooter className="mt-10 gap-3"><AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel><AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
