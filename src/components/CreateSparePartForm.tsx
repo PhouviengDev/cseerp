@@ -144,7 +144,8 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
     async function fetchData() {
       try {
         const [catRes, grpRes, projRes, locRes, uomRes] = await Promise.all([
-          supabase.from('categories').select('*').order('name'),
+          // Only fetch categories tagged for Spare Parts
+          supabase.from('categories').select('*').eq('module', 'spare_parts').order('name'),
           supabase.from('groups').select('*').order('name'),
           supabase.from('projects').select('*').order('name'),
           supabase.from('locations').select('*').order('name'),
@@ -366,7 +367,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                   <Select onValueChange={handleCategoryChange} value={field.value || ''}>
                     <FormControl>
                       <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
-                        <SelectValue placeholder="Select category" />
+                        <SelectValue placeholder="Select spare parts category" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent className="rounded-xl border-none shadow-2xl">

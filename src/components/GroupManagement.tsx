@@ -190,7 +190,6 @@ export function GroupManagement() {
         let maxNum = 0;
         categoryGroups.forEach(g => {
           if (!g.code) return;
-          // Try to extract number from end
           const match = g.code.match(/(\d+)$/);
           if (match) {
             const num = parseInt(match[1], 10);
@@ -200,10 +199,10 @@ export function GroupManagement() {
         
         const nextNum = String(maxNum + 1);
         if (formModule === 'inventory_parts') {
-          // Format as X1 for Bulk Inventory
+          // Format as X1 for Bulk Inventory (e.g. B1)
           setCode(`${prefix}${nextNum}`);
         } else {
-          // Format as X-1 for others
+          // Format as X-1 for others (e.g. B-1)
           setCode(`${prefix}-${nextNum}`);
         }
       }
@@ -223,10 +222,7 @@ export function GroupManagement() {
     }
     
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-        toast({ title: 'Not authenticated', variant: 'destructive' });
-        return;
-    }
+    if (!user) return;
 
     try {
       const groupData = { 
@@ -433,7 +429,7 @@ export function GroupManagement() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="code" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Hash className="h-3.5 w-3.5" /> Sub-group Code *</Label>
-                <Input id="code" value={code} onChange={(e) => setCode(e.target.value)} className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-mono font-bold focus:bg-white transition-all" placeholder="e.g. IT-1" />
+                <Input id="code" value={code} onChange={(e) => setCode(e.target.value)} className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-mono font-bold focus:bg-white transition-all" placeholder="AUTO-GENERATED" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="name" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Info className="h-3.5 w-3.5" /> Group Name *</Label>

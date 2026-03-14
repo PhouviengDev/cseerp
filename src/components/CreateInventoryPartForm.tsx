@@ -136,7 +136,8 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
     async function fetchData() {
       try {
         const [catRes, grpRes, projRes, uomRes] = await Promise.all([
-          supabase.from('categories').select('*').order('name'),
+          // Only fetch categories tagged for Inventory
+          supabase.from('categories').select('*').eq('module', 'inventory_parts').order('name'),
           supabase.from('groups').select('*').order('name'),
           supabase.from('projects').select('*').order('name'),
           supabase.from('uom').select('*').order('name')
@@ -340,7 +341,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                       <Select onValueChange={handleCategoryChange} value={field.value || ''}>
                         <FormControl>
                           <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
-                            <SelectValue placeholder="Select category" />
+                            <SelectValue placeholder="Select inventory category" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent className="rounded-xl border-none shadow-2xl">

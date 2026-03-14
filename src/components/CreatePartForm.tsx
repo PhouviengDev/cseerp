@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -262,7 +261,8 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
     const fetchFormData = async () => {
       try {
         const [catRes, grpRes, projRes, typeRes, colRes, locRes, depRes, condRes, floorRes] = await Promise.all([
-          supabase.from('categories').select('*'),
+          // Only fetch categories tagged for Assets
+          supabase.from('categories').select('*').eq('module', 'asset_parts').order('name'),
           supabase.from('groups').select('*'),
           supabase.from('projects').select('*'),
           supabase.from('types').select('*').eq('category', 'A-TYPE'),
@@ -282,8 +282,9 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         setConditions(condRes.data || []);
         setFloors(floorRes.data || []);
         
-        if (partToClone?.groups?.category_id) {
-            setFilteredGroups((grpRes.data || []).filter(g => g.category_id === partToClone.groups?.category_id));
+        const initialCatId = partToClone?.category_id || partToClone?.groups?.category_id;
+        if (initialCatId) {
+            setFilteredGroups((grpRes.data || []).filter(g => g.category_id === initialCatId));
         } else if (watchedCategoryId) {
             setFilteredGroups((grpRes.data || []).filter(g => g.category_id === watchedCategoryId));
         }
@@ -469,7 +470,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                         <PopoverTrigger asChild>
                           <FormControl>
                             <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                              <span className="truncate">{field.value ? allCategories.find(c => c.id === field.value)?.name : "Select category"}</span>
+                              <span className="truncate">{field.value ? allCategories.find(c => c.id === field.value)?.name : "Select asset category"}</span>
                               <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
@@ -533,7 +534,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                           <FormControl>
                             <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
                               <span className="truncate">{field.value ? projects.find(p => p.id === field.value)?.name : "Select project"}</span>
-                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
@@ -888,7 +889,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                   <Popover>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button type="button" variant={'outline'} className={cn('w-full pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
+                        <Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
                           {field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}
                           <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
                         </Button>
@@ -907,7 +908,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                   <Popover open={receiveDateOpen} onOpenChange={setReceiveDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button type="button" variant={'outline'} className={cn('w-full pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
+                        <Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
                           {field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}
                           <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
                         </Button>
@@ -941,7 +942,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                   <Popover open={warrantyDateOpen} onOpenChange={setWarrantyDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button type="button" variant={'outline'} className={cn('w-full pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
+                        <Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
                           {field.value ? format(field.value, 'MMM do, yyyy') : <span>mm/dd/yyyy</span>}
                           <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
                         </Button>
@@ -1072,10 +1073,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
 
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
-            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-              <MessageSquare className="h-3.5 w-3.5 text-primary"/>
-              Remarks & Notes
-            </CardTitle>
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2"><MessageSquare className="h-3.5 w-3.5 text-primary"/>Remarks & Notes</CardTitle>
           </CardHeader>
           <CardContent className="p-6">
               <FormField control={form.control} name="notes" render={({ field }) => (
@@ -1091,7 +1089,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 pb-8">
             <Button type="submit" size="lg" disabled={form.formState.isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
               {form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              {partToClone ? 'Clone Asset' : 'Save Asset'}
+              Save Changes
             </Button>
         </div>
       </form>

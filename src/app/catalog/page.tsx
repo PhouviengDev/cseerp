@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, PartType, Group, Category } from '@/types';
+import type { SparePart, Location, PartType } from '@/types';
 import {
   Table,
   TableBody,
@@ -25,34 +25,18 @@ import {
   Search, 
   ChevronRight, 
   Archive, 
-  User, 
-  MapPin, 
   Save, 
   List,
-  X,
   ChevronDown,
   Loader2,
   CheckCircle2,
-  Filter as FilterIcon,
-  Layers,
-  LayoutGrid,
-  MoreVertical,
-  Check,
-  ChevronsUpDown,
-  Hash,
-  FilterX,
   ArrowUpDown,
   GripVertical,
   Columns,
-  ArrowRight,
-  Boxes,
   Package,
   History,
   Info,
-  ExternalLink,
-  ArrowDownLeft,
-  ArrowUpRight,
-  Clock
+  Hash
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -70,7 +54,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
+  DialogFooter
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -82,8 +66,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { CreateSparePartForm } from '@/components/CreateSparePartForm';
+import { CreatePartForm } from '@/components/CreatePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
 import { CreateTransactionForm } from '@/components/CreateTransactionForm';
@@ -109,21 +92,23 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v6';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v5';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v4';
-const VIEW_MODE_KEY = 'catalogViewMode_v4';
-
-type ColumnTemplate = {
-  id: string;
-  name: string;
-  columns: { id: string; visible: boolean }[];
-  widths: Record<string, number>;
-};
+function CatalogSkeleton() {
+  return (
+    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
+      <Skeleton className="h-4 w-48 rounded-md" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
+      </div>
+      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
+    </div>
+  );
+}
 
 const SortableHeader = ({ 
   id, 
@@ -202,7 +187,7 @@ const SortableHeader = ({
             
             <div 
               onMouseDown={handleMouseDown}
-              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover/header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
+              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover:header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
             />
         </div>
     </TableHead>
@@ -215,26 +200,14 @@ const initialColumnsList = [
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
     { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
-    { id: 'received_quantity', label: 'Receive', visible: true, sortable: true },
-    { id: 'issued_quantity', label: 'Issue', visible: true, sortable: true },
+    { id: 'received_quantity', label: 'Received', visible: true, sortable: true },
+    { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
     { id: 'unit_price_usd', label: 'Unit Price', visible: true, sortable: true },
-    { id: 'location_name', label: 'Site', visible: true, sortable: true },
+    { id: 'location_name', label: 'Location', visible: true, sortable: true },
 ];
-
-function CatalogSkeleton() {
-  return (
-    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
-      <Skeleton className="h-4 w-48 rounded-md" />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
-      </div>
-      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
-    </div>
-  );
-}
 
 function CatalogPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -280,7 +253,7 @@ function CatalogPageContent() {
   const handleResize = useCallback((id: string, newWidth: number) => {
     setColumnWidths(prev => {
       const next = { ...prev, [id]: newWidth };
-      if (typeof window !== 'undefined') localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(next));
+      if (typeof window !== 'undefined') localStorage.setItem('catalogColumnWidths_v4', JSON.stringify(next));
       return next;
     });
   }, []);
@@ -302,7 +275,7 @@ function CatalogPageContent() {
     setIsInitialLoad(true);
     if (typeof window !== 'undefined') {
       try {
-        const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
+        const savedCols = localStorage.getItem('catalogColumnsOrder_v6');
         if (savedCols) {
           const savedColumns = JSON.parse(savedCols);
           if (Array.isArray(savedColumns) && savedColumns.length > 0) {
@@ -321,13 +294,13 @@ function CatalogPageContent() {
           }
         }
 
-        const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
+        const savedWidths = localStorage.getItem('catalogColumnWidths_v4');
         if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
 
-        const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
+        const savedTmpl = localStorage.getItem('catalogColumnTemplates_v5');
         if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
 
-        const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
+        const savedViewMode = localStorage.getItem('catalogViewMode_v4');
         if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as 'list' | 'grid');
       } catch (e) {
         console.error("Failed to load configs", e);
@@ -338,7 +311,7 @@ function CatalogPageContent() {
 
   useEffect(() => {
     if (!isInitialLoad && mounted && typeof window !== 'undefined') {
-      localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
+      localStorage.setItem('catalogColumnsOrder_v6', JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
       localStorage.setItem(VIEW_MODE_KEY, viewMode);
     }
   }, [columns, viewMode, isInitialLoad, mounted]);
@@ -395,7 +368,6 @@ function CatalogPageContent() {
         const openingQty = part.opening_balance_quantity || 0;
         const received = aggregates.received;
         const issued = aggregates.issued;
-        // Enforce safety floor of zero for remaining quantity
         const remaining = Math.max(0, openingQty + received - issued);
         
         return {
@@ -677,7 +649,7 @@ function CatalogPageContent() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-1">
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
             <div className="size-7 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
-              <Boxes className="h-4.5 w-4.5 text-primary" />
+              <Package className="h-4.5 w-4.5 text-primary" />
             </div>
             <div className="space-y-0 min-w-0 flex-1">
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total SKUs</p>
@@ -1016,9 +988,7 @@ function CatalogPageContent() {
           <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
             <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
               <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-                <DialogHeader>
-                  <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-out / Issue</DialogTitle>
-                </DialogHeader>
+                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-out / Issue</DialogTitle></DialogHeader>
               </div>
               <div className="p-8 overflow-y-auto flex-1">
                 <CreateTransactionForm
@@ -1034,9 +1004,7 @@ function CatalogPageContent() {
           <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
             <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
               <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-                <DialogHeader>
-                  <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-in / Receive</DialogTitle>
-                </DialogHeader>
+                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-in / Receive</DialogTitle></DialogHeader>
               </div>
               <div className="p-8 overflow-y-auto flex-1">
                 <CreateTransactionForm
