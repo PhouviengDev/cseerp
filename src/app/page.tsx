@@ -282,9 +282,9 @@ export default function Home() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5">
           <StatCard 
             icon={ArrowDownLeft} 
-            label="Received" 
+            label="Inventory Received" 
             value={totalReceivedCount.toLocaleString()} 
-            sublabel="Items Received" 
+            sublabel="Total inbound units" 
             color="bg-success" 
           />
           <StatCard 
@@ -307,7 +307,7 @@ export default function Home() {
             label="Stock Alerts" 
             value={lowStockCount} 
             sublabel="Below Minimum" 
-            color="bg-amber-500" 
+            color="bg-amber-50" 
             trend={-2}
           />
         </div>
@@ -368,7 +368,7 @@ export default function Home() {
                   <div className="h-full w-full flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary/20" /></div>
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={monthlySummaryData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    <BarChart data={monthlySummaryData} margin={{ top: 10, right: 10, peak: -20, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
                       <XAxis 
                         dataKey="name" 
