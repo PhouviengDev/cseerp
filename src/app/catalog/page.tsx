@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'react';
@@ -5,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, PartType, ColumnTemplate } from '@/types';
+import type { SparePart, Location, PartType } from '@/types';
 import {
   Table,
   TableBody,
@@ -13,6 +14,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableFooter
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -37,7 +39,11 @@ import {
   History,
   Info,
   Hash,
-  LayoutGrid
+  LayoutGrid,
+  ExternalLink,
+  ArrowDownLeft,
+  ArrowUpRight,
+  RefreshCw
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -55,7 +61,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter
+  DialogFooter,
+  DialogClose,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -73,7 +80,6 @@ import { ImportDialog } from '@/components/ImportDialog';
 import { CreateTransactionForm } from '@/components/CreateTransactionForm';
 import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   DndContext,
@@ -93,27 +99,19 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v6';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v5';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v4';
-const VIEW_MODE_KEY = 'catalogViewMode_v4';
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v11';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v11';
+const VIEW_MODE_KEY = 'catalogViewMode_v11';
 
-function CatalogSkeleton() {
-  return (
-    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
-      <Skeleton className="h-4 w-48 rounded-md" />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
-      </div>
-      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
-    </div>
-  );
+interface ColumnTemplate {
+  id: string;
+  name: string;
+  columns: { id: string; visible: boolean }[];
+  widths: Record<string, number>;
 }
 
 const SortableHeader = ({ 
@@ -287,30 +285,23 @@ function CatalogPageContent() {
           if (Array.isArray(savedColumns) && savedColumns.length > 0) {
               const defaultColumnMap = new Map(initialColumnsList.map(c => [c.id, c]));
               const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
-              
               const newColumns = savedColumns.map((savedCol: any) => {
                   const defaultCol = defaultColumnMap.get(savedCol.id);
                   return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
               }).filter(Boolean);
-
               initialColumnsList.forEach(initialCol => {
                   if (!savedColumnIds.has(initialCol.id)) newColumns.push(initialCol);
               });
               setColumns(newColumns as typeof initialColumnsList);
           }
         }
-
         const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
         if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
-
         const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
         if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
-
         const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
         if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as 'list' | 'grid');
-      } catch (e) {
-        console.error("Failed to load configs", e);
-      }
+      } catch (e) { console.error(e); }
     }
     setIsInitialLoad(false);
   }, []);
@@ -325,117 +316,54 @@ function CatalogPageContent() {
   const fetchParts = async () => {
     try {
       setLoading(true);
-      
       const [partsRes, transRes] = await Promise.all([
-        supabase
-          .from('spare_parts')
-          .select(`
-            *,
-            image_url,
-            groups (
-              name,
-              code,
-              categories (
-                name,
-                code
-              )
-            ),
-            locations (id, name),
-            stocks (name, code),
-            uom (name)
-          `),
-        supabase
-          .from('transactions')
-          .select('item_code, location_id, transaction_type, received_quantity, issued_quantity')
-          .eq('part_type', 'spare_parts')
+        supabase.from('spare_parts').select('*, image_url, groups(name, code, category_id, categories(name, code)), locations(id, name), stocks(name, code), uom(name)'),
+        supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'spare_parts')
       ]);
-
       if (partsRes.error) throw partsRes.error;
       if (transRes.error) throw transRes.error;
-
       const transMap = new Map<string, { received: number, issued: number }>();
       (transRes.data || []).forEach(t => {
         if (!t.item_code) return;
-        const normalizedCode = String(t.item_code).trim();
-        const key = `${normalizedCode}_${t.location_id || ''}`;
+        const key = `${String(t.item_code).trim()}_${t.location_id || ''}`;
         const current = transMap.get(key) || { received: 0, issued: 0 };
-        if (t.transaction_type === 'Receive') {
-          current.received += (t.received_quantity || 0);
-        } else if (t.transaction_type === 'Issue') {
-          current.issued += (t.issued_quantity || 0);
-        }
+        if (t.transaction_type === 'Receive') current.received += (t.received_quantity || 0);
+        else if (t.transaction_type === 'Issue') current.issued += (t.issued_quantity || 0);
         transMap.set(key, current);
       });
-
       const mergedParts = (partsRes.data || []).map(part => {
-        const normalizedCode = String(part.item_code).trim();
-        const key = `${normalizedCode}_${part.location_id || ''}`;
+        const key = `${String(part.item_code).trim()}_${part.location_id || ''}`;
         const aggregates = transMap.get(key) || { received: 0, issued: 0 };
-        const openingQty = part.opening_balance_quantity || 0;
-        const received = aggregates.received;
-        const issued = aggregates.issued;
-        // Safety floor at 0 for remaining quantity
-        const remaining = Math.max(0, openingQty + received - issued);
-        
+        const remaining = Math.max(0, (part.opening_balance_quantity || 0) + aggregates.received - aggregates.issued);
         return {
           ...part,
-          received_quantity: received,
-          issued_quantity: issued,
+          received_quantity: aggregates.received,
+          issued_quantity: aggregates.issued,
           remaining_quantity: remaining,
-          total_quantity: openingQty + received
+          total_quantity: (part.opening_balance_quantity || 0) + aggregates.received
         };
       });
-
       setParts(mergedParts);
     } catch (error) {
       toast({ title: 'Error fetching parts', description: (error as Error).message, variant: 'destructive' });
-    } finally {
-      setLoading(false);
-    }
+    } finally { setLoading(false); }
   };
   
   useEffect(() => {
     const getSessionAndData = async () => {
       try {
-        setLoading(true);
-        const { data: { session: currentSession }, error: sessionError } = await supabase.auth.getSession();
-        if (sessionError) throw sessionError;
-        
-        if (currentSession?.user.id !== sessionRef.current?.user.id) {
-          sessionRef.current = currentSession;
-          setSession(currentSession);
-        }
-        
-        if (!currentSession) {
-          router.push('/login');
-          return;
-        }
+        const { data: { session: currentSession } } = await supabase.auth.getSession();
+        if (!currentSession) { router.push('/login'); return; }
+        setSession(currentSession);
         await fetchParts();
-      } catch (err) {
-        console.error('Initial session fetch failed:', err);
-      } finally {
-        setLoading(false);
-      }
+      } catch (err) { console.error(err); }
     };
-    
-    if (mounted) {
-      getSessionAndData();
-    }
+    if (mounted) getSessionAndData();
   }, [router, toast, mounted]);
 
   const handleActionComplete = () => { 
-    fetchParts(); 
-    setCheckinDialogOpen(false); 
-    setCheckoutDialogOpen(false); 
-    setEditDialogOpen(false); 
-    setCreateDialogOpen(false);
-    setSelectedPart(null); 
+    fetchParts(); setCheckinDialogOpen(false); setCheckoutDialogOpen(false); setEditDialogOpen(false); setCreateDialogOpen(false); setSelectedPart(null); 
   };
-
-  const openCheckinDialog = (p: SparePart) => { setSelectedPart(p); setCheckinDialogOpen(true); };
-  const openCheckoutDialog = (p: SparePart) => { setSelectedPart(p); setCheckoutDialogOpen(true); };
-  const openEditDialog = (p: SparePart) => { setSelectedPart(p); setEditDialogOpen(true); };
-  const openDeleteDialog = (p: SparePart) => { setSelectedPart(p); setDeleteDialogOpen(true); };
 
   const getPartStatus = (remainingQuantity: number | null | undefined): string => {
     const qty = remainingQuantity || 0;
@@ -471,44 +399,19 @@ function CatalogPageContent() {
       case 'stock_in_out':
         return (
           <div className="flex justify-center gap-1">
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={() => openCheckoutDialog(part)} 
-              disabled={(part.remaining_quantity || 0) <= 0}
-              className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100"
-            >
-              Out
-            </Button>
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={() => openCheckinDialog(part)} 
-              className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100"
-            >
-              In
-            </Button>
+            <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} disabled={(part.remaining_quantity || 0) <= 0} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100">Out</Button>
+            <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckinDialogOpen(true); }} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100">In</Button>
           </div>
         );
       default: return <span className="text-[10px] block text-center">{(part as any)[columnId] || '—'}</span>;
     }
   };
 
-  const handleSortChange = (column: string) => {
-    if (sortColumn === column) setSortDirection(prev => (prev === 'asc' ? 'desc' : 'asc'));
-    else { setSortColumn(column); setSortDirection('asc'); }
-  };
-
   const filteredAndSortedParts = useMemo(() => {
     let filtered = parts.filter(part => {
       const query = searchQuery.toLowerCase();
-      const searchMatch = (
-        part.item_code?.toLowerCase().includes(query) ||
-        part.item_name?.toLowerCase().includes(query)
-      );
-      return searchMatch;
+      return (part.item_code?.toLowerCase().includes(query) || part.item_name?.toLowerCase().includes(query));
     });
-
     if (sortColumn) {
       filtered.sort((a, b) => {
         const getNestedValue = (part: SparePart, column: string) => {
@@ -525,7 +428,7 @@ function CatalogPageContent() {
         if (aVal === bVal) return 0;
         if (!aVal) return 1; if (!bVal) return -1;
         const order = sortDirection === 'asc' ? 1 : -1;
-        if (typeof aVal === 'number' && typeof bValue === 'number') return (aVal - bValue) * order;
+        if (typeof aVal === 'number' && typeof bValue === 'number') return (aVal - bVal) * order;
         return String(aVal).localeCompare(String(bVal)) * order;
       });
     }
@@ -537,90 +440,24 @@ function CatalogPageContent() {
 
   const handleApplyView = (viewId: string) => {
     setSelectedViewId(viewId);
-    if (viewId === 'default') {
-      setColumns(initialColumnsList);
-      toast({ title: 'Default Layout Applied' });
-      return;
-    }
+    if (viewId === 'default') { setColumns(initialColumnsList); toast({ title: 'Default Layout Applied' }); return; }
     const view = savedViews.find(v => v.id === viewId);
     if (view) {
       const visibilityMap = new Map(view.columns.map(c => [c.id, c.visible]));
-      setColumns(prev => prev.map(c => ({
-        ...c,
-        visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
-      })));
+      setColumns(prev => prev.map(c => ({ ...c, visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible })));
       if (view.widths) setColumnWidths(view.widths);
-      toast({ title: 'Layout Applied', description: `Applied "${view.name}" template.` });
+      toast({ title: 'Layout Applied' });
     }
   };
 
   const handleSaveView = () => {
     if (!newViewName.trim()) return;
-    const newView: ColumnTemplate = {
-      id: crypto.randomUUID(),
-      name: newViewName.trim(),
-      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
-      widths: columnWidths
-    };
+    const newView = { id: crypto.randomUUID(), name: newViewName.trim(), columns: columns.map(c => ({ id: c.id, visible: c.visible })), widths: columnWidths };
     const updated = [...savedViews, newView];
     setSavedViews(updated);
     if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    setNewViewName('');
-    setSaveViewDialogOpen(false);
-    setSelectedViewId(newView.id);
+    setNewViewName(''); setSaveViewDialogOpen(false); setSelectedViewId(newView.id);
     toast({ title: 'View Saved' });
-  };
-
-  const handleDeleteView = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    const updated = savedViews.filter(v => v.id !== id);
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    if (selectedViewId === id) setSelectedViewId('default');
-    toast({ title: 'Layout Removed' });
-  };
-
-  const handleExport = () => {
-    if (parts.length === 0) { toast({ title: 'No data to export' }); return; }
-    const exportData = filteredAndSortedParts.map(part => {
-      const row: any = {};
-      visibleColumns.forEach(col => {
-        let val: any;
-        switch(col.id) {
-          case 'category_name': val = part.groups?.categories?.name; break;
-          case 'group_name': val = part.groups?.name; break;
-          case 'status': val = getPartStatus(part.remaining_quantity); break;
-          default: val = (part as any)[col.id];
-        }
-        row[col.label] = val ?? '';
-      });
-      return row;
-    });
-    const csv = Papa.unparse(exportData);
-    const bom = '\uFEFF';
-    const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.setAttribute('href', URL.createObjectURL(blob));
-    link.setAttribute('download', `spare_parts_catalog_${format(new Date(), 'yyyyMMdd')}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast({ title: 'Export Successful' });
-  };
-
-  const handleDeleteConfirm = async () => {
-    if (!selectedPart) return;
-    try {
-      const { error } = await supabase.from('spare_parts').delete().eq('id', selectedPart.id);
-      if (error) throw error;
-      toast({ title: 'Success!', description: `Part "${selectedPart.item_name}" deleted.` });
-      fetchParts();
-    } catch (e) {
-      toast({ title: 'Error', variant: 'destructive' });
-    } finally {
-      setDeleteDialogOpen(false);
-      setSelectedPart(null);
-    }
   };
 
   const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
@@ -634,7 +471,7 @@ function CatalogPageContent() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-1.5 bg-[#F5F2ED] min-h-full" suppressHydrationWarning>
+      <div className="p-4 sm:p-8 space-y-1.5 bg-[#F5F2ED] min-h-full">
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
             <span>Inventory</span>
@@ -647,137 +484,46 @@ function CatalogPageContent() {
               <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none h-10 px-8 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
                 <PlusCircle className="mr-2 h-4 w-4" /> New Part
               </Button>
-              <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-10 px-3 rounded-xl border-slate-200" title="Import CSV"><Upload className="h-4 w-4 text-slate-400" /></Button>
-              <Button variant="outline" onClick={handleExport} className="bg-white h-10 px-3 rounded-xl border-slate-200" title="Export CSV"><Download className="h-4 w-4 text-slate-400" /></Button>
+              <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-10 px-3 rounded-xl border-slate-200"><Upload className="h-4 w-4 text-slate-400" /></Button>
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-1">
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
-            <div className="size-7 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
-              <Package className="h-4.5 w-4.5 text-primary" />
-            </div>
-            <div className="space-y-0 min-w-0 flex-1">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total SKUs</p>
-              <h3 className="text-lg font-bold text-slate-900 leading-tight">{parts.length}</h3>
-            </div>
+            <div className="size-7 bg-primary/5 rounded-xl flex items-center justify-center group-hover:bg-primary/10 shadow-inner"><Package className="h-4.5 w-4.5 text-primary" /></div>
+            <div className="space-y-0 min-w-0 flex-1"><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total SKUs</p><h3 className="text-lg font-bold text-slate-900 leading-tight">{parts.length}</h3></div>
           </Card>
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
-            <div className="size-7 bg-success/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-success/10 shadow-inner">
-              <CheckCircle2 className="h-4.5 w-4.5 text-success" />
-            </div>
-            <div className="space-y-0 min-w-0 flex-1">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Onboarded Stock</p>
-              <h3 className="text-lg font-bold text-success leading-tight">{parts.reduce((acc, p) => acc + (p.received_quantity || 0), 0).toLocaleString()}</h3>
-            </div>
+            <div className="size-7 bg-success/5 rounded-xl flex items-center justify-center group-hover:bg-success/10 shadow-inner"><CheckCircle2 className="h-4.5 w-4.5 text-success" /></div>
+            <div className="space-y-0 min-w-0 flex-1"><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Onboarded Stock</p><h3 className="text-lg font-bold text-success leading-tight">{parts.reduce((acc, p) => acc + (p.received_quantity || 0), 0).toLocaleString()}</h3></div>
           </Card>
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
-            <div className="size-7 bg-amber-50 rounded-xl flex items-center justify-center transition-colors group-hover:bg-amber-100 shadow-inner">
-              <History className="h-4.5 w-4.5 text-amber-600" />
-            </div>
-            <div className="space-y-0 min-w-0 flex-1">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Low Stock Alert</p>
-              <h3 className="text-lg font-bold text-amber-600 leading-tight">{parts.filter(p => (p.remaining_quantity || 0) < 10 && (p.remaining_quantity || 0) > 0).length}</h3>
-            </div>
+            <div className="size-7 bg-amber-50 rounded-xl flex items-center justify-center group-hover:bg-amber-100 shadow-inner"><History className="h-4.5 w-4.5 text-amber-600" /></div>
+            <div className="space-y-0 min-w-0 flex-1"><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Low Stock Alert</p><h3 className="text-lg font-bold text-amber-600 leading-tight">{parts.filter(p => (p.remaining_quantity || 0) < 10 && (p.remaining_quantity || 0) > 0).length}</h3></div>
           </Card>
         </div>
 
         <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
             <div className="relative flex-1 w-full flex items-center px-1">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-                <Input 
-                  placeholder="Search item code or name..." 
-                  value={searchQuery} 
-                  onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-[10px] w-full" 
-                />
-                
+                <Input placeholder="Search item code or name..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-[10px] w-full" />
                 <div className="absolute right-2 flex items-center gap-1">
                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary">
-                        <Columns className="mr-1 h-3 w-3 text-primary" /> Layout
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none">
-                      <ScrollArea className="h-full">
-                        <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>
-                        {columns.map(col => (
-                          <DropdownMenuCheckboxItem 
-                            key={col.id} 
-                            checked={col.visible} 
-                            onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} 
-                            onSelect={(e) => e.preventDefault()}
-                            className="rounded-xl text-xs font-medium py-2.5"
-                          >
-                            {col.label}
-                          </DropdownMenuCheckboxItem>
-                        ))}
-                      </ScrollArea>
-                    </DropdownMenuContent>
+                    <DropdownMenuTrigger asChild><Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary"><Columns className="mr-1 h-3 w-3 text-primary" /> Layout</Button></DropdownMenuTrigger>
+                    <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none"><ScrollArea className="h-full"><div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>{columns.map(col => (<DropdownMenuCheckboxItem key={col.id} checked={col.visible} onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} onSelect={(e) => e.preventDefault()} className="rounded-xl text-xs font-medium py-2.5">{col.label}</DropdownMenuCheckboxItem>))}</ScrollArea></DropdownMenuContent>
                   </DropdownMenu>
-
                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
-                        <div className="flex items-center">
-                          <List className="h-3 w-3 mr-1 text-primary" />
-                          <span className="truncate">
-                            {selectedViewId === 'default' ? 'Default View' : 
-                             selectedViewId === 'custom' ? 'Custom View' : 
-                             savedViews.find(v => v.id === selectedViewId)?.name || 'View'}
-                          </span>
-                        </div>
-                        <ChevronDown className="h-2.5 w-2.5 opacity-50 ml-1" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-[240px] p-2 rounded-2xl shadow-xl border-none">
-                      <DropdownMenuItem onClick={() => handleApplyView('default')} className="rounded-xl text-xs py-2.5 font-semibold">
-                        Restore Default View
-                      </DropdownMenuItem>
-                      {selectedViewId === 'custom' && (
-                        <DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">
-                          Unsaved Custom View
-                        </DropdownMenuItem>
-                      )}
-                      {savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
-                      {savedViews.map(view => (
-                        <div key={view.id} className="flex items-center justify-between group px-1 py-0.5">
-                          <DropdownMenuItem 
-                            onClick={() => handleApplyView(view.id)} 
-                            className="flex-1 rounded-xl text-xs py-2.5 font-semibold"
-                          >
-                            {view.name}
-                          </DropdownMenuItem>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg"
-                            onClick={(e) => { e.stopPropagation(); handleDeleteView(e, view.id); }}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      ))}
-                      <DropdownMenuSeparator className="bg-slate-50" />
-                      <DropdownMenuItem onClick={() => setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold">
-                        <Save className="h-4 w-4 mr-2" /> Save Current Layout
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
+                    <DropdownMenuTrigger asChild><Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary"><div className="flex items-center"><List className="h-3 w-3 mr-1 text-primary" /><span className="truncate">{selectedViewId === 'default' ? 'Default View' : selectedViewId === 'custom' ? 'Custom View' : savedViews.find(v => v.id === selectedViewId)?.name || 'View'}</span></div><ChevronDown className="h-2.5 w-2.5 opacity-50 ml-1" /></Button></DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-[240px] p-2 rounded-2xl shadow-xl border-none"><DropdownMenuItem onClick={() => handleApplyView('default')} className="rounded-xl text-xs py-2.5 font-semibold">Restore Default View</DropdownMenuItem>{selectedViewId === 'custom' && (<DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">Unsaved Custom View</DropdownMenuItem>)}{savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}{savedViews.map(view => (<div key={view.id} className="flex items-center justify-between group px-1 py-0.5"><DropdownMenuItem onClick={() => handleApplyView(view.id)} className="flex-1 rounded-xl text-xs py-2.5 font-semibold">{view.name}</DropdownMenuItem><Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg" onClick={(e) => { e.stopPropagation(); const updated = savedViews.filter(v => v.id !== view.id); setSavedViews(updated); if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated)); if (selectedViewId === view.id) setSelectedViewId('default'); toast({ title: 'Layout Removed' }); }}><Trash2 className="h-3.5 w-3.5" /></Button></div>))}<DropdownMenuSeparator className="bg-slate-50" /><DropdownMenuItem onClick={() => setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold"><Save className="h-4 w-4 mr-2" /> Save Current Layout</DropdownMenuItem></DropdownMenuContent>
                   </DropdownMenu>
                 </div>
             </div>
-            
             <div className="flex items-center gap-1.5 bg-white/50 p-1 rounded-xl border border-slate-200/50 flex-1 lg:flex-none">
               <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-auto">
                 <TabsList className="bg-transparent h-7 p-0 gap-1">
-                  <TabsTrigger value="list" className="rounded-lg h-6 px-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
-                    <List className="h-3 w-3 mr-1.5" /> List
-                  </TabsTrigger>
-                  <TabsTrigger value="grid" className="rounded-lg h-6 px-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
-                    <LayoutGrid className="h-3 w-3 mr-1.5" /> Grid
-                  </TabsTrigger>
+                  <TabsTrigger value="list" className="rounded-lg h-6 px-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest"><List className="h-3 w-3 mr-1.5" /> List</TabsTrigger>
+                  <TabsTrigger value="grid" className="rounded-lg h-6 px-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest"><LayoutGrid className="h-3 w-3 mr-1.5" /> Grid</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
@@ -793,15 +539,7 @@ function CatalogPageContent() {
                       <TableRow className="hover:bg-transparent border-b border-slate-100">
                         <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
                           {visibleColumns.map((column) => (
-                            <SortableHeader 
-                              key={column.id} 
-                              id={column.id} 
-                              label={column.label} 
-                              onSort={handleSortChange} 
-                              sortable={column.sortable} 
-                              width={columnWidths[column.id] || 150}
-                              onResize={handleResize}
-                            />
+                            <SortableHeader key={column.id} id={column.id} label={column.label} onSort={(id) => { if (sortColumn === id) setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc'); else { setSortColumn(id); setSortDirection('asc'); } }} sortable={column.sortable} width={columnWidths[column.id] || 150} onResize={handleResize} />
                           ))}
                         </SortableContext>
                         <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase bg-slate-50/50 w-[100px]">Actions</TableHead>
@@ -812,20 +550,18 @@ function CatalogPageContent() {
                         paginatedParts.map((part) => (
                           <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
                             {visibleColumns.map(column => (
-                              <TableCell key={column.id} className="py-4 border-none align-middle overflow-hidden text-center">
-                                {renderCellContent(part, column.id)}
-                              </TableCell>
+                              <TableCell key={column.id} className="py-4 border-none align-middle overflow-hidden text-center">{renderCellContent(part, column.id)}</TableCell>
                             ))}
                             <TableCell className="text-right pr-10 align-middle">
                               <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                                <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
-                                <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                                <Button variant="ghost" size="icon" onClick={() => { setSelectedPart(part); setEditDialogOpen(true); }} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
+                                <Button variant="ghost" size="icon" onClick={() => { setSelectedPart(part); setDeleteDialogOpen(true); }} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
                               </div>
                             </TableCell>
                           </TableRow>
                         ))
                       ) : (
-                        <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center text-muted-foreground italic">No technical records found in the catalog.</TableCell></TableRow>
+                        <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center text-muted-foreground italic">No technical records found.</TableCell></TableRow>
                       )}
                     </TableBody>
                   </Table>
@@ -840,188 +576,53 @@ function CatalogPageContent() {
                 <Card key={part.id} className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-xl transition-all duration-500 hover:-translate-y-1 flex flex-col">
                   <div className="p-4 pb-3 flex justify-between items-start border-b border-slate-50">
                     <div className="size-12 rounded-2xl border bg-white shadow-sm flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-110 transition-transform duration-500">
-                      {part.image_url ? (
-                        <img src={part.image_url} alt="" className="h-full w-full object-cover" />
-                      ) : (
-                        <Package className="h-6 w-6 text-slate-200" />
-                      )}
+                      {part.image_url ? <img src={part.image_url} alt="" className="h-full w-full object-cover" /> : <Package className="h-6 w-6 text-slate-200" />}
                     </div>
                     <div className="flex flex-col items-end gap-1.5">
-                      <Badge variant={getStatusVariant(getPartStatus(part.remaining_quantity))} className="text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 border-none shadow-sm">
-                        {getPartStatus(part.remaining_quantity)}
-                      </Badge>
+                      <Badge variant={getStatusVariant(getPartStatus(part.remaining_quantity))} className="text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 border-none shadow-sm">{getPartStatus(part.remaining_quantity)}</Badge>
                       <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg opacity-40 hover:opacity-100">
-                            <MoreVertical className="h-3.5 w-3.5" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl w-40 p-1.5">
-                          <DropdownMenuItem onClick={() => openEditDialog(part)} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />Edit Record</DropdownMenuItem>
-                          <DropdownMenuSeparator className="bg-slate-50" />
-                          <DropdownMenuItem onClick={() => openDeleteDialog(part)} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />Delete Part</DropdownMenuItem>
-                        </DropdownMenuContent>
+                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg opacity-40 hover:opacity-100"><MoreVertical className="h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl w-40 p-1.5"><DropdownMenuItem onClick={() => { setSelectedPart(part); setEditDialogOpen(true); }} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />Edit Record</DropdownMenuItem><DropdownMenuSeparator className="bg-slate-50" /><DropdownMenuItem onClick={() => { setSelectedPart(part); setDeleteDialogOpen(true); }} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />Delete Part</DropdownMenuItem></DropdownMenuContent>
                       </DropdownMenu>
                     </div>
                   </div>
-                  
                   <CardContent className="p-4 space-y-4 flex-1 flex flex-col">
-                    <div className="space-y-1">
-                      <h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1 text-sm text-center">{part.item_name}</h3>
-                      <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider text-center">{part.groups?.name || 'General Component'}</p>
-                    </div>
-
-                    <div className="space-y-2 bg-slate-50/50 p-3 rounded-xl border border-slate-100/50">
-                      <div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400">
-                        <span className="flex items-center gap-1"><Hash className="h-2.5 w-2.5" /> Code</span>
-                        <span className="text-slate-900 font-mono">{part.item_code}</span>
-                      </div>
-                      <div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400">
-                        <span className="flex items-center gap-1"><CheckCircle2 className="h-2.5 w-2.5" /> Balance</span>
-                        <span className="text-slate-900">{part.remaining_quantity} {part.uom?.name || 'Units'}</span>
-                      </div>
-                    </div>
-
-                    <div className="pt-1 mt-auto flex gap-2">
-                      <Button 
-                        variant="outline"
-                        className="flex-1 h-9 rounded-xl border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-bold text-[9px] uppercase tracking-widest shadow-sm active:scale-95 transition-all"
-                        onClick={() => openCheckinDialog(part)}
-                      >
-                        In
-                      </Button>
-                      <Button 
-                        className="flex-1 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[9px] uppercase tracking-widest shadow-lg active:scale-95 transition-all"
-                        onClick={() => openCheckoutDialog(part)}
-                        disabled={(part.remaining_quantity || 0) <= 0}
-                      >
-                        Out
-                      </Button>
-                    </div>
+                    <div className="space-y-1"><h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1 text-sm text-center">{part.item_name}</h3><p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider text-center">{part.groups?.name || 'General Component'}</p></div>
+                    <div className="space-y-2 bg-slate-50/50 p-3 rounded-xl border border-slate-100/50"><div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400"><span className="flex items-center gap-1"><Hash className="h-2.5 w-2.5" /> Code</span><span className="text-slate-900 font-mono">{part.item_code}</span></div><div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400"><span className="flex items-center gap-1"><CheckCircle2 className="h-2.5 w-2.5" /> Balance</span><span className="text-slate-900">{part.remaining_quantity} {part.uom?.name || 'Units'}</span></div></div>
+                    <div className="pt-1 mt-auto flex gap-2"><Button variant="outline" className="flex-1 h-9 rounded-xl border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-bold text-[9px] uppercase tracking-widest shadow-sm active:scale-95 transition-all" onClick={() => { setSelectedPart(part); setCheckinDialogOpen(true); }}>In</Button><Button className="flex-1 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[9px] uppercase tracking-widest shadow-lg active:scale-95 transition-all" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} disabled={(part.remaining_quantity || 0) <= 0}>Out</Button></div>
                   </CardContent>
                 </Card>
               ))
             ) : (
-              <div className="col-span-full h-64 flex flex-col items-center justify-center bg-white/50 rounded-[2.5rem] border border-dashed border-slate-200">
-                <Package className="h-10 w-10 text-slate-200 mb-2" />
-                <p className="text-sm font-medium text-slate-400">No parts matching current filters.</p>
-              </div>
+              <div className="col-span-full h-64 flex flex-col items-center justify-center bg-white/50 rounded-[2.5rem] border border-dashed border-slate-200"><Package className="h-10 w-10 text-slate-200 mb-2" /><p className="text-sm font-medium text-slate-400">No parts matching current filters.</p></div>
             )}
           </div>
         )}
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
-          <div className="flex items-center gap-8">
-            <div className="flex items-center gap-2 px-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Catalog Scope</span>
-              <span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span>
-            </div>
-            <div className="h-4 w-px bg-slate-300 hidden sm:block" />
-            <div className="flex items-center gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span>
-                <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
-                    <SelectTrigger className="w-[60px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]"><SelectValue /></SelectTrigger>
-                    <SelectContent className="rounded-xl border-none shadow-2xl">
-                      {[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}
-                    </SelectContent>
-                </Select>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Previous</Button>
-            <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-widest shadow-inner">
-              Page {page} of {totalPages || 1}
-            </div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Next</Button>
-          </div>
+          <div className="flex items-center gap-8"><div className="flex items-center gap-2 px-2"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Catalog Scope</span><span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span></div><div className="h-4 w-px bg-slate-300 hidden sm:block" /><div className="flex items-center gap-3"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span><Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}><SelectTrigger className="w-[60px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl">{[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}</SelectContent></Select></div></div>
+          <div className="flex items-center gap-2"><Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Previous</Button><div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-widest shadow-inner">Page {page} of {totalPages || 1}</div><Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Next</Button></div>
         </div>
       </div>
 
       <Dialog open={isSaveViewDialogOpen} onOpenChange={setSaveViewDialogOpen}>
-        <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8">
-          <DialogHeader>
-            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Current Layout</DialogTitle>
-            <DialogDescription className="font-medium text-slate-500">
-              Preserve your current column configuration as a reusable template.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="py-6 space-y-2">
-            <Label htmlFor="viewName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">View Label</Label>
-            <Input 
-              id="viewName" 
-              placeholder="e.g. Procurement View" 
-              value={newViewName} 
-              onChange={(e) => setNewViewName(e.target.value)} 
-              className="h-12 rounded-xl bg-slate-50 border-slate-100"
-            />
-          </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="ghost" onClick={() => setSaveViewDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest">Cancel</Button>
-            <Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest h-12 shadow-lg">Save Layout</Button>
-          </DialogFooter>
-        </DialogContent>
+        <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8"><DialogHeader><DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Current Layout</DialogTitle><DialogDescription className="font-medium text-slate-500">Preserve your current column configuration as a reusable template.</DialogDescription></DialogHeader><div className="py-6 space-y-2"><Label htmlFor="viewName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">View Label</Label><Input id="viewName" placeholder="e.g. Procurement View" value={newViewName} onChange={(e) => setNewViewName(e.target.value)} className="h-12 rounded-xl bg-slate-50 border-slate-100" /></div><DialogFooter className="gap-2 sm:gap-0"><Button variant="ghost" onClick={() => setSaveViewDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">Cancel</Button><Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest h-12 shadow-lg">Save Layout</Button></DialogFooter></DialogContent>
       </Dialog>
 
       <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
-          <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-            <DialogHeader>
-              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">New Catalog Entry</DialogTitle>
-              <DialogDescription className="text-slate-500 font-medium">Add a new technical spare part to the organization catalog.</DialogDescription>
-            </DialogHeader>
-          </div>
-          <div className="p-8 overflow-y-auto flex-1">
-            <CreateSparePartForm onPartCreated={handleActionComplete} />
-          </div>
-        </DialogContent>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">New Catalog Entry</DialogTitle><DialogDescription className="text-slate-500 font-medium">Add a new technical spare part to the organization catalog.</DialogDescription></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateSparePartForm onPartCreated={handleActionComplete} /></div></DialogContent>
       </Dialog>
 
       {selectedPart && (
         <>
           <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
-              <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-                <DialogHeader>
-                  <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Catalog Record</DialogTitle>
-                  <DialogDescription className="text-slate-500 font-medium">Update technical metadata for "{selectedPart?.item_name}".</DialogDescription>
-                </DialogHeader>
-              </div>
-              <div className="p-8 overflow-y-auto flex-1">
-                <EditPartForm part={selectedPart} onPartUpdated={handleActionComplete} tableName="spare_parts" />
-              </div>
-            </DialogContent>
+            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Catalog Record</DialogTitle><DialogDescription className="text-slate-500 font-medium">Update technical metadata for "{selectedPart?.item_name}".</DialogDescription></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><EditPartForm part={selectedPart} onPartUpdated={handleActionComplete} tableName="spare_parts" /></div></DialogContent>
           </Dialog>
-
           <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
-            <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
-              <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-out / Issue</DialogTitle></DialogHeader>
-              </div>
-              <div className="p-8 overflow-y-auto flex-1">
-                <CreateTransactionForm
-                  key={`checkout-${selectedPart.id}`}
-                  transactionType="Issue"
-                  onTransactionCreated={handleActionComplete}
-                  initialPart={{...selectedPart, part_type: 'spare_parts'} as any}
-                />
-              </div>
-            </DialogContent>
+            <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-out / Issue</DialogTitle></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm transactionType="Issue" onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'spare_parts'} as any} /></div></DialogContent>
           </Dialog>
-
           <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
-            <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
-              <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-in / Receive</DialogTitle></DialogHeader>
-              </div>
-              <div className="p-8 overflow-y-auto flex-1">
-                <CreateTransactionForm
-                  key={`checkin-${selectedPart.id}`}
-                  transactionType="Receive"
-                  onTransactionCreated={handleActionComplete}
-                  initialPart={{...selectedPart, part_type: 'spare_parts'} as any}
-                />
-              </div>
-            </DialogContent>
+            <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-in / Receive</DialogTitle></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm transactionType="Receive" onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'spare_parts'} as any} /></div></DialogContent>
           </Dialog>
         </>
       )}
@@ -1029,25 +630,23 @@ function CatalogPageContent() {
       <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleActionComplete} tableName="spare_parts" templateFileName="spare_parts_template.csv" columns={visibleColumns} />
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10">
-          <AlertDialogHeader className="space-y-4">
-            <div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0">
-              <Trash2 className="h-8 w-8 text-destructive" />
-            </div>
-            <div className="space-y-2">
-              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Catalog Record?</AlertDialogTitle>
-              <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
-                This will permanently remove <strong>"{selectedPart?.item_name}"</strong> from the catalog. All historical balance data for this SKU will be lost.
-              </AlertDialogDescription>
-            </div>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="mt-10 gap-3">
-            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10"><AlertDialogHeader className="space-y-4"><div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0"><Trash2 className="h-8 w-8 text-destructive" /></div><div className="space-y-2"><AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Catalog Record?</AlertDialogTitle><AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">This will permanently remove <strong>"{selectedPart?.item_name}"</strong> from the catalog. All historical balance data for this SKU will be lost.</AlertDialogDescription></div></AlertDialogHeader><AlertDialogFooter className="mt-10 gap-3"><AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel><AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
       </AlertDialog>
     </AppLayout>
+  );
+}
+
+function CatalogSkeleton() {
+  return (
+    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
+      <Skeleton className="h-4 w-48 rounded-md" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        <Skeleton className="h-20 w-full rounded-[1.25rem]" />
+        <Skeleton className="h-20 w-full rounded-[1.25rem]" />
+        <Skeleton className="h-20 w-full rounded-[1.25rem]" />
+      </div>
+      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
+    </div>
   );
 }
 

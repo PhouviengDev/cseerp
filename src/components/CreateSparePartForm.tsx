@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -48,7 +49,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import type { Category, Group, Project, Uom } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -97,6 +98,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
   
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGeneratingCode, setIsGeneratingCode] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [recordDateOpen, setRecordDateOpen] = useState(false);
@@ -135,6 +137,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
   });
 
   const watchedCategoryId = form.watch('category_id');
+  const watchedGroupId = form.watch('group_id');
   const watchedOpeningQty = form.watch('opening_balance_quantity');
   const watchedOpeningValue = form.watch('opening_balance_value');
   const watchedExchangeRate = form.watch('exchange_rate');
@@ -144,7 +147,6 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
     async function fetchData() {
       try {
         const [catRes, grpRes, projRes, locRes, uomRes] = await Promise.all([
-          // Only fetch categories tagged for Spare Parts
           supabase.from('categories').select('*').eq('module', 'spare_parts').order('name'),
           supabase.from('groups').select('*').order('name'),
           supabase.from('projects').select('*').order('name'),
@@ -156,9 +158,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
         setProjects(projRes.data || []);
         setLocations(locRes.data || []);
         setUoms(uomRes.data || []);
-      } catch (err) {
-        console.error(err);
-      }
+      } catch (err) { console.error(err); }
     }
     fetchData();
   }, []);
@@ -167,25 +167,58 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
     form.setValue('category_id', val);
     setFilteredGroups(allGroups.filter(g => g.category_id === val));
     form.setValue('group_id', '');
-  }
+  };
+
+  const handleAutoGenerateItemCode = useCallback(async (groupId: string) => {
+    if (!groupId) return;
+    const group = allGroups.find(g => g.id === groupId);
+    if (!group) return;
+
+    setIsGeneratingCode(true);
+    try {
+      const prefix = group.code.toUpperCase();
+      const { data, error } = await supabase
+        .from('spare_parts')
+        .select('item_code')
+        .like('item_code', `${prefix}-%`)
+        .order('item_code', { ascending: false })
+        .limit(1);
+
+      if (error) throw error;
+
+      let nextNumber = 1;
+      if (data && data.length > 0) {
+        const lastCode = data[0].item_code;
+        const lastParts = lastCode.split('-');
+        const lastNumStr = lastParts[lastParts.length - 1];
+        const lastNum = parseInt(lastNumStr, 10);
+        if (!isNaN(lastNum)) nextNumber = lastNum + 1;
+      }
+
+      const runningNumber = String(nextNumber).padStart(4, '0');
+      form.setValue('item_code', `${prefix}-${runningNumber}`);
+    } catch (err) {
+      console.error('Error generating item code:', err);
+    } finally {
+      setIsGeneratingCode(false);
+    }
+  }, [allGroups, form]);
+
+  useEffect(() => {
+    if (watchedGroupId) {
+      handleAutoGenerateItemCode(watchedGroupId);
+    }
+  }, [watchedGroupId, handleAutoGenerateItemCode]);
 
   useEffect(() => {
     const qty = Number(watchedOpeningQty) || 0;
     const val = Number(watchedOpeningValue) || 0;
     const rate = Number(watchedExchangeRate) || 1;
-
     let usdTotal = val;
-    if (watchedCurrency !== 'USD' && rate > 0) {
-      usdTotal = val / rate;
-    }
-
+    if (watchedCurrency !== 'USD' && rate > 0) usdTotal = val / rate;
     form.setValue('equivalent_in_usd', usdTotal);
-    
-    if (qty > 0) {
-      form.setValue('unit_price_usd', usdTotal / qty);
-    } else {
-      form.setValue('unit_price_usd', 0);
-    }
+    if (qty > 0) form.setValue('unit_price_usd', usdTotal / qty);
+    else form.setValue('unit_price_usd', 0);
   }, [watchedOpeningQty, watchedOpeningValue, watchedExchangeRate, watchedCurrency, form]);
 
   const handleUploadClick = () => fileInputRef.current?.click();
@@ -207,48 +240,30 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
       toast({ title: 'Image uploaded successfully!' });
     } catch (error) {
       toast({ title: 'Upload Error', description: (error as Error).message, variant: 'destructive' });
-    } finally {
-      setIsUploading(false);
-    }
+    } finally { setIsUploading(false); }
   };
 
   const handleAddNewLocation = async () => {
-    if (!newLocationCode || !newLocationName) {
-      toast({ title: "Validation Error", description: "Please enter both code and name.", variant: "destructive" });
-      return;
-    }
+    if (!newLocationCode || !newLocationName) { toast({ title: "Validation Error", description: "Please enter both code and name.", variant: "destructive" }); return; }
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
     const { data: newLoc, error } = await supabase.from('locations').insert({ code: newLocationCode, name: newLocationName, user_id: user.id }).select().single();
-    if (error) {
-      toast({ title: "Error creating location", description: error.message, variant: "destructive" });
-      return;
-    }
+    if (error) { toast({ title: "Error creating location", description: error.message, variant: "destructive" }); return; }
     setLocations(prev => [...prev, newLoc]);
     toast({ title: "Success", description: "New location created." });
-    setIsNewLocation(false);
-    setNewLocationCode('');
-    setNewLocationName('');
+    setIsNewLocation(false); setNewLocationCode(''); setNewLocationName('');
     form.setValue('location_id', newLoc.id);
   };
 
   const handleAddNewProject = async () => {
-    if (!newProjectCode || !newProjectName) {
-      toast({ title: "Validation Error", description: "Please enter both code and name.", variant: "destructive" });
-      return;
-    }
+    if (!newProjectCode || !newProjectName) { toast({ title: "Validation Error", description: "Please enter both code and name.", variant: "destructive" }); return; }
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
     const { data: newProj, error } = await supabase.from('projects').insert({ code: newProjectCode, name: newProjectName, user_id: user.id }).select().single();
-    if (error) {
-      toast({ title: "Error creating project", description: error.message, variant: "destructive" });
-      return;
-    }
+    if (error) { toast({ title: "Error creating project", description: error.message, variant: "destructive" }); return; }
     setProjects(prev => [...prev, newProj]);
     toast({ title: "Success", description: "New project created." });
-    setIsNewProject(false);
-    setNewProjectCode('');
-    setNewProjectName('');
+    setIsNewProject(false); setNewProjectCode(''); setNewProjectName('');
     form.setValue('project_id', newProj.id);
   };
 
@@ -257,27 +272,20 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated.');
-
       const submissionData = {
         ...values,
         user_id: user.id,
         record_date: values.record_date ? format(values.record_date, 'yyyy-MM-dd') : null,
         remaining_quantity: values.opening_balance_quantity,
         total_quantity: values.opening_balance_quantity,
-        received_quantity: 0,
-        issued_quantity: 0
+        received_quantity: 0, issued_quantity: 0
       };
-
       const { error } = await supabase.from('spare_parts').insert([submissionData]);
       if (error) throw error;
-
       toast({ title: 'Success!', description: 'Spare part added to catalog.' });
       onPartCreated();
-    } catch (error) {
-      toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
-    } finally {
-      setIsSubmitting(false);
-    }
+    } catch (error) { toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
+    } finally { setIsSubmitting(false); }
   }
 
   const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl overflow-hidden";
@@ -293,8 +301,44 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 space-y-8">
+              {/* TOP: Image Identity */}
+              <FormField control={form.control} name="image_url" render={({ field }) => (
+                <FormItem className="mb-8">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                    <ImageIcon className="h-3.5 w-3.5" />
+                    Technical Visual Reference
+                  </FormLabel>
+                  <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
+                  <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 mt-2">
+                    <div className="size-32 rounded-2xl border-2 border-dashed bg-slate-50 flex items-center justify-center overflow-hidden shrink-0 transition-all hover:bg-slate-100">
+                      {field.value ? (
+                        <img src={field.value} alt="Preview" className="h-full w-full object-cover" />
+                      ) : (
+                        <ImageIcon className="h-10 w-10 text-slate-200" />
+                      )}
+                    </div>
+                    <div className="flex flex-col gap-3 justify-center">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button type="button" variant="outline" onClick={handleUploadClick} disabled={isUploading} size="sm" className="rounded-xl h-10 border-slate-200 font-bold text-[10px] uppercase tracking-widest px-5">
+                          {isUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" /> : <Upload className="mr-2 h-3.5 w-3.5" />}
+                          {field.value ? 'Replace' : 'Upload Image'}
+                        </Button>
+                        {field.value && (
+                          <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-destructive/5 rounded-xl h-10 font-bold text-[10px] uppercase tracking-widest px-5" onClick={() => field.onChange('')}>
+                            <Trash2 className="mr-2 h-3.5 w-3.5" />Remove
+                          </Button>
+                        )}
+                      </div>
+                      <p className="text-[10px] text-slate-400 font-medium max-w-[240px] leading-relaxed">
+                        Attach a high-quality photo of the part for identification.
+                      </p>
+                    </div>
+                  </div>
+                </FormItem>
+              )} />
+
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {/* Category, Group, and Project moved here from Card 2 */}
+                  {/* Taxonomy fields reordered to top */}
                   <FormField name="category_id" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Main Category</FormLabel>
@@ -371,8 +415,26 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                   )} />
                   <FormField control={form.control} name="item_code" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Internal SKU / Code *</FormLabel>
-                      <FormControl><Input {...field} placeholder="SP-XXXXX" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                        <Hash className="h-3.5 w-3.5" />
+                        Internal SKU / Code
+                        {isGeneratingCode && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+                      </FormLabel>
+                      <FormControl>
+                        <div className="relative group">
+                          <Input {...field} readOnly value={field.value ?? ''} className="h-10 font-mono pr-10 bg-slate-100 border-slate-200 rounded-xl font-bold px-4 text-xs" placeholder="AUTO-GENERATED" />
+                          <Button 
+                            type="button" 
+                            variant="ghost" 
+                            size="icon" 
+                            className="absolute right-0 top-0 h-10 w-10 opacity-50 hover:opacity-100 transition-opacity"
+                            onClick={() => handleAutoGenerateItemCode(watchedGroupId)}
+                            disabled={isGeneratingCode || !watchedGroupId}
+                          >
+                            <RefreshCw className={cn("h-3.5 w-3.5", isGeneratingCode && "animate-spin")} />
+                          </Button>
+                        </div>
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
@@ -383,41 +445,6 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                     </FormItem>
                   )} />
               </div>
-
-              <FormField control={form.control} name="image_url" render={({ field }) => (
-                <FormItem className="mt-8">
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                    <ImageIcon className="h-3.5 w-3.5" />
-                    Technical Visual Reference
-                  </FormLabel>
-                  <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
-                  <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 mt-2">
-                    <div className="size-32 rounded-2xl border-2 border-dashed bg-slate-50 flex items-center justify-center overflow-hidden shrink-0 transition-all hover:bg-slate-100">
-                      {field.value ? (
-                        <img src={field.value} alt="Preview" className="h-full w-full object-cover" />
-                      ) : (
-                        <ImageIcon className="h-10 w-10 text-slate-200" />
-                      )}
-                    </div>
-                    <div className="flex flex-col gap-3 justify-center">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button type="button" variant="outline" onClick={handleUploadClick} disabled={isUploading} size="sm" className="rounded-xl h-10 border-slate-200 font-bold text-[10px] uppercase tracking-widest px-5">
-                          {isUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" /> : <Upload className="mr-2 h-3.5 w-3.5" />}
-                          {field.value ? 'Replace' : 'Upload Image'}
-                        </Button>
-                        {field.value && (
-                          <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-destructive/5 rounded-xl h-10 font-bold text-[10px] uppercase tracking-widest px-5" onClick={() => field.onChange('')}>
-                            <Trash2 className="mr-2 h-3.5 w-3.5" />Remove
-                          </Button>
-                        )}
-                      </div>
-                      <p className="text-[10px] text-slate-400 font-medium max-w-[240px] leading-relaxed">
-                        Attach a high-quality photo of the part for identification.
-                      </p>
-                    </div>
-                  </div>
-                </FormItem>
-              )} />
           </CardContent>
         </Card>
 
@@ -586,7 +613,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                   <Popover open={recordDateOpen} onOpenChange={setRecordDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
+                        <Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
                           {field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}
                           <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
                         </Button>
