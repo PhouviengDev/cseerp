@@ -157,6 +157,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [isUploading, setIsUploading] = useState(false);
   const [receiveDateOpen, setReceiveDateOpen] = useState(false);
   const [warrantyDateOpen, setWarrantyDateOpen] = useState(false);
+  const [recordDateOpen, setRecordDateOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [categoryPopoverOpen, setCategoryPopoverOpen] = useState(false);
@@ -168,6 +169,8 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [locationPopoverOpen, setLocationPopoverOpen] = useState(false);
   const [floorPopoverOpen, setFloorPopoverOpen] = useState(false);
   const [departmentPopoverOpen, setDepartmentPopoverOpen] = useState(false);
+
+  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl overflow-hidden";
 
   const getDefaultValues = (part: SparePart): EditPartFormValues => {
     return {
@@ -430,6 +433,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   };
 
   async function onSubmit(values: EditPartFormValues) {
+    setIsSubmitting(true);
     try {
       const submissionValues: any = {
         ...values,
@@ -460,10 +464,10 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
     } catch (err) {
       console.error(err);
       toast({ title: 'Error', description: 'Failed to update part.', variant: 'destructive' });
+    } finally {
+        setIsSubmitting(false);
     }
   };
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   return (
     <Form {...form}>
@@ -594,7 +598,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                               <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No project found.</CommandEmpty>
                               <CommandGroup>
                                 {projects.map(p => (
-                                  <CommandItem key={p.id} onSelect={() => { field.onChange(p.id); setProjectPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <CommandItem key={p.id} value={p.name} onSelect={() => { field.onChange(p.id); setProjectPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                     <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", p.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {p.name}
                                   </CommandItem>
@@ -795,7 +799,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                 <FormField control={form.control} name="record_date" render={({ field }) => (
                   <FormItem className="flex flex-col">
                     <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Record Date</FormLabel>
-                    <Popover>
+                    <Popover open={recordDateOpen} onOpenChange={setRecordDateOpen}>
                       <PopoverTrigger asChild>
                         <FormControl>
                           <Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
@@ -804,8 +808,8 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false}>
-                        <CalendarComponent mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                      <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                        <CalendarComponent mode="single" selected={field.value} onSelect={(d) => { if(d) field.onChange(d); setRecordDateOpen(false); }} initialFocus />
                       </PopoverContent>
                     </Popover>
                   </FormItem>
@@ -1168,8 +1172,8 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         </Card>
 
         <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 pb-8">
-            <Button type="submit" size="lg" disabled={form.formState.isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
-              {form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+            <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
+              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
               Save Changes
             </Button>
         </div>
