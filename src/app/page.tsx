@@ -156,8 +156,11 @@ export default function Home() {
           supabase.from('locations').select('*').order('name', { ascending: true })
         ]);
 
+        // Calculate Bulk Inventory total remaining volume
+        const ipVolume = (ipData || []).reduce((acc, curr) => acc + (curr.remaining_quantity || 0), 0);
+
         setSparePartsCount(spCount || 0);
-        setInventoryPartsCount(ipCount || 0);
+        setInventoryPartsCount(ipVolume);
         setAssetPartsCount(apCount || 0);
         setAllLocations(locationsData || []);
         setRecentActivity((monthlyTransactions || []).slice(0, 5) as any);
@@ -298,7 +301,7 @@ export default function Home() {
             icon={FlaskConical} 
             label="Bulk Inventory" 
             value={inventoryPartsCount.toLocaleString()} 
-            sublabel="Stock Items" 
+            sublabel="Total Volume" 
             color="bg-success" 
             trend={5}
           />
