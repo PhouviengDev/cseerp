@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'react';
@@ -220,6 +221,7 @@ const initialColumnsList = [
     { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
     { id: 'brand', label: 'Brand', visible: true, sortable: true },
     { id: 'size', label: 'Size', visible: true, sortable: true },
+    { id: 'opening_balance_quantity', label: 'Opening Balance', visible: true, sortable: true },
     { id: 'received_quantity', label: 'Receive', visible: true, sortable: true },
     { id: 'issued_quantity', label: 'Issue', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
@@ -243,6 +245,7 @@ function InventoryPageContent() {
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isCheckoutDialogOpen, setCheckoutDialogOpen] = useState(false);
   const [isCheckinDialogOpen, setCheckinDialogOpen] = useState(false);
+  const [isSaveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -258,14 +261,13 @@ function InventoryPageContent() {
   const [columns, setColumns] = useState(initialColumnsList);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
       image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120, brand: 120,
-      size: 100, received_quantity: 100, issued_quantity: 100, remaining_quantity: 100,
+      size: 100, opening_balance_quantity: 120, received_quantity: 100, issued_quantity: 100, remaining_quantity: 100,
       category_name: 150, group_name: 150, unit_of_measure: 100, purchase_value: 120,
       unit_price_usd: 120, recorded_by: 150, record_date: 150,
   }));
 
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [savedViews, setSavedViews] = useState<ColumnTemplate[]>([]);
-  const [isSaveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
   const [newViewName, setNewViewName] = useState('');
   const [selectedViewId, setSelectedViewId] = useState<string>('default');
 
@@ -434,6 +436,7 @@ function InventoryPageContent() {
       case 'item_name': return <span className="font-bold text-sm block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
       case 'brand': return <span className="text-xs font-medium text-slate-600 block text-center">{part.brand || '—'}</span>;
       case 'size': return <span className="text-xs font-medium text-slate-600 block text-center">{part.size || '—'}</span>;
+      case 'opening_balance_quantity': return <span className="text-sm font-bold text-slate-900 block text-center">{part.opening_balance_quantity}</span>;
       case 'received_quantity': return <span className="text-sm font-bold text-success block text-center">+{part.received_quantity || 0}</span>;
       case 'issued_quantity': return <span className="text-sm font-bold text-destructive block text-center">-{part.issued_quantity || 0}</span>;
       case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
@@ -678,6 +681,15 @@ function InventoryPageContent() {
                 />
                 
                 <div className="absolute right-2 flex items-center gap-1">
+                  <Button 
+                    variant="outline" 
+                    onClick={handleExport} 
+                    className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600"
+                  >
+                    <Download className="mr-1.5 h-3 w-3 text-primary" />
+                    Export
+                  </Button>
+                  
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary">
@@ -1031,7 +1043,7 @@ function InventoryPageContent() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </AppLayout>
+    </div>
   );
 }
 
