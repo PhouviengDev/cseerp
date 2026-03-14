@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -64,11 +63,13 @@ export function GroupManagement() {
   const [categoryId, setCategoryId] = useState('');
   const [usefulLife, setUsefulLife] = useState('');
 
-  // Filter & Sort State
+  // Filter, Sort & Pagination State
   const [searchQuery, setSearchQuery] = useState('');
   const [moduleFilter, setModuleFilter] = useState<string>('all');
   const [sortColumn, setSortColumn] = useState<string>('code');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(25);
 
   const { toast } = useToast();
 
@@ -119,7 +120,6 @@ export function GroupManagement() {
         result = result.filter(g => g.categories?.module === moduleFilter);
     }
 
-    // Filter
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       result = result.filter(
@@ -130,7 +130,6 @@ export function GroupManagement() {
       );
     }
 
-    // Sort
     result.sort((a, b) => {
       let aVal: any;
       let bVal: any;
@@ -150,6 +149,13 @@ export function GroupManagement() {
 
     return result;
   }, [groups, searchQuery, moduleFilter, sortColumn, sortDirection]);
+
+  const paginatedGroups = useMemo(() => {
+    const start = (page - 1) * rowsPerPage;
+    return filteredAndSortedGroups.slice(start, start + rowsPerPage);
+  }, [filteredAndSortedGroups, page, rowsPerPage]);
+
+  const totalPages = Math.ceil(filteredAndSortedGroups.length / rowsPerPage);
 
   const openFormDialog = (group: Group | null) => {
     setSelectedGroup(group);
@@ -338,8 +344,8 @@ export function GroupManagement() {
                   [...Array(5)].map((_, i) => (
                     <TableRow key={i} className="h-20 border-b border-slate-50"><TableCell colSpan={6} className="px-6"><Skeleton className="h-4 w-full rounded-md" /></TableCell></TableRow>
                   ))
-                ) : filteredAndSortedGroups.length > 0 ? (
-                  filteredAndSortedGroups.map((group) => (
+                ) : paginatedGroups.length > 0 ? (
+                  paginatedGroups.map((group) => (
                     <TableRow key={group.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
                       <TableCell className="px-6 text-center">{getModuleBadge(group.categories?.module)}</TableCell>
                       <TableCell className="px-6 font-mono text-[11px] font-bold text-slate-400">{group.code}</TableCell>
