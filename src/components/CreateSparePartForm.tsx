@@ -318,6 +318,38 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
               )} />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <FormField control={form.control} name="project_id" render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Settings2 className="h-3.5 w-3.5" />Project Context</FormLabel>
+                      <Popover open={projectPopoverOpen} onOpenChange={setProjectPopoverOpen}>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                              <span className="truncate">{field.value ? projects.find(p => p.id === field.value)?.name : "General / Internal"}</span>
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                          <Command>
+                            <CommandInput placeholder="Search project..." className="h-10" />
+                            <CommandList>
+                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No project found.</CommandEmpty>
+                              <CommandGroup>
+                                {projects.map(p => (
+                                  <CommandItem key={p.id} onSelect={() => { field.onChange(p.id); setProjectPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", p.id === field.value ? "opacity-100" : "opacity-0")} />
+                                    {p.name}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                    </FormItem>
+                  )} />
+
                   <FormField control={form.control} name="category_id" render={({ field }) => (
                     <FormItem className="flex flex-col">
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Main Category</FormLabel>
@@ -380,38 +412,6 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                         </PopoverContent>
                       </Popover>
                       <FormMessage />
-                    </FormItem>
-                  )} />
-
-                  <FormField control={form.control} name="project_id" render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Settings2 className="h-3.5 w-3.5" />Project Context</FormLabel>
-                      <Popover open={projectPopoverOpen} onOpenChange={setProjectPopoverOpen}>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                              <span className="truncate">{field.value ? projects.find(p => p.id === field.value)?.name : "General / Internal"}</span>
-                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
-                          <Command>
-                            <CommandInput placeholder="Search project..." className="h-10" />
-                            <CommandList>
-                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No project found.</CommandEmpty>
-                              <CommandGroup>
-                                {projects.map(p => (
-                                  <CommandItem key={p.id} onSelect={() => { field.onChange(p.id); setProjectPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
-                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", p.id === field.value ? "opacity-100" : "opacity-0")} />
-                                    {p.name}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
                     </FormItem>
                   )} />
 
@@ -637,10 +637,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
 
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
-            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-              <MessageSquare className="h-3.5 w-3.5 text-primary"/>
-              Remarks & Notes
-            </CardTitle>
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2"><MessageSquare className="h-3.5 w-3.5 text-primary"/>Remarks & Notes</CardTitle>
           </CardHeader>
           <CardContent className="p-6">
               <FormField control={form.control} name="notes" render={({ field }) => (

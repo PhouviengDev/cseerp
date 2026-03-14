@@ -43,8 +43,7 @@ import {
   ExternalLink,
   ArrowDownLeft,
   ArrowUpRight,
-  RefreshCw,
-  Calculator
+  RefreshCw
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -74,12 +73,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreateSparePartForm } from '@/components/CreateSparePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
 import { CreateTransactionForm } from '@/components/CreateTransactionForm';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Label } from '@/components/ui/label';
 import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -105,10 +104,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v17';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v17';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v17';
-const VIEW_MODE_KEY = 'catalogViewMode_v17';
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v18';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v18';
+const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v18';
+const VIEW_MODE_KEY = 'catalogViewMode_v18';
 
 interface ColumnTemplate {
   id: string;
