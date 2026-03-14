@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'react';
@@ -194,7 +193,7 @@ const SortableHeader = ({
             
             <div 
               onMouseDown={handleMouseDown}
-              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover:header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
+              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover/header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
             />
         </div>
     </TableHead>
@@ -227,6 +226,7 @@ function CatalogPageContent() {
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isCheckoutDialogOpen, setCheckoutDialogOpen] = useState(false);
   const [isCheckinDialogOpen, setCheckinDialogOpen] = useState(false);
+  const [isSaveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
@@ -247,7 +247,6 @@ function CatalogPageContent() {
 
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [savedViews, setSavedViews] = useState<ColumnTemplate[]>([]);
-  const [isSaveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
   const [newViewName, setNewViewName] = useState('');
   const [selectedViewId, setSelectedViewId] = useState<string>('default');
 
@@ -663,7 +662,6 @@ function CatalogPageContent() {
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10"><AlertDialogHeader className="space-y-4"><div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0"><Trash2 className="h-8 w-8 text-destructive" /></div><div className="space-y-2"><AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Catalog Record?</AlertDialogTitle><AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">This will permanently remove <strong>"{selectedPart?.item_name}"</strong> from the catalog. All historical balance data for this SKU will be lost.</AlertDialogDescription></div></AlertDialogHeader><AlertDialogFooter className="mt-10 gap-3"><AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel><AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
       </AlertDialog>
-    </div>
     </AppLayout>
   );
 }

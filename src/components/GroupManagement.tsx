@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -199,6 +198,7 @@ export function GroupManagement() {
         });
         
         const nextNum = String(maxNum + 1);
+        // Bulk Inventory uses X1 format, others use X-1
         if (formModule === 'inventory_parts') {
           setCode(`${prefix}${nextNum}`);
         } else {

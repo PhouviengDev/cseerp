@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -70,7 +69,7 @@ const formatWithCommas = (value: string | number | undefined | null) => {
 const formSchema = z.object({
   part_type: z.enum(['spare_parts', 'inventory_parts', 'asset_parts']),
   item_code: z.string().min(1, "Please select an item."),
-  item_name: z.string().min(2, 'Name must be at least 2 chars.'),
+  item_name: z.string().min(2, 'Name must be at least 2 characters.'),
   unit_of_measure: z.string().optional(),
   unit_price: z.coerce.number().optional(),
   currency: z.string().optional(),
@@ -95,12 +94,12 @@ const formSchema = z.object({
   // Universal
   remaining_quantity: z.coerce.number().optional(),
 }).superRefine((data, ctx) => {
-  // Prevent issuing more than what is remaining
+  // Strict stock validation for field deployment
   if (data.issued_quantity !== undefined && data.remaining_quantity !== undefined && data.issued_quantity > 0) {
     if (data.issued_quantity > data.remaining_quantity) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: `Issuance cannot exceed remaining stock (${data.remaining_quantity} available).`,
+        message: `Deployment volume exceeds remaining catalog stock (${data.remaining_quantity} available).`,
         path: ["issued_quantity"],
       });
     }
@@ -260,7 +259,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
     if (selectedPart) {
          form.setValue('item_code', selectedPart.item_code!, { shouldValidate: true });
          form.setValue('item_name', selectedPart.item_name!, { shouldValidate: true });
-         form.setValue('unit_of_measure', selectedPart.uom?.name || '');
+         form.setValue('unit_of_measure', (selectedPart as any).unit_of_measure || selectedPart.uom?.name || '');
          form.setValue('unit_price', selectedPart.unit_price_usd || 0);
          form.setValue('currency', selectedPart.original_currency || 'USD');
          form.setValue('remaining_quantity', selectedPart.remaining_quantity || 0);
@@ -278,7 +277,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
               <Package className="h-3.5 w-3.5 text-primary"/>
-              Item Selection
+              Item selection
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
