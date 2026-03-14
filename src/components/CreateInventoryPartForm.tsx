@@ -45,13 +45,14 @@ import {
   User,
   Briefcase,
   Check,
-  ChevronsUpDown
+  ChevronsUpDown,
+  MapPin
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { useEffect, useState, useRef, useCallback } from 'react';
-import type { Category, Group, Project, Uom } from '@/types';
+import type { Category, Group, Project, Uom, Location } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -73,6 +74,7 @@ const formSchema = z.object({
   group_id: z.string().min(1, 'Group classification is required.'),
   category_id: z.string().optional(),
   project_id: z.string().optional(),
+  location_id: z.string().min(1, 'Location is required.'),
   uom_id: z.string().min(1, 'Unit of Measure is required.'),
   opening_balance_quantity: z.coerce.number().min(0),
   opening_balance_value: z.coerce.number().min(0),
@@ -93,6 +95,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
   const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [locations, setLocations] = useState<Location[]>([]);
   const [uoms, setUoms] = useState<Uom[]>([]);
   
   const [isUploading, setIsUploading] = useState(false);
@@ -104,6 +107,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
   const [categoryPopoverOpen, setCategoryPopoverOpen] = useState(false);
   const [groupPopoverOpen, setGroupPopoverOpen] = useState(false);
   const [projectPopoverOpen, setProjectPopoverOpen] = useState(false);
+  const [locationPopoverOpen, setLocationPopoverOpen] = useState(false);
 
   const form = useForm<CreateInventoryPartFormValues>({
     resolver: zodResolver(formSchema),
@@ -116,6 +120,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
       group_id: '',
       category_id: '',
       project_id: '',
+      location_id: '',
       uom_id: '',
       opening_balance_quantity: 0,
       opening_balance_value: 0,
@@ -139,15 +144,17 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
   useEffect(() => {
     async function fetchData() {
       try {
-        const [catRes, grpRes, projRes, uomRes] = await Promise.all([
+        const [catRes, grpRes, projRes, locRes, uomRes] = await Promise.all([
           supabase.from('categories').select('*').eq('module', 'inventory_parts').order('name'),
           supabase.from('groups').select('*').order('name'),
           supabase.from('projects').select('*').order('name'),
+          supabase.from('locations').select('*').order('name'),
           supabase.from('uom').select('*').order('name')
         ]);
         setAllCategories(catRes.data || []);
         setAllGroups(grpRes.data || []);
         setProjects(projRes.data || []);
+        setLocations(locRes.data || []);
         setUoms(uomRes.data || []);
       } catch (err) {
         console.error(err);

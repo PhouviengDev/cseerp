@@ -41,7 +41,8 @@ import {
   ExternalLink,
   ArrowDownLeft,
   ArrowUpRight,
-  RefreshCw
+  RefreshCw,
+  Filter as FilterIcon
 } from 'lucide-react';
 import {
   DropdownMenu,
