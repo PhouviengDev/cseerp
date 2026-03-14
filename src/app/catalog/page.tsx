@@ -79,6 +79,7 @@ import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
 import { CreateTransactionForm } from '@/components/CreateTransactionForm';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Label } from '@/components/ui/label';
 import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -104,10 +105,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v16';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v16';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v16';
-const VIEW_MODE_KEY = 'catalogViewMode_v16';
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v17';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v17';
+const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v17';
+const VIEW_MODE_KEY = 'catalogViewMode_v17';
 
 interface ColumnTemplate {
   id: string;
@@ -232,7 +233,7 @@ function CatalogPageContent() {
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(25);
-  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortColumn, setSortColumn] = useState<string>('item_code');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   const router = useRouter();
@@ -636,7 +637,20 @@ function CatalogPageContent() {
       </div>
 
       <Dialog open={isSaveViewDialogOpen} onOpenChange={setSaveViewDialogOpen}>
-        <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8"><DialogHeader><DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Current Layout</DialogTitle><DialogDescription className="font-medium text-slate-500">Preserve your current column configuration as a reusable template.</DialogDescription></DialogHeader><div className="py-6 space-y-2"><Label htmlFor="viewName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">View Label</Label><Input id="viewName" placeholder="e.g. Procurement View" value={newViewName} onChange={(e) => setNewViewName(e.target.value)} className="h-12 rounded-xl bg-slate-50 border-slate-100" /></div><DialogFooter className="gap-2 sm:gap-0"><Button variant="ghost" onClick={() => setSaveViewDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">Cancel</Button><Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest h-12 shadow-lg">Save Layout</Button></DialogFooter></DialogContent>
+        <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Current Layout</DialogTitle>
+            <DialogDescription className="font-medium text-slate-500">Preserve your current column configuration as a reusable template.</DialogDescription>
+          </DialogHeader>
+          <div className="py-6 space-y-2">
+            <Label htmlFor="viewName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">View Label</Label>
+            <Input id="viewName" placeholder="e.g. Procurement View" value={newViewName} onChange={(e) => setNewViewName(e.target.value)} className="h-12 rounded-xl bg-slate-50 border-slate-100" />
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="ghost" onClick={() => setSaveViewDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">Cancel</Button>
+            <Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest h-12 shadow-lg">Save Layout</Button>
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
 
       <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>

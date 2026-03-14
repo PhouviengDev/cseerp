@@ -44,7 +44,9 @@ import {
   Trash2,
   User,
   MessageSquare,
-  Maximize
+  Maximize,
+  ChevronsUpDown,
+  Check
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
@@ -54,6 +56,7 @@ import type { Category, Group, Project, Uom } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 
 const formatWithCommas = (value: string | number | undefined | null) => {
   if (value === undefined || value === null || value === '') return '';
@@ -104,14 +107,10 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [recordDateOpen, setRecordDateOpen] = useState(false);
-
-  const [isNewLocation, setIsNewLocation] = useState(false);
-  const [newLocationName, setNewLocationName] = useState('');
-  const [newLocationCode, setNewLocationCode] = useState('');
-
-  const [isNewProject, setIsNewProject] = useState(false);
-  const [newProjectName, setNewProjectName] = useState('');
-  const [newProjectCode, setNewProjectCode] = useState('');
+  const [categoryPopoverOpen, setCategoryPopoverOpen] = useState(false);
+  const [groupPopoverOpen, setGroupPopoverOpen] = useState(false);
+  const [projectPopoverOpen, setProjectPopoverOpen] = useState(false);
+  const [locationPopoverOpen, setLocationPopoverOpen] = useState(false);
 
   const form = useForm<CreateSparePartFormValues>({
     resolver: zodResolver(formSchema),
@@ -247,30 +246,6 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
     } finally { setIsUploading(false); }
   };
 
-  const handleAddNewLocation = async () => {
-    if (!newLocationCode || !newLocationName) { toast({ title: "Validation Error", description: "Please enter both code and name.", variant: "destructive" }); return; }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data: newLoc, error } = await supabase.from('locations').insert({ code: newLocationCode, name: newLocationName, user_id: user.id }).select().single();
-    if (error) { toast({ title: "Error creating location", description: error.message, variant: "destructive" }); return; }
-    setLocations(prev => [...prev, newLoc]);
-    toast({ title: "Success", description: "New location created." });
-    setIsNewLocation(false); setNewLocationCode(''); setNewLocationName('');
-    form.setValue('location_id', newLoc.id);
-  };
-
-  const handleAddNewProject = async () => {
-    if (!newProjectCode || !newProjectName) { toast({ title: "Validation Error", description: "Please enter both code and name.", variant: "destructive" }); return; }
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data: newProj, error } = await supabase.from('projects').insert({ code: newProjectCode, name: newProjectName, user_id: user.id }).select().single();
-    if (error) { toast({ title: "Error creating project", description: error.message, variant: "destructive" }); return; }
-    setProjects(prev => [...prev, newProj]);
-    toast({ title: "Success", description: "New project created." });
-    setIsNewProject(false); setNewProjectCode(''); setNewProjectName('');
-    form.setValue('project_id', newProj.id);
-  };
-
   async function onSubmit(values: CreateSparePartFormValues) {
     setIsSubmitting(true);
     try {
@@ -305,7 +280,6 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 space-y-8">
-              {/* TOP: Image Identity */}
               <FormField control={form.control} name="image_url" render={({ field }) => (
                 <FormItem className="mb-8">
                   <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
@@ -342,73 +316,102 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
               )} />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {/* Taxonomy fields reordered to top */}
-                  <FormField name="category_id" render={({ field }) => (
-                    <FormItem>
+                  <FormField control={form.control} name="category_id" render={({ field }) => (
+                    <FormItem className="flex flex-col">
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Main Category</FormLabel>
-                      <Select onValueChange={handleCategoryChange} value={field.value || ''}>
-                        <FormControl>
-                          <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
-                            <SelectValue placeholder="Select classification" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent className="rounded-xl border-none shadow-2xl">
-                          {categories.map(c => <SelectItem key={c.id} value={c.id} className="text-xs py-2.5">{c.code} — {c.name}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
+                      <Popover open={categoryPopoverOpen} onOpenChange={setCategoryPopoverOpen}>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                              <span className="truncate">{field.value ? allCategories.find(c => c.id === field.value)?.name : "Select category"}</span>
+                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                          <Command>
+                            <CommandInput placeholder="Search category..." className="h-10" />
+                            <CommandList>
+                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No category found.</CommandEmpty>
+                              <CommandGroup>
+                                {categories.map(c => (
+                                  <CommandItem key={c.id} onSelect={() => { handleCategoryChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.id === field.value ? "opacity-100" : "opacity-0")} />
+                                    {c.code} — {c.name}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                     </FormItem>
                   )} />
                   
                   <FormField control={form.control} name="group_id" render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="flex flex-col">
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Package className="h-3.5 w-3.5" />Technical Group *</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value || ''} disabled={!watchedCategoryId}>
-                        <FormControl>
-                          <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
-                            <SelectValue placeholder={watchedCategoryId ? "Select group" : "Pick category first"} />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent className="rounded-xl border-none shadow-2xl">
-                          {filteredGroups.map(g => <SelectItem key={g.id} value={g.id} className="text-xs py-2.5">{g.code} — {g.name}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
+                      <Popover open={groupPopoverOpen} onOpenChange={setGroupPopoverOpen}>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")} disabled={!watchedCategoryId}>
+                              <span className="truncate">{field.value ? allGroups.find(g => g.id === field.value)?.name : (watchedCategoryId ? "Select group" : "Pick category first")}</span>
+                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                          <Command>
+                            <CommandInput placeholder="Search group..." className="h-10" />
+                            <CommandList>
+                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No group found.</CommandEmpty>
+                              <CommandGroup>
+                                {filteredGroups.map(g => (
+                                  <CommandItem key={g.id} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", g.id === field.value ? "opacity-100" : "opacity-0")} />
+                                    {g.code} — {g.name}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                       <FormMessage />
                     </FormItem>
                   )} />
 
-                  <div className="flex flex-col gap-2">
-                    <FormField control={form.control} name="project_id" render={({ field }) => (
-                      <FormItem>
-                        <div className="flex items-center justify-between">
-                          <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Settings2 className="h-3.5 w-3.5" />Project Context</FormLabel>
-                          {!isNewProject && <Button type="button" variant="ghost" onClick={() => setIsNewProject(true)} className="h-6 px-2 text-[8px] uppercase font-bold text-primary hover:bg-primary/5 rounded-md">+ Create</Button>}
-                        </div>
-                        <Select onValueChange={field.onChange} value={field.value || ''}>
+                  <FormField control={form.control} name="project_id" render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Settings2 className="h-3.5 w-3.5" />Project Context</FormLabel>
+                      <Popover open={projectPopoverOpen} onOpenChange={setProjectPopoverOpen}>
+                        <PopoverTrigger asChild>
                           <FormControl>
-                            <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
-                              <SelectValue placeholder="General / Internal" />
-                            </SelectTrigger>
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                              <span className="truncate">{field.value ? projects.find(p => p.id === field.value)?.name : "General / Internal"}</span>
+                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                            </Button>
                           </FormControl>
-                          <SelectContent className="rounded-xl border-none shadow-2xl">
-                            {projects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs py-2.5">{p.name}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </FormItem>
-                    )} />
-                    {isNewProject && (
-                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-3 animate-in slide-in-from-top-2">
-                        <p className="text-[10px] font-bold text-slate-900 uppercase">New Project</p>
-                        <div className="grid grid-cols-2 gap-2">
-                          <Input placeholder="Code" value={newProjectCode} onChange={e => setNewProjectCode(e.target.value)} className="h-8 text-[10px]" />
-                          <Input placeholder="Name" value={newProjectName} onChange={e => setNewProjectName(e.target.value)} className="h-8 text-[10px]" />
-                        </div>
-                        <div className="flex justify-end gap-2">
-                          <Button type="button" variant="ghost" size="sm" onClick={() => setIsNewProject(false)} className="h-7 text-[9px]">Cancel</Button>
-                          <Button type="button" size="sm" onClick={handleAddNewProject} className="h-7 text-[9px]">Save</Button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                          <Command>
+                            <CommandInput placeholder="Search project..." className="h-10" />
+                            <CommandList>
+                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No project found.</CommandEmpty>
+                              <CommandGroup>
+                                {projects.map(p => (
+                                  <CommandItem key={p.id} onSelect={() => { field.onChange(p.id); setProjectPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", p.id === field.value ? "opacity-100" : "opacity-0")} />
+                                    {p.name}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                    </FormItem>
+                  )} />
 
                   <FormField control={form.control} name="item_name" render={({ field }) => (
                     <FormItem>
@@ -461,40 +464,38 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
           </CardHeader>
           <CardContent className="p-6 space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  <div className="flex flex-col gap-2">
-                    <FormField control={form.control} name="location_id" render={({ field }) => (
-                      <FormItem>
-                        <div className="flex items-center justify-between">
-                          <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Physical Site *</FormLabel>
-                          {!isNewLocation && <Button type="button" variant="ghost" onClick={() => setIsNewLocation(true)} className="h-6 px-2 text-[8px] uppercase font-bold text-primary hover:bg-primary/5 rounded-md">+ Create</Button>}
-                        </div>
-                        <Select onValueChange={field.onChange} value={field.value || ''}>
+                  <FormField control={form.control} name="location_id" render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Physical Site *</FormLabel>
+                      <Popover open={locationPopoverOpen} onOpenChange={setLocationPopoverOpen}>
+                        <PopoverTrigger asChild>
                           <FormControl>
-                            <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
-                              <SelectValue placeholder="Select site" />
-                            </SelectTrigger>
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                              <span className="truncate">{field.value ? locations.find(l => l.id === field.value)?.name : "Select site"}</span>
+                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                            </Button>
                           </FormControl>
-                          <SelectContent className="rounded-xl border-none shadow-2xl">
-                            {locations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs py-2.5">{l.name}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )} />
-                    {isNewLocation && (
-                      <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-3 animate-in slide-in-from-top-2">
-                        <p className="text-[10px] font-bold text-slate-900 uppercase">New Location</p>
-                        <div className="grid grid-cols-2 gap-2">
-                          <Input placeholder="Code" value={newLocationCode} onChange={e => setNewLocationCode(e.target.value)} className="h-8 text-[10px]" />
-                          <Input placeholder="Name" value={newLocationName} onChange={e => setNewLocationName(e.target.value)} className="h-8 text-[10px]" />
-                        </div>
-                        <div className="flex justify-end gap-2">
-                          <Button type="button" variant="ghost" size="sm" onClick={() => setIsNewLocation(false)} className="h-7 text-[9px]">Cancel</Button>
-                          <Button type="button" size="sm" onClick={handleAddNewLocation} className="h-7 text-[9px]">Save</Button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                          <Command>
+                            <CommandInput placeholder="Search location..." className="h-10" />
+                            <CommandList>
+                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No location found.</CommandEmpty>
+                              <CommandGroup>
+                                {locations.map(l => (
+                                  <CommandItem key={l.id} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", l.id === field.value ? "opacity-100" : "opacity-0")} />
+                                    {l.name}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
 
                   <FormField control={form.control} name="stock_name" render={({ field }) => (
                     <FormItem>
