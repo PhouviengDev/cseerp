@@ -68,7 +68,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { format, addMonths, isValid } from 'date-fns';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
-import type { SparePart, Category, Group, Location, Type, Color, Project, Condition, Floor, Department, Uom } from '@/types';
+import type { Category, Group, Location, Type, Color, Project, Condition, Floor, Department, Uom } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
@@ -751,6 +751,87 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           </CardContent>
         </Card>
 
+        {tableName === 'inventory_parts' && (
+          <Card className={cn("border shadow-sm", cardStyle)}>
+            <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+              <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+                <ClipboardList className="h-3.5 w-3.5 text-primary"/>
+                Inventory Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <FormField control={form.control} name="opening_balance_quantity" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Opening Balance Quantity</FormLabel>
+                  <FormControl><Input type="number" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="opening_balance_value" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Opening Balance Value</FormLabel>
+                  <FormControl>
+                    <Input 
+                      type="text" 
+                      placeholder="0" 
+                      className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs" 
+                      value={formatWithCommas(field.value)}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/,/g, '');
+                        if (val === '' || /^\d*\.?\d*$/.test(val)) field.onChange(val);
+                      }}
+                    />
+                  </FormControl>
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="unit_price_usd" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Unit Price (USD)</FormLabel>
+                  <FormControl><Input type="number" step="0.01" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="uom_id" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Boxes className="h-3.5 w-3.5" />Unit of Measure</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value || ''}>
+                    <FormControl>
+                      <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
+                        <SelectValue placeholder="Select UoM" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent className="rounded-xl border-none shadow-2xl">
+                      {uoms.map(u => <SelectItem key={u.id} value={u.id} className="text-xs py-2.5">{u.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="recorded_by" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Recorded By</FormLabel>
+                  <FormControl><Input {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="record_date" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Record Date</FormLabel>
+                  <Popover open={recordDateOpen} onOpenChange={setRecordDateOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
+                          {field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}
+                          <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                      <CalendarComponent mode="single" selected={field.value} onSelect={(d) => { if(d) field.onChange(d); setRecordDateOpen(false); }} initialFocus />
+                    </PopoverContent>
+                  </Popover>
+                </FormItem>
+              )} />
+            </CardContent>
+          </Card>
+        )}
+
         {categoryType === 'computer' && (
           <Card className={cn("border shadow-sm", cardStyle)}>
             <CardHeader className="bg-primary/5 pb-4 border-b border-primary/10">
@@ -816,7 +897,304 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
 
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
-            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2"><MessageSquare className="h-3.5 w-3.5 text-primary"/>Remarks & Notes</CardTitle>
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <Banknote className="h-3.5 w-3.5 text-primary"/>
+              Finance & Lifecycle
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="flex gap-0 items-end">
+                <FormField control={form.control} name="original_currency" render={({ field }) => (
+                  <FormItem className="w-[80px] shrink-0">
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Curr.</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl><SelectTrigger className="rounded-r-none border-r-0 h-10 bg-slate-50/50 border-slate-200 rounded-l-xl font-bold px-3 text-xs"><SelectValue /></SelectTrigger></FormControl>
+                      <SelectContent className="rounded-xl border-none shadow-2xl">
+                        <SelectItem value="USD">USD</SelectItem>
+                        <SelectItem value="LAK">LAK</SelectItem>
+                        <SelectItem value="THB">THB</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="purchase_value" render={({ field }) => (
+                  <FormItem className="flex-1">
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Acquisition Cost</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="text" 
+                        placeholder="0" 
+                        className="rounded-l-none h-10 bg-slate-50/50 border-slate-200 rounded-r-xl font-bold px-4 text-xs" 
+                        value={formatWithCommas(field.value)}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/,/g, '');
+                          if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                            field.onChange(val);
+                          }
+                        }}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )} />
+              </div>
+
+              {originalCurrency !== 'USD' && (
+                <>
+                  <FormField control={form.control} name="exchange_rate" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Exchange Rate
+                      </FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="text" 
+                          placeholder="Rate to 1 USD" 
+                          className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"
+                          value={formatWithCommas(field.value)}
+                          onChange={(e) => {
+                            const val = e.target.value.replace(/,/g, '');
+                            if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                              field.onChange(val);
+                            }
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (
+                    <FormItem>
+                      <div className="flex items-center justify-between">
+                        <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                          <Banknote className="h-3.5 w-3.5" />
+                          Cost (USD)
+                        </FormLabel>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="sm" className="h-6 px-2 text-[9px] uppercase font-bold text-primary hover:bg-primary/5 rounded-md">
+                              <RefreshCw className="h-3 w-3 mr-1" />
+                              Auto-Fill
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl">
+                            <DropdownMenuItem onClick={() => {
+                              const val = (form.getValues('purchase_value') || 0);
+                              form.setValue('equivalent_in_usd', val, { shouldDirty: true });
+                            }} className="text-xs py-2.5">
+                              Cost directly
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => {
+                              const val = (form.getValues('purchase_value') || 0) * (form.getValues('exchange_rate') || 1);
+                              form.setValue('equivalent_in_usd', val, { shouldDirty: true });
+                            }} className="text-xs py-2.5">
+                              Multiply (Cost * Rate)
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                      <FormControl>
+                        <Input 
+                          type="text" 
+                          placeholder="0"
+                          className="h-10 bg-primary/5 border-primary/10 rounded-xl font-bold px-4 text-xs text-primary shadow-inner" 
+                          value={formatWithCommas(field.value)}
+                          onChange={(e) => {
+                            const val = e.target.value.replace(/,/g, '');
+                            if (val === '' || /^\d*\.?\d*$/.test(val)) {
+                              field.onChange(val);
+                            }
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </>
+              )}
+
+              <FormField control={form.control} name="asset_po_number" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Asset PO Number</FormLabel>
+                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="PO Reference" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                </FormItem>
+              )} />
+
+              <FormField control={form.control} name="receive_date" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Receive Date</FormLabel>
+                  <Popover open={receiveDateOpen} onOpenChange={setReceiveDateOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
+                          {field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}
+                          <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                      <CalendarComponent mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setReceiveDateOpen(false); }} defaultMonth={field.value || new Date()} initialFocus />
+                    </PopoverContent>
+                  </Popover>
+                </FormItem>
+              )} />
+              
+              <FormField control={form.control} name="useful_life" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Clock className="h-3.5 w-3.5" />Service Life (Yrs)</FormLabel>
+                  <FormControl><Input type="number" placeholder="e.g. 5" {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+
+              <FormField control={form.control} name="warranty_period" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />Warranty (Months)</FormLabel>
+                  <FormControl><Input type="number" placeholder="e.g. 12" {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                </FormItem>
+              )} />
+
+              <FormField control={form.control} name="warranty_expiry" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />Warranty Expiry</FormLabel>
+                  <Popover open={warrantyDateOpen} onOpenChange={setWarrantyDateOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
+                          {field.value ? format(field.value, 'MMM do, yyyy') : <span>mm/dd/yyyy</span>}
+                          <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                      <CalendarComponent mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setWarrantyDateOpen(false); }} initialFocus />
+                    </PopoverContent>
+                  </Popover>
+                </FormItem>
+              )} />
+          </CardContent>
+        </Card>
+
+        <Card className={cn("border shadow-sm", cardStyle)}>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <MapPin className="h-3.5 w-3.5 text-primary"/>
+              Logistics & Storage
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <FormField control={form.control} name="location_id" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Storage Location</FormLabel>
+                  <Popover open={locationPopoverOpen} onOpenChange={setLocationPopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                          <span className="truncate">{field.value ? locations.find(l => l.id === field.value)?.name : "Select location"}</span>
+                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                      <Command>
+                        <CommandInput placeholder="Search location..." className="h-10" />
+                        <CommandList>
+                          <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No location found.</CommandEmpty>
+                          <CommandGroup>
+                            {locations.map(l => (
+                              <CommandItem key={l.id} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", l.id === field.value ? "opacity-100" : "opacity-0")} />
+                                {l.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="floor_id" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Layers className="h-3.5 w-3.5" />Floor Level</FormLabel>
+                  <Popover open={floorPopoverOpen} onOpenChange={setFloorPopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                          <span className="truncate">{field.value ? floors.find(f => f.id === field.value)?.name : "Select floor"}</span>
+                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                      <Command>
+                        <CommandInput placeholder="Search floor..." className="h-10" />
+                        <CommandList>
+                          <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No floor found.</CommandEmpty>
+                          <CommandGroup>
+                            {floors.map(f => (
+                              <CommandItem key={f.id} onSelect={() => { field.onChange(f.id); setFloorPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", f.id === field.value ? "opacity-100" : "opacity-0")} />
+                                {f.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="department_id" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Briefcase className="h-3.5 w-3.5" />Department</FormLabel>
+                  <Popover open={departmentPopoverOpen} onOpenChange={setDepartmentPopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                          <span className="truncate">{field.value ? departments.find(d => d.id === field.value)?.name : "Select department"}</span>
+                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                      <Command>
+                        <CommandInput placeholder="Search department..." className="h-10" />
+                        <CommandList>
+                          <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No department found.</CommandEmpty>
+                          <CommandGroup>
+                            {departments.map(d => (
+                              <CommandItem key={d.id} onSelect={() => { field.onChange(d.id); setDepartmentPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", d.id === field.value ? "opacity-100" : "opacity-0")} />
+                                {d.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </FormItem>
+              )} />
+              
+              <FormField control={form.control} name="location_details" render={({ field }) => (
+                <FormItem className="md:col-span-3">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Location Details</FormLabel>
+                  <FormControl>
+                    <Textarea placeholder="Specific shelf, bin, or room notes..." {...field} value={field.value ?? ''} className="min-h-[80px] bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-colors py-3 text-xs" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+          </CardContent>
+        </Card>
+
+        <Card className={cn("border shadow-sm", cardStyle)}>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
+              <MessageSquare className="h-3.5 w-3.5 text-primary"/>
+              Remarks & Notes
+            </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
               <FormField control={form.control} name="notes" render={({ field }) => (
