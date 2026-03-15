@@ -211,6 +211,7 @@ const initialColumnsList = [
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
     { id: 'unit_price_usd', label: 'Unit Price', visible: true, sortable: true },
+    { id: 'remaining_cost_usd', label: 'Remaining Cost', visible: true, sortable: true },
 ];
 
 function CatalogPageContent() {
@@ -239,7 +240,7 @@ function CatalogPageContent() {
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
       image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120,
       opening_balance_quantity: 120, remaining_quantity: 100, minimum_quantity: 100,
-      category_name: 150, group_name: 150, unit_price_usd: 120, project_name: 150,
+      category_name: 150, group_name: 150, unit_price_usd: 120, remaining_cost_usd: 140, project_name: 150,
       unit_of_measure: 120,
   }));
 
@@ -398,6 +399,10 @@ function CatalogPageContent() {
       case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || part.unit_of_measure || '—'}</span>;
       case 'minimum_quantity': return <span className="text-[11px] font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
       case 'unit_price_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
+      case 'remaining_cost_usd': {
+        const cost = (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
+        return <span className="font-mono text-[10px] font-bold text-primary block text-center">${cost.toFixed(2)}</span>;
+      }
       case 'status':
         const status = getPartStatus(part);
         return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
@@ -426,6 +431,7 @@ function CatalogPageContent() {
             case 'project_name': return (part as any).projects?.name;
             case 'status': return getPartStatus(part);
             case 'unit_of_measure': return part.uom?.name || part.unit_of_measure;
+            case 'remaining_cost_usd': return (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
             default: return (part as any)[column];
           }
         }
@@ -465,6 +471,7 @@ function CatalogPageContent() {
           case 'project_name': val = (part as any).projects?.name; break;
           case 'status': val = getPartStatus(part); break;
           case 'unit_of_measure': val = part.uom?.name || part.unit_of_measure; break;
+          case 'remaining_cost_usd': val = ((part.remaining_quantity || 0) * (part.unit_price_usd || 0)).toFixed(2); break;
           default: val = (part as any)[col.id];
         }
         row[col.label] = val ?? '';
@@ -601,8 +608,8 @@ function CatalogPageContent() {
                             ))}
                             <TableCell className="text-right pr-10 align-middle">
                               <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                                <Button variant="ghost" size="icon" onClick={() => { setSelectedPart(part); setEditDialogOpen(true); }} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
-                                <Button variant="ghost" size="icon" onClick={() => { setSelectedPart(part); setDeleteDialogOpen(true); }} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                                <Button variant="ghost" size="icon" onClick={() => { setSelectedPart(part); setEditDialogOpen(true); }} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm transition-all text-slate-600" title="Edit Record"><Edit className="h-4 w-4" /></Button>
+                                <Button variant="ghost" size="icon" onClick={() => { setSelectedPart(part); setDeleteDialogOpen(true); }} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm" title="Delete Part"><Trash2 className="h-4 w-4" /></Button>
                               </div>
                             </TableCell>
                           </TableRow>
