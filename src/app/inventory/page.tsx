@@ -206,7 +206,7 @@ const SortableHeader = ({
             
             <div 
               onMouseDown={handleMouseDown}
-              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover:header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
+              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover/header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
             />
         </div>
     </TableHead>
@@ -338,20 +338,13 @@ function InventoryPageContent() {
               setColumns(newColumns as typeof initialColumnsList);
           }
         }
-
         const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
         if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
-
         const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
         if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
-
         const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
-        if (savedViewMode === 'grid' || savedViewMode === 'list') {
-          setViewMode(savedViewMode as 'list' | 'grid');
-        }
-      } catch (e) {
-        console.error("Failed to load configs", e);
-      }
+        if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as 'list' | 'grid');
+      } catch (e) { console.error(e); }
     }
     setIsInitialLoad(false);
   }, []);
@@ -468,20 +461,20 @@ function InventoryPageContent() {
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
       case 'image': return <div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div>;
-      case 'item_code': return <span className="font-bold text-foreground font-mono text-xs block text-center">{part.item_code}</span>;
-      case 'item_name': return <span className="font-bold text-sm block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
-      case 'brand': return <span className="text-xs font-medium text-slate-600 block text-center">{part.brand || '—'}</span>;
-      case 'size': return <span className="text-xs font-medium text-slate-600 block text-center">{part.size || '—'}</span>;
-      case 'opening_balance_quantity': return <span className="text-sm font-bold text-slate-900 block text-center">{part.opening_balance_quantity}</span>;
-      case 'received_quantity': return <span className="text-sm font-bold text-success block text-center">+{part.received_quantity || 0}</span>;
-      case 'issued_quantity': return <span className="text-sm font-bold text-destructive block text-center">-{part.issued_quantity || 0}</span>;
+      case 'item_code': return <span className="font-bold text-foreground font-mono text-[10px] block text-center">{part.item_code}</span>;
+      case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
+      case 'brand': return <span className="text-[10px] font-medium text-slate-600 block text-center">{part.brand || '—'}</span>;
+      case 'size': return <span className="text-[10px] font-medium text-slate-600 block text-center">{part.size || '—'}</span>;
+      case 'opening_balance_quantity': return <span className="px-4 text-[11px] font-bold text-slate-500 block text-center">{part.opening_balance_quantity || 0}</span>;
+      case 'received_quantity': return <span className="text-[11px] font-bold text-success block text-center">+{part.received_quantity || 0}</span>;
+      case 'issued_quantity': return <span className="text-[11px] font-bold text-destructive block text-center">-{part.issued_quantity || 0}</span>;
       case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
-      case 'group_name': return <span className="text-xs font-medium text-slate-600 block text-center">{part.groups?.name}</span>;
-      case 'remaining_quantity': return <span className="text-sm font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
-      case 'minimum_quantity': return <span className="text-xs font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
-      case 'purchase_value': return <span className="font-mono text-xs block text-center">{(part.opening_balance_value || 0).toLocaleString('en-US', { style: 'currency', currency: part.original_currency || 'USD' })}</span>;
-      case 'unit_price_usd': return <span className="font-mono text-xs font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
-      case 'project_name': return <span className="text-xs font-medium text-slate-600 block text-center">{(part as any).project_name || '—'}</span>;
+      case 'group_name': return <span className="text-[10px] font-medium text-slate-600 block text-center">{part.groups?.name}</span>;
+      case 'remaining_quantity': return <span className="text-[11px] font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
+      case 'minimum_quantity': return <span className="text-[11px] font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
+      case 'purchase_value': return <span className="font-mono text-[10px] block text-center">{(part.opening_balance_value || 0).toLocaleString('en-US', { style: 'currency', currency: part.original_currency || 'USD' })}</span>;
+      case 'unit_price_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
+      case 'project_name': return <span className="text-[10px] font-medium text-slate-600 block text-center">{(part as any).project_name || '—'}</span>;
       case 'status':
         const status = getPartStatus(part);
         return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
@@ -507,9 +500,9 @@ function InventoryPageContent() {
             </Button>
           </div>
         );
-      case 'record_date': return <span className="text-xs text-muted-foreground block text-center">{part.record_date ? format(new Date(part.record_date), 'PP') : '—'}</span>;
-      case 'recorded_by': return <span className="text-xs text-muted-foreground block text-center">{part.recorded_by || '—'}</span>;
-      default: return <span className="text-xs block text-center">{(part as any)[columnId] || '—'}</span>;
+      case 'record_date': return <span className="text-[10px] text-muted-foreground block text-center">{part.record_date ? format(new Date(part.record_date), 'PP') : '—'}</span>;
+      case 'recorded_by': return <span className="text-[10px] text-muted-foreground block text-center">{part.recorded_by || '—'}</span>;
+      default: return <span className="text-[10px] block text-center">{(part as any)[columnId] || '—'}</span>;
     }
   };
 
@@ -657,6 +650,21 @@ function InventoryPageContent() {
     }
   };
 
+  const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
+    <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
+      <div className={cn("size-7 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner", color)}>
+        <Icon className="h-4.5 w-4.5 text-primary" />
+      </div>
+      <div className="space-y-0 min-w-0 flex-1">
+        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
+        <div className="flex items-baseline gap-2">
+          <h3 className="text-lg font-bold text-slate-900 leading-tight">{value}</h3>
+          {sublabel && <span className="text-[8px] font-bold text-slate-300 uppercase tracking-tighter truncate">{sublabel}</span>}
+        </div>
+      </div>
+    </Card>
+  );
+
   if (!mounted || loading || !session) return <AppLayout session={null}><AssetSkeleton /></AppLayout>;
 
   return (
@@ -681,24 +689,24 @@ function InventoryPageContent() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-1">
-          <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
-            <div className="size-7 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
-              <Package className="h-4.5 w-4.5 text-primary" />
-            </div>
-            <div className="space-y-0 min-w-0 flex-1"><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total SKU Count</p><h3 className="text-lg font-bold text-slate-900 leading-tight">{parts.length}</h3></div>
-          </Card>
-          <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
-            <div className="size-7 bg-success/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-success/10 shadow-inner">
-              <CheckCircle2 className="h-4.5 w-4.5 text-success" />
-            </div>
-            <div className="space-y-0 min-w-0 flex-1"><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Available Items</p><h3 className="text-lg font-bold text-success leading-tight">{parts.reduce((acc, p) => acc + (p.remaining_quantity || 0), 0).toLocaleString()}</h3></div>
-          </Card>
-          <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
-            <div className="size-7 bg-amber-50 rounded-xl flex items-center justify-center transition-colors group-hover:bg-amber-100 shadow-inner">
-              <History className="h-4.5 w-4.5 text-amber-600" />
-            </div>
-            <div className="space-y-0 min-w-0 flex-1"><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Low Stock Alert</p><h3 className="text-lg font-bold text-amber-600 leading-tight">{parts.filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0)).length}</h3></div>
-          </Card>
+          <StatCard 
+            icon={Package} 
+            label="Total SKU Count" 
+            value={parts.length} 
+            color="text-primary" 
+          />
+          <StatCard 
+            icon={CheckCircle2} 
+            label="Available Items" 
+            value={parts.reduce((acc, p) => acc + (p.remaining_quantity || 0), 0).toLocaleString()} 
+            color="text-success" 
+          />
+          <StatCard 
+            icon={History} 
+            label="Low Stock Alert" 
+            value={parts.filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0)).length} 
+            color="text-amber-600" 
+          />
         </div>
 
         <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
