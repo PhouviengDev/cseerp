@@ -118,10 +118,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
-const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v10';
-const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v10';
-const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v10';
-const VIEW_MODE_KEY = 'inventoryViewMode_v10';
+const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v11';
+const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v11';
+const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v11';
+const VIEW_MODE_KEY = 'inventoryViewMode_v11';
 
 interface ColumnTemplate {
   id: string;
@@ -228,6 +228,7 @@ const initialColumnsList = [
     { id: 'received_quantity', label: 'Receive', visible: true, sortable: true },
     { id: 'issued_quantity', label: 'Issue', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
+    { id: 'remaining_cost_usd', label: 'Remaining Cost', visible: true, sortable: true },
     { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
@@ -282,8 +283,8 @@ function InventoryPageContent() {
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
       image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120, brand: 120,
       size: 100, opening_balance_quantity: 120, received_quantity: 100, issued_quantity: 100, remaining_quantity: 100,
-      minimum_quantity: 100, category_name: 150, group_name: 150, unit_of_measure: 100, purchase_value: 120,
-      unit_price_usd: 120, recorded_by: 150, record_date: 150, project_name: 150,
+      remaining_cost_usd: 140, minimum_quantity: 100, category_name: 150, group_name: 150, unit_of_measure: 100, 
+      purchase_value: 120, unit_price_usd: 120, recorded_by: 150, record_date: 150, project_name: 150,
   }));
 
   const [isInitialLoad, setIsInitialLoad] = useState(true);
@@ -472,6 +473,10 @@ function InventoryPageContent() {
       case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
       case 'group_name': return <span className="text-[10px] font-medium text-slate-600 block text-center">{part.groups?.name}</span>;
       case 'remaining_quantity': return <span className="text-[11px] font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
+      case 'remaining_cost_usd': {
+        const cost = (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
+        return <span className="font-mono text-[10px] font-bold text-primary block text-center">${cost.toFixed(2)}</span>;
+      }
       case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || part.unit_of_measure || '—'}</span>;
       case 'minimum_quantity': return <span className="text-[11px] font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
       case 'purchase_value': return <span className="font-mono text-[10px] block text-center">{(part.opening_balance_value || 0).toLocaleString('en-US', { style: 'currency', currency: part.original_currency || 'USD' })}</span>;
@@ -529,6 +534,7 @@ function InventoryPageContent() {
             case 'project_name': return (part as any).project_name;
             case 'status': return getPartStatus(part);
             case 'unit_of_measure': return part.uom?.name || part.unit_of_measure;
+            case 'remaining_cost_usd': return (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
             default: return (part as any)[column];
           }
         }
@@ -604,6 +610,7 @@ function InventoryPageContent() {
           case 'project_name': val = (part as any).project_name; break;
           case 'status': val = getPartStatus(part); break;
           case 'unit_price_usd': val = part.unit_price_usd?.toFixed(2); break;
+          case 'remaining_cost_usd': val = ((part.remaining_quantity || 0) * (part.unit_price_usd || 0)).toFixed(2); break;
           case 'unit_of_measure': val = part.uom?.name || part.unit_of_measure; break;
           default: val = (part as any)[col.id];
         }
@@ -772,8 +779,8 @@ function InventoryPageContent() {
                             ))}
                             <TableCell className="text-right pr-10 align-middle">
                               <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                                <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
-                                <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                                <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm transition-all text-slate-600" title="Edit Record"><Edit className="h-4 w-4" /></Button>
+                                <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm" title="Delete Part"><Trash2 className="h-4 w-4" /></Button>
                               </div>
                             </TableCell>
                           </TableRow>
@@ -827,41 +834,41 @@ function InventoryPageContent() {
             <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Next &gt;</Button>
           </div>
         </div>
-
-        <Dialog open={isSaveViewDialogOpen} onOpenChange={setSaveViewDialogOpen}>
-          <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8">
-            <DialogHeader><DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Current Layout</DialogTitle><DialogDescription className="font-medium text-slate-500">Preserve your current column selection and order as a reusable preset view.</DialogDescription></DialogHeader>
-            <div className="py-6 space-y-2"><Label htmlFor="viewName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">View Label</Label><Input id="viewName" placeholder="e.g. Warehouse Inventory View" value={newViewName} onChange={(e) => setNewViewName(e.target.value)} className="h-12 rounded-xl bg-slate-50 border-slate-100" /></div>
-            <DialogFooter className="gap-2 sm:gap-0"><Button variant="ghost" onClick={() => setSaveViewDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">Cancel</Button><Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest h-12 shadow-lg">Save View</Button></DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">New Inventory Entry</DialogTitle><DialogDescription className="text-slate-500 font-medium">Add bulk consumables or parts to the primary register.</DialogDescription></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateInventoryPartForm onPartCreated={handleActionComplete} /></div></DialogContent>
-        </Dialog>
-
-        <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Inventory Item</DialogTitle><DialogDescription className="text-slate-500 font-medium">Update metadata for "{selectedPart?.item_name}".</DialogDescription></DialogHeader></div><div className="p-8 overflow-y-auto flex-1">{selectedPart && <EditPartForm part={selectedPart} onPartUpdated={handleActionComplete} tableName="inventory_parts" />}</div></DialogContent>
-        </Dialog>
-
-        {selectedPart && (
-          <>
-            <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
-              <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-out / Issue</DialogTitle></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm key={`checkout-${selectedPart.id}`} transactionType="Issue" onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'inventory_parts'} as any} /></div></DialogContent>
-            </Dialog>
-            <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
-              <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-in / Receive</DialogTitle></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm key={`checkin-${selectedPart.id}`} transactionType="Receive" onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'inventory_parts'} as any} /></div></DialogContent>
-            </Dialog>
-          </>
-        )}
-
-        <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleActionComplete} tableName="inventory_parts" templateFileName="inventory_parts_template.csv" columns={columns} />
-
-        <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-          <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10"><AlertDialogHeader className="space-y-4"><div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0"><Trash2 className="h-8 w-8 text-destructive" /></div><div className="space-y-2"><AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Part Record?</AlertDialogTitle><AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">This will permanently remove <strong>"{selectedPart?.item_name}"</strong> from the catalog. All historical data for this item will be lost.</AlertDialogDescription></div></AlertDialogHeader><AlertDialogFooter className="mt-10 gap-3"><AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel><AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
-        </AlertDialog>
       </div>
-    </AppLayout>
+
+      <Dialog open={isSaveViewDialogOpen} onOpenChange={setSaveViewDialogOpen}>
+        <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8">
+          <DialogHeader><DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Current Layout</DialogTitle><DialogDescription className="font-medium text-slate-500">Preserve your current column selection and order as a reusable preset view.</DialogDescription></DialogHeader>
+          <div className="py-6 space-y-2"><Label htmlFor="viewName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">View Label</Label><Input id="viewName" placeholder="e.g. Warehouse Inventory View" value={newViewName} onChange={(e) => setNewViewName(e.target.value)} className="h-12 rounded-xl bg-slate-50 border-slate-100" /></div>
+          <DialogFooter className="gap-2 sm:gap-0"><Button variant="ghost" onClick={() => setSaveViewDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">Cancel</Button><Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest h-12 shadow-lg">Save View</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">New Inventory Entry</DialogTitle><DialogDescription className="text-slate-500 font-medium">Add bulk consumables or parts to the primary register.</DialogDescription></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateInventoryPartForm onPartCreated={handleActionComplete} /></div></DialogContent>
+      </Dialog>
+
+      <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Inventory Item</DialogTitle><DialogDescription className="text-slate-500 font-medium">Update metadata for "{selectedPart?.item_name}".</DialogDescription></DialogHeader></div><div className="p-8 overflow-y-auto flex-1">{selectedPart && <EditPartForm part={selectedPart} onPartUpdated={handleActionComplete} tableName="inventory_parts" />}</div></DialogContent>
+      </Dialog>
+
+      {selectedPart && (
+        <>
+          <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
+            <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-out / Issue</DialogTitle></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm key={`checkout-${selectedPart.id}`} transactionType="Issue" onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'inventory_parts'} as any} /></div></DialogContent>
+          </Dialog>
+          <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
+            <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-in / Receive</DialogTitle></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm key={`checkin-${selectedPart.id}`} transactionType="Receive" onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'inventory_parts'} as any} /></div></DialogContent>
+          </Dialog>
+        </>
+      )}
+
+      <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleActionComplete} tableName="inventory_parts" templateFileName="inventory_parts_template.csv" columns={columns} />
+
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10"><AlertDialogHeader className="space-y-4"><div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0"><Trash2 className="h-8 w-8 text-destructive" /></div><div className="space-y-2"><AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Part Record?</AlertDialogTitle><AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">This will permanently remove <strong>"{selectedPart?.item_name}"</strong> from the catalog. All historical data for this item will be lost.</AlertDialogDescription></div></AlertDialogHeader><AlertDialogFooter className="mt-10 gap-3"><AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel><AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+      </AlertDialog>
+    </div>
   );
 }
 
