@@ -436,7 +436,7 @@ function CatalogPageContent() {
       case 'image': return <div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div>;
       case 'item_code': return <span className="font-bold text-foreground font-mono text-[10px] block text-center">{part.item_code}</span>;
       case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
-      case 'opening_balance_quantity': return <TableCell key={columnId} className="px-4 text-[11px] font-bold text-slate-500 block text-center">{part.opening_balance_quantity || 0}</TableCell>;
+      case 'opening_balance_quantity': return <span className="px-4 text-[11px] font-bold text-slate-500 block text-center">{part.opening_balance_quantity || 0}</span>;
       case 'received_quantity': return <span className="text-[11px] font-bold text-success block text-center">+{part.received_quantity || 0}</span>;
       case 'issued_quantity': return <span className="text-[11px] font-bold text-destructive block text-center">-{part.issued_quantity || 0}</span>;
       case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
