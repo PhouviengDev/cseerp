@@ -319,12 +319,16 @@ function CatalogPageContent() {
   const fetchParts = async () => {
     try {
       setLoading(true);
-      const [partsRes, transRes] = await Promise.all([
-        supabase.from('spare_parts').select('*, image_url, groups(name, code, category_id, categories(name, code)), locations(id, name), stocks(name, code), uom(name), projects(id, name)'),
-        supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'spare_parts')
+      const [partsRes, transRes, projectsRes] = await Promise.all([
+        supabase.from('spare_parts').select('*, image_url, groups(name, code, category_id, categories(name, code)), locations(id, name), stocks(name, code), uom(name)'),
+        supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'spare_parts'),
+        supabase.from('projects').select('id, name')
       ]);
+      
       if (partsRes.error) throw partsRes.error;
       if (transRes.error) throw transRes.error;
+      if (projectsRes.error) throw projectsRes.error;
+
       const transMap = new Map<string, { received: number, issued: number }>();
       (transRes.data || []).forEach(t => {
         if (!t.item_code) return;
@@ -334,6 +338,9 @@ function CatalogPageContent() {
         else if (t.transaction_type === 'Issue') current.issued += (t.issued_quantity || 0);
         transMap.set(key, current);
       });
+
+      const projectMap = new Map(projectsRes.data?.map(p => [p.id, p.name]));
+
       const mergedParts = (partsRes.data || []).map(part => {
         const key = `${String(part.item_code).trim()}_${part.location_id || ''}`;
         const aggregates = transMap.get(key) || { received: 0, issued: 0 };
@@ -343,7 +350,8 @@ function CatalogPageContent() {
           received_quantity: aggregates.received,
           issued_quantity: aggregates.issued,
           remaining_quantity: remaining,
-          total_quantity: (part.opening_balance_quantity || 0) + aggregates.received
+          total_quantity: (part.opening_balance_quantity || 0) + aggregates.received,
+          projects: part.project_id ? { id: part.project_id, name: projectMap.get(part.project_id) || 'Unknown' } : null
         };
       });
       setParts(mergedParts);
