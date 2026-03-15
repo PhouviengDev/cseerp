@@ -107,10 +107,11 @@ import { CSS } from '@dnd-kit/utilities';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v15';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v15';
-const VIEW_MODE_KEY = 'catalogViewMode_v15';
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v16';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v16';
+const VIEW_MODE_KEY = 'catalogViewMode_v16';
 
 const SortableHeader = ({ 
   id, 
@@ -205,7 +206,7 @@ const initialColumnsList = [
     { id: 'project_name', label: 'Project', visible: true, sortable: true },
     { id: 'opening_balance_quantity', label: 'Opening Balance', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
-    { id: 'unit_of_measure', label: 'Unit of Measure', visible: true, sortable: true },
+    { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
     { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
@@ -546,7 +547,22 @@ function CatalogPageContent() {
                 <div className="absolute right-2 flex items-center gap-1">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary"><Columns className="mr-1 h-3 w-3 text-primary" /> Layout</Button></DropdownMenuTrigger>
-                    <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none"><ScrollArea className="h-full"><div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>{columns.map(col => (<DropdownMenuCheckboxItem key={col.id} checked={col.visible} onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} onSelect={(e) => e.preventDefault()} className="rounded-xl text-xs font-medium py-2.5">{col.label}</DropdownMenuCheckboxItem>))}</ScrollArea></DropdownMenuContent>
+                    <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none">
+                      <ScrollArea className="h-full">
+                        <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>
+                        {columns.map(col => (
+                          <DropdownMenuCheckboxItem 
+                            key={col.id} 
+                            checked={col.visible} 
+                            onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} 
+                            onSelect={(e) => e.preventDefault()} 
+                            className="rounded-xl text-xs font-medium py-2.5"
+                          >
+                            {col.label}
+                          </DropdownMenuCheckboxItem>
+                        ))}
+                      </ScrollArea>
+                    </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
             </div>
