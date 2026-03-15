@@ -162,7 +162,6 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
   const [isGeneratingCode, setIsGeneratingCode] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   
-  // Controlled Popover Open states
   const [purchaseDateOpen, setPurchaseDateOpen] = useState(false);
   const [receiveDateOpen, setReceiveDateOpen] = useState(false);
   const [warrantyDateOpen, setWarrantyDateOpen] = useState(false);
@@ -369,26 +368,41 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const submissionValues: any = {};
-      const allKeys = Object.keys(values);
-      
+      const isAsset = tableName === 'asset_parts';
       const isInventory = tableName === 'inventory_parts';
       const isSpareParts = tableName === 'spare_parts';
 
-      const validInventoryColumns = [
-          'item_name', 'item_code', 'image_url', 'group_id', 'category_id', 'location_id', 
-          'project_id', 'notes', 'original_currency', 'exchange_rate', 'equivalent_in_usd',
-          'opening_balance_quantity', 'opening_balance_value', 'unit_price_usd', 
-          'recorded_by', 'record_date', 'uom_id', 'size', 'minimum_quantity'
+      // Define allowed columns per table to prevent schema mismatch errors
+      const assetColumns = [
+        'group_id', 'item_code', 'item_name', 'image_url', 'category_id', 'type_id', 
+        'color_id', 'owner', 'asset_po_number', 'purchase_value', 'original_currency', 
+        'purchase_date', 'receive_date', 'exchange_rate', 'equivalent_in_usd', 
+        'warranty_period', 'useful_life', 'cpu', 'gpu', 'operating_system', 'ram', 
+        'screen_size', 'storage_size', 'size', 'notes', 'asset_name', 'serial_number', 
+        'warranty_expiry', 'order_number', 'project_id', 'location_id', 'location_details', 
+        'department_id', 'floor_id', 'status', 'condition', 'brand', 'vehicle_model', 
+        'license_plate', 'engine_no', 'vin', 'year', 'mileage'
       ];
-      
-      if (isInventory) {
-          validInventoryColumns.push('brand');
-      }
 
-      allKeys.forEach(key => {
-          if ((isInventory || isSpareParts) && !validInventoryColumns.includes(key)) return;
-          if ((isInventory || isSpareParts) && key === 'asset_name') return;
+      const inventoryColumns = [
+        'item_name', 'item_code', 'image_url', 'group_id', 'category_id', 'location_id', 
+        'project_id', 'notes', 'original_currency', 'exchange_rate', 'equivalent_in_usd',
+        'opening_balance_quantity', 'opening_balance_value', 'unit_price_usd', 
+        'recorded_by', 'record_date', 'uom_id', 'size', 'minimum_quantity', 'brand'
+      ];
+
+      const sparePartsColumns = [
+        'item_name', 'item_code', 'image_url', 'group_id', 'category_id', 'location_id', 
+        'project_id', 'notes', 'original_currency', 'exchange_rate', 'equivalent_in_usd',
+        'opening_balance_quantity', 'opening_balance_value', 'unit_price_usd', 
+        'recorded_by', 'record_date', 'uom_id', 'size', 'minimum_quantity'
+      ];
+
+      const allowedColumns = isAsset ? assetColumns : isInventory ? inventoryColumns : sparePartsColumns;
+
+      const submissionValues: any = {};
+      Object.keys(values).forEach(key => {
+          if (!allowedColumns.includes(key)) return;
 
           let val = (values as any)[key];
           if (['purchase_date', 'receive_date', 'warranty_expiry', 'record_date', 'end_of_life_date'].includes(key)) {
