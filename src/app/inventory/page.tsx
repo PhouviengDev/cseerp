@@ -118,6 +118,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
+/**
+ * @fileOverview Inventory Register Hub.
+ * Optimized for high-density technical data management with integrated valuation and UoM context.
+ */
+
+// Hoisted Skeleton for ReferenceError prevention
 function AssetSkeleton() {
   return (
     <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
@@ -191,7 +197,7 @@ const SortableHeader = ({
             {sortable ? (
                 <button 
                   type="button"
-                  onClick={() => onSort(id)} 
+                  onClick={() => onSort?.(id)} 
                   className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
                 >
                   <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 group-hover/btn:text-slate-900 text-center whitespace-normal break-words leading-tight">
@@ -214,6 +220,32 @@ const SortableHeader = ({
   );
 };
 
+const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v16';
+const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v16';
+const VIEW_MODE_KEY = 'inventoryViewMode_v16';
+
+const initialColumnsList = [
+    { id: 'image', label: 'Image', visible: true, sortable: false },
+    { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
+    { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
+    { id: 'status', label: 'Status', visible: true, sortable: true },
+    { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
+    { id: 'project_name', label: 'Project', visible: true, sortable: true },
+    { id: 'opening_balance_quantity', label: 'Opening Balance', visible: true, sortable: true },
+    { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
+    { id: 'received_quantity', label: 'Receive', visible: true, sortable: true },
+    { id: 'issued_quantity', label: 'Issue', visible: true, sortable: true },
+    { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
+    { id: 'remaining_cost_usd', label: 'Remaining Cost', visible: true, sortable: true },
+    { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
+    { id: 'category_name', label: 'Category', visible: true, sortable: true },
+    { id: 'group_name', label: 'Group', visible: true, sortable: true },
+    { id: 'opening_balance_value', label: 'Opening Value', visible: true, sortable: true },
+    { id: 'unit_price_usd', label: 'Unit Cost', visible: true, sortable: true },
+    { id: 'recorded_by', label: 'Audit By', visible: false, sortable: true },
+    { id: 'record_date', label: 'Audit Date', visible: false, sortable: true },
+];
+
 const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
     if (amount == null) amount = 0;
     if (currency === 'LAK') {
@@ -224,30 +256,6 @@ const formatCurrency = (amount: number | null | undefined, currency?: string | n
     }
     return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
-
-const initialColumnsList = [
-    { id: 'image', label: 'Image', visible: true, sortable: false },
-    { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
-    { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
-    { id: 'status', label: 'Status', visible: true, sortable: true },
-    { id: 'project_name', label: 'Project', visible: true, sortable: true },
-    { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
-    { id: 'brand', label: 'Brand', visible: true, sortable: true },
-    { id: 'size', label: 'Size', visible: true, sortable: true },
-    { id: 'opening_balance_quantity', label: 'Opening Balance', visible: true, sortable: true },
-    { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
-    { id: 'received_quantity', label: 'Receive', visible: true, sortable: true },
-    { id: 'issued_quantity', label: 'Issue', visible: true, sortable: true },
-    { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
-    { id: 'remaining_cost_usd', label: 'Remaining Cost', visible: true, sortable: true },
-    { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
-    { id: 'category_name', label: 'Category', visible: true, sortable: true },
-    { id: 'group_name', label: 'Group', visible: true, sortable: true },
-    { id: 'purchase_value', label: 'Opening Value', visible: true, sortable: true },
-    { id: 'unit_price_usd', label: 'Unit Cost', visible: true, sortable: true },
-    { id: 'recorded_by', label: 'Audit By', visible: false, sortable: true },
-    { id: 'record_date', label: 'Audit Date', visible: false, sortable: true },
-];
 
 function InventoryPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -262,11 +270,10 @@ function InventoryPageContent() {
   const [isCheckinDialogOpen, setCheckinDialogOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(25);
-  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortColumn, setSortColumn] = useState<string>('item_code');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   const [allLocations, setAllLocations] = useState<Location[]>([]);
@@ -279,10 +286,11 @@ function InventoryPageContent() {
   
   const [columns, setColumns] = useState(initialColumnsList);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
-      image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120, brand: 120,
-      size: 100, opening_balance_quantity: 120, received_quantity: 100, issued_quantity: 100, remaining_quantity: 100,
-      remaining_cost_usd: 140, minimum_quantity: 100, category_name: 150, group_name: 150, unit_of_measure: 100, 
-      purchase_value: 120, unit_price_usd: 120, recorded_by: 150, record_date: 150, project_name: 150,
+      image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120,
+      opening_balance_quantity: 120, unit_of_measure: 100, received_quantity: 100, issued_quantity: 100, 
+      remaining_quantity: 100, remaining_cost_usd: 140, minimum_quantity: 100,
+      category_name: 150, group_name: 150, opening_balance_value: 120, unit_price_usd: 120, 
+      recorded_by: 150, record_date: 150, project_name: 150,
   }));
 
   const [isInitialLoad, setIsInitialLoad] = useState(true);
@@ -322,12 +330,10 @@ function InventoryPageContent() {
           if (Array.isArray(savedColumns) && savedColumns.length > 0) {
               const defaultColumnMap = new Map(initialColumnsList.map(c => [c.id, c]));
               const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
-              
               const newColumns = savedColumns.map((savedCol: any) => {
                   const defaultCol = defaultColumnMap.get(savedCol.id);
                   return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
               }).filter(Boolean);
-
               initialColumnsList.forEach(initialCol => {
                   if (!savedColumnIds.has(initialCol.id)) newColumns.push(initialCol);
               });
@@ -353,23 +359,18 @@ function InventoryPageContent() {
   const fetchParts = async () => {
     try {
       setLoading(true);
-      
-      const [
-        { data: partsData, error: partsError }, 
-        { data: transData, error: transError },
-        { data: projectsData, error: projectsError }
-      ] = await Promise.all([
-        supabase.from('inventory_parts').select('*, groups(name, categories(id, name, code)), uom(name)').order('created_at', { ascending: false }),
+      const [partsRes, transRes, projectsRes] = await Promise.all([
+        supabase.from('inventory_parts').select('*, groups(name, code, category_id, categories(name, code)), locations(id, name), uom(name)'),
         supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'inventory_parts'),
         supabase.from('projects').select('id, name')
       ]);
-
-      if (partsError) throw partsError;
-      if (transError) throw transError;
-      if (projectsError) throw projectsError;
+      
+      if (partsRes.error) throw partsRes.error;
+      if (transRes.error) throw transRes.error;
+      if (projectsRes.error) throw projectsRes.error;
 
       const transMap = new Map<string, { received: number, issued: number }>();
-      (transData || []).forEach(t => {
+      (transRes.data || []).forEach(t => {
         if (!t.item_code) return;
         const normalizedCode = String(t.item_code).trim();
         const key = `${normalizedCode}_${t.location_id || ''}`;
@@ -379,9 +380,9 @@ function InventoryPageContent() {
         transMap.set(key, current);
       });
 
-      const projectMap = new Map(projectsData?.map(p => [p.id, p.name]));
+      const projectMap = new Map(projectsRes.data?.map(p => [p.id, p.name]));
 
-      const mergedParts = (partsData || []).map(part => {
+      const mergedParts = (partsRes.data || []).map(part => {
         const normalizedCode = String(part.item_code).trim();
         const key = `${normalizedCode}_${part.location_id || ''}`;
         const aggregates = transMap.get(key) || { received: 0, issued: 0 };
@@ -392,10 +393,9 @@ function InventoryPageContent() {
           issued_quantity: aggregates.issued,
           remaining_quantity: remaining,
           total_quantity: (part.opening_balance_quantity || 0) + aggregates.received,
-          project_name: projectMap.get(part.project_id) || null
+          projects: part.project_id ? { id: part.project_id, name: projectMap.get(part.project_id) || 'Unknown' } : null
         };
       });
-
       setParts(mergedParts);
     } catch (error) {
       toast({ title: 'Error fetching parts', description: (error as Error).message, variant: 'destructive' });
@@ -407,27 +407,15 @@ function InventoryPageContent() {
   useEffect(() => {
     const getSessionAndData = async () => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
-      setSession(currentSession);
       if (!currentSession) { router.push('/login'); return; }
-      
-      await Promise.all([
-        fetchParts(),
-        supabase.from('locations').select('*').order('name', { ascending: true }).then(({data}) => setAllLocations(data || [])),
-        supabase.from('projects').select('*').order('name', { ascending: true }).then(({data}) => setAllProjects(data || [])),
-        supabase.from('categories').select('*').order('name', { ascending: true }).then(({data}) => setAllCategories(data || [])),
-        supabase.from('groups').select('*').order('name', { ascending: true }).then(({data}) => setAllGroups(data || [])),
-      ]);
+      setSession(currentSession);
+      await fetchParts();
     };
-    getSessionAndData();
-  }, [router, toast]);
+    if (mounted) getSessionAndData();
+  }, [router, toast, mounted]);
 
   const handleActionComplete = () => { 
-    fetchParts(); 
-    setCheckinDialogOpen(false); 
-    setCheckoutDialogOpen(false); 
-    setEditDialogOpen(false); 
-    setCreateDialogOpen(false);
-    setSelectedPart(null); 
+    fetchParts(); setCheckinDialogOpen(false); setCheckoutDialogOpen(false); setEditDialogOpen(false); setCreateDialogOpen(false); setSelectedPart(null); 
   };
 
   const openCheckinDialog = (p: SparePart) => { setSelectedPart(p); setCheckinDialogOpen(true); };
@@ -454,53 +442,34 @@ function InventoryPageContent() {
 
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
-      case 'image': return <div className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div></div>;
+      case 'image': return <span className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div></span>;
       case 'item_code': return <span className="font-bold text-foreground font-mono text-[10px] block text-center">{part.item_code}</span>;
       case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
-      case 'brand': return <span className="text-[10px] font-medium text-slate-600 block text-center">{part.brand || '—'}</span>;
-      case 'size': return <span className="text-[10px] font-medium text-slate-600 block text-center">{part.size || '—'}</span>;
+      case 'project_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).projects?.name || '—'}</span>;
       case 'opening_balance_quantity': return <span className="text-[11px] font-bold text-slate-500 block text-center">{part.opening_balance_quantity || 0}</span>;
       case 'received_quantity': return <span className="text-[11px] font-bold text-success block text-center">+{part.received_quantity || 0}</span>;
       case 'issued_quantity': return <span className="text-[11px] font-bold text-destructive block text-center">-{part.issued_quantity || 0}</span>;
       case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
-      case 'group_name': return <span className="text-[10px] font-medium text-slate-600 block text-center">{part.groups?.name}</span>;
+      case 'group_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.groups?.name}</span>;
       case 'remaining_quantity': return <span className="text-[11px] font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
+      case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || part.unit_of_measure || '—'}</span>;
+      case 'minimum_quantity': return <span className="text-[11px] font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
+      case 'opening_balance_value': return <span className="font-mono text-[10px] block text-center">${part.opening_balance_value?.toFixed(2)}</span>;
+      case 'unit_price_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
       case 'remaining_cost_usd': {
         const cost = (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
         return <span className="font-mono text-[10px] font-bold text-primary block text-center">${cost.toFixed(2)}</span>;
       }
-      case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || part.unit_of_measure || '—'}</span>;
-      case 'minimum_quantity': return <span className="text-[11px] font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
-      case 'purchase_value': return <span className="font-mono text-[10px] block text-center">{(part.opening_balance_value || 0).toLocaleString('en-US', { style: 'currency', currency: part.original_currency || 'USD' })}</span>;
-      case 'unit_price_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
-      case 'project_name': return <span className="text-[10px] font-medium text-slate-600 block text-center">{(part as any).project_name || '—'}</span>;
       case 'status':
         const status = getPartStatus(part);
         return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
       case 'stock_in_out':
         return (
           <div className="flex justify-center gap-1">
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={() => openCheckoutDialog(part)} 
-              disabled={(part.remaining_quantity || 0) <= 0}
-              className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100"
-            >
-              Out
-            </Button>
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={() => openCheckinDialog(part)} 
-              className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100"
-            >
-              In
-            </Button>
+            <Button variant="outline" size="sm" onClick={() => openCheckoutDialog(part)} disabled={(part.remaining_quantity || 0) <= 0} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100">Out</Button>
+            <Button variant="outline" size="sm" onClick={() => openCheckinDialog(part)} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100">In</Button>
           </div>
         );
-      case 'record_date': return <span className="text-[10px] text-muted-foreground block text-center">{part.record_date ? format(new Date(part.record_date), 'PP') : '—'}</span>;
-      case 'recorded_by': return <span className="text-[10px] text-muted-foreground block text-center">{part.recorded_by || '—'}</span>;
       default: return <span className="text-[10px] block text-center">{(part as any)[columnId] || '—'}</span>;
     }
   };
@@ -508,22 +477,15 @@ function InventoryPageContent() {
   const filteredAndSortedParts = useMemo(() => {
     let filtered = parts.filter(part => {
       const query = searchQuery.toLowerCase();
-      const searchMatch = (
-        part.item_code?.toLowerCase().includes(query) ||
-        part.item_name?.toLowerCase().includes(query)
-      );
-      const partStatus = getPartStatus(part);
-      const statusMatch = statusFilter === 'all' || partStatus === statusFilter;
-      return searchMatch && statusMatch;
+      return (part.item_code?.toLowerCase().includes(query) || part.item_name?.toLowerCase().includes(query));
     });
-
     if (sortColumn) {
       filtered.sort((a, b) => {
         const getNestedValue = (part: SparePart, column: string) => {
           switch(column) {
             case 'category_name': return part.groups?.categories?.name;
             case 'group_name': return part.groups?.name;
-            case 'project_name': return (part as any).project_name;
+            case 'project_name': return (part as any).projects?.name;
             case 'status': return getPartStatus(part);
             case 'unit_of_measure': return part.uom?.name || part.unit_of_measure;
             case 'remaining_cost_usd': return (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
@@ -540,10 +502,14 @@ function InventoryPageContent() {
       });
     }
     return filtered;
-  }, [parts, searchQuery, statusFilter, sortColumn, sortDirection]);
+  }, [parts, searchQuery, sortColumn, sortDirection]);
 
   const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
+
+  const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
+    setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
+  };
 
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
@@ -556,7 +522,7 @@ function InventoryPageContent() {
         switch(col.id) {
           case 'category_name': val = part.groups?.categories?.name; break;
           case 'group_name': val = part.groups?.name; break;
-          case 'project_name': val = (part as any).project_name; break;
+          case 'project_name': val = (part as any).projects?.name; break;
           case 'status': val = getPartStatus(part); break;
           case 'unit_price_usd': val = part.unit_price_usd?.toFixed(2); break;
           case 'remaining_cost_usd': val = ((part.remaining_quantity || 0) * (part.unit_price_usd || 0)).toFixed(2); break;
@@ -594,26 +560,14 @@ function InventoryPageContent() {
     }
   };
 
-  const handleSortChange = (column: string) => {
-    if (sortColumn === column) {
-      setSortDirection(prev => (prev === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortColumn(column);
-      setSortDirection('asc');
-    }
-  };
-
-  const StatCard = ({ icon: Icon, label, value, sublabel, color }: { icon: any, label: string, value: string | number, sublabel?: string, color: string }) => (
+  const StatCard = ({ icon: Icon, label, value, color }: { icon: any, label: string, value: string | number, color: string }) => (
     <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
-      <div className={cn("size-7 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner", color)}>
+      <div className={cn("size-7 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner", color)}>
         <Icon className="h-4.5 w-4.5 text-primary" />
       </div>
       <div className="space-y-0 min-w-0 flex-1">
         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
-        <div className="flex items-baseline gap-2">
-          <h3 className="text-lg font-bold text-slate-900 leading-tight">{value}</h3>
-          {sublabel && <span className="text-[8px] font-bold text-slate-300 uppercase tracking-tighter truncate">{sublabel}</span>}
-        </div>
+        <h3 className="text-lg font-bold text-slate-900 leading-tight">{value}</h3>
       </div>
     </Card>
   );
@@ -642,24 +596,9 @@ function InventoryPageContent() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-1">
-          <StatCard 
-            icon={Package} 
-            label="Total SKU Count" 
-            value={parts.length} 
-            color="text-primary" 
-          />
-          <StatCard 
-            icon={CheckCircle2} 
-            label="Available Items" 
-            value={parts.reduce((acc, p) => acc + (p.remaining_quantity || 0), 0).toLocaleString()} 
-            color="text-success" 
-          />
-          <StatCard 
-            icon={History} 
-            label="Low Stock Alert" 
-            value={parts.filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0)).length} 
-            color="text-amber-600" 
-          />
+          <StatCard icon={Package} label="Total SKU Count" value={parts.length} color="text-primary" />
+          <StatCard icon={CheckCircle2} label="Available Items" value={parts.reduce((acc, p) => acc + (p.remaining_quantity || 0), 0).toLocaleString()} color="text-success" />
+          <StatCard icon={History} label="Low Stock Alert" value={parts.filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0)).length} color="text-amber-600" />
         </div>
 
         <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
@@ -698,10 +637,10 @@ function InventoryPageContent() {
                               key={column.id} 
                               id={column.id} 
                               label={column.label} 
-                              onSort={handleSortChange} 
+                              onSort={(id) => { if (sortColumn === id) setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc'); else { setSortColumn(id); setSortDirection('asc'); } }} 
                               sortable={column.sortable} 
-                              width={columnWidths[column.id] || 150}
-                              onResize={handleResize}
+                              width={columnWidths[column.id] || 150} 
+                              onResize={handleResize} 
                             />
                           ))}
                         </SortableContext>
@@ -763,7 +702,7 @@ function InventoryPageContent() {
         )}
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
-          <div className="flex items-center gap-8"><div className="flex items-center gap-2 px-2"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inventory Scope</span><span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span></div><div className="h-4 w-px bg-slate-300 hidden sm:block" /><div className="flex items-center gap-3"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span><Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}><SelectTrigger className="w-[60px] h-8 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl">{[10, 20, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}</SelectContent></Select></div></div>
+          <div className="flex items-center gap-8"><div className="flex items-center gap-2 px-2"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inventory Scope</span><span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span></div><div className="h-4 w-px bg-slate-300 hidden sm:block" /><div className="flex items-center gap-3"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span><Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}><SelectTrigger className="w-[60px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl">{[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}</SelectContent></Select></div></div>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Previous</Button>
             <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-widest shadow-inner">
