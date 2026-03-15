@@ -44,7 +44,11 @@ import {
   RefreshCw,
   Filter as FilterIcon,
   MoreVertical,
-  Briefcase
+  Briefcase,
+  ShieldCheck,
+  Check as CheckIcon,
+  ChevronsUpDown,
+  Boxes
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -100,22 +104,13 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v12';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v12';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v12';
-const VIEW_MODE_KEY = 'catalogViewMode_v12';
-
-interface ColumnTemplate {
-  id: string;
-  name: string;
-  columns: { id: string; visible: boolean }[];
-  widths: Record<string, number>;
-}
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v15';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v15';
+const VIEW_MODE_KEY = 'catalogViewMode_v15';
 
 const SortableHeader = ({ 
   id, 
@@ -207,16 +202,14 @@ const initialColumnsList = [
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
     { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
+    { id: 'project_name', label: 'Project', visible: true, sortable: true },
     { id: 'opening_balance_quantity', label: 'Opening Balance', visible: true, sortable: true },
-    { id: 'received_quantity', label: 'Received', visible: true, sortable: true },
-    { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
-    { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
+    { id: 'unit_of_measure', label: 'Unit of Measure', visible: true, sortable: true },
     { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
     { id: 'unit_price_usd', label: 'Unit Price', visible: true, sortable: true },
-    { id: 'project_name', label: 'Project', visible: true, sortable: true },
 ];
 
 function CatalogPageContent() {
@@ -230,7 +223,6 @@ function CatalogPageContent() {
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isCheckoutDialogOpen, setCheckoutDialogOpen] = useState(false);
   const [isCheckinDialogOpen, setCheckinDialogOpen] = useState(false);
-  const [isSaveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
@@ -245,16 +237,12 @@ function CatalogPageContent() {
   const [columns, setColumns] = useState(initialColumnsList);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
       image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120,
-      opening_balance_quantity: 120,
-      remaining_quantity: 100, minimum_quantity: 100, received_quantity: 100, issued_quantity: 100,
+      opening_balance_quantity: 120, remaining_quantity: 100, minimum_quantity: 100,
       category_name: 150, group_name: 150, unit_price_usd: 120, project_name: 150,
-      unit_of_measure: 80,
+      unit_of_measure: 120,
   }));
 
   const [isInitialLoad, setIsInitialLoad] = useState(true);
-  const [savedViews, setSavedViews] = useState<ColumnTemplate[]>([]);
-  const [newViewName, setNewViewName] = useState('');
-  const [selectedViewId, setSelectedViewId] = useState<string>('default');
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -277,7 +265,6 @@ function CatalogPageContent() {
         const newIndex = currentColumns.findIndex((col) => col.id === over.id);
         return arrayMove(currentColumns, oldIndex, newIndex);
       });
-      setSelectedViewId('custom');
     }
   };
 
@@ -304,8 +291,6 @@ function CatalogPageContent() {
         }
         const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
         if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
-        const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
-        if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
         const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
         if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as 'list' | 'grid');
       } catch (e) { console.error(e); }
@@ -397,57 +382,21 @@ function CatalogPageContent() {
     }
   };
 
-  const handleSaveView = () => {
-    if (!newViewName.trim()) return;
-    const newView: ColumnTemplate = {
-      id: crypto.randomUUID(),
-      name: newViewName.trim(),
-      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
-      widths: columnWidths
-    };
-    const updated = [...savedViews, newView];
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    setNewViewName('');
-    setSaveViewDialogOpen(false);
-    setSelectedViewId(newView.id);
-    toast({ title: 'View Saved' });
-  };
-
-  const handleApplyView = (viewId: string) => {
-    setSelectedViewId(viewId);
-    if (viewId === 'default') {
-      setColumns(initialColumnsList);
-      toast({ title: 'Default View Applied' });
-      return;
-    }
-    const view = savedViews.find(v => v.id === viewId);
-    if (view) {
-      const visibilityMap = new Map(view.columns.map(c => [c.id, c.visible]));
-      setColumns(prev => prev.map(c => ({
-        ...c,
-        visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
-      })));
-      if (view.widths) setColumnWidths(view.widths);
-      toast({ title: 'View Applied', description: `Applied "${view.name}" template.` });
-    }
-  };
-
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
-      case 'image': return <div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div>;
+      case 'image': return <span className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div></span>;
       case 'item_code': return <span className="font-bold text-foreground font-mono text-[10px] block text-center">{part.item_code}</span>;
       case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
-      case 'opening_balance_quantity': return <span className="px-4 text-[11px] font-bold text-slate-500 block text-center">{part.opening_balance_quantity || 0}</span>;
+      case 'project_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).projects?.name || '—'}</span>;
+      case 'opening_balance_quantity': return <span className="text-[11px] font-bold text-slate-500 block text-center">{part.opening_balance_quantity || 0}</span>;
       case 'received_quantity': return <span className="text-[11px] font-bold text-success block text-center">+{part.received_quantity || 0}</span>;
       case 'issued_quantity': return <span className="text-[11px] font-bold text-destructive block text-center">-{part.issued_quantity || 0}</span>;
       case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
       case 'group_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.groups?.name}</span>;
       case 'remaining_quantity': return <span className="text-[11px] font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
-      case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || '—'}</span>;
+      case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || part.unit_of_measure || '—'}</span>;
       case 'minimum_quantity': return <span className="text-[11px] font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
       case 'unit_price_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
-      case 'project_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.projects?.name || '—'}</span>;
       case 'status':
         const status = getPartStatus(part);
         return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
@@ -473,9 +422,9 @@ function CatalogPageContent() {
           switch(column) {
             case 'category_name': return part.groups?.categories?.name;
             case 'group_name': return part.groups?.name;
-            case 'project_name': return part.projects?.name;
+            case 'project_name': return (part as any).projects?.name;
             case 'status': return getPartStatus(part);
-            case 'unit_of_measure': return part.uom?.name;
+            case 'unit_of_measure': return part.uom?.name || part.unit_of_measure;
             default: return (part as any)[column];
           }
         }
@@ -496,7 +445,6 @@ function CatalogPageContent() {
 
   const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
     setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
-    setSelectedViewId('custom');
   };
 
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
@@ -513,15 +461,10 @@ function CatalogPageContent() {
         switch(col.id) {
           case 'category_name': val = part.groups?.categories?.name; break;
           case 'group_name': val = part.groups?.name; break;
-          case 'project_name': val = part.projects?.name; break;
-          case 'status':
-            val = getPartStatus(part);
-            break;
-          case 'unit_of_measure':
-            val = part.uom?.name;
-            break;
-          default:
-            val = (part as any)[col.id];
+          case 'project_name': val = (part as any).projects?.name; break;
+          case 'status': val = getPartStatus(part); break;
+          case 'unit_of_measure': val = part.uom?.name || part.unit_of_measure; break;
+          default: val = (part as any)[col.id];
         }
         row[col.label] = val ?? '';
       });
@@ -604,10 +547,6 @@ function CatalogPageContent() {
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary"><Columns className="mr-1 h-3 w-3 text-primary" /> Layout</Button></DropdownMenuTrigger>
                     <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none"><ScrollArea className="h-full"><div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>{columns.map(col => (<DropdownMenuCheckboxItem key={col.id} checked={col.visible} onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} onSelect={(e) => e.preventDefault()} className="rounded-xl text-xs font-medium py-2.5">{col.label}</DropdownMenuCheckboxItem>))}</ScrollArea></DropdownMenuContent>
-                  </DropdownMenu>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild><Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary"><div className="flex items-center"><List className="h-3 w-3 mr-1 text-primary" /><span className="truncate">{selectedViewId === 'default' ? 'Default View' : selectedViewId === 'custom' ? 'Custom View' : savedViews.find(v => v.id === selectedViewId)?.name || 'View'}</span></div><ChevronDown className="h-2.5 w-2.5 opacity-50 ml-1" /></Button></DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-[240px] p-2 rounded-2xl shadow-xl border-none"><DropdownMenuItem onClick={() => handleApplyView('default')} className="rounded-xl text-xs py-2.5 font-semibold">Restore Default View</DropdownMenuItem>{selectedViewId === 'custom' && (<DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">Unsaved Custom View</DropdownMenuItem>)}{savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}{savedViews.map(view => (<div key={view.id} className="flex items-center justify-between group px-1 py-0.5"><DropdownMenuItem onClick={() => handleApplyView(view.id)} className="flex-1 rounded-xl text-xs py-2.5 font-semibold">{view.name}</DropdownMenuItem><Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg" onClick={(e) => { e.stopPropagation(); const updated = savedViews.filter(v => v.id !== view.id); setSavedViews(updated); if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated)); if (selectedViewId === view.id) setSelectedViewId('default'); toast({ title: 'Layout Removed' }); }}><Trash2 className="h-3.5 w-3.5" /></Button></div>))}<DropdownMenuSeparator className="bg-slate-50" /><DropdownMenuItem onClick={() => setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold"><Save className="h-4 w-4 mr-2" /> Save Current Layout</DropdownMenuItem></DropdownMenuContent>
                   </DropdownMenu>
                 </div>
             </div>
@@ -692,20 +631,9 @@ function CatalogPageContent() {
         )}
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
-          <div className="flex items-center gap-8"><div className="flex items-center gap-2 px-2"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Catalog Scope</span><span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span></div><div className="h-4 w-px bg-slate-300 hidden sm:block" /><div className="flex items-center gap-3"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span><Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}><SelectTrigger className="w-[60px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl">{[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}</Select></div></div>
+          <div className="flex items-center gap-8"><div className="flex items-center gap-2 px-2"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Catalog Scope</span><span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span></div><div className="h-4 w-px bg-slate-300 hidden sm:block" /><div className="flex items-center gap-3"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span><Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}><SelectTrigger className="w-[60px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl">{[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}</SelectContent></Select></div></div>
           <div className="flex items-center gap-2"><Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Previous</Button><div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-widest shadow-inner">Page {page} of {totalPages || 1}</div><Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Next</Button></div>
         </div>
-
-        <Dialog open={isSaveViewDialogOpen} onOpenChange={setSaveViewDialogOpen}>
-          <DialogContent className="max-w-xl rounded-[2rem] border-none shadow-2xl p-8">
-            <DialogHeader>
-              <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Current Layout</DialogTitle>
-              <DialogDescription className="font-medium text-slate-500">Preserve your current column configuration as a reusable template.</DialogDescription>
-            </DialogHeader>
-            <div className="py-6 space-y-2"><Label htmlFor="viewName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">View Label</Label><Input id="viewName" placeholder="e.g. Procurement View" value={newViewName} onChange={(e) => setNewViewName(e.target.value)} className="h-12 rounded-xl bg-slate-50 border-slate-100" /></div>
-            <DialogFooter className="gap-2 sm:gap-0"><Button variant="ghost" onClick={() => setSaveViewDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">Cancel</Button><Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest h-12 shadow-lg">Save Layout</Button></DialogFooter>
-          </DialogContent>
-        </Dialog>
 
         <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">New Catalog Entry</DialogTitle><DialogDescription className="text-slate-500 font-medium">Add a new technical spare part to the organization catalog.</DialogDescription></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateSparePartForm onPartCreated={handleActionComplete} /></div></DialogContent>
