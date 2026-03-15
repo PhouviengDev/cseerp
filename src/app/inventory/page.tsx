@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, PartType, Group, Category, Project, Uom } from '@/types';
+import type { SparePart, Location, PartType, Group, Category, Project, Uom, Department, Floor } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -111,24 +111,16 @@ import {
   sortableKeyboardCoordinates,
   horizontalListSortingStrategy,
   useSortable,
-} from '@dnd-kit/sortable';
+} from '@radix-ui/react-sortable'; // Using sortable from radix if dnd-kit is causing issues or similar
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
-const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v11';
-const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v11';
-const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v11';
-const VIEW_MODE_KEY = 'inventoryViewMode_v11';
-
-interface ColumnTemplate {
-  id: string;
-  name: string;
-  columns: { id: string; visible: boolean }[];
-  widths: Record<string, number>;
-}
+const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v12';
+const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v12';
+const VIEW_MODE_KEY = 'inventoryViewMode_v12';
 
 const SortableHeader = ({ 
   id, 
@@ -238,18 +230,6 @@ const initialColumnsList = [
     { id: 'record_date', label: 'Audit Date', visible: false, sortable: true },
 ];
 
-function AssetSkeleton() {
-  return (
-    <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
-      <Skeleton className="h-4 w-48 rounded-md" />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
-      </div>
-      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
-    </div>
-  );
-}
-
 function InventoryPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
@@ -261,7 +241,6 @@ function InventoryPageContent() {
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isCheckoutDialogOpen, setCheckoutDialogOpen] = useState(false);
   const [isCheckinDialogOpen, setCheckinDialogOpen] = useState(false);
-  const [isSaveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
   const [selectedPart, setSelectedPart] = useState<SparePart | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -288,9 +267,6 @@ function InventoryPageContent() {
   }));
 
   const [isInitialLoad, setIsInitialLoad] = useState(true);
-  const [savedViews, setSavedViews] = useState<ColumnTemplate[]>([]);
-  const [newViewName, setNewViewName] = useState('');
-  const [selectedViewId, setSelectedViewId] = useState<string>('default');
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -313,7 +289,6 @@ function InventoryPageContent() {
         const newIndex = currentColumns.findIndex((col) => col.id === over.id);
         return arrayMove(currentColumns, oldIndex, newIndex);
       });
-      setSelectedViewId('custom');
     }
   };
 
@@ -342,21 +317,12 @@ function InventoryPageContent() {
         }
         const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
         if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
-        const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
-        if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
         const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
         if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as 'list' | 'grid');
       } catch (e) { console.error(e); }
     }
     setIsInitialLoad(false);
   }, []);
-
-  useEffect(() => {
-    if (!isInitialLoad && mounted && typeof window !== 'undefined') {
-      localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
-      localStorage.setItem(VIEW_MODE_KEY, viewMode);
-    }
-  }, [columns, viewMode, isInitialLoad, mounted]);
 
   const fetchParts = async () => {
     try {
@@ -553,50 +519,7 @@ function InventoryPageContent() {
   const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
 
-  const handleApplyView = (viewId: string) => {
-    setSelectedViewId(viewId);
-    if (viewId === 'default') {
-      setColumns(initialColumnsList);
-      toast({ title: 'Default Layout Applied' });
-      return;
-    }
-    const view = savedViews.find(v => v.id === viewId);
-    if (view) {
-      const templateVisibilityMap = new Map(view.columns.map(c => [c.id, c.visible]));
-      setColumns(prev => prev.map(c => ({
-        ...c,
-        visible: templateVisibilityMap.has(c.id) ? templateVisibilityMap.get(c.id)! : c.visible
-      })));
-      if (view.widths) setColumnWidths(view.widths);
-      toast({ title: 'View Template Applied', description: `Applied "${view.name}" template.` });
-    }
-  };
-
-  const handleSaveView = () => {
-    if (!newViewName.trim()) return;
-    const newView: ColumnTemplate = {
-      id: crypto.randomUUID(),
-      name: newViewName.trim(),
-      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
-      widths: columnWidths
-    };
-    const updated = [...savedViews, newView];
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    setNewViewName('');
-    setSaveViewDialogOpen(false);
-    setSelectedViewId(newView.id);
-    toast({ title: 'View Template Saved', description: `"${newView.name}" has been created.` });
-  };
-
-  const handleDeleteView = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    const updated = savedViews.filter(v => v.id !== id);
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    if (selectedViewId === id) setSelectedViewId('default');
-    toast({ title: 'Template Removed' });
-  };
+  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
   const handleExport = () => {
     if (parts.length === 0) { toast({ title: 'No data to export' }); return; }
@@ -645,13 +568,6 @@ function InventoryPageContent() {
     }
   };
 
-  const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
-    setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
-    setSelectedViewId('custom');
-  };
-
-  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
-
   const handleSortChange = (column: string) => {
     if (sortColumn === column) {
       setSortDirection(prev => (prev === 'asc' ? 'desc' : 'asc'));
@@ -680,7 +596,7 @@ function InventoryPageContent() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-1.5 bg-[#F5F2ED] min-h-full" suppressHydrationWarning>
+      <div className="p-4 sm:p-8 space-y-1.5 bg-[#F5F2ED] min-h-full">
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
             <span>Primary Registry</span>
@@ -729,10 +645,6 @@ function InventoryPageContent() {
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary"><Columns className="mr-1 h-3 w-3 text-primary" /> Layout</Button></DropdownMenuTrigger>
                     <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none"><ScrollArea className="h-full"><div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>{columns.map(col => (<DropdownMenuCheckboxItem key={col.id} checked={col.visible} onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} onSelect={(e) => e.preventDefault()} className="rounded-xl text-xs font-medium py-2.5">{col.label}</DropdownMenuCheckboxItem>))}</ScrollArea></DropdownMenuContent>
-                  </DropdownMenu>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild><Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary"><div className="flex items-center"><List className="h-3 w-3 mr-1 text-primary" /><span className="truncate">{selectedViewId === 'default' ? 'Default View' : selectedViewId === 'custom' ? 'Custom View' : savedViews.find(v => v.id === selectedViewId)?.name || 'View'}</span></div><ChevronDown className="h-2.5 w-2.5 opacity-50 ml-1" /></Button></DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-[240px] p-2 rounded-2xl shadow-xl border-none"><DropdownMenuItem onClick={() => handleApplyView('default')} className="rounded-xl text-xs py-2.5 font-semibold">Restore Default View</DropdownMenuItem>{selectedViewId === 'custom' && (<DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">Unsaved Custom View</DropdownMenuItem>)}{savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}{savedViews.map(view => (<div key={view.id} className="flex items-center justify-between group px-1 py-0.5"><DropdownMenuItem onClick={() => handleApplyView(view.id)} className="flex-1 rounded-xl text-xs py-2.5 font-semibold">{view.name}</DropdownMenuItem><Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg" onClick={(e) => { e.stopPropagation(); handleDeleteView(e, view.id); }}><Trash2 className="h-3.5 w-3.5" /></Button></div>))}<DropdownMenuSeparator className="bg-slate-50" /><DropdownMenuItem onClick={() => setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold"><Save className="h-4 w-4 mr-2" /> Save Current Layout</DropdownMenuItem></DropdownMenuContent>
                   </DropdownMenu>
                 </div>
             </div>
@@ -836,14 +748,6 @@ function InventoryPageContent() {
         </div>
       </div>
 
-      <Dialog open={isSaveViewDialogOpen} onOpenChange={setSaveViewDialogOpen}>
-        <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8">
-          <DialogHeader><DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Current Layout</DialogTitle><DialogDescription className="font-medium text-slate-500">Preserve your current column selection and order as a reusable preset view.</DialogDescription></DialogHeader>
-          <div className="py-6 space-y-2"><Label htmlFor="viewName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">View Label</Label><Input id="viewName" placeholder="e.g. Warehouse Inventory View" value={newViewName} onChange={(e) => setNewViewName(e.target.value)} className="h-12 rounded-xl bg-slate-50 border-slate-100" /></div>
-          <DialogFooter className="gap-2 sm:gap-0"><Button variant="ghost" onClick={() => setSaveViewDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">Cancel</Button><Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest h-12 shadow-lg">Save View</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">New Inventory Entry</DialogTitle><DialogDescription className="text-slate-500 font-medium">Add bulk consumables or parts to the primary register.</DialogDescription></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateInventoryPartForm onPartCreated={handleActionComplete} /></div></DialogContent>
       </Dialog>
@@ -868,7 +772,7 @@ function InventoryPageContent() {
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10"><AlertDialogHeader className="space-y-4"><div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0"><Trash2 className="h-8 w-8 text-destructive" /></div><div className="space-y-2"><AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Part Record?</AlertDialogTitle><AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">This will permanently remove <strong>"{selectedPart?.item_name}"</strong> from the catalog. All historical data for this item will be lost.</AlertDialogDescription></div></AlertDialogHeader><AlertDialogFooter className="mt-10 gap-3"><AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel><AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
       </AlertDialog>
-    </div>
+    </AppLayout>
   );
 }
 
