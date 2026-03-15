@@ -342,7 +342,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
       const fileExt = file.name.split('.').pop();
       const fileName = `${user.id}-${Date.now()}.${fileExt}`;
       const filePath = `assets/${fileName}`;
-      const { error: uploadError } = await supabase.storage.from('images').upload(filePath, file);
+      const { error: uploadError = null } = await supabase.storage.from('images').upload(filePath, file);
       if (uploadError) throw uploadError;
       const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(filePath);
       form.setValue('image_url', publicUrl, { shouldValidate: true });
@@ -379,8 +379,12 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           'item_name', 'item_code', 'image_url', 'group_id', 'category_id', 'location_id', 
           'project_id', 'notes', 'original_currency', 'exchange_rate', 'equivalent_in_usd',
           'opening_balance_quantity', 'opening_balance_value', 'unit_price_usd', 
-          'recorded_by', 'record_date', 'uom_id', 'brand', 'size', 'minimum_quantity'
+          'recorded_by', 'record_date', 'uom_id', 'size', 'minimum_quantity'
       ];
+      
+      if (isInventory) {
+          validInventoryColumns.push('brand');
+      }
 
       allKeys.forEach(key => {
           if ((isInventory || isSpareParts) && !validInventoryColumns.includes(key)) return;
@@ -581,6 +585,14 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                       </Popover>
                     </FormItem>
                   )} />
+                  {tableName === 'inventory_parts' && (
+                    <FormField control={form.control} name="brand" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />Brand</FormLabel>
+                        <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Toyota" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      </FormItem>
+                    )} />
+                  )}
               </div>
           </CardContent>
         </Card>

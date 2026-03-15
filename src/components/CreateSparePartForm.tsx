@@ -56,7 +56,7 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import type { Category, Group, Project, Uom } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 import { Textarea } from '@/components/ui/textarea';
 
 const formatWithCommas = (value: string | number | undefined | null) => {
@@ -70,7 +70,6 @@ const formatWithCommas = (value: string | number | undefined | null) => {
 const formSchema = z.object({
   item_name: z.string().min(2, 'Item Name is required.'),
   item_code: z.string().min(1, 'Item Code is required.'),
-  brand: z.string().optional().or(z.literal('')),
   size: z.string().optional().or(z.literal('')),
   image_url: z.string().url().optional().or(z.literal('')),
   group_id: z.string().min(1, 'Group classification is required.'),
@@ -183,7 +182,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
     setIsGeneratingCode(true);
     try {
       const prefix = group.code.toUpperCase();
-      const { data, error } = await supabase
+      const { data, error = null } = await supabase
         .from('spare_parts')
         .select('item_code')
         .like('item_code', `${prefix}-%`)
@@ -241,7 +240,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
       const fileExt = file.name.split('.').pop();
       const fileName = `${user.id}-${Date.now()}.${fileExt}`;
       const filePath = `spare_parts/${fileName}`;
-      const { error: uploadError } = await supabase.storage.from('images').upload(filePath, file);
+      const { error: uploadError = null } = await supabase.storage.from('images').upload(filePath, file);
       if (uploadError) throw uploadError;
       const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(filePath);
       form.setValue('image_url', publicUrl, { shouldValidate: true });
@@ -485,7 +484,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                           <Command>
                             <CommandInput placeholder="Search location..." className="h-10" />
                             <CommandList>
-                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No location found.</CommandEmpty>
+                              <CommandEmpty>No location found.</CommandEmpty>
                               <CommandGroup>
                                 {locations.map(l => (
                                   <CommandItem key={l.id} value={l.name} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">

@@ -159,7 +159,6 @@ export default function Home() {
         ]);
 
         // Calculate Bulk Inventory total volume (Balance at the end of the selected period)
-        // Historical Balance = Sum(Opening) + Sum(Received up to endDate) - Sum(Issued up to endDate)
         const ipOpeningSum = (ipData || []).reduce((acc, curr) => acc + (curr.opening_balance_quantity || 0), 0);
         
         let allTimeIpTransQuery = supabase
@@ -248,18 +247,16 @@ export default function Home() {
   }, [session, dateRange, locationFilter]);
 
   const totalReceivedCount = useMemo(() => {
-    // Only calculate for Bulk Inventory (inventory_parts)
     return monthlyReceived.inventory_parts;
   }, [monthlyReceived.inventory_parts]);
 
   const totalIssuedCount = useMemo(() => {
-    // Only calculate for Bulk Inventory (inventory_parts)
     return monthlyIssued.inventory_parts;
   }, [monthlyIssued.inventory_parts]);
 
-  const StatCard = ({ icon: Icon, label, value, sublabel, color, trend }: { icon: any, label: string, value: string | number, sublabel: string, color: string, trend?: number }) => (
-    <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
-      <CardContent className="p-1 px-3 flex items-center gap-3">
+  const StatCard = ({ icon: Icon, label, value, sublabel, color, trend, href }: { icon: any, label: string, value: string | number, sublabel: string, color: string, trend?: number, href?: string }) => {
+    const cardContent = (
+      <CardContent className="p-1 px-3 flex items-center gap-3 h-full">
         <div className={cn("relative size-9 flex items-center justify-center shrink-0")}>
           <Icon className={cn("absolute inset-0 size-full opacity-5 transition-transform group-hover:scale-110 duration-500", color.replace('bg-', 'text-'))} />
           <div className={cn("size-6 rounded-full flex items-center justify-center bg-white shadow-md z-10", color.replace('bg-', 'text-'))}>
@@ -281,8 +278,20 @@ export default function Home() {
           </div>
         </div>
       </CardContent>
-    </Card>
-  );
+    );
+
+    return (
+      <Card className="rounded-2xl border-none shadow-sm bg-white overflow-hidden group hover:shadow-md transition-all duration-300">
+        {href ? (
+          <Link href={href} className="block h-full cursor-pointer">
+            {cardContent}
+          </Link>
+        ) : (
+          cardContent
+        )}
+      </Card>
+    );
+  };
 
   if (loading || !session) {
     return (
@@ -321,6 +330,7 @@ export default function Home() {
             value={totalReceivedCount.toLocaleString()} 
             sublabel="Bulk inbound units" 
             color="bg-success" 
+            href="/receive"
           />
           <StatCard 
             icon={FlaskConical} 
@@ -329,6 +339,7 @@ export default function Home() {
             sublabel="Total Volume" 
             color="bg-success" 
             trend={5}
+            href="/inventory"
           />
           <StatCard 
             icon={ArrowUpRight} 
@@ -336,6 +347,7 @@ export default function Home() {
             value={totalIssuedCount.toLocaleString()} 
             sublabel="Bulk outbound units" 
             color="bg-amber-500" 
+            href="/issue"
           />
           <StatCard 
             icon={ShieldAlert} 
@@ -344,6 +356,7 @@ export default function Home() {
             sublabel="Below Minimum" 
             color="bg-amber-50" 
             trend={-2}
+            href="/inventory"
           />
         </div>
 
@@ -488,9 +501,9 @@ export default function Home() {
                 <div className="size-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shadow-inner"><ShieldAlert className="h-4 w-4" /></div>
                 <CardTitle className="text-base font-bold text-slate-900">Critical Stock Thresholds</CardTitle>
               </div>
-              <Button variant="ghost" asChild className="text-[10px] font-bold text-primary uppercase tracking-widest hover:bg-primary/5">
-                <Link href="/catalog?filter=low-stock">View All</Link>
-              </Button>
+              <Link href="/catalog?filter=low-stock" className="text-[10px] font-bold text-primary uppercase tracking-widest hover:bg-primary/5 px-3 py-1 rounded-lg transition-colors">
+                View All
+              </Link>
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
@@ -529,9 +542,9 @@ export default function Home() {
                 <div className="size-8 rounded-lg bg-primary/5 text-primary flex items-center justify-center shadow-inner"><Activity className="h-4 w-4" /></div>
                 <CardTitle className="text-base font-bold text-slate-900">Recent Deployments</CardTitle>
               </div>
-              <Button variant="ghost" asChild className="text-[10px] font-bold text-primary uppercase tracking-widest hover:bg-primary/5">
-                <Link href="/issue">History</Link>
-              </Button>
+              <Link href="/issue" className="text-[10px] font-bold text-primary uppercase tracking-widest hover:bg-primary/5 px-3 py-1 rounded-lg transition-colors">
+                History
+              </Link>
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
