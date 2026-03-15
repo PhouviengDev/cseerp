@@ -207,6 +207,7 @@ const initialColumnsList = [
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
     { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
+    { id: 'opening_balance_quantity', label: 'Opening Balance', visible: true, sortable: true },
     { id: 'received_quantity', label: 'Received', visible: true, sortable: true },
     { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
@@ -243,6 +244,7 @@ function CatalogPageContent() {
   const [columns, setColumns] = useState(initialColumnsList);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
       image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120,
+      opening_balance_quantity: 120,
       remaining_quantity: 100, minimum_quantity: 100, received_quantity: 100, issued_quantity: 100,
       category_name: 150, group_name: 150, unit_price_usd: 120, project_name: 150,
   }));
@@ -434,6 +436,7 @@ function CatalogPageContent() {
       case 'image': return <div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div>;
       case 'item_code': return <span className="font-bold text-foreground font-mono text-[10px] block text-center">{part.item_code}</span>;
       case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
+      case 'opening_balance_quantity': return <TableCell key={columnId} className="px-4 text-[11px] font-bold text-slate-500 block text-center">{part.opening_balance_quantity || 0}</TableCell>;
       case 'received_quantity': return <span className="text-[11px] font-bold text-success block text-center">+{part.received_quantity || 0}</span>;
       case 'issued_quantity': return <span className="text-[11px] font-bold text-destructive block text-center">-{part.issued_quantity || 0}</span>;
       case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
