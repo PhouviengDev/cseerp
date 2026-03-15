@@ -211,6 +211,7 @@ const initialColumnsList = [
     { id: 'received_quantity', label: 'Received', visible: true, sortable: true },
     { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
+    { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
     { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
@@ -247,6 +248,7 @@ function CatalogPageContent() {
       opening_balance_quantity: 120,
       remaining_quantity: 100, minimum_quantity: 100, received_quantity: 100, issued_quantity: 100,
       category_name: 150, group_name: 150, unit_price_usd: 120, project_name: 150,
+      unit_of_measure: 80,
   }));
 
   const [isInitialLoad, setIsInitialLoad] = useState(true);
@@ -427,7 +429,7 @@ function CatalogPageContent() {
         visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
       })));
       if (view.widths) setColumnWidths(view.widths);
-      toast({ title: 'View Applied' });
+      toast({ title: 'View Applied', description: `Applied "${view.name}" template.` });
     }
   };
 
@@ -442,6 +444,7 @@ function CatalogPageContent() {
       case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
       case 'group_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.groups?.name}</span>;
       case 'remaining_quantity': return <span className="text-[11px] font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
+      case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || '—'}</span>;
       case 'minimum_quantity': return <span className="text-[11px] font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
       case 'unit_price_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
       case 'project_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.projects?.name || '—'}</span>;
@@ -472,6 +475,7 @@ function CatalogPageContent() {
             case 'group_name': return part.groups?.name;
             case 'project_name': return part.projects?.name;
             case 'status': return getPartStatus(part);
+            case 'unit_of_measure': return part.uom?.name;
             default: return (part as any)[column];
           }
         }
@@ -512,6 +516,9 @@ function CatalogPageContent() {
           case 'project_name': val = part.projects?.name; break;
           case 'status':
             val = getPartStatus(part);
+            break;
+          case 'unit_of_measure':
+            val = part.uom?.name;
             break;
           default:
             val = (part as any)[col.id];
@@ -685,7 +692,7 @@ function CatalogPageContent() {
         )}
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
-          <div className="flex items-center gap-8"><div className="flex items-center gap-2 px-2"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Catalog Scope</span><span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span></div><div className="h-4 w-px bg-slate-300 hidden sm:block" /><div className="flex items-center gap-3"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span><Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}><SelectTrigger className="w-[60px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl">{[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}</SelectContent></Select></div></div>
+          <div className="flex items-center gap-8"><div className="flex items-center gap-2 px-2"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Catalog Scope</span><span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span></div><div className="h-4 w-px bg-slate-300 hidden sm:block" /><div className="flex items-center gap-3"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span><Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}><SelectTrigger className="w-[60px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl">{[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}</Select></div></div>
           <div className="flex items-center gap-2"><Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Previous</Button><div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-widest shadow-inner">Page {page} of {totalPages || 1}</div><Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Next</Button></div>
         </div>
 
