@@ -56,7 +56,8 @@ import {
   ImageIcon,
   Hash,
   MoreVertical,
-  Briefcase
+  Briefcase,
+  Boxes
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -223,13 +224,13 @@ const initialColumnsList = [
     { id: 'brand', label: 'Brand', visible: true, sortable: true },
     { id: 'size', label: 'Size', visible: true, sortable: true },
     { id: 'opening_balance_quantity', label: 'Opening Balance', visible: true, sortable: true },
+    { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
     { id: 'received_quantity', label: 'Receive', visible: true, sortable: true },
     { id: 'issued_quantity', label: 'Issue', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
     { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
-    { id: 'unit_of_measure', label: 'UoM', visible: false, sortable: true },
     { id: 'purchase_value', label: 'Opening Value', visible: true, sortable: true },
     { id: 'unit_price_usd', label: 'Unit Cost', visible: true, sortable: true },
     { id: 'recorded_by', label: 'Audit By', visible: false, sortable: true },
@@ -471,6 +472,7 @@ function InventoryPageContent() {
       case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
       case 'group_name': return <span className="text-[10px] font-medium text-slate-600 block text-center">{part.groups?.name}</span>;
       case 'remaining_quantity': return <span className="text-[11px] font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
+      case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || part.unit_of_measure || '—'}</span>;
       case 'minimum_quantity': return <span className="text-[11px] font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
       case 'purchase_value': return <span className="font-mono text-[10px] block text-center">{(part.opening_balance_value || 0).toLocaleString('en-US', { style: 'currency', currency: part.original_currency || 'USD' })}</span>;
       case 'unit_price_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
@@ -526,6 +528,7 @@ function InventoryPageContent() {
             case 'group_name': return part.groups?.name;
             case 'project_name': return (part as any).project_name;
             case 'status': return getPartStatus(part);
+            case 'unit_of_measure': return part.uom?.name || part.unit_of_measure;
             default: return (part as any)[column];
           }
         }
@@ -601,6 +604,7 @@ function InventoryPageContent() {
           case 'project_name': val = (part as any).project_name; break;
           case 'status': val = getPartStatus(part); break;
           case 'unit_price_usd': val = part.unit_price_usd?.toFixed(2); break;
+          case 'unit_of_measure': val = part.uom?.name || part.unit_of_measure; break;
           default: val = (part as any)[col.id];
         }
         row[col.label] = val ?? '';
