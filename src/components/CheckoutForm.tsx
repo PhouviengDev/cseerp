@@ -66,6 +66,7 @@ const formSchema = z.object({
   condition: z.string().optional(),
   notes: z.string().optional(),
   asset_location_id: z.string().optional(),
+  location_details: z.string().optional(),
   asset_department_id: z.string().optional(),
   floor_id: z.string().optional(),
 }).superRefine((data, ctx) => {
@@ -116,6 +117,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
       checkout_to: 'employee',
       checkout_date: new Date(),
       asset_location_id: part.location_id || '',
+      location_details: part.location_details || '',
       asset_department_id: part.department_id || '',
       floor_id: part.floor_id || '',
     },
@@ -192,6 +194,7 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
         owner: ownerName,
         status: null,
         location_id: values.asset_location_id || part.location_id,
+        location_details: values.location_details || part.location_details,
         department_id: values.asset_department_id || part.department_id,
         floor_id: values.floor_id || part.floor_id,
         condition: values.condition || null,
@@ -540,6 +543,25 @@ export function CheckoutForm({ part, onCheckout, tableName }: CheckoutFormProps)
                         {floors.map(f => <SelectItem key={f.id} value={f.id} className="text-xs py-2.5">{f.name}</SelectItem>)}
                       </SelectContent>
                   </Select>
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="location_details"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 ml-1">Location Details</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      placeholder="e.g. Room 402, Desk B-12, Server Rack 4" 
+                      className="min-h-[60px] bg-slate-50/50 border-slate-200 rounded-xl font-medium focus:bg-white transition-colors py-2 text-[11px] shadow-sm" 
+                      {...field} 
+                      value={field.value ?? ''}
+                    />
+                  </FormControl>
+                  <FormMessage />
                 </FormItem>
               )}
             />
