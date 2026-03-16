@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'react';
@@ -643,55 +642,14 @@ function InventoryPageContent() {
         <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
             <div className="relative flex-1 w-full flex items-center px-1">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-                <Input placeholder="Search item code or name..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-[10px] w-full" />
-                <div className="absolute right-2 flex items-center gap-1">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild><Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary"><Columns className="mr-1 h-3 w-3 text-primary" /> Layout</Button></DropdownMenuTrigger>
-                    <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none"><ScrollArea className="h-full"><div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>{columns.map(col => (<DropdownMenuCheckboxItem key={col.id} checked={col.visible} onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} onSelect={(e) => e.preventDefault()} className="rounded-xl text-xs font-medium py-2.5">{col.label}</DropdownMenuCheckboxItem>))}</ScrollArea></DropdownMenuContent>
-                  </DropdownMenu>
-
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
-                        <div className="flex items-center">
-                          <List className="h-3 w-3 mr-1 text-primary" />
-                          <span className="truncate">
-                            {selectedViewId === 'default' ? 'Default View' : 
-                             selectedViewId === 'custom' ? 'Custom View' : 
-                             savedViews.find(v => v.id === selectedViewId)?.name || 'View'}
-                          </span>
-                        </div>
-                        <ChevronDown className="h-2.5 w-2.5 opacity-50 ml-1" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-[240px] p-2 rounded-2xl shadow-xl border-none">
-                      <DropdownMenuItem onClick={() => handleApplyView('default')} className="rounded-xl text-xs py-2.5 font-semibold">
-                        Restore Default View
-                      </DropdownMenuItem>
-                      {selectedViewId === 'custom' && (
-                        <DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">
-                          Unsaved Custom View
-                        </DropdownMenuItem>
-                      )}
-                      {savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
-                      {savedViews.map(view => (
-                        <div key={view.id} className="flex items-center justify-between group px-1 py-0.5">
-                          <DropdownMenuItem onClick={() => handleApplyView(view.id)} className="flex-1 rounded-xl text-xs py-2.5 font-semibold">{view.name}</DropdownMenuItem>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg" onClick={(e) => { e.stopPropagation(); handleDeleteView(e, view.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
-                        </div>
-                      ))}
-                      <DropdownMenuSeparator className="bg-slate-50" />
-                      <DropdownMenuItem onClick={() => setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold"><Save className="h-4 w-4 mr-2" /> Save Current View</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
+                <Input placeholder="Search item code or name..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 h-8 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-[10px] w-full" />
             </div>
             
-            <div className="flex items-center gap-1.5 bg-white/50 p-1 rounded-xl border border-slate-200/50 flex-1 lg:flex-none">
+            <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto px-1">
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className={cn(
-                    "h-8 px-3 rounded-lg bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600",
+                    "h-8 px-3 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600",
                     (selectedCategories.length > 0 || selectedGroups.length > 0 || selectedProjects.length > 0) && "text-primary bg-primary/5"
                   )}>
                     <FilterIcon className="mr-1.5 h-3.5 w-3.5 text-primary" /> Filter
@@ -718,6 +676,50 @@ function InventoryPageContent() {
                   </div>
                 </PopoverContent>
               </Popover>
+
+              <Separator orientation="vertical" className="h-6 mx-1 bg-slate-200 hidden lg:block" />
+
+              <div className="flex items-center gap-1">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild><Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary"><Columns className="mr-1 h-3 w-3 text-primary" /> Layout</Button></DropdownMenuTrigger>
+                  <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none"><ScrollArea className="h-full"><div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>{columns.map(col => (<DropdownMenuCheckboxItem key={col.id} checked={col.visible} onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} onSelect={(e) => e.preventDefault()} className="rounded-xl text-xs font-medium py-2.5">{col.label}</DropdownMenuCheckboxItem>))}</ScrollArea></DropdownMenuContent>
+                </DropdownMenu>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
+                      <div className="flex items-center">
+                        <List className="h-3 w-3 mr-1 text-primary" />
+                        <span className="truncate">
+                          {selectedViewId === 'default' ? 'Default View' : 
+                           selectedViewId === 'custom' ? 'Custom View' : 
+                           savedViews.find(v => v.id === selectedViewId)?.name || 'View'}
+                        </span>
+                      </div>
+                      <ChevronDown className="h-2.5 w-2.5 opacity-50 ml-1" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-[240px] p-2 rounded-2xl shadow-xl border-none">
+                    <DropdownMenuItem onClick={() => handleApplyView('default')} className="rounded-xl text-xs py-2.5 font-semibold">
+                      Restore Default View
+                    </DropdownMenuItem>
+                    {selectedViewId === 'custom' && (
+                      <DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">
+                        Unsaved Custom View
+                      </DropdownMenuItem>
+                    )}
+                    {savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
+                    {savedViews.map(view => (
+                      <div key={view.id} className="flex items-center justify-between group px-1 py-0.5">
+                        <DropdownMenuItem onClick={() => handleApplyView(view.id)} className="flex-1 rounded-xl text-xs py-2.5 font-semibold">{view.name}</DropdownMenuItem>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg" onClick={(e) => { e.stopPropagation(); handleDeleteView(e, view.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                      </div>
+                    ))}
+                    <DropdownMenuSeparator className="bg-slate-50" />
+                    <DropdownMenuItem onClick={() => setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold"><Save className="h-4 w-4 mr-2" /> Save Current View</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
 
               <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-auto">
                 <TabsList className="bg-transparent h-7 p-0 gap-1">
@@ -883,6 +885,7 @@ function InventoryPageContent() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
     </AppLayout>
   );
 }

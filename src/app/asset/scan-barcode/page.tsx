@@ -13,7 +13,13 @@ import {
   ExternalLink, 
   Loader2, 
   FileDown, 
-  ChevronRight
+  ChevronRight,
+  Filter,
+  Check,
+  ChevronsUpDown,
+  Layers,
+  Boxes,
+  Package
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -26,6 +32,99 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import Link from 'next/link';
 import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command';
+import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
+
+function MultiSelectFilter({ title, options, selectedValues, onChange }: { 
+    title: string; 
+    options: { label: string, value: string }[]; 
+    selectedValues: string[]; 
+    onChange: (values: string[]) => void;
+}) {
+    const [open, setOpen] = useState(false);
+
+    const toggleValue = (value: string) => {
+        if (selectedValues.includes(value)) {
+            onChange(selectedValues.filter((v) => v !== value));
+        } else {
+            onChange([...selectedValues, value]);
+        }
+    };
+
+    return (
+        <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    className={cn(
+                        "h-8 border-none bg-white shadow-sm rounded-xl font-bold text-[10px] uppercase tracking-widest text-slate-600",
+                        selectedValues.length < options.length && "text-primary bg-primary/5"
+                    )}
+                >
+                    <Filter className="mr-2 h-3 w-3 opacity-60" />
+                    {title}
+                    {selectedValues.length < options.length && (
+                        <>
+                            <Separator orientation="vertical" className="mx-2 h-4" />
+                            <Badge className="rounded-full px-1.5 h-4 text-[9px] font-bold bg-primary text-white border-none">
+                                {selectedValues.length}
+                            </Badge>
+                        </>
+                    )}
+                    <ChevronsUpDown className="ml-2 h-3 w-3 shrink-0 opacity-40" />
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[200px] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start">
+                <Command>
+                    <CommandInput placeholder={title} className="h-10" />
+                    <CommandList>
+                        <CommandEmpty>No results found.</CommandEmpty>
+                        <CommandGroup>
+                            {options.map((option) => {
+                                const isSelected = selectedValues.includes(option.value);
+                                return (
+                                    <CommandItem
+                                        key={option.value}
+                                        onSelect={() => toggleValue(option.value)}
+                                        className="py-2.5 px-4 text-xs font-medium"
+                                    >
+                                        <div
+                                            className={cn(
+                                                "mr-2 flex h-4 w-4 items-center justify-center rounded-md border border-primary",
+                                                isSelected
+                                                    ? "bg-primary text-primary-foreground"
+                                                    : "opacity-50 [&_svg]:invisible"
+                                            )}
+                                        >
+                                            <Check className={cn("h-3 w-3")} />
+                                        </div>
+                                        <span>{option.label}</span>
+                                    </CommandItem>
+                                );
+                            })}
+                        </CommandGroup>
+                        {selectedValues.length > 0 && (
+                            <>
+                                <CommandSeparator />
+                                <CommandGroup>
+                                    <CommandItem
+                                        onSelect={() => onChange(options.map(o => o.value))}
+                                        className="justify-center text-center py-3 text-[10px] font-bold uppercase tracking-widest text-primary hover:bg-primary/5 cursor-pointer"
+                                    >
+                                        Reset to all
+                                    </CommandItem>
+                                </CommandGroup>
+                            </>
+                        )}
+                    </CommandList>
+                </Command>
+            </PopoverContent>
+        </Popover>
+    );
+}
 
 function BarcodeSkeleton() {
     return (
@@ -49,8 +148,10 @@ function BarcodeSkeleton() {
 export default function ScanBarcodePage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
-  const [allAssets, setAllAssets] = useState<SparePart[]>([]);
+  const [allAssets, setAllAssets] = useState<(SparePart & { module: string })[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedModules, setSelectedModules] = useState<string[]>(['asset_parts', 'inventory_parts', 'spare_parts']);
+  
   const router = useRouter();
   const { toast } = useToast();
 
@@ -65,12 +166,22 @@ export default function ScanBarcodePage() {
       }
       
       try {
-        const { data, error } = await supabase.from('asset_parts').select('*').order('created_at', { ascending: false });
-        if (error) throw error;
-        setAllAssets(data || []);
+        const [assetsRes, inventoryRes, spareRes] = await Promise.all([
+          supabase.from('asset_parts').select('*').order('created_at', { ascending: false }),
+          supabase.from('inventory_parts').select('*').order('created_at', { ascending: false }),
+          supabase.from('spare_parts').select('*').order('created_at', { ascending: false })
+        ]);
+
+        const combined = [
+          ...(assetsRes.data || []).map(i => ({ ...i, module: 'asset_parts' })),
+          ...(inventoryRes.data || []).map(i => ({ ...i, module: 'inventory_parts' })),
+          ...(spareRes.data || []).map(i => ({ ...i, module: 'spare_parts' }))
+        ];
+        
+        setAllAssets(combined as any);
       } catch (error) {
-        console.error('Error fetching assets:', error);
-        toast({ title: "Fetch Error", description: "Failed to load assets.", variant: "destructive" });
+        console.error('Error fetching data:', error);
+        toast({ title: "Fetch Error", description: "Failed to load items.", variant: "destructive" });
       } finally {
         setLoading(false);
       }
@@ -82,31 +193,34 @@ export default function ScanBarcodePage() {
   const assets = useMemo(() => {
     return allAssets.filter(asset => {
       const query = searchQuery.toLowerCase();
-      return (
+      const matchesSearch = (
         (asset.asset_name || asset.item_name || '').toLowerCase().includes(query) ||
         (asset.item_code || '').toLowerCase().includes(query) ||
         (asset.serial_number || '').toLowerCase().includes(query)
       );
+      const matchesModule = selectedModules.includes(asset.module);
+      return matchesSearch && matchesModule;
     });
-  }, [allAssets, searchQuery]);
+  }, [allAssets, searchQuery, selectedModules]);
 
   const handleDownloadPdf = () => {
     const doc = new jsPDF();
-    doc.text("Asset QR Codes", 14, 15);
+    doc.text("Organization QR Codes", 14, 15);
 
     const body = assets.map(asset => ({
         id: asset.id,
         name: asset.asset_name || asset.item_name,
         serial: asset.serial_number || '',
-        item_code: asset.item_code || ''
+        item_code: asset.item_code || '',
+        module: asset.module.replace('_parts', '').toUpperCase()
     }));
 
     autoTable(doc, {
         startY: 20,
-        head: [['Name', 'Serial Number', 'QR Code']],
-        body: body.map(b => [b.name, b.serial, '']),
+        head: [['Module', 'Name', 'Tag ID', 'QR Code']],
+        body: body.map(b => [b.module, b.name, b.item_code, '']),
         didDrawCell: (data: any) => {
-            if (data.section === 'body' && data.column.index === 2) {
+            if (data.section === 'body' && data.column.index === 3) {
                 const assetId = body[data.row.index].id;
                 const container = document.getElementById(`qr-container-${assetId}`);
                 const canvas = container?.querySelector('canvas');
@@ -120,20 +234,18 @@ export default function ScanBarcodePage() {
             cellPadding: 2,
         },
         columnStyles: {
-            2: { cellWidth: 40, minCellHeight: 40 }
+            3: { cellWidth: 40, minCellHeight: 40 }
         },
         rowPageBreak: 'avoid',
     });
 
-    doc.save('asset-qrcodes.pdf');
-    toast({ title: "PDF Generated", description: "Your asset QR codes PDF is downloading." });
+    doc.save('inventory-qrcodes.pdf');
+    toast({ title: "PDF Generated" });
   };
 
   const handlePrint = () => {
     window.print();
   };
-
-  const assetsWithCodes = allAssets.filter(a => !!a.item_code).length;
 
   return (
     <AppLayout session={session}>
@@ -141,7 +253,7 @@ export default function ScanBarcodePage() {
         {/* Header Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
-            <Link href="/asset" className="hover:text-primary transition-colors">Assets</Link>
+            <Link href="/" className="hover:text-primary transition-colors">Home</Link>
             <ChevronRight className="h-3 w-3" />
             <span className="text-primary">Labeling Hub (QR)</span>
           </div>
@@ -163,8 +275,8 @@ export default function ScanBarcodePage() {
                 <Archive className="h-4.5 w-4.5 text-primary" />
               </div>
               <div className="space-y-0 flex-1 min-w-0">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">Total Inventory</p>
-                <h3 className="text-base font-bold text-slate-900 leading-tight">{allAssets.length}</h3>
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">Scope Population</p>
+                <h3 className="text-base font-bold text-slate-900 leading-tight">{assets.length} items</h3>
               </div>
             </CardContent>
           </Card>
@@ -174,14 +286,14 @@ export default function ScanBarcodePage() {
                 <CheckCircle2 className="h-4.5 w-4.5 text-success" />
               </div>
               <div className="space-y-0 flex-1 min-w-0">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">Ready for Printing</p>
-                <h3 className="text-base font-bold text-success leading-tight">{assetsWithCodes}</h3>
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">Registry Coverage</p>
+                <h3 className="text-base font-bold text-success leading-tight">{selectedModules.length} Modules</h3>
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Action & Filter Bar (Glass-morphism style) */}
+        {/* Action & Filter Bar */}
         <div className="flex flex-col md:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm no-print">
             <div className="relative flex-1 w-full flex items-center px-1">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
@@ -189,27 +301,40 @@ export default function ScanBarcodePage() {
                   placeholder="Filter by name, serial, or code..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px]" 
+                  className="pl-10 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px]" 
+                />
+            </div>
+            
+            <div className="flex flex-wrap items-center gap-1 px-1">
+                <MultiSelectFilter 
+                    title="Source Module" 
+                    options={[
+                        { label: 'Fixed Assets', value: 'asset_parts' },
+                        { label: 'Inventory', value: 'inventory_parts' },
+                        { label: 'Spare Parts', value: 'spare_parts' }
+                    ]} 
+                    selectedValues={selectedModules} 
+                    onChange={setSelectedModules} 
                 />
                 
-                <div className="absolute right-2 flex items-center gap-1">
-                  <Button 
+                <Separator orientation="vertical" className="h-6 mx-1 bg-slate-200 hidden md:block" />
+
+                <Button 
                     variant="outline" 
                     onClick={handlePrint} 
-                    className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600"
-                  >
+                    className="h-8 px-3 rounded-xl bg-white border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600"
+                >
                     <Printer className="mr-1.5 h-3 w-3 text-primary" />
                     Print
-                  </Button>
-                  <Button 
+                </Button>
+                <Button 
                     variant="outline" 
                     onClick={handleDownloadPdf} 
-                    className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600"
-                  >
+                    className="h-8 px-3 rounded-xl bg-white border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600"
+                >
                     <FileDown className="mr-1.5 h-3 w-3 text-primary" />
-                    PDF
-                  </Button>
-                </div>
+                    Export PDF
+                </Button>
             </div>
         </div>
 
@@ -219,17 +344,19 @@ export default function ScanBarcodePage() {
             <BarcodeSkeleton />
           ) : assets.length > 0 ? (
             assets.map(asset => (
-              <Card key={asset.id} className="group bg-white border-none shadow-sm rounded-2xl overflow-hidden hover:shadow-lg transition-all break-inside-avoid-page">
+              <Card key={`${asset.module}-${asset.id}`} className="group bg-white border-none shadow-sm rounded-2xl overflow-hidden hover:shadow-lg transition-all break-inside-avoid-page">
                   <CardHeader className="pb-1.5 border-b border-slate-50">
                       <div className="flex justify-between items-start">
                         <div className="space-y-1">
                           <CardTitle className="text-sm font-bold truncate max-w-[180px]">{asset.asset_name || asset.item_name}</CardTitle>
                           <div className="flex flex-col gap-0.5">
                             <span className="text-[10px] font-mono font-bold text-slate-400 leading-none">TAG: {asset.item_code}</span>
-                            <CardDescription className="text-[10px] font-mono uppercase tracking-tighter">{asset.serial_number || 'No Serial'}</CardDescription>
+                            <CardDescription className="text-[9px] font-bold uppercase tracking-widest text-primary/60">
+                                {asset.module.replace('_parts', '').replace(/s$/, '').replace('_', ' ')}
+                            </CardDescription>
                           </div>
                         </div>
-                        <Badge variant="outline" className="text-[9px] font-bold bg-slate-50 border-slate-100 rounded-md">ID: {asset.id.substring(0,6)}</Badge>
+                        <Badge variant="outline" className="text-[8px] font-bold bg-slate-50 border-slate-100 rounded-md">ID: {asset.id.substring(0,6)}</Badge>
                       </div>
                   </CardHeader>
                   <CardContent className="flex flex-col items-center p-3 space-y-3">
@@ -249,10 +376,10 @@ export default function ScanBarcodePage() {
                         </div>
                       )}
                     </div>
-                    <Button variant="ghost" size="sm" asChild className="no-print w-full rounded-xl group-hover:bg-primary group-hover:text-white transition-all font-bold text-[10px] uppercase tracking-widest h-9 border border-slate-100">
-                      <Link href={`/asset/${asset.id}`}>
-                        <ExternalLink className="mr-2 h-3.5 w-3.5" />
-                        View Asset record
+                    <Button variant="ghost" size="sm" asChild className="no-print w-full rounded-xl group-hover:bg-primary group-hover:text-white transition-all font-bold text-[9px] uppercase tracking-widest h-8 border border-slate-50">
+                      <Link href={asset.module === 'asset_parts' ? `/asset/${asset.id}` : asset.module === 'inventory_parts' ? '/inventory' : '/catalog'}>
+                        <ExternalLink className="mr-2 h-3 w-3" />
+                        View Source Record
                       </Link>
                     </Button>
                   </CardContent>
@@ -264,8 +391,8 @@ export default function ScanBarcodePage() {
                 <Search className="h-8 w-8 text-slate-300" />
               </div>
               <div className="space-y-1">
-                <h3 className="font-bold text-slate-900">No assets found</h3>
-                <p className="text-sm text-slate-500">Try adjusting your search filters.</p>
+                <h3 className="font-bold text-slate-900">No items found</h3>
+                <p className="text-sm text-slate-500">Adjust your module selection or search criteria.</p>
               </div>
               <Button variant="ghost" onClick={() => setSearchQuery('')} className="text-primary font-bold text-xs uppercase">Clear search</Button>
             </div>
