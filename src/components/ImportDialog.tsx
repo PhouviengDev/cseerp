@@ -38,7 +38,7 @@ const ASSET_IMPORT_HEADERS = [
   'original_currency', 'purchase_date', 'receive_date', 'warranty_period', 'status', 
   'condition', 'size', 'notes', 'asset_po_number', 'order_number', 'brand', 'vehicle_model', 
   'license_plate', 'engine_no', 'vin', 'year', 'mileage', 'cpu', 'gpu', 'ram', 
-  'storage_size', 'screen_size', 'operating_system', 'equivalent_in_usd', 'exchange_rate', 'unit_of_measure'
+  'storage_size', 'screen_size', 'operating_system', 'equivalent_in_usd', 'exchange_rate', 'unit_of_measure', 'owner'
 ];
 
 const NUMERIC_COLUMNS = [
@@ -55,7 +55,7 @@ const PRIMITIVE_DB_COLUMNS = [
   'receive_date', 'warranty_period', 'warranty_expiry', 'status', 'condition', 'size', 'notes', 
   'asset_po_number', 'order_number', 'brand', 'vehicle_model', 'license_plate', 
   'engine_no', 'vin', 'year', 'mileage', 'cpu', 'gpu', 'ram', 'storage_size', 
-  'screen_size', 'operating_system', 'location_details', 'useful_life', 'opening_balance_quantity', 'opening_balance_value', 'unit_price_usd'
+  'screen_size', 'operating_system', 'location_details', 'useful_life', 'opening_balance_quantity', 'opening_balance_value', 'unit_price_usd', 'owner'
 ];
 
 const HEADER_MAP: { [key: string]: string } = {
@@ -96,6 +96,8 @@ const HEADER_MAP: { [key: string]: string } = {
   'open_qty': 'opening_balance_quantity',
   'opening_qty': 'opening_balance_quantity',
   'opening_balance': 'opening_balance_quantity',
+  'custodian': 'owner',
+  'assigned_to': 'owner'
 };
 
 export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {
@@ -250,9 +252,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 const catName = row['category_name'];
                 if (catName && !lookup.categories.has(catName.toLowerCase()) && !entitiesToCreate.categories.has(catName.toLowerCase())) {
                     let code = row['category_code'];
-                    if (!code) {
-                        code = generateUniqueCode(catName, existingCodes.categories);
-                    } else if (existingCodes.categories.has(code.toLowerCase())) {
+                    if (!code || existingCodes.categories.has(code.toLowerCase())) {
                         code = generateUniqueCode(catName, existingCodes.categories);
                     } else {
                         existingCodes.categories.add(code.toLowerCase());
@@ -263,9 +263,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 const locName = row['location_name'];
                 if (locName && !lookup.locations.has(locName.toLowerCase()) && !entitiesToCreate.locations.has(locName.toLowerCase())) {
                     let code = row['location_code'];
-                    if (!code) {
-                        code = generateUniqueCode(locName, existingCodes.locations);
-                    } else if (existingCodes.locations.has(code.toLowerCase())) {
+                    if (!code || existingCodes.locations.has(code.toLowerCase())) {
                         code = generateUniqueCode(locName, existingCodes.locations);
                     } else {
                         existingCodes.locations.add(code.toLowerCase());
