@@ -343,7 +343,7 @@ function InventoryPageContent() {
         transMap.set(key, current);
       });
 
-      const projectMap = new Map(projectsRes.data?.map(p => [p.id, p]));
+      const projectMap = new Map(projectsRes.data?.map(p => [p.id, p.name]));
 
       const mergedParts = (partsRes.data || []).map(part => {
         const normalizedCode = String(part.item_code).trim();
@@ -356,7 +356,7 @@ function InventoryPageContent() {
           issued_quantity: aggregates.issued,
           remaining_quantity: remaining,
           total_quantity: (part.opening_balance_quantity || 0) + aggregates.received,
-          projects: part.project_id ? { id: part.project_id, name: projectMap.get(part.project_id)?.name || 'Unknown' } : null
+          projects: part.project_id ? { id: part.project_id, name: projectMap.get(part.project_id) || 'Unknown' } : null
         };
       });
       setParts(mergedParts);

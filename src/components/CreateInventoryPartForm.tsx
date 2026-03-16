@@ -44,7 +44,8 @@ import {
   Check,
   ChevronsUpDown,
   MapPin,
-  ShieldCheck
+  ShieldCheck,
+  User
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
@@ -53,7 +54,7 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import type { Category, Group, Project, Uom, Location } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 
 const formatWithCommas = (value: string | number | undefined | null) => {
   if (value === undefined || value === null || value === '') return '';
