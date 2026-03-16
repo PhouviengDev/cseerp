@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, Group, Category, Project, Uom } from '@/types';
+import type { SparePart, Location, Group, Category, Project, Uom, PartType } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -423,8 +423,8 @@ function InventoryPageContent() {
       case 'stock_in_out':
         return (
           <div className="flex justify-center gap-1">
-            <Button variant="outline" size="sm" onClick={() => openCheckoutDialog(part)} disabled={(part.remaining_quantity || 0) <= 0} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100">Out</Button>
-            <Button variant="outline" size="sm" onClick={() => openCheckinDialog(part)} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100">In</Button>
+            <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} disabled={(part.remaining_quantity || 0) <= 0} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100">Out</Button>
+            <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckinDialogOpen(true); }} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100">In</Button>
           </div>
         );
       default: return <span className="text-[10px] block text-center">{(part as any)[columnId] || '—'}</span>;
@@ -613,8 +613,8 @@ function InventoryPageContent() {
                             ))}
                             <TableCell className="text-right pr-10 align-middle">
                               <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                                <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm transition-all text-slate-600" title="Edit Record"><Edit className="h-4 w-4" /></Button>
-                                <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm" title="Delete Part"><Trash2 className="h-4 w-4" /></Button>
+                                <Button variant="ghost" size="icon" onClick={() => { setSelectedPart(part); setEditDialogOpen(true); }} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm transition-all text-slate-600" title="Edit Record"><Edit className="h-4 w-4" /></Button>
+                                <Button variant="ghost" size="icon" onClick={() => { setSelectedPart(part); setDeleteDialogOpen(true); }} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm" title="Delete Part"><Trash2 className="h-4 w-4" /></Button>
                               </div>
                             </TableCell>
                           </TableRow>
@@ -641,14 +641,14 @@ function InventoryPageContent() {
                       <Badge variant={getStatusVariant(getPartStatus(part))} className="text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 border-none shadow-sm">{getPartStatus(part)}</Badge>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg opacity-40 hover:opacity-100"><MoreVertical className="h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl w-40 p-1.5"><DropdownMenuItem onClick={() => openEditDialog(part)} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />Edit Record</DropdownMenuItem><DropdownMenuSeparator className="bg-slate-50" /><DropdownMenuItem onClick={() => openDeleteDialog(part)} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />Delete Part</DropdownMenuItem></DropdownMenuContent>
+                        <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl w-40 p-1.5"><DropdownMenuItem onClick={() => { setSelectedPart(part); setEditDialogOpen(true); }} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />Edit Record</DropdownMenuItem><DropdownMenuSeparator className="bg-slate-50" /><DropdownMenuItem onClick={() => { setSelectedPart(part); setDeleteDialogOpen(true); }} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />Delete Part</DropdownMenuItem></DropdownMenuContent>
                       </DropdownMenu>
                     </div>
                   </div>
                   <CardContent className="p-4 space-y-4 flex-1 flex flex-col">
                     <div className="space-y-1"><h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1 text-sm text-center">{part.item_name}</h3><p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider text-center">{part.groups?.name || 'General Inventory'}</p></div>
                     <div className="space-y-2 bg-slate-50/50 p-3 rounded-xl border border-slate-100/50"><div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400"><span className="flex items-center gap-1"><Hash className="h-2.5 w-2.5" /> Code</span><span className="text-slate-900 font-mono">{part.item_code}</span></div><div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400"><span className="flex items-center gap-1"><CheckCircle2 className="h-2.5 w-2.5" /> Stock</span><span className="text-slate-900">{part.remaining_quantity} {part.uom?.name || 'Units'}</span></div></div>
-                    <div className="pt-1 mt-auto flex gap-2"><Button variant="outline" className="flex-1 h-9 rounded-xl border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-bold text-[9px] uppercase tracking-widest shadow-sm active:scale-95 transition-all" onClick={() => openCheckinDialog(part)}><ArrowDownLeft className="h-3 w-3 mr-1.5" /> In</Button><Button className="flex-1 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[9px] uppercase tracking-widest shadow-lg active:scale-95 transition-all" onClick={() => openCheckoutDialog(part)} disabled={(part.remaining_quantity || 0) <= 0}><ArrowUpRight className="h-3 w-3 mr-1.5" /> Out</Button></div>
+                    <div className="pt-1 mt-auto flex gap-2"><Button variant="outline" className="flex-1 h-9 rounded-xl border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-bold text-[9px] uppercase tracking-widest shadow-sm active:scale-95 transition-all" onClick={() => { setSelectedPart(part); setCheckinDialogOpen(true); }}><ArrowDownLeft className="h-3 w-3 mr-1.5" /> In</Button><Button className="flex-1 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[9px] uppercase tracking-widest shadow-lg active:scale-95 transition-all" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} disabled={(part.remaining_quantity || 0) <= 0}><ArrowUpRight className="h-3 w-3 mr-1.5" /> Out</Button></div>
                   </CardContent>
                 </Card>
               ))

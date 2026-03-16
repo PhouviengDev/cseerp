@@ -38,8 +38,8 @@ import { TransactionType } from '@/types';
 import type { Location, PartType, Transaction } from '@/types';
 import { Bar, BarChart, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Bar as RechartsBar } from 'recharts';
 import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { Calendar } from './ui/calendar';
 import { cn } from '@/lib/utils';
 import type { DateRange } from 'react-day-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -186,12 +186,13 @@ export default function Home() {
         setAllLocations(locationsData || []);
         setRecentActivity((monthlyTransactions || []).slice(0, 5) as any);
 
-        // Low stock calculation (Based on current catalog state)
-        const spLow = (spData || []).filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0));
-        const ipLow = (ipData || []).filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0));
+        // Low stock calculation
+        const spLow = (spData || []).filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0)).map(p => ({ ...p, registry: 'Spares' }));
+        const ipLow = (ipData || []).filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0)).map(p => ({ ...p, registry: 'Inventory' }));
         
-        setLowStockCount(spLow.length + ipLow.length);
-        setLowStockItems([...spLow, ...ipLow].slice(0, 10));
+        const combinedLow = [...spLow, ...ipLow].sort((a, b) => (a.remaining_quantity || 0) - (b.remaining_quantity || 0));
+        setLowStockCount(combinedLow.length);
+        setLowStockItems(combinedLow.slice(0, 10));
 
         const receivedTotals = { spare_parts: 0, inventory_parts: 0, asset_parts: 0 };
         const issuedTotals = { spare_parts: 0, inventory_parts: 0, asset_parts: 0 };
@@ -246,12 +247,12 @@ export default function Home() {
   }, [session, dateRange, locationFilter]);
 
   const totalReceivedCount = useMemo(() => {
-    return monthlyReceived.inventory_parts;
-  }, [monthlyReceived.inventory_parts]);
+    return monthlyReceived.inventory_parts + monthlyReceived.spare_parts;
+  }, [monthlyReceived]);
 
   const totalIssuedCount = useMemo(() => {
-    return monthlyIssued.inventory_parts;
-  }, [monthlyIssued.inventory_parts]);
+    return monthlyIssued.inventory_parts + monthlyIssued.spare_parts;
+  }, [monthlyIssued]);
 
   const StatCard = ({ icon: Icon, label, value, sublabel, color, trend, href }: { icon: any, label: string, value: string | number, sublabel: string, color: string, trend?: number, href?: string }) => {
     const cardContent = (
@@ -295,7 +296,6 @@ export default function Home() {
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8 space-y-3 bg-[#F8FAFC] min-h-full">
-        {/* Header Section */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
           <div className="space-y-0.5">
             <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1">
@@ -307,7 +307,6 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Analytical Hub Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5">
           <StatCard 
             icon={ArrowDownLeft} 
@@ -345,7 +344,6 @@ export default function Home() {
           />
         </div>
 
-        {/* Unified Search & Filter Bar */}
         <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
             <div className="flex flex-wrap items-center gap-2 flex-1 w-full px-1">
                 <div className="flex items-center bg-white rounded-xl px-3 h-10 border-none shadow-sm gap-2 min-w-[180px] flex-1 sm:flex-none">
@@ -381,9 +379,7 @@ export default function Home() {
             </div>
         </div>
 
-        {/* Main Dashboard Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-1.5">
-          {/* Movement Chart */}
           <Card className="lg:col-span-2 rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden flex flex-col">
             <CardHeader className="bg-slate-50/50 p-8 border-b border-slate-100 flex flex-row items-center justify-between">
               <div className="space-y-1">
@@ -428,7 +424,6 @@ export default function Home() {
             </CardContent>
           </Card>
 
-          {/* Side Module: Alerts & Trends */}
           <div className="space-y-6">
             <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
               <CardHeader className="bg-slate-900 py-6 px-8 relative overflow-hidden">
@@ -478,7 +473,6 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Bottom Section: Critical Stock & Assets */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 pb-12">
           <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
             <CardHeader className="p-8 pb-4 flex flex-row items-center justify-between">
@@ -495,9 +489,9 @@ export default function Home() {
                 <Table>
                   <TableHeader className="bg-transparent">
                     <TableRow className="hover:bg-transparent border-none">
-                      <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 h-12">Identify</TableHead>
-                      <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">In Stock</TableHead>
-                      <TableHead className="text-right pr-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Status</TableHead>
+                      <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 h-12">Identity</TableHead>
+                      <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Remaining</TableHead>
+                      <TableHead className="text-right pr-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Context</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -507,7 +501,10 @@ export default function Home() {
                           <TableCell className="px-8">
                             <div className="flex flex-col gap-0.5">
                               <span className="text-xs font-bold text-slate-700">{item.item_name}</span>
-                              <span className="text-[9px] font-mono font-bold text-slate-400 uppercase tracking-tighter">TAG: {item.item_code}</span>
+                              <div className="flex items-center gap-2">
+                                <span className="text-[9px] font-mono font-bold text-slate-400 uppercase tracking-tighter">TAG: {item.item_code}</span>
+                                <Badge variant="outline" className="text-[8px] h-4 px-1 border-slate-100 text-slate-400">{item.registry}</Badge>
+                              </div>
                             </div>
                           </TableCell>
                           <TableCell className="text-center">

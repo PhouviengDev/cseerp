@@ -143,18 +143,26 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
     return isNaN(num) ? 0 : num;
   };
 
+  const generateUniqueCode = (name: string, existingCodes: Set<string>) => {
+    let base = name.substring(0, 3).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
+    if (base.length < 3) base = base.padEnd(3, 'X');
+    let code = base;
+    let counter = 1;
+    while (existingCodes.has(code.toLowerCase())) {
+        code = `${base}${counter}`;
+        counter++;
+    }
+    existingCodes.add(code.toLowerCase());
+    return code;
+  };
+
   const handleImport = async () => {
     if (!file) {
-      toast({
-        title: 'No file selected',
-        description: 'Please select a CSV file to import.',
-        variant: 'destructive',
-      });
+      toast({ title: 'No file selected', description: 'Please select a CSV file to import.', variant: 'destructive' });
       return;
     }
 
     setIsImporting(true);
-
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
         toast({ title: 'Not authenticated', variant: 'destructive' });
@@ -192,15 +200,15 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 { data: clrs },
                 { data: uoms }
             ] = await Promise.all([
-                supabase.from('categories').select('id, name'),
-                supabase.from('groups').select('id, name'),
-                supabase.from('locations').select('id, name'),
-                supabase.from('departments').select('id, name'),
-                supabase.from('projects').select('id, name'),
-                supabase.from('floors').select('id, name'),
-                supabase.from('types').select('id, name'),
-                supabase.from('colors').select('id, name'),
-                supabase.from('uom').select('id, name')
+                supabase.from('categories').select('id, name, code'),
+                supabase.from('groups').select('id, name, code'),
+                supabase.from('locations').select('id, name, code'),
+                supabase.from('departments').select('id, name, code'),
+                supabase.from('projects').select('id, name, code'),
+                supabase.from('floors').select('id, name, code'),
+                supabase.from('types').select('id, name, code'),
+                supabase.from('colors').select('id, name, code'),
+                supabase.from('uom').select('id, name, code')
             ]);
 
             const lookup = {
@@ -215,6 +223,16 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 uom: new Map(uoms?.map(u => [u.name.toLowerCase(), u.id]))
             };
 
+            const existingCodes = {
+                categories: new Set(cats?.map(c => c.code.toLowerCase())),
+                locations: new Set(locs?.map(l => l.code.toLowerCase())),
+                departments: new Set(depts?.map(d => d.code.toLowerCase())),
+                projects: new Set(projs?.map(p => p.code.toLowerCase())),
+                floors: new Set(flrs?.map(f => f.code.toLowerCase())),
+                types: new Set(typs?.map(t => t.code.toLowerCase())),
+                colors: new Set(clrs?.map(c => c.code.toLowerCase()))
+            };
+
             const entitiesToCreate = {
                 categories: new Map(),
                 locations: new Map(),
@@ -227,73 +245,48 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
 
             parsedData.forEach(row => {
                 const catName = row['category_name'];
-                if (catName && !lookup.categories.has(catName.toLowerCase())) {
-                    entitiesToCreate.categories.set(catName.toLowerCase(), { 
-                        name: catName, 
-                        code: row['category_code'] || catName.substring(0, 3).toUpperCase(), 
-                        user_id: user.id,
-                        module: tableName
-                    });
+                if (catName && !lookup.categories.has(catName.toLowerCase()) && !entitiesToCreate.categories.has(catName.toLowerCase())) {
+                    const code = row['category_code'] || generateUniqueCode(catName, existingCodes.categories);
+                    entitiesToCreate.categories.set(catName.toLowerCase(), { name: catName, code, user_id: user.id, module: tableName });
                 }
                 
                 const locName = row['location_name'];
-                if (locName && !lookup.locations.has(locName.toLowerCase())) {
-                    entitiesToCreate.locations.set(locName.toLowerCase(), { 
-                        name: locName, 
-                        code: row['location_code'] || locName.substring(0, 3).toUpperCase(), 
-                        user_id: user.id 
-                    });
+                if (locName && !lookup.locations.has(locName.toLowerCase()) && !entitiesToCreate.locations.has(locName.toLowerCase())) {
+                    const code = row['location_code'] || generateUniqueCode(locName, existingCodes.locations);
+                    entitiesToCreate.locations.set(locName.toLowerCase(), { name: locName, code, user_id: user.id });
                 }
 
                 if (tableName === 'asset_parts') {
                   const deptName = row['department_name'];
-                  if (deptName && !lookup.departments.has(deptName.toLowerCase())) {
-                      entitiesToCreate.departments.set(deptName.toLowerCase(), { 
-                          name: deptName, 
-                          code: row['department_code'] || deptName.substring(0, 3).toUpperCase(), 
-                          user_id: user.id 
-                      });
+                  if (deptName && !lookup.departments.has(deptName.toLowerCase()) && !entitiesToCreate.departments.has(deptName.toLowerCase())) {
+                      const code = row['department_code'] || generateUniqueCode(deptName, existingCodes.departments);
+                      entitiesToCreate.departments.set(deptName.toLowerCase(), { name: deptName, code, user_id: user.id });
                   }
-
                   const floorName = row['floor_name'];
-                  if (floorName && !lookup.floors.has(floorName.toLowerCase())) {
-                      entitiesToCreate.floors.set(floorName.toLowerCase(), { 
-                          name: floorName, 
-                          code: row['floor_code'] || floorName.substring(0, 3).toUpperCase(), 
-                          user_id: user.id 
-                      });
+                  if (floorName && !lookup.floors.has(floorName.toLowerCase()) && !entitiesToCreate.floors.has(floorName.toLowerCase())) {
+                      const code = row['floor_code'] || generateUniqueCode(floorName, existingCodes.floors);
+                      entitiesToCreate.floors.set(floorName.toLowerCase(), { name: floorName, code, user_id: user.id });
                   }
-
                   const typeName = row['type_name'];
-                  if (typeName && !lookup.types.has(typeName.toLowerCase())) {
-                      entitiesToCreate.types.set(typeName.toLowerCase(), { 
-                          name: typeName, 
-                          code: row['type_code'] || typeName.substring(0, 3).toUpperCase(), 
-                          user_id: user.id, 
-                          category: 'A-TYPE' 
-                      });
+                  if (typeName && !lookup.types.has(typeName.toLowerCase()) && !entitiesToCreate.types.has(typeName.toLowerCase())) {
+                      const code = row['type_code'] || generateUniqueCode(typeName, existingCodes.types);
+                      entitiesToCreate.types.set(typeName.toLowerCase(), { name: typeName, code, user_id: user.id, category: 'A-TYPE' });
                   }
-
                   const colorName = row['color_name'];
-                  if (colorName && !lookup.colors.has(colorName.toLowerCase())) {
-                      entitiesToCreate.colors.set(colorName.toLowerCase(), {
-                          name: colorName,
-                          code: row['color_code'] || colorName.substring(0, 2).toUpperCase()
-                      });
+                  if (colorName && !lookup.colors.has(colorName.toLowerCase()) && !entitiesToCreate.colors.has(colorName.toLowerCase())) {
+                      const code = row['color_code'] || generateUniqueCode(colorName, existingCodes.colors);
+                      entitiesToCreate.colors.set(colorName.toLowerCase(), { name: colorName, code });
                   }
                 }
 
                 const projName = row['project_name'];
-                if (projName && !lookup.projects.has(projName.toLowerCase())) {
-                    entitiesToCreate.projects.set(projName.toLowerCase(), { 
-                        name: projName, 
-                        code: row['project_code'] || projName.substring(0, 3).toUpperCase(), 
-                        user_id: user.id 
-                    });
+                if (projName && !lookup.projects.has(projName.toLowerCase()) && !entitiesToCreate.projects.has(projName.toLowerCase())) {
+                    const code = row['project_code'] || generateUniqueCode(projName, existingCodes.projects);
+                    entitiesToCreate.projects.set(projName.toLowerCase(), { name: projName, code, user_id: user.id });
                 }
             });
 
-            const insertEntity = async (table: string, items: any[], map: Map<string, string>) => {
+            const insertBatch = async (table: string, items: any[], map: Map<string, string>) => {
                 if (items.length === 0) return;
                 const { data, error } = await supabase.from(table).insert(items).select('id, name');
                 if (error) throw error;
@@ -301,25 +294,28 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             };
 
             await Promise.all([
-                insertEntity('categories', Array.from(entitiesToCreate.categories.values()), lookup.categories),
-                insertEntity('locations', Array.from(entitiesToCreate.locations.values()), lookup.locations),
-                insertEntity('departments', Array.from(entitiesToCreate.departments.values()), lookup.departments),
-                insertEntity('projects', Array.from(entitiesToCreate.projects.values()), lookup.projects),
-                insertEntity('floors', Array.from(entitiesToCreate.floors.values()), lookup.floors),
-                insertEntity('types', Array.from(entitiesToCreate.types.values()), lookup.types),
-                insertEntity('colors', Array.from(entitiesToCreate.colors.values()), lookup.colors),
+                insertBatch('categories', Array.from(entitiesToCreate.categories.values()), lookup.categories),
+                insertBatch('locations', Array.from(entitiesToCreate.locations.values()), lookup.locations),
+                insertBatch('departments', Array.from(entitiesToCreate.departments.values()), lookup.departments),
+                insertBatch('projects', Array.from(entitiesToCreate.projects.values()), lookup.projects),
+                insertBatch('floors', Array.from(entitiesToCreate.floors.values()), lookup.floors),
+                insertBatch('types', Array.from(entitiesToCreate.types.values()), lookup.types),
+                insertBatch('colors', Array.from(entitiesToCreate.colors.values()), lookup.colors),
             ]);
 
             const newGroups: any[] = [];
+            const groupExistingCodes = new Set(grps?.map(g => g.code.toLowerCase()));
             parsedData.forEach(row => {
                 const groupName = row['group_name'];
                 if (groupName && !lookup.groups.has(groupName.toLowerCase())) {
+                    const code = row['group_code'] || generateUniqueCode(groupName, groupExistingCodes);
                     newGroups.push({ 
                         name: groupName, 
-                        code: row['group_code'] || groupName.substring(0, 3).toUpperCase(),
+                        code,
                         category_id: lookup.categories.get(row['category_name']?.toLowerCase()),
                         user_id: user.id
                     });
+                    lookup.groups.set(groupName.toLowerCase(), 'pending');
                 }
             });
             if (newGroups.length > 0) {
@@ -330,22 +326,17 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
 
             const partsToImport = parsedData.map(row => {
                 const part: any = { user_id: user.id };
-                
                 PRIMITIVE_DB_COLUMNS.forEach(dbKey => {
                     const csvKey = dbKey.toLowerCase();
                     if (row[csvKey] !== undefined && row[csvKey] !== '') {
                         const val = row[csvKey];
-                        if (NUMERIC_COLUMNS.includes(dbKey)) {
-                            part[dbKey] = cleanNumericValue(val);
-                        } else if (DATE_COLUMNS.includes(dbKey)) {
+                        if (NUMERIC_COLUMNS.includes(dbKey)) part[dbKey] = cleanNumericValue(val);
+                        else if (DATE_COLUMNS.includes(dbKey)) {
                             const d = parseFlexibleDate(val);
                             part[dbKey] = d ? format(d, 'yyyy-MM-dd') : null;
-                        } else {
-                            part[dbKey] = val;
-                        }
+                        } else part[dbKey] = val;
                     }
                 });
-
                 if (!part.warranty_expiry && part.receive_date && part.warranty_period > 0) {
                   const receiveDate = parseFlexibleDate(part.receive_date);
                   if (receiveDate && isValid(receiveDate)) {
@@ -353,44 +344,30 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                     part.warranty_expiry = format(expiry, 'yyyy-MM-dd');
                   }
                 }
-
                 if (!part.status) part.status = 'Ready to Deploy';
-
                 part.group_id = lookup.groups.get(row['group_name']?.toLowerCase());
                 part.location_id = lookup.locations.get(row['location_name']?.toLowerCase());
                 part.project_id = lookup.projects.get(row['project_name']?.toLowerCase());
                 part.category_id = lookup.categories.get(row['category_name']?.toLowerCase());
-                
-                if (row['unit_of_measure']) {
-                    part.uom_id = lookup.uom.get(row['unit_of_measure'].toLowerCase());
-                }
-
-                // Table-specific schema mapping
+                if (row['unit_of_measure']) part.uom_id = lookup.uom.get(row['unit_of_measure'].toLowerCase());
                 if (tableName === 'asset_parts') {
                   part.department_id = lookup.departments.get(row['department_name']?.toLowerCase());
                   part.floor_id = lookup.floors.get(row['floor_name']?.toLowerCase());
                   part.type_id = lookup.types.get(row['type_name']?.toLowerCase());
                   part.color_id = lookup.colors.get(row['color_name']?.toLowerCase());
                 }
-
                 return part;
             }).filter(p => p.item_code || p.serial_number);
 
             if (partsToImport.length === 0) throw new Error("No valid records found to import.");
-
             const conflictCols = tableName === 'asset_parts' ? 'item_code,location_id' : 'id';
-            
-            const { error: importError } = await supabase
-                .from(tableName)
-                .upsert(partsToImport, { onConflict: conflictCols });
-
+            const { error: importError } = await supabase.from(tableName).upsert(partsToImport, { onConflict: conflictCols });
             if (importError) throw importError;
 
-            toast({ title: 'Import Successful', description: `Imported ${partsToImport.length} records into ${tableName === 'asset_parts' ? 'Assets' : 'Inventory'}.` });
+            toast({ title: 'Import Successful', description: `Processed ${partsToImport.length} records.` });
             onImported();
             onOpenChange(false);
             setFile(null);
-
         } catch (error) {
             toast({ title: 'Import Error', description: (error as Error).message, variant: 'destructive' });
         } finally {
