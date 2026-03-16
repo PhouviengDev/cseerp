@@ -356,7 +356,7 @@ function InventoryPageContent() {
         transMap.set(key, current);
       });
 
-      const projectMap = new Map(projectsRes.data?.map(p => [p.id, p.name]));
+      const projectMap = new Map(projectsRes.data?.map(p => [p.id, p.name as string]));
 
       const mergedParts = (partsRes.data || []).map(part => {
         const normalizedCode = String(part.item_code).trim();

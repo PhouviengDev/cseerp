@@ -390,7 +390,8 @@ function CatalogPageContent() {
         transMap.set(key, current);
       });
 
-      const projectMap = new Map(projectsRes.data?.map(p => [p.id, p]));
+      // FIXED: Store only strings (names) in projectMap to avoid rendering objects as React children
+      const projectMap = new Map(projectsRes.data?.map(p => [p.id, p.name as string]));
 
       const mergedParts = (partsRes.data || []).map(part => {
         const key = `${String(part.item_code).trim()}_${part.location_id || ''}`;

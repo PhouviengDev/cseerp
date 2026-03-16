@@ -148,13 +148,15 @@ export default function Home() {
           { data: ipData },
           { count: apCount },
           { data: allTransactions },
-          { data: locationsData }
+          { data: locationsData },
+          { data: projectsData }
         ] = await Promise.all([
           spQuery,
           ipQuery,
           apQuery,
           allTransQuery,
-          supabase.from('locations').select('*').order('name', { ascending: true })
+          supabase.from('locations').select('*').order('name', { ascending: true }),
+          supabase.from('projects').select('*').order('name', { ascending: true })
         ]);
 
         const transMap = new Map<string, { received: number, issued: number }>();
