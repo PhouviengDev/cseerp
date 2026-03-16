@@ -147,7 +147,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 if (!row) return null;
                 const normalized: any = {};
                 Object.keys(row).forEach(key => {
-                    const normalizedKey = key.toLowerCase().trim().replace(/\s+/g, '_');
+                    const normalizedKey = key ? key.toLowerCase().trim().replace(/\s+/g, '_') : '';
+                    if (!normalizedKey) return;
                     const dbKey = HEADER_MAP[normalizedKey] || normalizedKey;
                     normalized[dbKey] = row[key];
                 });
@@ -260,9 +261,9 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                     }
                 });
                 
-                const catNameLower = row['category_name']?.toLowerCase();
-                const locNameLower = row['location_name']?.toLowerCase();
-                const projNameLower = row['project_name']?.toLowerCase();
+                const catNameLower = row['category_name'] ? row['category_name'].toLowerCase() : null;
+                const locNameLower = row['location_name'] ? row['location_name'].toLowerCase() : null;
+                const projNameLower = row['project_name'] ? row['project_name'].toLowerCase() : null;
 
                 if (catNameLower) part.category_id = lookup.categories.get(catNameLower);
                 if (locNameLower) part.location_id = lookup.locations.get(locNameLower);

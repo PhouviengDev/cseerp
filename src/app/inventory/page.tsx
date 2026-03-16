@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, Project, Uom, PartType } from '@/types';
+import type { SparePart, Location, Project, Uom, PartType, Category, Group } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -48,7 +48,9 @@ import {
   ShieldCheck,
   Check,
   ChevronsUpDown,
-  X
+  X,
+  FilterX,
+  Filter as FilterIcon
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -108,6 +110,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 function AssetSkeleton() {
   return (
@@ -205,10 +208,10 @@ const SortableHeader = ({
   );
 };
 
-const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v17';
-const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v17';
-const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v17';
-const VIEW_MODE_KEY = 'inventoryViewMode_v17';
+const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v18';
+const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v18';
+const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v18';
+const VIEW_MODE_KEY = 'inventoryViewMode_v18';
 
 const initialColumnsList = [
     { id: 'image', label: 'Image', visible: true, sortable: false },
@@ -252,6 +255,14 @@ function InventoryPageContent() {
   const [rowsPerPage, setRowsPerPage] = useState(25);
   const [sortColumn, setSortColumn] = useState<string>('item_code');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+
+  const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
+
+  const [allCategories, setAllCategories] = useState<Category[]>([]);
+  const [allGroups, setAllGroups] = useState<Group[]>([]);
+  const [allProjects, setAllProjects] = useState<Project[]>([]);
 
   const [columns, setColumns] = useState(initialColumnsList);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
@@ -336,10 +347,12 @@ function InventoryPageContent() {
   const fetchParts = async () => {
     try {
       setLoading(true);
-      const [partsRes, transRes, projectsRes] = await Promise.all([
-        supabase.from('inventory_parts').select('*, groups(name, code, category_id, categories(name, code)), locations(id, name), uom(name)'),
+      const [partsRes, transRes, projectsRes, categoriesRes, groupsRes] = await Promise.all([
+        supabase.from('inventory_parts').select('*, groups(id, name, code, category_id, categories(id, name, code)), locations(id, name), uom(name)'),
         supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'inventory_parts'),
-        supabase.from('projects').select('id, name')
+        supabase.from('projects').select('id, name'),
+        supabase.from('categories').select('id, name').eq('module', 'inventory_parts'),
+        supabase.from('groups').select('id, name')
       ]);
       
       if (partsRes.error) throw partsRes.error;
@@ -358,6 +371,9 @@ function InventoryPageContent() {
       });
 
       const projectMap = new Map(projectsRes.data?.map(p => [p.id, p.name as string]));
+      setAllProjects(projectsRes.data || []);
+      setAllCategories(categoriesRes.data || []);
+      setAllGroups(groupsRes.data || []);
 
       const mergedParts = (partsRes.data || []).map(part => {
         const normalizedCode = String(part.item_code).trim();
@@ -491,7 +507,12 @@ function InventoryPageContent() {
   const filteredAndSortedParts = useMemo(() => {
     let filtered = parts.filter(part => {
       const query = searchQuery.toLowerCase();
-      return (part.item_code?.toLowerCase().includes(query) || part.item_name?.toLowerCase().includes(query));
+      const searchMatch = (part.item_code?.toLowerCase().includes(query) || part.item_name?.toLowerCase().includes(query));
+      const projectMatch = selectedProjects.length === 0 || selectedProjects.includes(part.project_id || '');
+      const actualCategoryId = part.category_id || part.groups?.category_id || '';
+      const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(actualCategoryId);
+      const groupMatch = selectedGroups.length === 0 || selectedGroups.includes(part.group_id || '');
+      return searchMatch && projectMatch && categoryMatch && groupMatch;
     });
     if (sortColumn) {
       filtered.sort((a, b) => {
@@ -516,7 +537,7 @@ function InventoryPageContent() {
       });
     }
     return filtered;
-  }, [parts, searchQuery, sortColumn, sortDirection]);
+  }, [parts, searchQuery, selectedProjects, selectedCategories, selectedGroups, sortColumn, sortDirection]);
 
   const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
@@ -624,14 +645,45 @@ function InventoryPageContent() {
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input placeholder="Search item code or name..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-[10px] w-full" />
                 <div className="absolute right-2 flex items-center gap-1">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" className={cn(
+                        "h-6 px-3 rounded-lg bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600",
+                        (selectedCategories.length > 0 || selectedGroups.length > 0 || selectedProjects.length > 0) && "text-primary bg-primary/5"
+                      )}>
+                        <FilterIcon className="mr-1.5 h-3 w-3 text-primary" /> Filter
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" align="end">
+                      <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <h3 className="font-bold text-sm text-slate-900">Refine Results</h3>
+                        <Button variant="ghost" size="sm" onClick={() => { setSelectedCategories([]); setSelectedGroups([]); setSelectedProjects([]); }} className="h-7 px-2 text-[10px] font-bold text-primary hover:bg-primary/5 rounded-lg"><FilterX className="h-3 w-3 mr-1.5" /> Reset</Button>
+                      </div>
+                      <div className="p-6 space-y-6">
+                        <div className="space-y-2">
+                          <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Allocated Project</Label>
+                          <Select value={selectedProjects[0] || 'all'} onValueChange={(v) => setSelectedProjects(v === 'all' ? [] : [v])}><SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="All Projects" /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl"><SelectItem value="all" className="text-xs">All Projects</SelectItem>{allProjects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs">{p.name}</SelectItem>)}</SelectContent></Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Category</Label>
+                          <Select value={selectedCategories[0] || 'all'} onValueChange={(v) => setSelectedCategories(v === 'all' ? [] : [v])}><SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="All Categories" /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl"><SelectItem value="all" className="text-xs">All Categories</SelectItem>{allCategories.map(c => <SelectItem key={c.id} value={c.id} className="text-xs">{c.name}</SelectItem>)}</SelectContent></Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Technical Group</Label>
+                          <Select value={selectedGroups[0] || 'all'} onValueChange={(v) => setSelectedGroups(v === 'all' ? [] : [v])}><SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="All Groups" /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl"><SelectItem value="all" className="text-xs">All Groups</SelectItem>{allGroups.map(g => <SelectItem key={g.id} value={g.id} className="text-xs">{g.name}</SelectItem>)}</SelectContent></Select>
+                        </div>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+
                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild><Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary"><Columns className="mr-1 h-3 w-3 text-primary" /> Layout</Button></DropdownMenuTrigger>
+                    <DropdownMenuTrigger asChild><Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary"><Columns className="mr-1 h-3 w-3 text-primary" /> Layout</Button></DropdownMenuTrigger>
                     <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none"><ScrollArea className="h-full"><div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>{columns.map(col => (<DropdownMenuCheckboxItem key={col.id} checked={col.visible} onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} onSelect={(e) => e.preventDefault()} className="rounded-xl text-xs font-medium py-2.5">{col.label}</DropdownMenuCheckboxItem>))}</ScrollArea></DropdownMenuContent>
                   </DropdownMenu>
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
+                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
                         <div className="flex items-center">
                           <List className="h-3 w-3 mr-1 text-primary" />
                           <span className="truncate">
@@ -655,26 +707,12 @@ function InventoryPageContent() {
                       {savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
                       {savedViews.map(view => (
                         <div key={view.id} className="flex items-center justify-between group px-1 py-0.5">
-                          <DropdownMenuItem 
-                            onClick={() => handleApplyView(view.id)} 
-                            className="flex-1 rounded-xl text-xs py-2.5 font-semibold"
-                          >
-                            {view.name}
-                          </DropdownMenuItem>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg"
-                            onClick={(e) => { e.stopPropagation(); handleDeleteView(e, view.id); }}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
+                          <DropdownMenuItem onClick={() => handleApplyView(view.id)} className="flex-1 rounded-xl text-xs py-2.5 font-semibold">{view.name}</DropdownMenuItem>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg" onClick={(e) => { e.stopPropagation(); handleDeleteView(e, view.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
                         </div>
                       ))}
                       <DropdownMenuSeparator className="bg-slate-50" />
-                      <DropdownMenuItem onClick={() => setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold">
-                        <Save className="h-4 w-4 mr-2" /> Save Current View
-                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold"><Save className="h-4 w-4 mr-2" /> Save Current View</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
@@ -798,7 +836,7 @@ function InventoryPageContent() {
             />
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="ghost" onClick={() => setSaveViewDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase">Cancel</Button>
+            <Button variant="ghost" onClick={() => setSaveViewDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest">Cancel</Button>
             <Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase px-8 h-12 shadow-lg">Save View</Button>
           </DialogFooter>
         </DialogContent>
@@ -826,7 +864,7 @@ function InventoryPageContent() {
       <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleActionComplete} tableName="inventory_parts" templateFileName="inventory_parts_template.csv" columns={columns} />
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10">
+        <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl p-10">
           <AlertDialogHeader className="space-y-4">
             <div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0">
               <Trash2 className="h-8 w-8 text-destructive" />
