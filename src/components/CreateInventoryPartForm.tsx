@@ -35,13 +35,11 @@ import {
   Info, 
   Layers, 
   RefreshCw,
-  Barcode,
   ClipboardList,
   Image as ImageIcon,
   Package,
   Maximize,
   Trash2,
-  User,
   Briefcase,
   Check,
   ChevronsUpDown,
@@ -82,7 +80,6 @@ const formSchema = z.object({
   exchange_rate: z.coerce.number().min(0).default(1),
   equivalent_in_usd: z.coerce.number().optional(),
   unit_price_usd: z.coerce.number().optional(),
-  item_barcode: z.string().optional(),
   recorded_by: z.string().optional(),
   record_date: z.date().optional(),
   minimum_quantity: z.coerce.number().optional().default(0),
@@ -129,7 +126,6 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
       exchange_rate: 1,
       equivalent_in_usd: 0,
       unit_price_usd: 0,
-      item_barcode: '',
       recorded_by: '',
       record_date: new Date(),
       minimum_quantity: 0,
@@ -343,7 +339,6 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
               )} />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {/* 1. Budget/Project */}
                   <FormField control={form.control} name="project_id" render={({ field }) => (
                     <FormItem className="flex flex-col">
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Briefcase className="h-3.5 w-3.5" />Budget/Project</FormLabel>
@@ -377,7 +372,6 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                     </FormItem>
                   )} />
 
-                  {/* 2. Classification */}
                   <FormField control={form.control} name="category_id" render={({ field }) => (
                     <FormItem className="flex flex-col">
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Classification</FormLabel>
@@ -411,7 +405,6 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                     </FormItem>
                   )} />
                   
-                  {/* 3. Inventory Group */}
                   <FormField control={form.control} name="group_id" render={({ field }) => (
                     <FormItem className="flex flex-col">
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Package className="h-3.5 w-3.5" />Inventory Group *</FormLabel>
@@ -445,7 +438,6 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                     </FormItem>
                   )} />
 
-                  {/* 4. Part Name */}
                   <FormField control={form.control} name="item_name" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />Part Name *</FormLabel>
@@ -454,7 +446,6 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                     </FormItem>
                   )} />
 
-                  {/* 5. Internal SKU / Code */}
                   <FormField control={form.control} name="item_code" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
@@ -481,7 +472,6 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                     </FormItem>
                   )} />
 
-                  {/* 6. Brand */}
                   <FormField control={form.control} name="brand" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />Brand</FormLabel>
@@ -490,20 +480,10 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                     </FormItem>
                   )} />
 
-                  {/* 7. Size */}
                   <FormField control={form.control} name="size" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Maximize className="h-3.5 w-3.5" />Size</FormLabel>
                       <FormControl><Input {...field} placeholder="e.g. 2 Meters" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-
-                  {/* 8. Barcode */}
-                  <FormField control={form.control} name="item_barcode" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Barcode className="h-3.5 w-3.5" />Barcode</FormLabel>
-                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="Universal ID" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />

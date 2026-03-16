@@ -376,6 +376,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                   part.floor_id = lookup.floors.get(row['floor_name']?.toLowerCase());
                   part.type_id = lookup.types.get(row['type_name']?.toLowerCase());
                   part.color_id = lookup.colors.get(row['color_name']?.toLowerCase());
+                  part.owner = row['owner'];
                 }
                 return part;
             }).filter(p => p && (p.item_code || p.serial_number));
