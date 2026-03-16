@@ -88,7 +88,6 @@ import { ImportDialog } from '@/components/ImportDialog';
 import { CreateTransactionForm } from '@/components/CreateTransactionForm';
 import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   DndContext,
@@ -345,7 +344,7 @@ export function InventoryPageContent() {
         transMap.set(key, current);
       });
 
-      const projectMap = new Map(projectsRes.data?.map(p => [p.id, p.name]));
+      const projectMap = new Map(projectsRes.data?.map(p => [p.id, p]));
 
       const mergedParts = (partsRes.data || []).map(part => {
         const normalizedCode = String(part.item_code).trim();
@@ -358,7 +357,7 @@ export function InventoryPageContent() {
           issued_quantity: aggregates.issued,
           remaining_quantity: remaining,
           total_quantity: (part.opening_balance_quantity || 0) + aggregates.received,
-          projects: part.project_id ? { id: part.project_id, name: projectMap.get(part.project_id) || 'Unknown' } : null
+          projects: part.project_id ? { id: part.project_id, name: projectMap.get(part.project_id)?.name || 'Unknown' } : null
         };
       });
       setParts(mergedParts);
@@ -520,7 +519,7 @@ export function InventoryPageContent() {
   const StatCard = ({ icon: Icon, label, value, color }: { icon: any, label: string, value: string | number, color: string }) => (
     <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
       <div className={cn("size-7 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner", color)}>
-        <Icon className="h-4.5 w-4.5 text-primary" />
+        <Icon className={cn("h-4.5 w-4.5", color.replace('bg-', 'text-'))} />
       </div>
       <div className="space-y-0 min-w-0 flex-1">
         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
@@ -553,9 +552,9 @@ export function InventoryPageContent() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-1">
-          <StatCard icon={Package} label="Total SKU Count" value={parts.length} color="text-primary" />
-          <StatCard icon={CheckCircle2} label="Available Items" value={parts.reduce((acc, p) => acc + (p.remaining_quantity || 0), 0).toLocaleString()} color="text-success" />
-          <StatCard icon={History} label="Low Stock Alert" value={parts.filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0)).length} color="text-amber-600" />
+          <StatCard icon={Package} label="Total SKU Count" value={parts.length} color="bg-primary/5 text-primary" />
+          <StatCard icon={CheckCircle2} label="Available Items" value={parts.reduce((acc, p) => acc + (p.remaining_quantity || 0), 0).toLocaleString()} color="bg-success/5 text-success" />
+          <StatCard icon={History} label="Low Stock Alert" value={parts.filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0)).length} color="bg-amber-50 text-amber-600" />
         </div>
 
         <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
@@ -638,7 +637,7 @@ export function InventoryPageContent() {
                       {part.image_url ? <img src={part.image_url} alt="" className="h-full w-full object-cover" /> : <Package className="h-6 w-6 text-slate-200" />}
                     </div>
                     <div className="flex flex-col items-end gap-1.5">
-                      <Badge variant={getStatusVariant(getPartStatus(part))} className="text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 border-none shadow-sm">{getPartStatus(part)}</Badge>
+                      <Badge variant={getStatusVariant(getPartStatus(part))} className="text-[8px] font-bold uppercase tracking-widest px-2.5 py-0.5 border-none shadow-sm">{getPartStatus(part)}</Badge>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg opacity-40 hover:opacity-100"><MoreVertical className="h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl w-40 p-1.5"><DropdownMenuItem onClick={() => { setSelectedPart(part); setEditDialogOpen(true); }} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />Edit Record</DropdownMenuItem><DropdownMenuSeparator className="bg-slate-50" /><DropdownMenuItem onClick={() => { setSelectedPart(part); setDeleteDialogOpen(true); }} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />Delete Part</DropdownMenuItem></DropdownMenuContent>

@@ -144,6 +144,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
   };
 
   const generateUniqueCode = (name: string, existingCodes: Set<string>) => {
+    if (!name) return 'UNK';
     let base = name.substring(0, 3).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
     if (base.length < 3) base = base.padEnd(3, 'X');
     let code = base;
@@ -180,6 +181,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             if (rawData.length === 0) throw new Error("The CSV file is empty.");
 
             const parsedData = rawData.map(row => {
+                if (!row) return null;
                 const normalized: any = {};
                 Object.keys(row).forEach(key => {
                     const normalizedKey = key.toLowerCase().trim().replace(/\s+/g, '_');
@@ -187,7 +189,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                     normalized[dbKey] = row[key];
                 });
                 return normalized;
-            });
+            }).filter(Boolean);
 
             const [
                 { data: cats },
@@ -212,25 +214,25 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             ]);
 
             const lookup = {
-                categories: new Map(cats?.map(c => [c.name.toLowerCase(), c.id])),
-                groups: new Map(grps?.map(g => [g.name.toLowerCase(), g.id])),
-                locations: new Map(locs?.map(l => [l.name.toLowerCase(), l.id])),
-                departments: new Map(depts?.map(d => [d.name.toLowerCase(), d.id])),
-                projects: new Map(projs?.map(p => [p.name.toLowerCase(), p.id])),
-                floors: new Map(flrs?.map(f => [f.name.toLowerCase(), f.id])),
-                types: new Map(typs?.map(t => [t.name.toLowerCase(), t.id])),
-                colors: new Map(clrs?.map(c => [c.name.toLowerCase(), c.id])),
-                uom: new Map(uoms?.map(u => [u.name.toLowerCase(), u.id]))
+                categories: new Map(cats?.filter(c => c.name).map(c => [c.name.toLowerCase(), c.id]) || []),
+                groups: new Map(grps?.filter(g => g.name).map(g => [g.name.toLowerCase(), g.id]) || []),
+                locations: new Map(locs?.filter(l => l.name).map(l => [l.name.toLowerCase(), l.id]) || []),
+                departments: new Map(depts?.filter(d => d.name).map(d => [d.name.toLowerCase(), d.id]) || []),
+                projects: new Map(projs?.filter(p => p.name).map(p => [p.name.toLowerCase(), p.id]) || []),
+                floors: new Map(flrs?.filter(f => f.name).map(f => [f.name.toLowerCase(), f.id]) || []),
+                types: new Map(typs?.filter(t => t.name).map(t => [t.name.toLowerCase(), t.id]) || []),
+                colors: new Map(clrs?.filter(c => c.name).map(c => [c.name.toLowerCase(), c.id]) || []),
+                uom: new Map(uoms?.filter(u => u.name).map(u => [u.name.toLowerCase(), u.id]) || [])
             };
 
             const existingCodes = {
-                categories: new Set(cats?.map(c => c.code.toLowerCase()) || []),
-                locations: new Set(locs?.map(l => l.code.toLowerCase()) || []),
-                departments: new Set(depts?.map(d => d.code.toLowerCase()) || []),
-                projects: new Set(projs?.map(p => p.code.toLowerCase()) || []),
-                floors: new Set(flrs?.map(f => f.code.toLowerCase()) || []),
-                types: new Set(typs?.map(t => t.code.toLowerCase()) || []),
-                colors: new Set(clrs?.map(c => c.code.toLowerCase()) || [])
+                categories: new Set(cats?.filter(c => c.code).map(c => c.code.toLowerCase()) || []),
+                locations: new Set(locs?.filter(l => l.code).map(l => l.code.toLowerCase()) || []),
+                departments: new Set(depts?.filter(d => d.code).map(d => d.code.toLowerCase()) || []),
+                projects: new Set(projs?.filter(p => p.code).map(p => p.code.toLowerCase()) || []),
+                floors: new Set(flrs?.filter(f => f.code).map(f => f.code.toLowerCase()) || []),
+                types: new Set(typs?.filter(t => t.code).map(t => t.code.toLowerCase()) || []),
+                colors: new Set(clrs?.filter(c => c.code).map(c => c.code.toLowerCase()) || [])
             };
 
             const entitiesToCreate = {
@@ -244,17 +246,18 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             };
 
             parsedData.forEach(row => {
+                if (!row) return;
                 const catName = row['category_name'];
                 if (catName && !lookup.categories.has(catName.toLowerCase()) && !entitiesToCreate.categories.has(catName.toLowerCase())) {
                     let code = row['category_code'];
                     if (!code) {
                         code = generateUniqueCode(catName, existingCodes.categories);
                     } else if (existingCodes.categories.has(code.toLowerCase())) {
-                        // Collision - skip creation or use existing lookup
+                        code = generateUniqueCode(catName, existingCodes.categories);
                     } else {
                         existingCodes.categories.add(code.toLowerCase());
-                        entitiesToCreate.categories.set(catName.toLowerCase(), { name: catName, code, user_id: user.id, module: tableName });
                     }
+                    entitiesToCreate.categories.set(catName.toLowerCase(), { name: catName, code, user_id: user.id, module: tableName });
                 }
                 
                 const locName = row['location_name'];
@@ -262,10 +265,12 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                     let code = row['location_code'];
                     if (!code) {
                         code = generateUniqueCode(locName, existingCodes.locations);
-                    } else if (!existingCodes.locations.has(code.toLowerCase())) {
+                    } else if (existingCodes.locations.has(code.toLowerCase())) {
+                        code = generateUniqueCode(locName, existingCodes.locations);
+                    } else {
                         existingCodes.locations.add(code.toLowerCase());
-                        entitiesToCreate.locations.set(locName.toLowerCase(), { name: locName, code, user_id: user.id });
                     }
+                    entitiesToCreate.locations.set(locName.toLowerCase(), { name: locName, code, user_id: user.id });
                 }
 
                 if (tableName === 'asset_parts') {
@@ -302,7 +307,9 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 if (items.length === 0) return;
                 const { data, error } = await supabase.from(table).insert(items).select('id, name');
                 if (error) throw error;
-                data?.forEach(item => map.set(item.name.toLowerCase(), item.id));
+                data?.forEach(item => {
+                    if (item.name) map.set(item.name.toLowerCase(), item.id);
+                });
             };
 
             await Promise.all([
@@ -316,8 +323,9 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             ]);
 
             const newGroups: any[] = [];
-            const groupExistingCodes = new Set(grps?.map(g => g.code.toLowerCase()) || []);
+            const groupExistingCodes = new Set(grps?.filter(g => g.code).map(g => g.code.toLowerCase()) || []);
             parsedData.forEach(row => {
+                if (!row) return;
                 const groupName = row['group_name'];
                 if (groupName && !lookup.groups.has(groupName.toLowerCase())) {
                     const code = row['group_code'] || generateUniqueCode(groupName, groupExistingCodes);
@@ -333,10 +341,13 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             if (newGroups.length > 0) {
                 const { data, error } = await supabase.from('groups').insert(newGroups).select('id, name');
                 if (error) throw error;
-                data?.forEach(g => lookup.groups.set(g.name.toLowerCase(), g.id));
+                data?.forEach(g => {
+                    if (g.name) lookup.groups.set(g.name.toLowerCase(), g.id);
+                });
             }
 
             const partsToImport = parsedData.map(row => {
+                if (!row) return null;
                 const part: any = { user_id: user.id };
                 PRIMITIVE_DB_COLUMNS.forEach(dbKey => {
                     const csvKey = dbKey.toLowerCase();
@@ -369,7 +380,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                   part.color_id = lookup.colors.get(row['color_name']?.toLowerCase());
                 }
                 return part;
-            }).filter(p => p.item_code || p.serial_number);
+            }).filter(p => p && (p.item_code || p.serial_number));
 
             if (partsToImport.length === 0) throw new Error("No valid records found to import.");
             const conflictCols = tableName === 'asset_parts' ? 'item_code,location_id' : 'id';
