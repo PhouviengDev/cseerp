@@ -478,7 +478,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                               <CommandEmpty>No location found.</CommandEmpty>
                               <CommandGroup>
                                 {locations.map(l => (
-                                  <CommandItem key={l.id} value={l.name} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <CommandItem key={l.id} value={l.name} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }}>
                                     <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", l.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {l.name}
                                   </CommandItem>
