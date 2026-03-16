@@ -370,7 +370,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 part.location_id = lookup.locations.get(row['location_name']?.toLowerCase());
                 part.project_id = lookup.projects.get(row['project_name']?.toLowerCase());
                 part.category_id = lookup.categories.get(row['category_name']?.toLowerCase());
-                if (row['unit_of_measure']) part.uom_id = lookup.uom.get(row['unit_of_measure'].toLowerCase());
+                if (row['unit_of_measure']) part.uom_id = lookup.uom.get(row['unit_of_measure']?.toLowerCase());
                 if (tableName === 'asset_parts') {
                   part.department_id = lookup.departments.get(row['department_name']?.toLowerCase());
                   part.floor_id = lookup.floors.get(row['floor_name']?.toLowerCase());

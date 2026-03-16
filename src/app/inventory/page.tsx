@@ -711,7 +711,6 @@ function InventoryPageContent() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      </div>
     </AppLayout>
   );
 }

@@ -52,7 +52,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { format } from 'date-fns';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { useEffect, useState, useRef, useCallback } from 'react';
-import type { Category, Group, Project, Uom } from '@/types';
+import type { Category, Group, Project } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
@@ -97,8 +97,8 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
   const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [locations, setLocations] = useState<Location[]>([]);
-  const [uoms, setUoms] = useState<Uom[]>([]);
+  const [locations, setLocations] = useState<any[]>([]);
+  const [uoms, setUoms] = useState<any[]>([]);
   
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -179,7 +179,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
     setIsGeneratingCode(true);
     try {
       const prefix = group.code.toUpperCase();
-      const { data, error = null } = await supabase
+      const { data, error } = await supabase
         .from('spare_parts')
         .select('item_code')
         .like('item_code', `${prefix}-%`)
@@ -237,7 +237,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
       const fileExt = file.name.split('.').pop();
       const fileName = `${user.id}-${Date.now()}.${fileExt}`;
       const filePath = `spare_parts/${fileName}`;
-      const { error: uploadError = null } = await supabase.storage.from('images').upload(filePath, file);
+      const { error: uploadError } = await supabase.storage.from('images').upload(filePath, file);
       if (uploadError) throw uploadError;
       const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(filePath);
       form.setValue('image_url', publicUrl, { shouldValidate: true });
@@ -558,7 +558,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                 )} />
                 <FormField control={form.control} name="opening_balance_value" render={({ field }) => (
                   <FormItem className="flex-1">
-                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Inventory Opening Value</FormLabel>
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Total Opening Value</FormLabel>
                     <FormControl>
                       <Input 
                         type="text" 
@@ -610,7 +610,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
           <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
               <FormField control={form.control} name="recorded_by" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Recorded By</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Audit Processor</FormLabel>
                   <FormControl><Input {...field} value={field.value ?? ''} placeholder="Audit Official Name" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                 </FormItem>
               )} />
@@ -630,19 +630,6 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                       <CalendarComponent mode="single" selected={field.value} onSelect={(d) => { if(d) field.onChange(d); setRecordDateOpen(false); }} initialFocus />
                     </PopoverContent>
                   </Popover>
-                </FormItem>
-              )} />
-          </CardContent>
-        </Card>
-
-        <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
-            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2"><MessageSquare className="h-3.5 w-3.5 text-primary"/>Remarks & Notes</CardTitle>
-          </CardHeader>
-          <CardContent className="p-6">
-              <FormField control={form.control} name="notes" render={({ field }) => (
-                <FormItem>
-                  <FormControl><Textarea placeholder="Any additional information about this spare part..." className="min-h-[120px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs shadow-inner" {...field} value={field.value ?? ''}/></FormControl>
                 </FormItem>
               )} />
           </CardContent>

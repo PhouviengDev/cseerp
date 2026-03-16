@@ -126,74 +126,84 @@ export default function Home() {
         const startDate = dateRange.from;
         const endDate = dateRange.to;
 
-        // Base queries for current catalog state
-        let spQuery = supabase.from('spare_parts').select('id, item_name, item_code, remaining_quantity, minimum_quantity, uom(name)');
-        let ipQuery = supabase.from('inventory_parts').select('id, item_name, item_code, opening_balance_quantity, remaining_quantity, minimum_quantity, uom(name)');
+        // 1. Fetch current catalog states
+        let spQuery = supabase.from('spare_parts').select('*, uom(name)');
+        let ipQuery = supabase.from('inventory_parts').select('*, uom(name)');
         let apQuery = supabase.from('asset_parts').select('id', { count: 'exact', head: true });
         
-        // Transactional query for the selected reporting period
-        let transQuery = supabase.from('transactions').select('*').gte('created_at', startDate.toISOString()).lte('created_at', endDate.toISOString()).order('created_at', { ascending: false });
-
         if (locationFilter !== 'all') {
             spQuery = spQuery.eq('location_id', locationFilter);
             ipQuery = ipQuery.eq('location_id', locationFilter);
             apQuery = apQuery.eq('location_id', locationFilter);
-            transQuery = transQuery.eq('location_id', locationFilter);
+        }
+
+        // 2. Fetch ALL transactions to calculate accurate on-hand balances for inventory
+        let allTransQuery = supabase.from('transactions').select('*');
+        if (locationFilter !== 'all') {
+            allTransQuery = allTransQuery.eq('location_id', locationFilter);
         }
 
         const [
           { data: spData },
           { data: ipData },
           { count: apCount },
-          { data: monthlyTransactions },
+          { data: allTransactions },
           { data: locationsData }
         ] = await Promise.all([
           spQuery,
           ipQuery,
           apQuery,
-          transQuery,
+          allTransQuery,
           supabase.from('locations').select('*').order('name', { ascending: true })
         ]);
 
-        // Calculate Bulk Inventory total volume
-        const ipOpeningSum = (ipData || []).reduce((acc, curr) => acc + (curr.opening_balance_quantity || 0), 0);
-        
-        let allTimeIpTransQuery = supabase
-            .from('transactions')
-            .select('transaction_type, received_quantity, issued_quantity')
-            .eq('part_type', 'inventory_parts')
-            .lte('created_at', endDate.toISOString());
-        
-        if (locationFilter !== 'all') {
-            allTimeIpTransQuery = allTimeIpTransQuery.eq('location_id', locationFilter);
-        }
-        
-        const { data: allIpTransactions } = await allTimeIpTransQuery;
+        const transMap = new Map<string, { received: number, issued: number }>();
+        (allTransactions || []).forEach(t => {
+            const key = `${t.part_type}_${String(t.item_code).trim()}_${t.location_id || ''}`;
+            const current = transMap.get(key) || { received: 0, issued: 0 };
+            if (t.transaction_type === 'Receive') current.received += (t.received_quantity || 0);
+            else if (t.transaction_type === 'Issue') current.issued += (t.issued_quantity || 0);
+            transMap.set(key, current);
+        });
 
-        const ipReceivedTotal = (allIpTransactions || [])
-            .filter(t => t.transaction_type === TransactionType.Receive)
-            .reduce((acc, t) => acc + (t.received_quantity || 0), 0);
-            
-        const ipIssuedTotal = (allIpTransactions || [])
-            .filter(t => t.transaction_type === TransactionType.Issue)
-            .reduce((acc, t) => acc + (t.issued_quantity || 0), 0);
+        // Calculate accurate remaining quantities for Spare Parts
+        const spWithStock = (spData || []).map(p => {
+            const key = `spare_parts_${String(p.item_code).trim()}_${p.location_id || ''}`;
+            const aggs = transMap.get(key) || { received: 0, issued: 0 };
+            const remaining = (p.opening_balance_quantity || 0) + aggs.received - aggs.issued;
+            return { ...p, remaining_quantity: remaining, registry: 'Spares' };
+        });
 
-        const ipVolumeAtPeriodEnd = Math.max(0, ipOpeningSum + ipReceivedTotal - ipIssuedTotal);
+        // Calculate accurate remaining quantities for Bulk Inventory
+        const ipWithStock = (ipData || []).map(p => {
+            const key = `inventory_parts_${String(p.item_code).trim()}_${p.location_id || ''}`;
+            const aggs = transMap.get(key) || { received: 0, issued: 0 };
+            const remaining = (p.opening_balance_quantity || 0) + aggs.received - aggs.issued;
+            return { ...p, remaining_quantity: remaining, registry: 'Inventory' };
+        });
 
-        setSparePartsCount(spData?.length || 0);
-        setInventoryPartsCount(ipVolumeAtPeriodEnd);
+        setSparePartsCount(spWithStock.length);
+        setInventoryPartsCount(ipWithStock.reduce((acc, p) => acc + p.remaining_quantity, 0));
         setAssetPartsCount(apCount || 0);
         setAllLocations(locationsData || []);
-        setRecentActivity((monthlyTransactions || []).slice(0, 5) as any);
 
-        // Low stock calculation
-        const spLow = (spData || []).filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0)).map(p => ({ ...p, registry: 'Spares' }));
-        const ipLow = (ipData || []).filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0)).map(p => ({ ...p, registry: 'Inventory' }));
-        
-        const combinedLow = [...spLow, ...ipLow].sort((a, b) => (a.remaining_quantity || 0) - (b.remaining_quantity || 0));
-        setLowStockCount(combinedLow.length);
-        setLowStockItems(combinedLow.slice(0, 10));
+        // Filter activities for the selected date range
+        const periodTransactions = (allTransactions || []).filter(t => {
+            const d = new Date(t.created_at);
+            return d >= startDate && d <= endDate;
+        });
+        setRecentActivity(periodTransactions.slice(0, 5) as any);
 
+        // Calculate critical stock thresholds using accurate remaining values
+        const lowStock = [
+            ...spWithStock.filter(p => (p.minimum_quantity || 0) > 0 && p.remaining_quantity < (p.minimum_quantity || 0)),
+            ...ipWithStock.filter(p => (p.minimum_quantity || 0) > 0 && p.remaining_quantity < (p.minimum_quantity || 0))
+        ].sort((a, b) => (a.remaining_quantity || 0) - (b.remaining_quantity || 0));
+
+        setLowStockCount(lowStock.length);
+        setLowStockItems(lowStock.slice(0, 10));
+
+        // Period Summary Data
         const receivedTotals = { spare_parts: 0, inventory_parts: 0, asset_parts: 0 };
         const issuedTotals = { spare_parts: 0, inventory_parts: 0, asset_parts: 0 };
         const daysInInterval = eachDayOfInterval({ start: startDate, end: endDate });
@@ -203,32 +213,24 @@ export default function Home() {
             issued: 0
         }));
 
-        if (monthlyTransactions && monthlyTransactions.length > 0) {
-            for(const t of monthlyTransactions) {
-                if (t.part_type) {
-                    if (t.transaction_type === TransactionType.Receive) {
-                        (receivedTotals as any)[t.part_type as PartType] += t.received_quantity || 0;
-                    } else if (t.transaction_type === TransactionType.Issue) {
-                        (issuedTotals as any)[t.part_type as PartType] += t.issued_quantity || 0;
-                    }
-                }
-
-                const txDate = new Date(t.created_at);
-                const dayIndex = daysInInterval.findIndex(d => 
-                    d.getDate() === txDate.getDate() && 
-                    d.getMonth() === txDate.getMonth() && 
-                    d.getFullYear() === txDate.getFullYear()
-                );
-
-                if(dayIndex > -1 && chartData[dayIndex]) {
-                    if (t.transaction_type === TransactionType.Receive) {
-                        chartData[dayIndex].received += t.received_quantity || 0;
-                    } else if (t.transaction_type === TransactionType.Issue) {
-                        chartData[dayIndex].issued += t.issued_quantity || 0;
-                    }
-                }
+        periodTransactions.forEach(t => {
+            if (t.part_type && t.part_type in receivedTotals) {
+                if (t.transaction_type === TransactionType.Receive) (receivedTotals as any)[t.part_type] += t.received_quantity || 0;
+                else if (t.transaction_type === TransactionType.Issue) (issuedTotals as any)[t.part_type] += t.issued_quantity || 0;
             }
-        }
+
+            const txDate = new Date(t.created_at);
+            const dayIndex = daysInInterval.findIndex(d => 
+                d.getDate() === txDate.getDate() && 
+                d.getMonth() === txDate.getMonth() && 
+                d.getFullYear() === txDate.getFullYear()
+            );
+
+            if(dayIndex > -1 && chartData[dayIndex]) {
+                if (t.transaction_type === TransactionType.Receive) chartData[dayIndex].received += t.received_quantity || 0;
+                else if (t.transaction_type === TransactionType.Issue) chartData[dayIndex].issued += t.issued_quantity || 0;
+            }
+        });
         
         setMonthlyReceived(receivedTotals);
         setMonthlyIssued(issuedTotals);
@@ -409,7 +411,7 @@ export default function Home() {
                       <YAxis 
                         axisLine={false} 
                         tickLine={false} 
-                        tick={{ fontSize: 10, fontWeight: 600, fill: '#94A3B8' }}
+                        tick={{ fontSize: 10, fontWeight: 600, fill: '#94A3B8' }} 
                       />
                       <Tooltip 
                         cursor={{ fill: '#F8FAFC' }}
@@ -549,8 +551,8 @@ export default function Home() {
                   <TableHeader className="bg-transparent">
                     <TableRow className="hover:bg-transparent border-none">
                       <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 h-12">Resource</TableHead>
-                      <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Recipient</TableHead>
-                      <TableHead className="text-right pr-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Date</TableHead>
+                      <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Recipient</TableHead>
+                      <TableHead className="text-right pr-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Date</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -558,15 +560,15 @@ export default function Home() {
                       recentActivity.filter(tx => tx.transaction_type === 'Issue').map((tx, i) => (
                         <TableRow key={tx.id} className="group hover:bg-slate-50 transition-colors border-none h-16">
                           <TableCell className="px-8 font-bold text-xs text-slate-700">{tx.item_name}</TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
+                          <TableCell className="text-center">
+                            <div className="flex items-center justify-center gap-2">
                               <div className="size-5 rounded-full bg-slate-100 flex items-center justify-center text-[8px] font-bold text-slate-500 uppercase">
                                 {tx.requested_by?.substring(0,1)}
                               </div>
                               <span className="text-xs font-medium text-slate-600">{tx.requested_by}</span>
                             </div>
                           </TableCell>
-                          <TableCell className="text-right pr-8 text-[10px] font-bold uppercase">{format(new Date(tx.created_at), 'dd MMM')}</TableCell>
+                          <TableCell className="text-right pr-8 text-[10px] font-bold uppercase text-center">{format(new Date(tx.created_at), 'dd MMM')}</TableCell>
                         </TableRow>
                       ))
                     ) : (
