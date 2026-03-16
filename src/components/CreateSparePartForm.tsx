@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -368,7 +369,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                               <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No category found.</CommandEmpty>
                               <CommandGroup>
                                 {categories.map(c => (
-                                  <CommandItem key={c.id} onSelect={() => { handleCategoryChange(c.id); field.onChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <CommandItem key={c.id} value={c.name} onSelect={() => { handleCategoryChange(c.id); field.onChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                     <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {c.code} — {c.name}
                                   </CommandItem>
@@ -400,7 +401,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                               <CommandEmpty>No group found.</CommandEmpty>
                               <CommandGroup>
                                 {filteredGroups.map(g => (
-                                  <CommandItem key={g.id} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <CommandItem key={g.id} value={g.name} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                     <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", g.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {g.code} — {g.name}
                                   </CommandItem>
@@ -630,6 +631,21 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                       <CalendarComponent mode="single" selected={field.value} onSelect={(d) => { if(d) field.onChange(d); setRecordDateOpen(false); }} initialFocus />
                     </PopoverContent>
                   </Popover>
+                </FormItem>
+              )} />
+          </CardContent>
+        </Card>
+
+        <Card className={cn("border shadow-sm", cardStyle)}>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2"><MessageSquare className="h-3.5 w-3.5 text-primary"/>Remarks & Notes</CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+              <FormField control={form.control} name="notes" render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Textarea placeholder="Any additional information about this asset..." className="min-h-[120px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs shadow-inner" {...field} value={field.value ?? ''}/>
+                  </FormControl>
                 </FormItem>
               )} />
           </CardContent>

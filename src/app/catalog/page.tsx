@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'react';
@@ -48,7 +49,9 @@ import {
   ShieldCheck,
   Check as CheckIcon,
   ChevronsUpDown,
-  Boxes
+  Boxes,
+  FilterX,
+  Tag
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -108,6 +111,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v17';
 const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v17';
@@ -241,6 +245,14 @@ function CatalogPageContent() {
   const [sortColumn, setSortColumn] = useState<string>('item_code');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
+  const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
+
+  const [allCategories, setAllCategories] = useState<Category[]>([]);
+  const [allGroups, setAllGroups] = useState<Group[]>([]);
+  const [allProjects, setAllProjects] = useState<Project[]>([]);
+
   const [columns, setColumns] = useState(initialColumnsList);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
       image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120,
@@ -370,10 +382,12 @@ function CatalogPageContent() {
   const fetchParts = async () => {
     try {
       setLoading(true);
-      const [partsRes, transRes, projectsRes] = await Promise.all([
-        supabase.from('spare_parts').select('*, image_url, groups(name, code, category_id, categories(name, code)), locations(id, name), stocks(name, code), uom(name)'),
+      const [partsRes, transRes, projectsRes, categoriesRes, groupsRes] = await Promise.all([
+        supabase.from('spare_parts').select('*, image_url, groups(id, name, code, category_id, categories(id, name, code)), locations(id, name), stocks(name, code), uom(name)'),
         supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'spare_parts'),
-        supabase.from('projects').select('id, name')
+        supabase.from('projects').select('id, name'),
+        supabase.from('categories').select('id, name').eq('module', 'spare_parts'),
+        supabase.from('groups').select('id, name')
       ]);
       
       if (partsRes.error) throw partsRes.error;
@@ -390,8 +404,10 @@ function CatalogPageContent() {
         transMap.set(key, current);
       });
 
-      // FIXED: Store only strings (names) in projectMap to avoid rendering objects as React children
       const projectMap = new Map(projectsRes.data?.map(p => [p.id, p.name as string]));
+      setAllProjects(projectsRes.data || []);
+      setAllCategories(categoriesRes.data || []);
+      setAllGroups(groupsRes.data || []);
 
       const mergedParts = (partsRes.data || []).map(part => {
         const key = `${String(part.item_code).trim()}_${part.location_id || ''}`;
@@ -479,7 +495,12 @@ function CatalogPageContent() {
   const filteredAndSortedParts = useMemo(() => {
     let filtered = parts.filter(part => {
       const query = searchQuery.toLowerCase();
-      return (part.item_code?.toLowerCase().includes(query) || part.item_name?.toLowerCase().includes(query));
+      const searchMatch = (part.item_code?.toLowerCase().includes(query) || part.item_name?.toLowerCase().includes(query));
+      const projectMatch = selectedProjects.length === 0 || selectedProjects.includes(part.project_id || '');
+      const actualCategoryId = part.category_id || part.groups?.category_id || '';
+      const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(actualCategoryId);
+      const groupMatch = selectedGroups.length === 0 || selectedGroups.includes(part.group_id || '');
+      return searchMatch && projectMatch && categoryMatch && groupMatch;
     });
     if (sortColumn) {
       filtered.sort((a, b) => {
@@ -504,7 +525,7 @@ function CatalogPageContent() {
       });
     }
     return filtered;
-  }, [parts, searchQuery, sortColumn, sortDirection]);
+  }, [parts, searchQuery, selectedProjects, selectedCategories, selectedGroups, sortColumn, sortDirection]);
 
   const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
@@ -682,13 +703,82 @@ function CatalogPageContent() {
                   </DropdownMenu>
                 </div>
             </div>
-            <div className="flex items-center gap-1.5 bg-white/50 p-1 rounded-xl border border-slate-200/50 flex-1 lg:flex-none">
-              <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-auto">
-                <TabsList className="bg-transparent h-7 p-0 gap-1">
-                  <TabsTrigger value="list" className="rounded-lg h-6 px-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest"><List className="h-3 w-3 mr-1.5" /> List</TabsTrigger>
-                  <TabsTrigger value="grid" className="rounded-lg h-6 px-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest"><LayoutGrid className="h-3 w-3 mr-1.5" /> Grid</TabsTrigger>
-                </TabsList>
-              </Tabs>
+            
+            <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto px-1">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className={cn(
+                    "h-8 px-3 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 flex-1 lg:flex-none",
+                    (selectedCategories.length > 0 || selectedGroups.length > 0 || selectedProjects.length > 0) && "text-primary bg-primary/5"
+                  )}>
+                    <FilterIcon className="mr-1.5 h-3.5 w-3.5 text-primary" /> Filter
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" align="end">
+                  <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 className="font-bold text-sm text-slate-900">Refine Results</h3>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      onClick={() => { setSelectedCategories([]); setSelectedGroups([]); setSelectedProjects([]); }}
+                      className="h-7 px-2 text-[10px] font-bold text-primary hover:bg-primary/5 rounded-lg"
+                    >
+                      <FilterX className="h-3 w-3 mr-1.5" /> Reset
+                    </Button>
+                  </div>
+                  <div className="p-6 space-y-6">
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Allocated Project</Label>
+                      <Select value={selectedProjects[0] || 'all'} onValueChange={(v) => setSelectedProjects(v === 'all' ? [] : [v])}>
+                        <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs">
+                          <SelectValue placeholder="All Projects" />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-xl border-none shadow-2xl">
+                          <SelectItem value="all" className="text-xs">All Projects</SelectItem>
+                          {allProjects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs">{p.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Category</Label>
+                      <Select value={selectedCategories[0] || 'all'} onValueChange={(v) => setSelectedCategories(v === 'all' ? [] : [v])}>
+                        <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs">
+                          <SelectValue placeholder="All Categories" />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-xl border-none shadow-2xl">
+                          <SelectItem value="all" className="text-xs">All Categories</SelectItem>
+                          {allCategories.map(c => <SelectItem key={c.id} value={c.id} className="text-xs">{c.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Technical Group</Label>
+                      <Select value={selectedGroups[0] || 'all'} onValueChange={(v) => setSelectedGroups(v === 'all' ? [] : [v])}>
+                        <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs">
+                          <SelectValue placeholder="All Groups" />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-xl border-none shadow-2xl">
+                          <SelectItem value="all" className="text-xs">All Groups</SelectItem>
+                          {allGroups.map(g => <SelectItem key={g.id} value={g.id} className="text-xs">{g.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+
+              <div className="flex items-center gap-1.5 bg-white/50 p-1 rounded-xl border border-slate-200/50 flex-1 lg:flex-none">
+                <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-full">
+                  <TabsList className="bg-transparent h-8 p-0 gap-1 w-full">
+                    <TabsTrigger value="list" className="rounded-lg h-7 px-2.5 flex-1 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                      <List className="h-3 w-3 mr-1.5" /> List
+                    </TabsTrigger>
+                    <TabsTrigger value="grid" className="rounded-lg h-7 px-2.5 flex-1 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                      <LayoutGrid className="h-3 w-3 mr-1.5" /> Grid
+                    </TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              </div>
             </div>
         </div>
 

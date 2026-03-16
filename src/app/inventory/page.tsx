@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'react';
@@ -767,13 +768,13 @@ function InventoryPageContent() {
         )}
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
-          <div className="flex items-center gap-8"><div className="flex items-center gap-2 px-2"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inventory Scope</span><span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span></div><div className="h-4 w-px bg-slate-300 hidden sm:block" /><div className="flex items-center gap-3"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span><Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}><SelectTrigger className="w-[60px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl">{[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}</SelectContent></Select></div></div>
+          <div className="flex items-center gap-8"><div className="flex items-center gap-2 px-2"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inventory Scope</span><span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span></div><div className="h-4 w-px bg-slate-300 hidden sm:block" /><div className="flex items-center gap-3"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span><Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}><SelectTrigger className="w-[60px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl">{[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}</SelectContent></Select></div></div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" suppressHydrationWarning>Previous</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Previous</Button>
             <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">
               Page {page} of {totalPages || 1}
             </div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" suppressHydrationWarning>Next &gt;</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Next &gt;</Button>
           </div>
         </div>
       </div>
@@ -781,16 +782,24 @@ function InventoryPageContent() {
       <Dialog open={isSaveViewDialogOpen} onOpenChange={setSaveViewDialogOpen}>
         <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save View Template</DialogTitle>
-            <DialogDescription className="font-medium text-slate-500">Preserve current column visibility and layout scaling.</DialogDescription>
+            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Current View</DialogTitle>
+            <DialogDescription className="font-medium text-slate-500">
+              Preserve your current column selection and scaling as a reusable template.
+            </DialogDescription>
           </DialogHeader>
           <div className="py-6 space-y-2">
             <Label htmlFor="viewName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">View Label</Label>
-            <Input id="viewName" placeholder="e.g. Audit Ready View" value={newViewName} onChange={(e) => setNewViewName(e.target.value)} className="h-12 rounded-xl bg-slate-50 border-slate-100" />
+            <Input 
+              id="viewName" 
+              placeholder="e.g. Audit Ready View" 
+              value={newViewName} 
+              onChange={(e) => setNewViewName(e.target.value)} 
+              className="h-12 rounded-xl bg-slate-50 border-slate-100"
+            />
           </div>
-          <DialogFooter className="gap-2">
+          <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="ghost" onClick={() => setSaveViewDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase">Cancel</Button>
-            <Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase px-8">Save View</Button>
+            <Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase px-8 h-12 shadow-lg">Save View</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

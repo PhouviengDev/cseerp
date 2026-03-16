@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -105,12 +106,6 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
   const [isImporting, setIsImporting] = useState(false);
   const { toast } = useToast();
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files) {
-      setFile(event.target.files[0]);
-    }
-  };
-  
   const handleDownloadTemplate = () => {
     const headers = tableName === 'asset_parts' ? ASSET_IMPORT_HEADERS : columns.map(c => c.label);
     const csvHeader = Papa.unparse([headers]);
@@ -123,40 +118,6 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-  };
-
-  const parseFlexibleDate = (dateStr: string): Date | null => {
-    if (!dateStr) return null;
-    const formats = ['yyyy-MM-dd', 'MM/dd/yyyy', 'dd/MM/yyyy', 'PPP'];
-    for (const f of formats) {
-      try {
-        const d = parse(dateStr, f, new Date());
-        if (isValid(d)) return d;
-      } catch (e) {}
-    }
-    const d = new Date(dateStr);
-    return isValid(d) ? d : null;
-  };
-
-  const cleanNumericValue = (val: any): number => {
-    if (val === undefined || val === null || val === '') return 0;
-    const cleaned = String(val).replace(/[$,]/g, '').trim();
-    const num = parseFloat(cleaned);
-    return isNaN(num) ? 0 : num;
-  };
-
-  const generateUniqueCode = (name: string, existingCodes: Set<string>) => {
-    if (!name) return 'UNK';
-    let base = name.substring(0, 3).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
-    if (base.length < 3) base = base.padEnd(3, 'X');
-    let code = base;
-    let counter = 1;
-    while (existingCodes.has(code.toLowerCase())) {
-        code = `${base}${counter}`;
-        counter++;
-    }
-    existingCodes.add(code.toLowerCase());
-    return code;
   };
 
   const handleImport = async () => {
@@ -227,24 +188,28 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 uom: new Map(uoms?.filter(u => u.name).map(u => [u.name.toLowerCase(), u.id]) || [])
             };
 
+            const generateUniqueCode = (name: string, existingSet: Set<string>) => {
+                if (!name) return 'UNK';
+                let base = name.substring(0, 3).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
+                if (base.length < 3) base = base.padEnd(3, 'X');
+                let code = base;
+                let counter = 1;
+                while (existingSet.has(code.toLowerCase())) {
+                    code = `${base}${counter}`;
+                    counter++;
+                }
+                existingSet.add(code.toLowerCase());
+                return code;
+            };
+
             const existingCodes = {
                 categories: new Set(cats?.filter(c => c.code).map(c => c.code.toLowerCase()) || []),
-                locations: new Set(locs?.filter(l => l.code).map(l => l.code.toLowerCase()) || []),
-                departments: new Set(depts?.filter(d => d.code).map(d => d.code.toLowerCase()) || []),
-                projects: new Set(projs?.filter(p => p.code).map(p => p.code.toLowerCase()) || []),
-                floors: new Set(flrs?.filter(f => f.code).map(f => f.code.toLowerCase()) || []),
-                types: new Set(typs?.filter(t => t.code).map(t => t.code.toLowerCase()) || []),
-                colors: new Set(clrs?.filter(c => c.code).map(c => c.code.toLowerCase()) || [])
+                locations: new Set(locs?.filter(l => l.code).map(l => l.code.toLowerCase()) || [])
             };
 
             const entitiesToCreate = {
                 categories: new Map(),
-                locations: new Map(),
-                departments: new Map(),
-                projects: new Map(),
-                floors: new Map(),
-                types: new Map(),
-                colors: new Map()
+                locations: new Map()
             };
 
             parsedData.forEach(row => {
@@ -254,8 +219,6 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                     let code = row['category_code'];
                     if (!code || existingCodes.categories.has(code.toLowerCase())) {
                         code = generateUniqueCode(catName, existingCodes.categories);
-                    } else {
-                        existingCodes.categories.add(code.toLowerCase());
                     }
                     entitiesToCreate.categories.set(catName.toLowerCase(), { name: catName, code, user_id: user.id, module: tableName });
                 }
@@ -265,83 +228,21 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                     let code = row['location_code'];
                     if (!code || existingCodes.locations.has(code.toLowerCase())) {
                         code = generateUniqueCode(locName, existingCodes.locations);
-                    } else {
-                        existingCodes.locations.add(code.toLowerCase());
                     }
                     entitiesToCreate.locations.set(locName.toLowerCase(), { name: locName, code, user_id: user.id });
                 }
-
-                if (tableName === 'asset_parts') {
-                  const deptName = row['department_name'];
-                  if (deptName && !lookup.departments.has(deptName.toLowerCase()) && !entitiesToCreate.departments.has(deptName.toLowerCase())) {
-                      const code = row['department_code'] || generateUniqueCode(deptName, existingCodes.departments);
-                      entitiesToCreate.departments.set(deptName.toLowerCase(), { name: deptName, code, user_id: user.id });
-                  }
-                  const floorName = row['floor_name'];
-                  if (floorName && !lookup.floors.has(floorName.toLowerCase()) && !entitiesToCreate.floors.has(floorName.toLowerCase())) {
-                      const code = row['floor_code'] || generateUniqueCode(floorName, existingCodes.floors);
-                      entitiesToCreate.floors.set(floorName.toLowerCase(), { name: floorName, code, user_id: user.id });
-                  }
-                  const typeName = row['type_name'];
-                  if (typeName && !lookup.types.has(typeName.toLowerCase()) && !entitiesToCreate.types.has(typeName.toLowerCase())) {
-                      const code = row['type_code'] || generateUniqueCode(typeName, existingCodes.types);
-                      entitiesToCreate.types.set(typeName.toLowerCase(), { name: typeName, code, user_id: user.id, category: 'A-TYPE' });
-                  }
-                  const colorName = row['color_name'];
-                  if (colorName && !lookup.colors.has(colorName.toLowerCase()) && !entitiesToCreate.colors.has(colorName.toLowerCase())) {
-                      const code = row['color_code'] || generateUniqueCode(colorName, existingCodes.colors);
-                      entitiesToCreate.colors.set(colorName.toLowerCase(), { name: colorName, code });
-                  }
-                }
-
-                const projName = row['project_name'];
-                if (projName && !lookup.projects.has(projName.toLowerCase()) && !entitiesToCreate.projects.has(projName.toLowerCase())) {
-                    const code = row['project_code'] || generateUniqueCode(projName, existingCodes.projects);
-                    entitiesToCreate.projects.set(projName.toLowerCase(), { name: projName, code, user_id: user.id });
-                }
             });
 
-            const insertBatch = async (table: string, items: any[], map: Map<string, string>) => {
-                if (items.length === 0) return;
-                const { data, error } = await supabase.from(table).insert(items).select('id, name');
-                if (error) throw error;
-                data?.forEach(item => {
-                    if (item.name) map.set(item.name.toLowerCase(), item.id);
-                });
-            };
+            if (entitiesToCreate.categories.size > 0) {
+                const { data: newCats, error: catErr } = await supabase.from('categories').insert(Array.from(entitiesToCreate.categories.values())).select('id, name');
+                if (catErr) throw catErr;
+                newCats?.forEach(c => lookup.categories.set(c.name.toLowerCase(), c.id));
+            }
 
-            await Promise.all([
-                insertBatch('categories', Array.from(entitiesToCreate.categories.values()), lookup.categories),
-                insertBatch('locations', Array.from(entitiesToCreate.locations.values()), lookup.locations),
-                insertBatch('departments', Array.from(entitiesToCreate.departments.values()), lookup.departments),
-                insertBatch('projects', Array.from(entitiesToCreate.projects.values()), lookup.projects),
-                insertBatch('floors', Array.from(entitiesToCreate.floors.values()), lookup.floors),
-                insertBatch('types', Array.from(entitiesToCreate.types.values()), lookup.types),
-                insertBatch('colors', Array.from(entitiesToCreate.colors.values()), lookup.colors),
-            ]);
-
-            const newGroups: any[] = [];
-            const groupExistingCodes = new Set(grps?.filter(g => g.code).map(g => g.code.toLowerCase()) || []);
-            parsedData.forEach(row => {
-                if (!row) return;
-                const groupName = row['group_name'];
-                if (groupName && !lookup.groups.has(groupName.toLowerCase())) {
-                    const code = row['group_code'] || generateUniqueCode(groupName, groupExistingCodes);
-                    newGroups.push({ 
-                        name: groupName, 
-                        code,
-                        category_id: lookup.categories.get(row['category_name']?.toLowerCase()),
-                        user_id: user.id
-                    });
-                    lookup.groups.set(groupName.toLowerCase(), 'pending');
-                }
-            });
-            if (newGroups.length > 0) {
-                const { data, error } = await supabase.from('groups').insert(newGroups).select('id, name');
-                if (error) throw error;
-                data?.forEach(g => {
-                    if (g.name) lookup.groups.set(g.name.toLowerCase(), g.id);
-                });
+            if (entitiesToCreate.locations.size > 0) {
+                const { data: newLocs, error: locErr } = await supabase.from('locations').insert(Array.from(entitiesToCreate.locations.values())).select('id, name');
+                if (locErr) throw locErr;
+                newLocs?.forEach(l => lookup.locations.set(l.name.toLowerCase(), l.id));
             }
 
             const partsToImport = parsedData.map(row => {
@@ -351,50 +252,25 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                     const csvKey = dbKey.toLowerCase();
                     if (row[csvKey] !== undefined && row[csvKey] !== '') {
                         const val = row[csvKey];
-                        if (NUMERIC_COLUMNS.includes(dbKey)) part[dbKey] = cleanNumericValue(val);
-                        else if (DATE_COLUMNS.includes(dbKey)) {
-                            const d = parseFlexibleDate(val);
-                            part[dbKey] = d ? format(d, 'yyyy-MM-dd') : null;
+                        if (NUMERIC_COLUMNS.includes(dbKey)) {
+                            const cleaned = String(val).replace(/[$,]/g, '').trim();
+                            const num = parseFloat(cleaned);
+                            part[dbKey] = isNaN(num) ? 0 : num;
                         } else part[dbKey] = val;
                     }
                 });
-                if (!part.warranty_expiry && part.receive_date && part.warranty_period > 0) {
-                  const receiveDate = parseFlexibleDate(part.receive_date);
-                  if (receiveDate && isValid(receiveDate)) {
-                    const expiry = addMonths(receiveDate, part.warranty_period);
-                    part.warranty_expiry = format(expiry, 'yyyy-MM-dd');
-                  }
-                }
-                if (!part.status) part.status = 'Ready to Deploy';
                 
-                const groupNameLower = row['group_name']?.toLowerCase();
-                const locationNameLower = row['location_name']?.toLowerCase();
-                const projectNameLower = row['project_name']?.toLowerCase();
-                const categoryNameLower = row['category_name']?.toLowerCase();
-                const uomNameLower = row['unit_of_measure']?.toLowerCase();
+                const catNameLower = row['category_name']?.toLowerCase();
+                const locNameLower = row['location_name']?.toLowerCase();
+                const projNameLower = row['project_name']?.toLowerCase();
 
-                part.group_id = groupNameLower ? lookup.groups.get(groupNameLower) : null;
-                part.location_id = locationNameLower ? lookup.locations.get(locationNameLower) : null;
-                part.project_id = projectNameLower ? lookup.projects.get(projectNameLower) : null;
-                part.category_id = categoryNameLower ? lookup.categories.get(categoryNameLower) : null;
-                if (uomNameLower) part.uom_id = lookup.uom.get(uomNameLower);
+                if (catNameLower) part.category_id = lookup.categories.get(catNameLower);
+                if (locNameLower) part.location_id = lookup.locations.get(locNameLower);
+                if (projNameLower) part.project_id = lookup.projects.get(projNameLower);
                 
-                if (tableName === 'asset_parts') {
-                  const deptNameLower = row['department_name']?.toLowerCase();
-                  const floorNameLower = row['floor_name']?.toLowerCase();
-                  const typeNameLower = row['type_name']?.toLowerCase();
-                  const colorNameLower = row['color_name']?.toLowerCase();
-
-                  part.department_id = deptNameLower ? lookup.departments.get(deptNameLower) : null;
-                  part.floor_id = floorNameLower ? lookup.floors.get(floorNameLower) : null;
-                  part.type_id = typeNameLower ? lookup.types.get(typeNameLower) : null;
-                  part.color_id = colorNameLower ? lookup.colors.get(colorNameLower) : null;
-                  part.owner = row['owner'];
-                }
                 return part;
             }).filter(p => p && (p.item_code || p.serial_number));
 
-            if (partsToImport.length === 0) throw new Error("No valid records found to import.");
             const conflictCols = tableName === 'asset_parts' ? 'item_code,location_id' : 'id';
             const { error: importError } = await supabase.from(tableName).upsert(partsToImport, { onConflict: conflictCols });
             if (importError) throw importError;
@@ -408,10 +284,6 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
         } finally {
             setIsImporting(false);
         }
-      },
-      error: (err) => {
-        toast({ title: 'Parsing Error', description: err.message, variant: 'destructive' });
-        setIsImporting(false);
       }
     });
   };
@@ -434,78 +306,29 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             </DialogDescription>
           </DialogHeader>
         </div>
-        
         <div className="p-6 space-y-6">
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10 text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md">Step 01</Badge>
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Preparation</span>
-            </div>
-            <div className="rounded-2xl border bg-card text-card-foreground shadow-sm bg-white border-slate-100 overflow-hidden group hover:border-primary/20 transition-colors">
-              <div className="p-0">
-                <div className="flex items-center justify-between p-5 bg-slate-50/50">
-                  <div className="flex items-center gap-4">
-                    <div className="size-12 bg-white rounded-xl shadow-sm border border-slate-100 flex items-center justify-center">
-                      <FileDown className="h-6 w-6 text-primary/60" />
-                    </div>
-                    <div className="space-y-0.5">
-                      <p className="text-sm font-bold text-slate-900">Schema Template</p>
-                      <p className="text-[11px] text-slate-500 font-medium">Download the required structure for import.</p>
-                    </div>
-                  </div>
-                  <Button variant="outline" size="sm" onClick={handleDownloadTemplate} className="rounded-xl h-10 border-slate-200 bg-white font-bold text-[10px] uppercase tracking-widest px-5 hover:bg-primary hover:text-white hover:border-primary transition-all shadow-sm">
-                    Download CSV
-                  </Button>
-                </div>
+          <div className="p-5 bg-slate-50/50 rounded-2xl border border-slate-100 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <FileDown className="h-6 w-6 text-primary/60" />
+              <div className="space-y-0.5">
+                <p className="text-sm font-bold text-slate-900">Schema Template</p>
+                <p className="text-[11px] text-slate-500 font-medium">Download the required structure.</p>
               </div>
             </div>
+            <Button variant="outline" size="sm" onClick={handleDownloadTemplate} className="rounded-xl h-10 border-slate-200 bg-white font-bold text-[10px] uppercase tracking-widest px-5 hover:bg-primary hover:text-white transition-all shadow-sm">
+              Download CSV
+            </Button>
           </div>
-
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10 text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md">Step 02</Badge>
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Ingestion</span>
-            </div>
-            <div className="space-y-3">
-              <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Source CSV File</Label>
-              <div className="relative group">
-                <Input 
-                  id="csv-file" 
-                  type="file" 
-                  accept=".csv" 
-                  onChange={handleFileChange} 
-                  className="rounded-2xl h-14 bg-slate-50 border-slate-100 shadow-inner cursor-pointer file:bg-slate-900 file:text-white file:font-bold file:text-xs file:uppercase file:tracking-widest file:rounded-xl file:mr-4 file:px-6 file:h-10 file:border-none file:mt-1 file:transition-all file:active:scale-95 group-hover:bg-white transition-colors" 
-                />
-                {!file && (
-                  <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2 text-[10px] font-bold text-slate-300 uppercase pointer-events-none">
-                    <Info className="h-3.5 w-3.5" />
-                    Select File
-                  </div>
-                )}
-              </div>
-            </div>
+          <div className="space-y-3">
+            <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Source CSV File</Label>
+            <Input type="file" accept=".csv" onChange={(e) => setFile(e.target.files?.[0] || null)} className="rounded-2xl h-14 bg-slate-50 border-slate-100 cursor-pointer file:bg-slate-900 file:text-white file:font-bold file:text-xs file:uppercase file:tracking-widest file:rounded-xl file:mr-4 file:px-6 file:h-10 file:border-none file:mt-1 shadow-inner" />
           </div>
-
-          {file && (
-            <div className="p-4 rounded-2xl bg-success/5 border border-success/10 flex items-center justify-between animate-in fade-in slide-in-from-top-2">
-              <div className="flex items-center gap-3">
-                <CheckCircle2 className="h-5 w-5 text-success" />
-                <span className="text-sm font-bold text-slate-900 truncate max-w-[240px]">{file.name}</span>
-              </div>
-              <Button variant="ghost" size="icon" onClick={() => setFile(null)} className="h-8 w-8 text-slate-400 hover:text-destructive">
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
         </div>
-
         <DialogFooter className="gap-2 p-6 pt-3 bg-slate-50/50 border-t border-slate-100">
-          <Button variant="ghost" onClick={() => onOpenChange(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest h-12 px-8">
-            Cancel
-          </Button>
-          <Button onClick={handleImport} disabled={!file || isImporting} className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold px-10 shadow-lg active:scale-95 transition-all text-xs uppercase tracking-widest h-12 min-w-[180px]">
-            {isImporting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-            {isImporting ? 'Processing Data...' : 'Begin Data Ingestion'}
+          <Button variant="ghost" onClick={() => onOpenChange(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest h-12 px-8">Cancel</Button>
+          <Button onClick={handleImport} disabled={!file || isImporting} className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold px-10 shadow-lg h-12 min-w-[180px] uppercase text-xs tracking-widest">
+            {isImporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+            {isImporting ? 'Processing...' : 'Begin Import'}
           </Button>
         </DialogFooter>
       </DialogContent>

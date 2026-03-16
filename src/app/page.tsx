@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useRef, useMemo } from 'react';
@@ -148,15 +149,13 @@ export default function Home() {
           { data: ipData },
           { count: apCount },
           { data: allTransactions },
-          { data: locationsData },
-          { data: projectsData }
+          { data: locationsData }
         ] = await Promise.all([
           spQuery,
           ipQuery,
           apQuery,
           allTransQuery,
-          supabase.from('locations').select('*').order('name', { ascending: true }),
-          supabase.from('projects').select('*').order('name', { ascending: true })
+          supabase.from('locations').select('*').order('name', { ascending: true })
         ]);
 
         const transMap = new Map<string, { received: number, issued: number }>();
@@ -433,9 +432,7 @@ export default function Home() {
               <CardHeader className="bg-slate-900 py-6 px-8 relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -mr-16 -mt-16" />
                 <div className="relative z-10 flex items-center gap-3">
-                  <div className="size-10 rounded-xl bg-white/5 backdrop-blur-md flex items-center justify-center border border-white/10 shadow-inner">
-                    <Activity className="h-5 w-5 text-primary" />
-                  </div>
+                  <Activity className="h-5 w-5 text-primary" />
                   <div className="space-y-0.5">
                     <CardTitle className="text-lg font-bold text-white tracking-tight">Live Activity</CardTitle>
                     <p className="text-[9px] font-bold text-white/40 uppercase tracking-widest">Latest transactions</p>

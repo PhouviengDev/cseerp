@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -872,7 +873,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                         <FormControl><Button variant={'outline'} className={cn('w-full h-10 pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs', !field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" /></Button></FormControl>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
-                        <CalendarComponent mode="single" selected={field.value} onSelect={(d) => { if(d) field.onChange(d); setReceiveDateOpen(false); }} initialFocus />
+                        <CalendarComponent mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setReceiveDateOpen(false); }} initialFocus />
                       </PopoverContent>
                     </Popover>
                   </FormItem>
@@ -937,7 +938,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                             <CommandEmpty>No location found.</CommandEmpty>
                             <CommandGroup>
                               {locations.map(l => (
-                                <CommandItem key={l.id} value={l.name} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                <CommandItem key={l.id} value={l.name} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }}>
                                   <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", l.id === field.value ? "opacity-100" : "opacity-0")} />
                                   {l.name}
                                 </CommandItem>
@@ -968,7 +969,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                             <CommandEmpty>No unit found.</CommandEmpty>
                             <CommandGroup>
                               {departments.map(d => (
-                                <CommandItem key={d.id} value={d.name} onSelect={() => { field.onChange(d.id); setDepartmentPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                <CommandItem key={d.id} value={d.name} onSelect={() => { field.onChange(d.id); setDepartmentPopoverOpen(false); }}>
                                   <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", d.id === field.value ? "opacity-100" : "opacity-0")} />
                                   {d.name}
                                 </CommandItem>
@@ -999,7 +1000,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                             <CommandEmpty>No floor found.</CommandEmpty>
                             <CommandGroup>
                               {floors.map(f => (
-                                <CommandItem key={f.id} value={f.name} onSelect={() => { field.onChange(f.id); setFloorPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                <CommandItem key={f.id} value={f.name} onSelect={() => { field.onChange(f.id); setFloorPopoverOpen(false); }}>
                                   <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", f.id === field.value ? "opacity-100" : "opacity-0")} />
                                   {f.name}
                                 </CommandItem>
