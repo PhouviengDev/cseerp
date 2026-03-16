@@ -229,7 +229,7 @@ const initialColumnsList = [
     { id: 'unit_price_usd', label: 'Unit Cost', visible: true, sortable: true },
 ];
 
-function InventoryPageContent() {
+export function InventoryPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
@@ -529,7 +529,7 @@ function InventoryPageContent() {
     </Card>
   );
 
-  if (!mounted || loading || !session) return <AppLayout session={null}><AssetSkeleton /></AppLayout>;
+  if (!mounted || loading || !session) return <AppLayout session={session}><AssetSkeleton /></AppLayout>;
 
   return (
     <AppLayout session={session}>

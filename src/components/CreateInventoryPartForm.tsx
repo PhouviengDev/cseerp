@@ -246,12 +246,15 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
     setIsUploading(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('User not authenticated.');
+      if (!user) throw new Error("User not authenticated.");
+
       const fileExt = file.name.split('.').pop();
       const fileName = `${user.id}-${Date.now()}.${fileExt}`;
       const filePath = `inventory/${fileName}`;
+
       const { error: uploadError } = await supabase.storage.from('images').upload(filePath, file);
       if (uploadError) throw uploadError;
+
       const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(filePath);
       form.setValue('image_url', publicUrl, { shouldValidate: true });
       toast({ title: 'Image uploaded successfully!' });

@@ -224,13 +224,13 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             };
 
             const existingCodes = {
-                categories: new Set(cats?.map(c => c.code.toLowerCase())),
-                locations: new Set(locs?.map(l => l.code.toLowerCase())),
-                departments: new Set(depts?.map(d => d.code.toLowerCase())),
-                projects: new Set(projs?.map(p => p.code.toLowerCase())),
-                floors: new Set(flrs?.map(f => f.code.toLowerCase())),
-                types: new Set(typs?.map(t => t.code.toLowerCase())),
-                colors: new Set(clrs?.map(c => c.code.toLowerCase()))
+                categories: new Set(cats?.map(c => c.code.toLowerCase()) || []),
+                locations: new Set(locs?.map(l => l.code.toLowerCase()) || []),
+                departments: new Set(depts?.map(d => d.code.toLowerCase()) || []),
+                projects: new Set(projs?.map(p => p.code.toLowerCase()) || []),
+                floors: new Set(flrs?.map(f => f.code.toLowerCase()) || []),
+                types: new Set(typs?.map(t => t.code.toLowerCase()) || []),
+                colors: new Set(clrs?.map(c => c.code.toLowerCase()) || [])
             };
 
             const entitiesToCreate = {
@@ -246,14 +246,26 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             parsedData.forEach(row => {
                 const catName = row['category_name'];
                 if (catName && !lookup.categories.has(catName.toLowerCase()) && !entitiesToCreate.categories.has(catName.toLowerCase())) {
-                    const code = row['category_code'] || generateUniqueCode(catName, existingCodes.categories);
-                    entitiesToCreate.categories.set(catName.toLowerCase(), { name: catName, code, user_id: user.id, module: tableName });
+                    let code = row['category_code'];
+                    if (!code) {
+                        code = generateUniqueCode(catName, existingCodes.categories);
+                    } else if (existingCodes.categories.has(code.toLowerCase())) {
+                        // Collision - skip creation or use existing lookup
+                    } else {
+                        existingCodes.categories.add(code.toLowerCase());
+                        entitiesToCreate.categories.set(catName.toLowerCase(), { name: catName, code, user_id: user.id, module: tableName });
+                    }
                 }
                 
                 const locName = row['location_name'];
                 if (locName && !lookup.locations.has(locName.toLowerCase()) && !entitiesToCreate.locations.has(locName.toLowerCase())) {
-                    const code = row['location_code'] || generateUniqueCode(locName, existingCodes.locations);
-                    entitiesToCreate.locations.set(locName.toLowerCase(), { name: locName, code, user_id: user.id });
+                    let code = row['location_code'];
+                    if (!code) {
+                        code = generateUniqueCode(locName, existingCodes.locations);
+                    } else if (!existingCodes.locations.has(code.toLowerCase())) {
+                        existingCodes.locations.add(code.toLowerCase());
+                        entitiesToCreate.locations.set(locName.toLowerCase(), { name: locName, code, user_id: user.id });
+                    }
                 }
 
                 if (tableName === 'asset_parts') {
@@ -304,7 +316,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             ]);
 
             const newGroups: any[] = [];
-            const groupExistingCodes = new Set(grps?.map(g => g.code.toLowerCase()));
+            const groupExistingCodes = new Set(grps?.map(g => g.code.toLowerCase()) || []);
             parsedData.forEach(row => {
                 const groupName = row['group_name'];
                 if (groupName && !lookup.groups.has(groupName.toLowerCase())) {
