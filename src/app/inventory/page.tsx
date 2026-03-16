@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, Group, Category, Project, Uom, PartType } from '@/types';
+import type { SparePart, Location, Project, Uom, PartType } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -40,7 +40,6 @@ import {
   Clock,
   LayoutGrid,
   RefreshCw,
-  ImageIcon,
   Hash,
   MoreVertical,
   Briefcase,
@@ -107,7 +106,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
@@ -544,28 +543,19 @@ function InventoryPageContent() {
             <div className="size-7 rounded-xl flex items-center justify-center group-hover:bg-primary/10 shadow-inner bg-primary/5 text-primary">
               <Package className="h-4.5 w-4.5 text-primary" />
             </div>
-            <div className="space-y-0 min-w-0 flex-1">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total SKU Count</p>
-              <h3 className="text-lg font-bold text-slate-900 leading-tight">{parts.length}</h3>
-            </div>
+            <div className="space-y-0 min-w-0 flex-1"><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total SKU Count</p><h3 className="text-lg font-bold text-slate-900 leading-tight">{parts.length}</h3></div>
           </Card>
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
             <div className="size-7 rounded-xl flex items-center justify-center group-hover:bg-primary/10 shadow-inner bg-success/5 text-success">
               <CheckCircle2 className="h-4.5 w-4.5 text-success" />
             </div>
-            <div className="space-y-0 min-w-0 flex-1">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Available Items</p>
-              <h3 className="text-lg font-bold text-slate-900 leading-tight">{parts.reduce((acc, p) => acc + (p.remaining_quantity || 0), 0).toLocaleString()}</h3>
-            </div>
+            <div className="space-y-0 min-w-0 flex-1"><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Available Items</p><h3 className="text-lg font-bold text-slate-900 leading-tight">{parts.reduce((acc, p) => acc + (p.remaining_quantity || 0), 0).toLocaleString()}</h3></div>
           </Card>
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
             <div className="size-7 rounded-xl flex items-center justify-center group-hover:bg-primary/10 shadow-inner bg-amber-50 text-amber-600">
               <History className="h-4.5 w-4.5 text-amber-600" />
             </div>
-            <div className="space-y-0 min-w-0 flex-1">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Low Stock Alert</p>
-              <h3 className="text-lg font-bold text-slate-900 leading-tight">{parts.filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0)).length}</h3>
-            </div>
+            <div className="space-y-0 min-w-0 flex-1"><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Low Stock Alert</p><h3 className="text-lg font-bold text-slate-900 leading-tight">{parts.filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0)).length}</h3></div>
           </Card>
         </div>
 
@@ -673,7 +663,7 @@ function InventoryPageContent() {
           <div className="flex items-center gap-8"><div className="flex items-center gap-2 px-2"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inventory Scope</span><span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span></div><div className="h-4 w-px bg-slate-300 hidden sm:block" /><div className="flex items-center gap-3"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span><Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}><SelectTrigger className="w-[60px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl">{[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}</SelectContent></Select></div></div>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" suppressHydrationWarning>Previous</Button>
-            <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-widest shadow-inner">
+            <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">
               Page {page} of {totalPages || 1}
             </div>
             <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" suppressHydrationWarning>Next &gt;</Button>
@@ -703,8 +693,25 @@ function InventoryPageContent() {
       <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleActionComplete} tableName="inventory_parts" templateFileName="inventory_parts_template.csv" columns={columns} />
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10"><AlertDialogHeader className="space-y-4"><div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0"><Trash2 className="h-8 w-8 text-destructive" /></div><div className="space-y-2"><AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Part Record?</AlertDialogTitle><AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">This will permanently remove <strong>"{selectedPart?.item_name}"</strong> from the catalog. All historical data for this item will be lost.</AlertDialogDescription></div></AlertDialogHeader><AlertDialogFooter className="mt-10 gap-3"><AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel><AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+        <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10">
+          <AlertDialogHeader className="space-y-4">
+            <div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0">
+              <Trash2 className="h-8 w-8 text-destructive" />
+            </div>
+            <div className="space-y-2">
+              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Part Record?</AlertDialogTitle>
+              <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
+                This will permanently remove <strong>"{selectedPart?.item_name}"</strong> from the catalog. All historical data for this item will be lost.
+              </AlertDialogDescription>
+            </div>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="mt-10 gap-3">
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
       </AlertDialog>
+      </div>
     </AppLayout>
   );
 }

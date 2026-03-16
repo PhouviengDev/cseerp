@@ -44,7 +44,9 @@ import {
   Check,
   Briefcase,
   MapPin,
-  ShieldCheck
+  ShieldCheck,
+  User,
+  Barcode
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
