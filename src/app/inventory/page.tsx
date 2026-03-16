@@ -47,10 +47,7 @@ import {
   ShieldCheck,
   Check,
   ChevronsUpDown,
-  ClipboardList,
-  Banknote,
-  ArrowDownLeft,
-  ArrowUpRight
+  X
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -109,6 +106,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { Label } from '@/components/ui/label';
 
 function AssetSkeleton() {
   return (
@@ -206,9 +204,10 @@ const SortableHeader = ({
   );
 };
 
-const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v16';
-const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v16';
-const VIEW_MODE_KEY = 'inventoryViewMode_v16';
+const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v17';
+const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v17';
+const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v17';
+const VIEW_MODE_KEY = 'inventoryViewMode_v17';
 
 const initialColumnsList = [
     { id: 'image', label: 'Image', visible: true, sortable: false },
@@ -226,6 +225,13 @@ const initialColumnsList = [
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
     { id: 'unit_price_usd', label: 'Unit Cost', visible: true, sortable: true },
 ];
+
+type ColumnTemplate = {
+  id: string;
+  name: string;
+  columns: { id: string; visible: boolean }[];
+  widths: Record<string, number>;
+};
 
 function InventoryPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -246,9 +252,6 @@ function InventoryPageContent() {
   const [sortColumn, setSortColumn] = useState<string>('item_code');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
-  const router = useRouter();
-  const { toast } = useToast();
-
   const [columns, setColumns] = useState(initialColumnsList);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
       image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120,
@@ -257,6 +260,13 @@ function InventoryPageContent() {
   }));
 
   const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [savedViews, setSavedViews] = useState<ColumnTemplate[]>([]);
+  const [isSaveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
+  const [newViewName, setNewViewName] = useState('');
+  const [selectedViewId, setSelectedViewId] = useState<string>('default');
+
+  const router = useRouter();
+  const { toast } = useToast();
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -279,6 +289,7 @@ function InventoryPageContent() {
         const newIndex = currentColumns.findIndex((col) => col.id === over.id);
         return arrayMove(currentColumns, oldIndex, newIndex);
       });
+      setSelectedViewId('custom');
     }
   };
 
@@ -305,6 +316,8 @@ function InventoryPageContent() {
         }
         const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
         if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
+        const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
+        if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
         const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
         if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as 'list' | 'grid');
       } catch (e) { console.error(e); }
@@ -398,6 +411,51 @@ function InventoryPageContent() {
     }
   };
 
+  const handleSaveView = () => {
+    if (!newViewName.trim()) return;
+    const newView: ColumnTemplate = {
+      id: crypto.randomUUID(),
+      name: newViewName.trim(),
+      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
+      widths: columnWidths
+    };
+    const updated = [...savedViews, newView];
+    setSavedViews(updated);
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    setNewViewName('');
+    setSaveViewDialogOpen(false);
+    setSelectedViewId(newView.id);
+    toast({ title: 'View Template Saved', description: `"${newView.name}" is now available.` });
+  };
+
+  const handleApplyView = (viewId: string) => {
+    setSelectedViewId(viewId);
+    if (viewId === 'default') {
+      setColumns(initialColumnsList);
+      toast({ title: 'Default Layout Applied' });
+      return;
+    }
+    const view = savedViews.find(v => v.id === viewId);
+    if (view) {
+      const visibilityMap = new Map(view.columns.map((c: any) => [c.id, c.visible]));
+      setColumns(prev => prev.map(c => ({
+        ...c,
+        visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
+      })));
+      if (view.widths) setColumnWidths(view.widths);
+      toast({ title: 'View Template Applied', description: `Switched to "${view.name}".` });
+    }
+  };
+
+  const handleDeleteView = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    const updated = savedViews.filter(v => v.id !== id);
+    setSavedViews(updated);
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    if (selectedViewId === id) setSelectedViewId('default');
+    toast({ title: 'Template Removed' });
+  };
+
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
       case 'image': return <span className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div></span>;
@@ -464,6 +522,7 @@ function InventoryPageContent() {
 
   const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
     setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
+    setSelectedViewId('custom');
   };
 
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
@@ -564,10 +623,58 @@ function InventoryPageContent() {
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input placeholder="Search item code or name..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-[10px] w-full" />
                 <div className="absolute right-2 flex items-center gap-1">
-                  <Button variant="outline" onClick={handleExport} className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600"><Download className="mr-1.5 h-3 w-3 text-primary" />Export</Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary"><Columns className="mr-1 h-3 w-3 text-primary" /> Layout</Button></DropdownMenuTrigger>
                     <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none"><ScrollArea className="h-full"><div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>{columns.map(col => (<DropdownMenuCheckboxItem key={col.id} checked={col.visible} onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} onSelect={(e) => e.preventDefault()} className="rounded-xl text-xs font-medium py-2.5">{col.label}</DropdownMenuCheckboxItem>))}</ScrollArea></DropdownMenuContent>
+                  </DropdownMenu>
+
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
+                        <div className="flex items-center">
+                          <List className="h-3 w-3 mr-1 text-primary" />
+                          <span className="truncate">
+                            {selectedViewId === 'default' ? 'Default View' : 
+                             selectedViewId === 'custom' ? 'Custom View' : 
+                             savedViews.find(v => v.id === selectedViewId)?.name || 'View'}
+                          </span>
+                        </div>
+                        <ChevronDown className="h-2.5 w-2.5 opacity-50 ml-1" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-[240px] p-2 rounded-2xl shadow-xl border-none">
+                      <DropdownMenuItem onClick={() => handleApplyView('default')} className="rounded-xl text-xs py-2.5 font-semibold">
+                        Restore Default View
+                      </DropdownMenuItem>
+                      {selectedViewId === 'custom' && (
+                        <DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">
+                          Unsaved Custom View
+                        </DropdownMenuItem>
+                      )}
+                      {savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
+                      {savedViews.map(view => (
+                        <div key={view.id} className="flex items-center justify-between group px-1 py-0.5">
+                          <DropdownMenuItem 
+                            onClick={() => handleApplyView(view.id)} 
+                            className="flex-1 rounded-xl text-xs py-2.5 font-semibold"
+                          >
+                            {view.name}
+                          </DropdownMenuItem>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg"
+                            onClick={(e) => { e.stopPropagation(); handleDeleteView(e, view.id); }}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      ))}
+                      <DropdownMenuSeparator className="bg-slate-50" />
+                      <DropdownMenuItem onClick={() => setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold">
+                        <Save className="h-4 w-4 mr-2" /> Save Current View
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
             </div>
@@ -670,6 +777,23 @@ function InventoryPageContent() {
           </div>
         </div>
       </div>
+
+      <Dialog open={isSaveViewDialogOpen} onOpenChange={setSaveViewDialogOpen}>
+        <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save View Template</DialogTitle>
+            <DialogDescription className="font-medium text-slate-500">Preserve current column visibility and layout scaling.</DialogDescription>
+          </DialogHeader>
+          <div className="py-6 space-y-2">
+            <Label htmlFor="viewName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">View Label</Label>
+            <Input id="viewName" placeholder="e.g. Audit Ready View" value={newViewName} onChange={(e) => setNewViewName(e.target.value)} className="h-12 rounded-xl bg-slate-50 border-slate-100" />
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="ghost" onClick={() => setSaveViewDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase">Cancel</Button>
+            <Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase px-8">Save View</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">New Inventory Entry</DialogTitle><DialogDescription className="text-slate-500 font-medium">Add bulk consumables or parts to the primary register.</DialogDescription></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateInventoryPartForm onPartCreated={handleActionComplete} /></div></DialogContent>

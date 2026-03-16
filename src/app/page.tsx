@@ -356,7 +356,7 @@ export default function Home() {
                         </SelectTrigger>
                         <SelectContent className="rounded-xl border-none shadow-2xl">
                             <SelectItem value="all" className="text-xs">Global Inventory</SelectItem>
-                            {allLocations.map(loc => <SelectItem key={loc.id} value={loc.id} className="text-xs">{loc.name}</SelectItem>)}
+                            {allLocations.map(loc => <SelectItem key={loc.id} value={loc.id}> {loc.name}</SelectItem>)}
                         </SelectContent>
                     </Select>
                 </div>

@@ -366,16 +366,29 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                   }
                 }
                 if (!part.status) part.status = 'Ready to Deploy';
-                part.group_id = lookup.groups.get(row['group_name']?.toLowerCase());
-                part.location_id = lookup.locations.get(row['location_name']?.toLowerCase());
-                part.project_id = lookup.projects.get(row['project_name']?.toLowerCase());
-                part.category_id = lookup.categories.get(row['category_name']?.toLowerCase());
-                if (row['unit_of_measure']) part.uom_id = lookup.uom.get(row['unit_of_measure']?.toLowerCase());
+                
+                const groupNameLower = row['group_name']?.toLowerCase();
+                const locationNameLower = row['location_name']?.toLowerCase();
+                const projectNameLower = row['project_name']?.toLowerCase();
+                const categoryNameLower = row['category_name']?.toLowerCase();
+                const uomNameLower = row['unit_of_measure']?.toLowerCase();
+
+                part.group_id = groupNameLower ? lookup.groups.get(groupNameLower) : null;
+                part.location_id = locationNameLower ? lookup.locations.get(locationNameLower) : null;
+                part.project_id = projectNameLower ? lookup.projects.get(projectNameLower) : null;
+                part.category_id = categoryNameLower ? lookup.categories.get(categoryNameLower) : null;
+                if (uomNameLower) part.uom_id = lookup.uom.get(uomNameLower);
+                
                 if (tableName === 'asset_parts') {
-                  part.department_id = lookup.departments.get(row['department_name']?.toLowerCase());
-                  part.floor_id = lookup.floors.get(row['floor_name']?.toLowerCase());
-                  part.type_id = lookup.types.get(row['type_name']?.toLowerCase());
-                  part.color_id = lookup.colors.get(row['color_name']?.toLowerCase());
+                  const deptNameLower = row['department_name']?.toLowerCase();
+                  const floorNameLower = row['floor_name']?.toLowerCase();
+                  const typeNameLower = row['type_name']?.toLowerCase();
+                  const colorNameLower = row['color_name']?.toLowerCase();
+
+                  part.department_id = deptNameLower ? lookup.departments.get(deptNameLower) : null;
+                  part.floor_id = floorNameLower ? lookup.floors.get(floorNameLower) : null;
+                  part.type_id = typeNameLower ? lookup.types.get(typeNameLower) : null;
+                  part.color_id = colorNameLower ? lookup.colors.get(colorNameLower) : null;
                   part.owner = row['owner'];
                 }
                 return part;
