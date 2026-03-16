@@ -147,8 +147,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                 if (!row) return null;
                 const normalized: any = {};
                 Object.keys(row).forEach(key => {
-                    const normalizedKey = key ? key.toLowerCase().trim().replace(/\s+/g, '_') : '';
-                    if (!normalizedKey) return;
+                    if (!key) return;
+                    const normalizedKey = key.toLowerCase().trim().replace(/\s+/g, '_');
                     const dbKey = HEADER_MAP[normalizedKey] || normalizedKey;
                     normalized[dbKey] = row[key];
                 });
@@ -178,15 +178,15 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             ]);
 
             const lookup = {
-                categories: new Map(cats?.filter(c => c.name).map(c => [c.name.toLowerCase(), c.id]) || []),
-                groups: new Map(grps?.filter(g => g.name).map(g => [g.name.toLowerCase(), g.id]) || []),
-                locations: new Map(locs?.filter(l => l.name).map(l => [l.name.toLowerCase(), l.id]) || []),
-                departments: new Map(depts?.filter(d => d.name).map(d => [d.name.toLowerCase(), d.id]) || []),
-                projects: new Map(projs?.filter(p => p.name).map(p => [p.name.toLowerCase(), p.id]) || []),
-                floors: new Map(flrs?.filter(f => f.name).map(f => [f.name.toLowerCase(), f.id]) || []),
-                types: new Map(typs?.filter(t => t.name).map(t => [t.name.toLowerCase(), t.id]) || []),
-                colors: new Map(clrs?.filter(c => c.name).map(c => [c.name.toLowerCase(), c.id]) || []),
-                uom: new Map(uoms?.filter(u => u.name).map(u => [u.name.toLowerCase(), u.id]) || [])
+                categories: new Map(cats?.filter(c => c.name).map(c => [c.name!.toLowerCase(), c.id]) || []),
+                groups: new Map(grps?.filter(g => g.name).map(g => [g.name!.toLowerCase(), g.id]) || []),
+                locations: new Map(locs?.filter(l => l.name).map(l => [l.name!.toLowerCase(), l.id]) || []),
+                departments: new Map(depts?.filter(d => d.name).map(d => [d.name!.toLowerCase(), d.id]) || []),
+                projects: new Map(projs?.filter(p => p.name).map(p => [p.name!.toLowerCase(), p.id]) || []),
+                floors: new Map(flrs?.filter(f => f.name).map(f => [f.name!.toLowerCase(), f.id]) || []),
+                types: new Map(typs?.filter(t => t.name).map(t => [t.name!.toLowerCase(), t.id]) || []),
+                colors: new Map(clrs?.filter(c => c.name).map(c => [c.name!.toLowerCase(), c.id]) || []),
+                uom: new Map(uoms?.filter(u => u.name).map(u => [u.name!.toLowerCase(), u.id]) || [])
             };
 
             const generateUniqueCode = (name: string, existingSet: Set<string>) => {
@@ -204,8 +204,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
             };
 
             const existingCodes = {
-                categories: new Set(cats?.filter(c => c.code).map(c => c.code.toLowerCase()) || []),
-                locations: new Set(locs?.filter(l => l.code).map(l => l.code.toLowerCase()) || [])
+                categories: new Set(cats?.filter(c => c.code).map(c => c.code!.toLowerCase()) || []),
+                locations: new Set(locs?.filter(l => l.code).map(l => l.code!.toLowerCase()) || [])
             };
 
             const entitiesToCreate = {

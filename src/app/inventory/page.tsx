@@ -351,7 +351,7 @@ function InventoryPageContent() {
         supabase.from('inventory_parts').select('*, groups(id, name, code, category_id, categories(id, name, code)), locations(id, name), uom(name)'),
         supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'inventory_parts'),
         supabase.from('projects').select('id, name'),
-        supabase.from('categories').select('id, name').eq('module', 'inventory_parts'),
+        supabase.from('categories').select('id, name').eq('module', 'inventory_parts').order('name'),
         supabase.from('groups').select('id, name')
       ]);
       
@@ -645,37 +645,6 @@ function InventoryPageContent() {
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input placeholder="Search item code or name..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-[10px] w-full" />
                 <div className="absolute right-2 flex items-center gap-1">
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" className={cn(
-                        "h-6 px-3 rounded-lg bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600",
-                        (selectedCategories.length > 0 || selectedGroups.length > 0 || selectedProjects.length > 0) && "text-primary bg-primary/5"
-                      )}>
-                        <FilterIcon className="mr-1.5 h-3 w-3 text-primary" /> Filter
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" align="end">
-                      <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                        <h3 className="font-bold text-sm text-slate-900">Refine Results</h3>
-                        <Button variant="ghost" size="sm" onClick={() => { setSelectedCategories([]); setSelectedGroups([]); setSelectedProjects([]); }} className="h-7 px-2 text-[10px] font-bold text-primary hover:bg-primary/5 rounded-lg"><FilterX className="h-3 w-3 mr-1.5" /> Reset</Button>
-                      </div>
-                      <div className="p-6 space-y-6">
-                        <div className="space-y-2">
-                          <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Allocated Project</Label>
-                          <Select value={selectedProjects[0] || 'all'} onValueChange={(v) => setSelectedProjects(v === 'all' ? [] : [v])}><SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="All Projects" /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl"><SelectItem value="all" className="text-xs">All Projects</SelectItem>{allProjects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs">{p.name}</SelectItem>)}</SelectContent></Select>
-                        </div>
-                        <div className="space-y-2">
-                          <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Category</Label>
-                          <Select value={selectedCategories[0] || 'all'} onValueChange={(v) => setSelectedCategories(v === 'all' ? [] : [v])}><SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="All Categories" /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl"><SelectItem value="all" className="text-xs">All Categories</SelectItem>{allCategories.map(c => <SelectItem key={c.id} value={c.id} className="text-xs">{c.name}</SelectItem>)}</SelectContent></Select>
-                        </div>
-                        <div className="space-y-2">
-                          <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Technical Group</Label>
-                          <Select value={selectedGroups[0] || 'all'} onValueChange={(v) => setSelectedGroups(v === 'all' ? [] : [v])}><SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="All Groups" /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl"><SelectItem value="all" className="text-xs">All Groups</SelectItem>{allGroups.map(g => <SelectItem key={g.id} value={g.id} className="text-xs">{g.name}</SelectItem>)}</SelectContent></Select>
-                        </div>
-                      </div>
-                    </PopoverContent>
-                  </Popover>
-
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary"><Columns className="mr-1 h-3 w-3 text-primary" /> Layout</Button></DropdownMenuTrigger>
                     <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none"><ScrollArea className="h-full"><div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>{columns.map(col => (<DropdownMenuCheckboxItem key={col.id} checked={col.visible} onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} onSelect={(e) => e.preventDefault()} className="rounded-xl text-xs font-medium py-2.5">{col.label}</DropdownMenuCheckboxItem>))}</ScrollArea></DropdownMenuContent>
@@ -717,7 +686,39 @@ function InventoryPageContent() {
                   </DropdownMenu>
                 </div>
             </div>
+            
             <div className="flex items-center gap-1.5 bg-white/50 p-1 rounded-xl border border-slate-200/50 flex-1 lg:flex-none">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className={cn(
+                    "h-8 px-3 rounded-lg bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600",
+                    (selectedCategories.length > 0 || selectedGroups.length > 0 || selectedProjects.length > 0) && "text-primary bg-primary/5"
+                  )}>
+                    <FilterIcon className="mr-1.5 h-3.5 w-3.5 text-primary" /> Filter
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" align="end">
+                  <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 className="font-bold text-sm text-slate-900">Refine Results</h3>
+                    <Button variant="ghost" size="sm" onClick={() => { setSelectedCategories([]); setSelectedGroups([]); setSelectedProjects([]); }} className="h-7 px-2 text-[10px] font-bold text-primary hover:bg-primary/5 rounded-lg"><FilterX className="h-3 w-3 mr-1.5" /> Reset</Button>
+                  </div>
+                  <div className="p-6 space-y-6">
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Allocated Project</Label>
+                      <Select value={selectedProjects[0] || 'all'} onValueChange={(v) => setSelectedProjects(v === 'all' ? [] : [v])}><SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="All Projects" /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl"><SelectItem value="all" className="text-xs">All Projects</SelectItem>{allProjects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs">{p.name}</SelectItem>)}</SelectContent></Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Category</Label>
+                      <Select value={selectedCategories[0] || 'all'} onValueChange={(v) => setSelectedCategories(v === 'all' ? [] : [v])}><SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="All Categories" /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl"><SelectItem value="all" className="text-xs">All Categories</SelectItem>{allCategories.map(c => <SelectItem key={c.id} value={c.id} className="text-xs">{c.name}</SelectItem>)}</SelectContent></Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Technical Group</Label>
+                      <Select value={selectedGroups[0] || 'all'} onValueChange={(v) => setSelectedGroups(v === 'all' ? [] : [v])}><SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="All Groups" /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl"><SelectItem value="all" className="text-xs">All Groups</SelectItem>{allGroups.map(g => <SelectItem key={g.id} value={g.id} className="text-xs">{g.name}</SelectItem>)}</SelectContent></Select>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+
               <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-auto">
                 <TabsList className="bg-transparent h-7 p-0 gap-1">
                   <TabsTrigger value="list" className="rounded-lg h-6 px-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest"><List className="h-3 w-3 mr-1.5" /> List</TabsTrigger>
@@ -808,11 +809,11 @@ function InventoryPageContent() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8"><div className="flex items-center gap-2 px-2"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inventory Scope</span><span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span></div><div className="h-4 w-px bg-slate-300 hidden sm:block" /><div className="flex items-center gap-3"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span><Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}><SelectTrigger className="w-[60px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl">{[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}</SelectContent></Select></div></div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Previous</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" suppressHydrationWarning>Previous</Button>
             <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">
               Page {page} of {totalPages || 1}
             </div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Next &gt;</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" suppressHydrationWarning>Next &gt;</Button>
           </div>
         </div>
       </div>
