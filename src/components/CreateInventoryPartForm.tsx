@@ -34,7 +34,6 @@ import {
   CheckCircle2, 
   Info, 
   Layers, 
-  Settings2, 
   RefreshCw,
   Barcode,
   ClipboardList,
@@ -336,6 +335,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                       </p>
                     </div>
                   </div>
+                  <FormMessage />
                 </FormItem>
               )} />
 
@@ -370,6 +370,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                           </Command>
                         </PopoverContent>
                       </Popover>
+                      <FormMessage />
                     </FormItem>
                   )} />
 
@@ -403,6 +404,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                           </Command>
                         </PopoverContent>
                       </Popover>
+                      <FormMessage />
                     </FormItem>
                   )} />
                   
@@ -499,6 +501,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                     <FormItem>
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Barcode className="h-3.5 w-3.5" />Barcode</FormLabel>
                       <FormControl><Input {...field} value={field.value ?? ''} placeholder="Universal ID" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormMessage />
                     </FormItem>
                   )} />
               </div>
@@ -535,6 +538,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                     <FormItem>
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ClipboardList className="h-3.5 w-3.5" />Initial Stock Level</FormLabel>
                       <FormControl><Input type="number" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormMessage />
                     </FormItem>
                   )} />
 
@@ -542,6 +546,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                     <FormItem>
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />Reorder Threshold (Alert)</FormLabel>
                       <FormControl><Input type="number" {...field} placeholder="Alert when below..." className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormMessage />
                     </FormItem>
                   )} />
               </div>
@@ -585,6 +590,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                         }}
                       />
                     </FormControl>
+                    <FormMessage />
                   </FormItem>
                 )} />
               </div>
@@ -594,6 +600,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                   <FormItem>
                     <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><RefreshCw className="h-3.5 w-3.5" />Exchange Rate</FormLabel>
                     <FormControl><Input {...field} value={formatWithCommas(field.value)} onChange={(e) => { const val = e.target.value.replace(/,/g, ''); if (val === '' || /^\d*\.?\d*$/.test(val)) field.onChange(val); }} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                    <FormMessage />
                   </FormItem>
                 )} />
               )}
@@ -602,6 +609,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                 <FormItem>
                   <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Total Value (USD)</FormLabel>
                   <FormControl><Input readOnly value={formatWithCommas(field.value)} className="h-10 bg-primary/5 border-primary/10 rounded-xl font-bold px-4 text-xs text-primary shadow-inner"/></FormControl>
+                  <FormMessage />
                 </FormItem>
               )} />
 
@@ -609,6 +617,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                 <FormItem>
                   <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Derived Unit Cost (USD)</FormLabel>
                   <FormControl><Input readOnly value={formatWithCommas(field.value)} className="h-10 bg-success/5 border-success/10 rounded-xl font-bold px-4 text-xs text-success shadow-inner"/></FormControl>
+                  <FormMessage />
                 </FormItem>
               )} />
           </CardContent>
@@ -626,6 +635,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                 <FormItem>
                   <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Audit Processor</FormLabel>
                   <FormControl><Input {...field} value={field.value ?? ''} placeholder="Audit Official Name" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                  <FormMessage />
                 </FormItem>
               )} />
               <FormField control={form.control} name="record_date" render={({ field }) => (
@@ -644,6 +654,47 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                       <CalendarComponent mode="single" selected={field.value} onSelect={(d) => { if(d) field.onChange(d); setRecordDateOpen(false); }} initialFocus />
                     </PopoverContent>
                   </Popover>
+                  <FormMessage />
+                </FormItem>
+              )} />
+          </CardContent>
+        </Card>
+
+        <Card className={cn("border shadow-sm", cardStyle)}>
+          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-primary"/>Logistics Scope</CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+              <FormField control={form.control} name="location_id" render={({ field }) => (
+                <FormItem className="flex flex-col max-w-sm">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Physical Site *</FormLabel>
+                  <Popover open={locationPopoverOpen} onOpenChange={setLocationPopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                          <span className="truncate">{field.value ? locations.find(l => l.id === field.value)?.name : "Select site"}</span>
+                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                      <Command>
+                        <CommandInput placeholder="Search location..." className="h-10" />
+                        <CommandList>
+                          <CommandEmpty>No location found.</CommandEmpty>
+                          <CommandGroup>
+                            {locations.map(l => (
+                              <CommandItem key={l.id} value={l.name} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }}>
+                                <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", l.id === field.value ? "opacity-100" : "opacity-0")} />
+                                {l.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                  <FormMessage />
                 </FormItem>
               )} />
           </CardContent>
