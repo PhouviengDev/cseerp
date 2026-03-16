@@ -35,13 +35,10 @@ import {
   Info, 
   Layers, 
   RefreshCw,
-  Barcode,
   ClipboardList,
   Image as ImageIcon,
   Package,
   Trash2,
-  User,
-  MessageSquare,
   Maximize,
   ChevronsUpDown,
   Check,
@@ -84,7 +81,6 @@ const formSchema = z.object({
   exchange_rate: z.coerce.number().min(0).default(1),
   equivalent_in_usd: z.coerce.number().optional(),
   unit_price_usd: z.coerce.number().optional(),
-  item_barcode: z.string().optional(),
   recorded_by: z.string().optional(),
   record_date: z.date().optional(),
   notes: z.string().optional(),
@@ -131,7 +127,6 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
       exchange_rate: 1,
       equivalent_in_usd: 0,
       unit_price_usd: 0,
-      item_barcode: '',
       recorded_by: '',
       record_date: new Date(),
       notes: '',
@@ -449,12 +444,6 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                       <FormMessage />
                     </FormItem>
                   )} />
-                  <FormField control={form.control} name="item_barcode" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Barcode className="h-3.5 w-3.5" />Manufacturer Barcode</FormLabel>
-                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="Universal ID" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
-                    </FormItem>
-                  )} />
               </div>
           </CardContent>
         </Card>
@@ -651,9 +640,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
           <CardContent className="p-6">
               <FormField control={form.control} name="notes" render={({ field }) => (
                 <FormItem>
-                  <FormControl>
-                    <Textarea placeholder="Any additional information about this spare part..." className="min-h-[120px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs shadow-inner" {...field} value={field.value ?? ''}/>
-                  </FormControl>
+                  <FormControl><Textarea placeholder="Any additional information about this spare part..." className="min-h-[120px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs shadow-inner" {...field} value={field.value ?? ''}/></FormControl>
                 </FormItem>
               )} />
           </CardContent>

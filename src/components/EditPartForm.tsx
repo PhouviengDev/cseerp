@@ -484,7 +484,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                       <FormControl>
                         <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
                           <span className="truncate">{field.value ? projects.find(p => p.id === field.value)?.name : "Select project"}</span>
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
@@ -1037,7 +1037,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
           </CardContent>
         </Card>
 
-        <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 pb-10">
+        <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 pb-8">
             <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
               {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
               Save Changes

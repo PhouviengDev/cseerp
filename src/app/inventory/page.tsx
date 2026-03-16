@@ -516,18 +516,6 @@ function InventoryPageContent() {
     }
   };
 
-  const StatCard = ({ icon: Icon, label, value, color }: { icon: any, label: string, value: string | number, color: string }) => (
-    <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
-      <div className={cn("size-7 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner", color)}>
-        <Icon className={cn("h-4.5 w-4.5", color.replace('bg-', 'text-'))} />
-      </div>
-      <div className="space-y-0 min-w-0 flex-1">
-        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
-        <h3 className="text-lg font-bold text-slate-900 leading-tight">{value}</h3>
-      </div>
-    </Card>
-  );
-
   if (!mounted || loading || !session) return <AppLayout session={session}><AssetSkeleton /></AppLayout>;
 
   return (
@@ -552,9 +540,33 @@ function InventoryPageContent() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-1">
-          <StatCard icon={Package} label="Total SKU Count" value={parts.length} color="bg-primary/5 text-primary" />
-          <StatCard icon={CheckCircle2} label="Available Items" value={parts.reduce((acc, p) => acc + (p.remaining_quantity || 0), 0).toLocaleString()} color="bg-success/5 text-success" />
-          <StatCard icon={History} label="Low Stock Alert" value={parts.filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0)).length} color="bg-amber-50 text-amber-600" />
+          <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
+            <div className="size-7 rounded-xl flex items-center justify-center group-hover:bg-primary/10 shadow-inner bg-primary/5 text-primary">
+              <Package className="h-4.5 w-4.5 text-primary" />
+            </div>
+            <div className="space-y-0 min-w-0 flex-1">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total SKU Count</p>
+              <h3 className="text-lg font-bold text-slate-900 leading-tight">{parts.length}</h3>
+            </div>
+          </Card>
+          <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
+            <div className="size-7 rounded-xl flex items-center justify-center group-hover:bg-primary/10 shadow-inner bg-success/5 text-success">
+              <CheckCircle2 className="h-4.5 w-4.5 text-success" />
+            </div>
+            <div className="space-y-0 min-w-0 flex-1">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Available Items</p>
+              <h3 className="text-lg font-bold text-slate-900 leading-tight">{parts.reduce((acc, p) => acc + (p.remaining_quantity || 0), 0).toLocaleString()}</h3>
+            </div>
+          </Card>
+          <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
+            <div className="size-7 rounded-xl flex items-center justify-center group-hover:bg-primary/10 shadow-inner bg-amber-50 text-amber-600">
+              <History className="h-4.5 w-4.5 text-amber-600" />
+            </div>
+            <div className="space-y-0 min-w-0 flex-1">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Low Stock Alert</p>
+              <h3 className="text-lg font-bold text-slate-900 leading-tight">{parts.filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0)).length}</h3>
+            </div>
+          </Card>
         </div>
 
         <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
