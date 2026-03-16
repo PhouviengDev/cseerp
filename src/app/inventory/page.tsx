@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, PartType, Group, Category, Project, Uom, Department, Floor } from '@/types';
+import type { SparePart, Location, Group, Category, Project, Uom } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -32,32 +32,26 @@ import {
   List,
   ChevronDown,
   ChevronRight,
-  Check,
   Package,
   History,
   Info,
   CheckCircle2,
-  User,
-  Plus,
-  Minus,
-  Filter,
-  Tag,
-  ChevronsUpDown,
-  FilterX,
-  Banknote,
-  ArrowRight,
   MapPin,
   Clock,
   LayoutGrid,
   RefreshCw,
-  ExternalLink,
-  ArrowDownLeft,
-  ArrowUpRight,
   ImageIcon,
   Hash,
   MoreVertical,
   Briefcase,
-  Boxes
+  Boxes,
+  ShieldCheck,
+  Check,
+  ChevronsUpDown,
+  ClipboardList,
+  Banknote,
+  ArrowDownLeft,
+  ArrowUpRight
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -118,12 +112,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 
-/**
- * @fileOverview Inventory Register Hub.
- * Optimized for high-density technical data management with integrated valuation and UoM context.
- */
-
-// Hoisted Skeleton for ReferenceError prevention
 function AssetSkeleton() {
   return (
     <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
@@ -233,29 +221,13 @@ const initialColumnsList = [
     { id: 'project_name', label: 'Project', visible: true, sortable: true },
     { id: 'opening_balance_quantity', label: 'Opening Balance', visible: true, sortable: true },
     { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
-    { id: 'received_quantity', label: 'Receive', visible: true, sortable: true },
-    { id: 'issued_quantity', label: 'Issue', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
     { id: 'remaining_cost_usd', label: 'Remaining Cost', visible: true, sortable: true },
     { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
-    { id: 'opening_balance_value', label: 'Opening Value', visible: true, sortable: true },
     { id: 'unit_price_usd', label: 'Unit Cost', visible: true, sortable: true },
-    { id: 'recorded_by', label: 'Audit By', visible: false, sortable: true },
-    { id: 'record_date', label: 'Audit Date', visible: false, sortable: true },
 ];
-
-const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {
-    if (amount == null) amount = 0;
-    if (currency === 'LAK') {
-        return `${amount.toLocaleString('en-US')} ₭`;
-    }
-    if (currency === 'THB') {
-        return `${amount.toLocaleString('en-US')} ฿`;
-    }
-    return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
 
 function InventoryPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -276,21 +248,14 @@ function InventoryPageContent() {
   const [sortColumn, setSortColumn] = useState<string>('item_code');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
-  const [allLocations, setAllLocations] = useState<Location[]>([]);
-  const [allProjects, setAllProjects] = useState<Project[]>([]);
-  const [allCategories, setAllCategories] = useState<Category[]>([]);
-  const [allGroups, setAllGroups] = useState<Group[]>([]);
-
   const router = useRouter();
   const { toast } = useToast();
-  
+
   const [columns, setColumns] = useState(initialColumnsList);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
       image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120,
-      opening_balance_quantity: 120, unit_of_measure: 100, received_quantity: 100, issued_quantity: 100, 
-      remaining_quantity: 100, remaining_cost_usd: 140, minimum_quantity: 100,
-      category_name: 150, group_name: 150, opening_balance_value: 120, unit_price_usd: 120, 
-      recorded_by: 150, record_date: 150, project_name: 150,
+      opening_balance_quantity: 120, unit_of_measure: 100, remaining_quantity: 100, remaining_cost_usd: 140, 
+      minimum_quantity: 100, category_name: 150, group_name: 150, unit_price_usd: 120, project_name: 150,
   }));
 
   const [isInitialLoad, setIsInitialLoad] = useState(true);
@@ -418,11 +383,6 @@ function InventoryPageContent() {
     fetchParts(); setCheckinDialogOpen(false); setCheckoutDialogOpen(false); setEditDialogOpen(false); setCreateDialogOpen(false); setSelectedPart(null); 
   };
 
-  const openCheckinDialog = (p: SparePart) => { setSelectedPart(p); setCheckinDialogOpen(true); };
-  const openCheckoutDialog = (p: SparePart) => { setSelectedPart(p); setCheckoutDialogOpen(true); };
-  const openEditDialog = (p: SparePart) => { setSelectedPart(p); setEditDialogOpen(true); };
-  const openDeleteDialog = (p: SparePart) => { setSelectedPart(p); setDeleteDialogOpen(true); };
-
   const getPartStatus = (part: SparePart): string => {
     const qty = part.remaining_quantity || 0;
     const min = part.minimum_quantity || 0;
@@ -447,14 +407,11 @@ function InventoryPageContent() {
       case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
       case 'project_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).projects?.name || '—'}</span>;
       case 'opening_balance_quantity': return <span className="text-[11px] font-bold text-slate-500 block text-center">{part.opening_balance_quantity || 0}</span>;
-      case 'received_quantity': return <span className="text-[11px] font-bold text-success block text-center">+{part.received_quantity || 0}</span>;
-      case 'issued_quantity': return <span className="text-[11px] font-bold text-destructive block text-center">-{part.issued_quantity || 0}</span>;
       case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
       case 'group_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.groups?.name}</span>;
       case 'remaining_quantity': return <span className="text-[11px] font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
       case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || part.unit_of_measure || '—'}</span>;
       case 'minimum_quantity': return <span className="text-[11px] font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
-      case 'opening_balance_value': return <span className="font-mono text-[10px] block text-center">${part.opening_balance_value?.toFixed(2)}</span>;
       case 'unit_price_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
       case 'remaining_cost_usd': {
         const cost = (part.remaining_quantity || 0) * (part.unit_price_usd || 0);

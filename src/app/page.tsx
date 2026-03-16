@@ -10,18 +10,14 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  CardDescription,
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { 
-  Boxes, 
-  FlaskConical, 
   Archive, 
   ArrowDownLeft, 
   ArrowUpRight, 
   Calendar as CalendarIcon,
   ChevronRight,
-  TrendingUp,
   History,
   Activity,
   ShieldAlert,
@@ -29,18 +25,18 @@ import {
   Layers,
   Banknote,
   Search,
-  Filter,
   CheckCircle2,
   Clock,
-  ExternalLink,
   MapPin,
   ArrowRight,
-  Loader2
+  Loader2,
+  FlaskConical,
+  Boxes
 } from 'lucide-react';
 import { startOfMonth, endOfMonth, eachDayOfInterval, format, isToday } from 'date-fns';
 import { TransactionType } from '@/types';
 import type { Location, PartType, Transaction } from '@/types';
-import { Bar, BarChart, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, LabelList } from 'recharts';
+import { Bar, BarChart, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Bar as RechartsBar } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
@@ -68,6 +64,7 @@ export default function Home() {
   const [inventoryPartsCount, setInventoryPartsCount] = useState(0);
   const [assetPartsCount, setAssetPartsCount] = useState(0);
   const [lowStockCount, setLowStockCount] = useState(0);
+  const [lowStockItems, setLowStockItems] = useState<any[]>([]);
 
   const [monthlyReceived, setMonthlyReceived] = useState({ spare_parts: 0, inventory_parts: 0, asset_parts: 0 });
   const [monthlyIssued, setMonthlyIssued] = useState({ spare_parts: 0, inventory_parts: 0, asset_parts: 0 });
@@ -130,8 +127,8 @@ export default function Home() {
         const endDate = dateRange.to;
 
         // Base queries for current catalog state
-        let spQuery = supabase.from('spare_parts').select('id, remaining_quantity, minimum_quantity', { count: 'exact' });
-        let ipQuery = supabase.from('inventory_parts').select('id, opening_balance_quantity, remaining_quantity, minimum_quantity', { count: 'exact' });
+        let spQuery = supabase.from('spare_parts').select('id, item_name, item_code, remaining_quantity, minimum_quantity, uom(name)');
+        let ipQuery = supabase.from('inventory_parts').select('id, item_name, item_code, opening_balance_quantity, remaining_quantity, minimum_quantity, uom(name)');
         let apQuery = supabase.from('asset_parts').select('id', { count: 'exact', head: true });
         
         // Transactional query for the selected reporting period
@@ -145,7 +142,7 @@ export default function Home() {
         }
 
         const [
-          { data: spData, count: spCount },
+          { data: spData },
           { data: ipData },
           { count: apCount },
           { data: monthlyTransactions },
@@ -158,7 +155,7 @@ export default function Home() {
           supabase.from('locations').select('*').order('name', { ascending: true })
         ]);
 
-        // Calculate Bulk Inventory total volume (Balance at the end of the selected period)
+        // Calculate Bulk Inventory total volume
         const ipOpeningSum = (ipData || []).reduce((acc, curr) => acc + (curr.opening_balance_quantity || 0), 0);
         
         let allTimeIpTransQuery = supabase
@@ -183,16 +180,18 @@ export default function Home() {
 
         const ipVolumeAtPeriodEnd = Math.max(0, ipOpeningSum + ipReceivedTotal - ipIssuedTotal);
 
-        setSparePartsCount(spCount || 0);
+        setSparePartsCount(spData?.length || 0);
         setInventoryPartsCount(ipVolumeAtPeriodEnd);
         setAssetPartsCount(apCount || 0);
         setAllLocations(locationsData || []);
         setRecentActivity((monthlyTransactions || []).slice(0, 5) as any);
 
         // Low stock calculation (Based on current catalog state)
-        const spLow = (spData || []).filter(p => p.minimum_quantity > 0 && p.remaining_quantity < p.minimum_quantity).length;
-        const ipLow = (ipData || []).filter(p => p.minimum_quantity > 0 && p.remaining_quantity < p.minimum_quantity).length;
-        setLowStockCount(spLow + ipLow);
+        const spLow = (spData || []).filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0));
+        const ipLow = (ipData || []).filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0));
+        
+        setLowStockCount(spLow.length + ipLow.length);
+        setLowStockItems([...spLow, ...ipLow].slice(0, 10));
 
         const receivedTotals = { spare_parts: 0, inventory_parts: 0, asset_parts: 0 };
         const issuedTotals = { spare_parts: 0, inventory_parts: 0, asset_parts: 0 };
@@ -292,20 +291,6 @@ export default function Home() {
       </Card>
     );
   };
-
-  if (loading || !session) {
-    return (
-      <AppLayout session={session}>
-        <div className="p-4 sm:p-8 space-y-8 bg-[#F8FAFC] min-h-full">
-          <Skeleton className="h-4 w-48 rounded-md" />
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-            {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-2xl" />)}
-          </div>
-          <Skeleton className="h-[400px] w-full rounded-[2.5rem]" />
-        </div>
-      </AppLayout>
-    );
-  }
 
   return (
     <AppLayout session={session}>
@@ -416,7 +401,7 @@ export default function Home() {
                   <div className="h-full w-full flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary/20" /></div>
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={monthlySummaryData} margin={{ top: 10, right: 10, peak: -20, bottom: 0 }}>
+                    <BarChart data={monthlySummaryData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
                       <XAxis 
                         dataKey="name" 
@@ -434,8 +419,8 @@ export default function Home() {
                         cursor={{ fill: '#F8FAFC' }}
                         contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                       />
-                      <Bar dataKey="received" name="Stock In" fill="#10B981" radius={[4, 4, 0, 0]} barSize={8} />
-                      <Bar dataKey="issued" name="Stock Out" fill="#EF4444" radius={[4, 4, 0, 0]} barSize={8} />
+                      <RechartsBar dataKey="received" name="Stock In" fill="#10B981" radius={[4, 4, 0, 0]} barSize={8} />
+                      <RechartsBar dataKey="issued" name="Stock Out" fill="#EF4444" radius={[4, 4, 0, 0]} barSize={8} />
                     </BarChart>
                   </ResponsiveContainer>
                 )}
@@ -465,7 +450,7 @@ export default function Home() {
                       <div key={tx.id} className="flex items-center justify-between p-5 border-b border-slate-50 last:border-0 group hover:bg-slate-50 transition-all duration-300">
                         <div className="flex items-center gap-4">
                           <div className={cn(
-                            "size-10 rounded-xl flex items-center justify-center shadow-sm shrink-0",
+                            "size-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm",
                             tx.transaction_type === 'Receive' ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"
                           )}>
                             {tx.transaction_type === 'Receive' ? <ArrowDownLeft className="h-5 w-5" /> : <ArrowUpRight className="h-5 w-5" />}
@@ -501,7 +486,7 @@ export default function Home() {
                 <div className="size-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shadow-inner"><ShieldAlert className="h-4 w-4" /></div>
                 <CardTitle className="text-base font-bold text-slate-900">Critical Stock Thresholds</CardTitle>
               </div>
-              <Link href="/catalog?filter=low-stock" className="text-[10px] font-bold text-primary uppercase tracking-widest hover:bg-primary/5 px-3 py-1 rounded-lg transition-colors">
+              <Link href="/inventory" className="text-[10px] font-bold text-primary uppercase tracking-widest hover:bg-primary/5 px-3 py-1 rounded-lg transition-colors">
                 View All
               </Link>
             </CardHeader>
@@ -516,20 +501,35 @@ export default function Home() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {[...Array(3)].map((_, i) => (
-                      <TableRow key={i} className="group hover:bg-slate-50 transition-colors border-none h-16">
-                        <TableCell className="px-8">
-                          <div className="flex flex-col gap-0.5">
-                            <span className="text-xs font-bold text-slate-700">Spare Part SKU {i+1}</span>
-                            <span className="text-[9px] font-mono text-slate-400">REF: SP-00{i+4}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-center font-mono font-bold text-xs text-slate-900">0{i+2}</TableCell>
-                        <TableCell className="text-right pr-8">
-                          <Badge className="bg-amber-50 text-amber-600 border-none text-[8px] font-bold uppercase px-2 py-0.5">Critical</Badge>
+                    {lowStockItems.length > 0 ? (
+                      lowStockItems.map((item, i) => (
+                        <TableRow key={`${item.id}-${i}`} className="group hover:bg-slate-50 transition-colors border-none h-16">
+                          <TableCell className="px-8">
+                            <div className="flex flex-col gap-0.5">
+                              <span className="text-xs font-bold text-slate-700">{item.item_name}</span>
+                              <span className="text-[9px] font-mono font-bold text-slate-400 uppercase tracking-tighter">TAG: {item.item_code}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <div className="flex flex-col">
+                                <span className="font-mono font-bold text-xs text-slate-900">{item.remaining_quantity || 0}</span>
+                                <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">{item.uom?.name || 'Units'}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right pr-8">
+                            <Badge className="bg-amber-50 text-amber-600 border-none text-[8px] font-bold uppercase px-2 py-0.5">
+                              Below {item.minimum_quantity}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow className="border-none">
+                        <TableCell colSpan={3} className="h-32 text-center text-xs text-slate-400 italic">
+                          All technical stock levels within normalized range.
                         </TableCell>
                       </TableRow>
-                    ))}
+                    )}
                   </TableBody>
                 </Table>
               </div>
@@ -557,18 +557,28 @@ export default function Home() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {recentActivity.filter(tx => tx.transaction_type === 'Issue').map((tx, i) => (
-                      <TableRow key={i} className="group hover:bg-slate-50 transition-colors border-none h-16">
-                        <TableCell className="px-8 font-bold text-xs text-slate-700">{tx.item_name}</TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <div className="size-5 rounded-full bg-slate-100 flex items-center justify-center text-[8px] font-bold text-slate-500 uppercase">{tx.requested_by?.substring(0,1)}</div>
-                            <span className="text-xs font-medium text-slate-600">{tx.requested_by}</span>
-                          </div>
+                    {recentActivity.filter(tx => tx.transaction_type === 'Issue').length > 0 ? (
+                      recentActivity.filter(tx => tx.transaction_type === 'Issue').map((tx, i) => (
+                        <TableRow key={tx.id} className="group hover:bg-slate-50 transition-colors border-none h-16">
+                          <TableCell className="px-8 font-bold text-xs text-slate-700">{tx.item_name}</TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <div className="size-5 rounded-full bg-slate-100 flex items-center justify-center text-[8px] font-bold text-slate-500 uppercase">
+                                {tx.requested_by?.substring(0,1)}
+                              </div>
+                              <span className="text-xs font-medium text-slate-600">{tx.requested_by}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right pr-8 text-[10px] font-bold uppercase">{format(new Date(tx.created_at), 'dd MMM')}</TableCell>
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow className="border-none">
+                        <TableCell colSpan={3} className="h-32 text-center text-xs text-slate-400 italic">
+                          No recent field issuances recorded.
                         </TableCell>
-                        <TableCell className="text-right pr-8 text-[10px] font-bold uppercase">{format(new Date(tx.created_at), 'dd MMM')}</TableCell>
                       </TableRow>
-                    ))}
+                    )}
                   </TableBody>
                 </Table>
               </div>
