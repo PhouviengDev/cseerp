@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -15,7 +16,7 @@ import { Label } from '@/components/ui/label';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
-import { Loader2, Upload, FileDown, ImageIcon } from 'lucide-react';
+import { Loader2, Upload, FileDown } from 'lucide-react';
 import { format } from 'date-fns';
 
 interface ImportDialogProps {
@@ -91,7 +92,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
     const str = String(dateStr).trim();
     if (!str) return null;
 
-    // Handle DD/MM/YYYY
+    // Handle DD/MM/YYYY or DD-MM-YYYY
     const dmyMatch = str.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
     if (dmyMatch) {
       const day = dmyMatch[1].padStart(2, '0');
@@ -100,7 +101,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
       return `${year}-${month}-${day}`;
     }
 
-    // Handle ISO formats
+    // Handle ISO formats YYYY/MM/DD
     const isoMatch = str.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);
     if (isoMatch) {
       const year = isoMatch[1];

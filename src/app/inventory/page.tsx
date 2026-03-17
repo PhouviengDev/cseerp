@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'react';
@@ -5,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, Project, Category, Group, PartType } from '@/types';
+import type { SparePart, Location, Project, Category, Group, PartType, Uom } from '@/types';
 import {
   Table,
   TableBody,
@@ -88,7 +89,7 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
-} from '@radix-ui/react-popover'; // Switched context to fix dnd conflict if needed
+} from '@dnd-kit/core';
 import {
   arrayMove,
   SortableContext,
@@ -107,13 +108,6 @@ const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v23';
 const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v23';
 const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v23';
 const VIEW_MODE_KEY = 'inventoryViewMode_v23';
-
-type ColumnTemplate = {
-  id: string;
-  name: string;
-  columns: { id: string; visible: boolean }[];
-  widths: Record<string, number>;
-};
 
 const initialColumnsList = [
     { id: 'image', label: 'Image', visible: true, sortable: false },
@@ -228,6 +222,13 @@ const SortableHeader = ({
   );
 };
 
+type ColumnTemplate = {
+  id: string;
+  name: string;
+  columns: { id: string; visible: boolean }[];
+  widths: Record<string, number>;
+};
+
 function InventoryPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
@@ -271,6 +272,11 @@ function InventoryPageContent() {
   const router = useRouter();
   const { toast } = useToast();
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
   const handleResize = useCallback((id: string, newWidth: number) => {
     setColumnWidths(prev => {
       const next = { ...prev, [id]: newWidth };
@@ -278,6 +284,18 @@ function InventoryPageContent() {
       return next;
     });
   }, []);
+
+  const handleColumnDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setColumns((currentColumns) => {
+        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
+        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
+        return arrayMove(currentColumns, oldIndex, newIndex);
+      });
+      setSelectedViewId('custom');
+    }
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -317,6 +335,51 @@ function InventoryPageContent() {
       localStorage.setItem(VIEW_MODE_KEY, viewMode);
     }
   }, [columns, viewMode, isInitialLoad, mounted]);
+
+  const handleSaveView = () => {
+    if (!newViewName.trim()) return;
+    const newView: ColumnTemplate = {
+      id: crypto.randomUUID(),
+      name: newViewName.trim(),
+      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
+      widths: columnWidths
+    };
+    const updated = [...savedViews, newView];
+    setSavedViews(updated);
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    setNewViewName('');
+    setSaveViewDialogOpen(false);
+    setSelectedViewId(newView.id);
+    toast({ title: 'View Template Saved', description: `"${newView.name}" is now available.` });
+  };
+
+  const handleApplyView = (viewId: string) => {
+    setSelectedViewId(viewId);
+    if (viewId === 'default') {
+      setColumns(initialColumnsList);
+      toast({ title: 'Default Layout Applied' });
+      return;
+    }
+    const view = savedViews.find(v => v.id === viewId);
+    if (view) {
+      const visibilityMap = new Map(view.columns.map((c: any) => [c.id, c.visible]));
+      setColumns(prev => prev.map(c => ({
+        ...c,
+        visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
+      })));
+      if (view.widths) setColumnWidths(view.widths);
+      toast({ title: 'View Template Applied', description: `Switched to "${view.name}".` });
+    }
+  };
+
+  const handleDeleteView = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    const updated = savedViews.filter(v => v.id !== id);
+    setSavedViews(updated);
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    if (selectedViewId === id) setSelectedViewId('default');
+    toast({ title: 'Template Removed' });
+  };
 
   const fetchParts = async () => {
     try {
@@ -400,51 +463,6 @@ function InventoryPageContent() {
       case 'Empty': return 'destructive';
       default: return 'outline';
     }
-  };
-
-  const handleSaveView = () => {
-    if (!newViewName.trim()) return;
-    const newView: ColumnTemplate = {
-      id: crypto.randomUUID(),
-      name: newViewName.trim(),
-      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
-      widths: columnWidths
-    };
-    const updated = [...savedViews, newView];
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    setNewViewName('');
-    setSaveViewDialogOpen(false);
-    setSelectedViewId(newView.id);
-    toast({ title: 'View Template Saved', description: `"${newView.name}" is now available.` });
-  };
-
-  const handleApplyView = (viewId: string) => {
-    setSelectedViewId(viewId);
-    if (viewId === 'default') {
-      setColumns(initialColumnsList);
-      toast({ title: 'Default Layout Applied' });
-      return;
-    }
-    const view = savedViews.find(v => v.id === viewId);
-    if (view) {
-      const visibilityMap = new Map(view.columns.map((c: any) => [c.id, c.visible]));
-      setColumns(prev => prev.map(c => ({
-        ...c,
-        visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
-      })));
-      if (view.widths) setColumnWidths(view.widths);
-      toast({ title: 'View Template Applied', description: `Switched to "${view.name}".` });
-    }
-  };
-
-  const handleDeleteView = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    const updated = savedViews.filter(v => v.id !== id);
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    if (selectedViewId === id) setSelectedViewId('default');
-    toast({ title: 'Template Removed' });
   };
 
   const renderCellContent = (part: SparePart, columnId: string) => {
@@ -533,6 +551,11 @@ function InventoryPageContent() {
     }
   };
 
+  const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
+    setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
+    setSelectedViewId('custom');
+  };
+
   if (!mounted || loading || !session) return <AppLayout session={session}><InventorySkeleton /></AppLayout>;
 
   return (
@@ -584,7 +607,22 @@ function InventoryPageContent() {
                 <div className="absolute right-2 flex items-center gap-1">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary"><Columns className="mr-1 h-3 w-3 text-primary" /> Layout</Button></DropdownMenuTrigger>
-                    <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none"><ScrollArea className="h-full"><div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>{columns.map(col => ( <DropdownMenuCheckboxItem key={col.id} checked={col.visible} onCheckedChange={(v) => { setColumns(prev => prev.map(c => c.id === col.id ? { ...c, visible: v } : c)); setSelectedViewId('custom'); }} onSelect={(e) => e.preventDefault()} className="rounded-xl text-xs font-medium py-2.5">{col.label}</DropdownMenuCheckboxItem> ))}</ScrollArea></DropdownMenuContent>
+                    <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none">
+                      <ScrollArea className="h-full">
+                        <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>
+                        {columns.map(col => (
+                          <DropdownMenuCheckboxItem 
+                            key={col.id} 
+                            checked={col.visible} 
+                            onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} 
+                            onSelect={(e) => e.preventDefault()}
+                            className="rounded-xl text-xs font-medium py-2.5"
+                          >
+                            {col.label}
+                          </DropdownMenuCheckboxItem>
+                        ))}
+                      </ScrollArea>
+                    </DropdownMenuContent>
                   </DropdownMenu>
 
                   <DropdownMenu>

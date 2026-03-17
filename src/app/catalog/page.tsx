@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'react';
@@ -117,13 +118,6 @@ const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v23';
 const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v23';
 const VIEW_MODE_KEY = 'catalogViewMode_v23';
 
-type ColumnTemplate = {
-  id: string;
-  name: string;
-  columns: { id: string; visible: boolean }[];
-  widths: Record<string, number>;
-};
-
 const initialColumnsList = [
     { id: 'image', label: 'Image', visible: true, sortable: false },
     { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
@@ -235,6 +229,13 @@ const SortableHeader = ({
         </div>
     </TableHead>
   );
+};
+
+type ColumnTemplate = {
+  id: string;
+  name: string;
+  columns: { id: string; visible: boolean }[];
+  widths: Record<string, number>;
 };
 
 function CatalogPageContent() {
@@ -543,7 +544,20 @@ function CatalogPageContent() {
   const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
 
-  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
+  const handleDeleteConfirm = async () => {
+    if (!selectedPart) return;
+    try {
+      const { error } = await supabase.from('spare_parts').delete().eq('id', selectedPart.id);
+      if (error) throw error;
+      toast({ title: 'Success!' });
+      fetchParts();
+    } catch (e) {
+      toast({ title: 'Error', variant: 'destructive' });
+    } finally {
+      setDeleteDialogOpen(false);
+      setSelectedPart(null);
+    }
+  };
 
   const handleExport = () => {
     if (filteredAndSortedParts.length === 0) {
@@ -579,19 +593,9 @@ function CatalogPageContent() {
     toast({ title: 'Export Successful' });
   };
 
-  const handleDeleteConfirm = async () => {
-    if (!selectedPart) return;
-    try {
-      const { error } = await supabase.from('spare_parts').delete().eq('id', selectedPart.id);
-      if (error) throw error;
-      toast({ title: 'Success!' });
-      fetchParts();
-    } catch (e) {
-      toast({ title: 'Error', variant: 'destructive' });
-    } finally {
-      setDeleteDialogOpen(false);
-      setSelectedPart(null);
-    }
+  const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
+    setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
+    setSelectedViewId('custom');
   };
 
   if (!mounted || loading || !session) return <AppLayout session={null}><CatalogSkeleton /></AppLayout>;
@@ -650,7 +654,7 @@ function CatalogPageContent() {
                           <DropdownMenuCheckboxItem 
                             key={col.id} 
                             checked={col.visible} 
-                            onCheckedChange={(v) => { setColumns(prev => prev.map(c => c.id === col.id ? { ...c, visible: v } : c)); setSelectedViewId('custom'); }} 
+                            onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} 
                             onSelect={(e) => e.preventDefault()}
                             className="rounded-xl text-xs font-medium py-2.5"
                           >
@@ -767,7 +771,15 @@ function CatalogPageContent() {
                       <TableRow className="hover:bg-transparent border-b border-slate-100">
                         <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
                           {visibleColumns.map((column) => (
-                            <SortableHeader key={column.id} id={column.id} label={column.label} onSort={(id) => { if (sortColumn === id) setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc'); else { setSortColumn(id); setSortDirection('asc'); } }} sortable={column.sortable} width={columnWidths[column.id] || 150} onResize={handleResize} />
+                            <SortableHeader 
+                              key={column.id} 
+                              id={column.id} 
+                              label={column.label} 
+                              onSort={(id) => { if (sortColumn === id) setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc'); else { setSortColumn(id); setSortDirection('asc'); } }} 
+                              sortable={column.sortable} 
+                              width={columnWidths[column.id] || 150} 
+                              onResize={handleResize} 
+                            />
                           ))}
                         </SortableContext>
                         <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase bg-slate-50/50 w-[100px]">Actions</TableHead>
@@ -871,7 +883,6 @@ function CatalogPageContent() {
             </Dialog>
             <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
               <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-in / Receive</DialogTitle></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm transactionType="Receive" onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'spare_parts'} as any} /></div></DialogContent>
-            </Dialog>
             <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
               <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl p-10"><AlertDialogHeader className="space-y-4"><div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0"><Trash2 className="h-8 w-8 text-destructive" /></div><div className="space-y-2"><AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Catalog Record?</AlertDialogTitle><AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">This will permanently remove <strong>"{selectedPart?.item_name}"</strong> from the catalog. All historical balance data for this SKU will be lost.</AlertDialogDescription></div></AlertDialogHeader><AlertDialogFooter className="mt-10 gap-3"><AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel><AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
             </AlertDialog>
