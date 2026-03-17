@@ -110,8 +110,6 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -1215,7 +1213,7 @@ function AssetPageContent() {
           </Dialog>
 
           <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-            <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10">
+            <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl p-10">
               <AlertDialogHeader className="space-y-4">
                 <div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0"><Trash2 className="h-8 w-8 text-destructive" /></div>
                 <div className="space-y-2">

@@ -101,7 +101,7 @@ import {
   sortableKeyboardCoordinates,
   horizontalListSortingStrategy,
   useSortable,
-} from '@nd-kit/sortable';
+} from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -446,10 +446,14 @@ function InventoryPageContent() {
 
   const getStatusVariant = (status?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
     switch (status) {
-      case 'Available': return 'success';
-      case 'Need to refill': return 'warning';
-      case 'Empty': return 'destructive';
-      default: return 'outline';
+      case 'Available':
+        return 'success';
+      case 'Need to refill':
+        return 'warning';
+      case 'Empty':
+        return 'destructive';
+      default:
+        return 'outline';
     }
   };
 
@@ -870,6 +874,7 @@ function InventoryPageContent() {
       )}
 
       <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleActionComplete} tableName="inventory_parts" templateFileName="inventory_parts_template.csv" columns={visibleColumns} />
+    </div>
     </AppLayout>
   );
 }

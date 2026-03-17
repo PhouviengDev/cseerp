@@ -16,7 +16,7 @@ import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
 import { Loader2, Upload, FileDown } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, isValid, parse } from 'date-fns';
 
 interface ImportDialogProps {
   isOpen: boolean;
@@ -91,25 +91,14 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
     const str = String(dateStr).trim();
     if (!str) return null;
 
-    // Handle DD/MM/YYYY or DD-MM-YYYY
-    const dmyMatch = str.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
-    if (dmyMatch) {
-      const day = dmyMatch[1].padStart(2, '0');
-      const month = dmyMatch[2].padStart(2, '0');
-      const year = dmyMatch[3];
-      return `${year}-${month}-${day}`;
+    // Try common formats
+    const formats = ['dd/MM/yyyy', 'MM/dd/yyyy', 'yyyy-MM-dd', 'dd-MM-yyyy', 'yyyy/MM/dd'];
+    for (const f of formats) {
+        const parsed = parse(str, f, new Date());
+        if (isValid(parsed)) return format(parsed, 'yyyy-MM-dd');
     }
 
-    // Handle ISO formats YYYY/MM/DD
-    const isoMatch = str.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);
-    if (isoMatch) {
-      const year = isoMatch[1];
-      const month = isoMatch[2].padStart(2, '0');
-      const day = isoMatch[3].padStart(2, '0');
-      return `${year}-${month}-${day}`;
-    }
-
-    return str;
+    return str; // Fallback to raw string
   };
 
   const handleDownloadTemplate = () => {
