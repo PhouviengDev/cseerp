@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -333,7 +332,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                           <Command>
                             <CommandInput placeholder="Search project..." className="h-10" />
                             <CommandList>
-                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No project found.</CommandEmpty>
+                              <CommandEmpty>No project found.</CommandEmpty>
                               <CommandGroup>
                                 {projects.map(p => (
                                   <CommandItem key={p.id} value={p.name} onSelect={() => { field.onChange(p.id); setProjectPopoverOpen(false); }}>
@@ -365,7 +364,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                           <Command>
                             <CommandInput placeholder="Search category..." className="h-10" />
                             <CommandList>
-                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No category found.</CommandEmpty>
+                              <CommandEmpty>No category found.</CommandEmpty>
                               <CommandGroup>
                                 {categories.map(c => (
                                   <CommandItem key={c.id} onSelect={() => { handleCategoryChange(c.id); field.onChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">

@@ -36,6 +36,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 function MultiSelectFilter({ title, options, selectedValues, onChange }: { 
     title: string; 
@@ -152,6 +153,10 @@ export default function ScanBarcodePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedModules, setSelectedModules] = useState<string[]>(['asset_parts', 'inventory_parts', 'spare_parts']);
   
+  // Pagination State
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(24);
+  
   const router = useRouter();
   const { toast } = useToast();
 
@@ -190,7 +195,7 @@ export default function ScanBarcodePage() {
     getSessionAndData();
   }, [router, toast]);
   
-  const assets = useMemo(() => {
+  const filteredAssets = useMemo(() => {
     return allAssets.filter(asset => {
       const query = searchQuery.toLowerCase();
       const matchesSearch = (
@@ -203,11 +208,18 @@ export default function ScanBarcodePage() {
     });
   }, [allAssets, searchQuery, selectedModules]);
 
+  const paginatedAssets = useMemo(() => {
+    const startIndex = (page - 1) * rowsPerPage;
+    return filteredAssets.slice(startIndex, startIndex + rowsPerPage);
+  }, [filteredAssets, page, rowsPerPage]);
+
+  const totalPages = Math.ceil(filteredAssets.length / rowsPerPage);
+
   const handleDownloadPdf = () => {
     const doc = new jsPDF();
     doc.text("Organization QR Codes", 14, 15);
 
-    const body = assets.map(asset => ({
+    const body = filteredAssets.map(asset => ({
         id: asset.id,
         name: asset.asset_name || asset.item_name,
         serial: asset.serial_number || '',
@@ -276,7 +288,7 @@ export default function ScanBarcodePage() {
               </div>
               <div className="space-y-0 flex-1 min-w-0">
                 <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">Scope Population</p>
-                <h3 className="text-base font-bold text-slate-900 leading-tight">{assets.length} items</h3>
+                <h3 className="text-base font-bold text-slate-900 leading-tight">{filteredAssets.length} items</h3>
               </div>
             </CardContent>
           </Card>
@@ -300,7 +312,7 @@ export default function ScanBarcodePage() {
                 <Input 
                   placeholder="Filter by name, serial, or code..." 
                   value={searchQuery} 
-                  onChange={(e) => setSearchQuery(e.target.value)} 
+                  onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }} 
                   className="pl-10 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px]" 
                 />
             </div>
@@ -314,7 +326,7 @@ export default function ScanBarcodePage() {
                         { label: 'Spare Parts', value: 'spare_parts' }
                     ]} 
                     selectedValues={selectedModules} 
-                    onChange={setSelectedModules} 
+                    onChange={(v) => { setSelectedModules(v); setPage(1); }} 
                 />
                 
                 <Separator orientation="vertical" className="h-6 mx-1 bg-slate-200 hidden md:block" />
@@ -339,11 +351,11 @@ export default function ScanBarcodePage() {
         </div>
 
         {/* QR Code Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 pt-1.5 pb-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 pt-1.5">
           {loading ? (
             <BarcodeSkeleton />
-          ) : assets.length > 0 ? (
-            assets.map(asset => (
+          ) : paginatedAssets.length > 0 ? (
+            paginatedAssets.map(asset => (
               <Card key={`${asset.module}-${asset.id}`} className="group bg-white border-none shadow-sm rounded-2xl overflow-hidden hover:shadow-lg transition-all break-inside-avoid-page">
                   <CardHeader className="pb-1.5 border-b border-slate-50">
                       <div className="flex justify-between items-start">
@@ -394,9 +406,36 @@ export default function ScanBarcodePage() {
                 <h3 className="font-bold text-slate-900">No items found</h3>
                 <p className="text-sm text-slate-500">Adjust your module selection or search criteria.</p>
               </div>
-              <Button variant="ghost" onClick={() => setSearchQuery('')} className="text-primary font-bold text-xs uppercase">Clear search</Button>
+              <Button variant="ghost" onClick={() => { setSearchQuery(''); setPage(1); }} className="text-primary font-bold text-xs uppercase">Clear search</Button>
             </div>
           )}
+        </div>
+
+        {/* Pagination Footer */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm no-print mt-4">
+          <div className="flex items-center gap-8">
+            <div className="flex items-center gap-2 px-2">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Batch Scope</span>
+              <span className="font-bold text-slate-900 text-center">{filteredAssets.length} Labels</span>
+            </div>
+            <div className="h-4 w-px bg-slate-300 hidden sm:block" />
+            <div className="flex items-center gap-3">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Page Size:</span>
+                <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
+                    <SelectTrigger className="w-[70px] h-8 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]"><SelectValue /></SelectTrigger>
+                    <SelectContent className="rounded-xl border-none shadow-2xl">
+                      {[24, 48, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Previous</Button>
+            <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-tighter shadow-inner">
+              Page {page} of {totalPages || 1}
+            </div>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Next</Button>
+          </div>
         </div>
       </div>
     </AppLayout>
