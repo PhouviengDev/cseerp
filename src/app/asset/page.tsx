@@ -266,11 +266,16 @@ const initialColumnsList = [
     { id: 'ram', label: 'RAM', visible: true, sortable: true },
     { id: 'screen_size', label: 'Screen Size', visible: true, sortable: true },
     { id: 'storage_size', label: 'Storage', visible: true, sortable: true },
-    { id: 'floor_name', label: 'Floor', visible: true, sortable: true },
-    { id: 'department_name', label: 'Department', visible: true, sortable: true },
+    { id: 'floor_id', label: 'Floor', visible: true, sortable: true },
+    { id: 'department_id', label: 'Department', visible: true, sortable: true },
     { id: 'condition', label: 'Condition', visible: true, sortable: true },
     { id: 'owner', label: 'Owner', visible: true, sortable: true },
 ];
+
+const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v5';
+const COLUMN_WIDTHS_KEY = 'assetColumnWidths_v3';
+const COLUMN_TEMPLATES_KEY = 'assetColumnTemplates_v4';
+const VIEW_MODE_KEY = 'assetViewMode_v3';
 
 function AssetPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -311,7 +316,7 @@ function AssetPageContent() {
       brand: 120, vehicle_model: 120, year: 100, mileage: 120, location_name: 150,
       location_details: 200, notes: 250, model_number: 150, cpu: 150, gpu: 150,
       operating_system: 150, ram: 120, screen_size: 120, storage_size: 120,
-      floor_name: 120, department_name: 150, condition: 120, owner: 150,
+      floor_id: 120, department_id: 150, condition: 120, owner: 150,
       id: 100, created_at: 150,
   }));
 
@@ -321,13 +326,6 @@ function AssetPageContent() {
   const [newViewName, setNewViewName] = useState('');
   const [selectedViewId, setSelectedViewId] = useState<string>('default');
 
-  const [isMultiScannerOpen, setIsMultiScannerOpen] = useState(false);
-  const [scannedCodes, setScannedCodes] = useState<Set<string>>(new Set());
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const codeReader = useRef(new BrowserMultiFormatReader());
-  const controlsRef = useRef<IScannerControls | null>(null);
-  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
-
   const router = useRouter();
   const { toast } = useToast();
 
@@ -336,64 +334,22 @@ function AssetPageContent() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  const filteredAndSortedParts = useMemo(() => {
-    let filtered = parts.filter(part => {
-      if (part.status === 'Disposed') return false;
-      const query = searchQuery.toLowerCase();
-      const searchMatch = (
-        part.item_code?.toLowerCase().includes(query) ||
-        part.item_name?.toLowerCase().includes(query) ||
-        part.owner?.toLowerCase().includes(query) ||
-        part.location_details?.toLowerCase().includes(query)
-      );
-      const projectMatch = selectedProjects.length === 0 || selectedProjects.includes(part.project_id || '');
-      const actualCategoryId = part.category_id || part.groups?.category_id || '';
-      const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(actualCategoryId);
-      const groupMatch = selectedGroups.length === 0 || selectedGroups.includes(part.group_id || '');
-      return searchMatch && projectMatch && categoryMatch && groupMatch;
-    });
-
-    if (sortColumn) {
-      filtered.sort((a, b) => {
-        const getNestedValue = (part: SparePart, column: string) => {
-          switch(column) {
-            case 'category_name': return part.groups?.categories?.name;
-            case 'group_name': return part.groups?.name;
-            case 'location_name': return part.locations?.name;
-            case 'type_name': return part.types?.name;
-            case 'color_name': return (part as any).colors?.name;
-            case 'department_name': return part.departments?.name;
-            case 'project_name': return part.projects?.name;
-            case 'floor_name': return part.floors?.name;
-            case 'status': return part.owner ? 'Deployed' : (part.status || 'Ready to Deploy');
-            case 'useful_life': return part.useful_life || part.groups?.useful_life || 0;
-            default: return (part as any)[column];
-          }
-        }
-        let aVal = getNestedValue(a, sortColumn);
-        let bVal = getNestedValue(b, sortColumn);
-        if (aVal === bVal) return 0;
-        if (!aVal) return 1; if (!bVal) return -1;
-        const order = sortDirection === 'asc' ? 1 : -1;
-        if (typeof aVal === 'number' && typeof bValue === 'number') return (aVal - bVal) * order;
-        return String(aVal).localeCompare(String(bVal)) * order;
+  const handleColumnDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setColumns((currentColumns) => {
+        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
+        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
+        return arrayMove(currentColumns, oldIndex, newIndex);
       });
+      setSelectedViewId('custom');
     }
-    return filtered;
-  }, [parts, searchQuery, selectedProjects, selectedCategories, selectedGroups, sortColumn, sortDirection]);
-
-  const paginatedParts = useMemo(() => {
-    const start = (page - 1) * rowsPerPage;
-    return filteredAndSortedParts.slice(start, start + rowsPerPage);
-  }, [filteredAndSortedParts, page, rowsPerPage]);
-
-  const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
-  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
+  };
 
   const handleResize = useCallback((id: string, newWidth: number) => {
     setColumnWidths(prev => {
       const next = { ...prev, [id]: newWidth };
-      if (typeof window !== 'undefined') localStorage.setItem('assetColumnWidths_v3', JSON.stringify(next));
+      if (typeof window !== 'undefined') localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
@@ -406,48 +362,6 @@ function AssetPageContent() {
       setSortDirection('asc');
     }
   };
-
-  useEffect(() => {
-    setMounted(true);
-    setIsInitialLoad(true);
-    if (typeof window !== 'undefined') {
-      try {
-        const savedCols = localStorage.getItem('assetColumnsOrder_v5');
-        if (savedCols) {
-          const savedColumns = JSON.parse(savedCols);
-          if (Array.isArray(savedColumns) && savedColumns.length > 0) {
-              const defaultColumnMap = new Map(initialColumnsList.map(c => [c.id, c]));
-              const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
-              
-              const newColumns = savedColumns.map((savedCol: any) => {
-                  const defaultCol = defaultColumnMap.get(savedCol.id);
-                  return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
-              }).filter(Boolean);
-              initialColumnsList.forEach(initialCol => {
-                  if (!savedColumnIds.has(initialCol.id)) newColumns.push(initialCol);
-              });
-              setColumns(newColumns as typeof initialColumnsList);
-          }
-        }
-        const savedWidths = localStorage.getItem('assetColumnWidths_v3');
-        if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
-        const savedTmpl = localStorage.getItem('assetColumnTemplates_v4');
-        if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
-        const savedViewMode = localStorage.getItem('assetViewMode_v3');
-        if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as any);
-      } catch (e) {
-        console.error(e);
-      }
-    }
-    setIsInitialLoad(false);
-  }, []);
-
-  useEffect(() => {
-    if (!isInitialLoad && mounted && typeof window !== 'undefined') {
-      localStorage.setItem('assetColumnsOrder_v5', JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
-      localStorage.setItem('assetViewMode_v3', viewMode);
-    }
-  }, [columns, viewMode, isInitialLoad, mounted]);
 
   const fetchParts = async () => {
     try {
@@ -482,7 +396,96 @@ function AssetPageContent() {
       toast({ title: 'Error fetching parts', description: (error as Error).message, variant: 'destructive' });
     }
   };
-  
+
+  const filteredAndSortedParts = useMemo(() => {
+    let filtered = parts.filter(part => {
+      if (part.status === 'Disposed') return false;
+      const query = searchQuery.toLowerCase();
+      const searchMatch = (
+        part.item_code?.toLowerCase().includes(query) ||
+        part.item_name?.toLowerCase().includes(query) ||
+        part.owner?.toLowerCase().includes(query) ||
+        part.location_details?.toLowerCase().includes(query)
+      );
+      const projectMatch = selectedProjects.length === 0 || selectedProjects.includes(part.project_id || '');
+      const actualCategoryId = part.category_id || part.groups?.category_id || '';
+      const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(actualCategoryId);
+      const groupMatch = selectedGroups.length === 0 || selectedGroups.includes(part.group_id || '');
+      return searchMatch && projectMatch && categoryMatch && groupMatch;
+    });
+
+    if (sortColumn) {
+      filtered.sort((a, b) => {
+        const getNestedValue = (part: SparePart, column: string) => {
+          switch(column) {
+            case 'category_name': return part.groups?.categories?.name;
+            case 'group_name': return part.groups?.name;
+            case 'location_name': return part.locations?.name;
+            case 'type_name': return part.types?.name;
+            case 'color_name': return (part as any).colors?.name;
+            case 'department_id': return part.departments?.name;
+            case 'project_name': return part.projects?.name;
+            case 'floor_id': return part.floors?.name;
+            case 'status': return part.owner ? 'Deployed' : (part.status || 'Ready to Deploy');
+            case 'useful_life': return part.useful_life || part.groups?.useful_life || 0;
+            default: return (part as any)[column];
+          }
+        }
+        let aVal = getNestedValue(a, sortColumn);
+        let bVal = getNestedValue(b, sortColumn);
+        if (aVal === bVal) return 0;
+        if (!aVal) return 1; if (!bVal) return -1;
+        const order = sortDirection === 'asc' ? 1 : -1;
+        if (typeof aVal === 'number' && typeof bValue === 'number') return (aVal - bVal) * order;
+        return String(aVal).localeCompare(String(bVal)) * order;
+      });
+    }
+    return filtered;
+  }, [parts, searchQuery, selectedProjects, selectedCategories, selectedGroups, sortColumn, sortDirection]);
+
+  const paginatedParts = useMemo(() => {
+    const start = (page - 1) * rowsPerPage;
+    return filteredAndSortedParts.slice(start, start + rowsPerPage);
+  }, [filteredAndSortedParts, page, rowsPerPage]);
+
+  const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
+  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
+
+  useEffect(() => {
+    setMounted(true);
+    setIsInitialLoad(true);
+    if (typeof window !== 'undefined') {
+      try {
+        const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
+        if (savedCols) {
+          const savedColumns = JSON.parse(savedCols);
+          if (Array.isArray(savedColumns) && savedColumns.length > 0) {
+              const defaultColumnMap = new Map(initialColumnsList.map(c => [c.id, c]));
+              const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
+              
+              const newColumns = savedColumns.map((savedCol: any) => {
+                  const defaultCol = defaultColumnMap.get(savedCol.id);
+                  return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
+              }).filter(Boolean);
+              initialColumnsList.forEach(initialCol => {
+                  if (!savedColumnIds.has(initialCol.id)) newColumns.push(initialCol);
+              });
+              setColumns(newColumns as typeof initialColumnsList);
+          }
+        }
+        const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
+        if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
+        const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
+        if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
+        const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
+        if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as any);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    setIsInitialLoad(false);
+  }, []);
+
   useEffect(() => {
     const getSessionAndData = async () => {
       setLoading(true);
@@ -504,6 +507,15 @@ function AssetPageContent() {
     getSessionAndData();
   }, [router, toast]);
 
+  const handleActionComplete = () => { 
+    fetchParts(); 
+    setCheckinOpen(false); 
+    setCheckoutDialogOpen(false); 
+    setEditDialogOpen(false); 
+    setCreateDialogOpen(false);
+    setSelectedPart(null); 
+  };
+
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
       case 'image_url': return <Link href={`/asset/${part.id}`} className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div></Link>;
@@ -513,7 +525,7 @@ function AssetPageContent() {
       case 'group_name': return <span className="text-[10px] block text-center truncate px-2">{part.groups?.name || '—'}</span>;
       case 'type_name': return <span className="text-[10px] block text-center truncate px-2">{part.types?.name || '—'}</span>;
       case 'project_name': return <span className="text-[10px] block text-center truncate px-2">{part.projects?.name || '—'}</span>;
-      case 'floor_name': return <span className="text-[10px] block text-center truncate px-2">{part.floors?.name || '—'}</span>;
+      case 'floor_id': return <span className="text-[10px] block text-center truncate px-2">{part.floors?.name || '—'}</span>;
       case 'useful_life': return <span className="text-[10px] block text-center px-2">{part.useful_life || part.groups?.useful_life || '—'}</span>;
       case 'purchase_date':
       case 'receive_date':
@@ -532,9 +544,9 @@ function AssetPageContent() {
         return (
           <div className="flex justify-center gap-1">
             {part.owner ? (
-              <Button variant="outline" size="sm" onClick={() => openCheckinDialog(part)} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter">In</Button>
+              <Button variant="outline" size="sm" onClick={() => setSelectedPart(part) || setCheckinOpen(true)} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter">In</Button>
             ) : (
-              <Button variant="outline" size="sm" onClick={() => openCheckoutDialog(part)} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter">Out</Button>
+              <Button variant="outline" size="sm" onClick={() => setSelectedPart(part) || setCheckoutDialogOpen(true)} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter">Out</Button>
             )}
           </div>
         );
@@ -543,60 +555,10 @@ function AssetPageContent() {
       case 'equivalent_in_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">{part.equivalent_in_usd !== null ? formatCurrency(part.equivalent_in_usd, 'USD') : 'N/A'}</span>;
       case 'owner': return <span className="text-[10px] font-bold text-primary block text-center truncate px-2">{part.owner || '—'}</span>;
       case 'location_name': return <span className="text-[10px] font-medium flex items-center justify-center gap-1 truncate px-2"><MapPin className="h-3 w-3 text-muted-foreground" /> {part.locations?.name || 'N/A'}</span>;
-      case 'department_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.departments?.name || '—'}</span>;
+      case 'department_id': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.departments?.name || '—'}</span>;
       case 'color_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).colors?.name || '—'}</span>;
       default: return <span className="text-[10px] block text-center whitespace-normal break-words px-2 leading-tight">{(part as any)[columnId] || '—'}</span>;
     }
-  };
-
-  const stopMultiScan = () => {
-    if (controlsRef.current) controlsRef.current.stop();
-    setIsMultiScannerOpen(false);
-  };
-
-  const handleActionComplete = () => { 
-    fetchParts(); 
-    setCheckinOpen(false); 
-    setCheckoutDialogOpen(false); 
-    setEditDialogOpen(false); 
-    setCreateDialogOpen(false);
-    setSelectedPart(null); 
-  };
-  const openCheckinDialog = (p: SparePart) => { setSelectedPart(p); setCheckinOpen(true); };
-  const openCheckoutDialog = (p: SparePart) => { setSelectedPart(p); setCheckoutDialogOpen(true); };
-  const openEditDialog = (p: SparePart) => { setSelectedPart(p); setEditDialogOpen(true); };
-  const openDeleteDialog = (p: SparePart) => { setSelectedPart(p); setDeleteDialogOpen(true); };
-
-  const handleDeleteConfirm = async () => {
-    if (!selectedPart) return;
-    try {
-      const { error } = await supabase.from('asset_parts').delete().eq('id', selectedPart.id);
-      if (error) throw error;
-      toast({ title: 'Success!' });
-      fetchParts();
-    } catch (e) {
-      toast({ title: 'Error', variant: 'destructive' });
-    } finally {
-      setDeleteDialogOpen(false);
-      setSelectedPart(null);
-    }
-  };
-
-  const handleSaveView = () => {
-    if (!newViewName.trim()) return;
-    const newView: any = {
-      id: crypto.randomUUID(),
-      name: newViewName.trim(),
-      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
-      widths: columnWidths
-    };
-    const updated = [...savedViews, newView];
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem('assetColumnTemplates_v4', JSON.stringify(updated));
-    setNewViewName('');
-    setSaveViewDialogOpen(false);
-    setSelectedViewId(newView.id);
-    toast({ title: 'View Template Saved', description: `"${newView.name}" is now available.` });
   };
 
   const handleApplyView = (viewId: string) => {
@@ -618,7 +580,24 @@ function AssetPageContent() {
     }
   };
 
-  if (loading || !session) return <AppLayout session={session}><AssetSkeleton /></AppLayout>;
+  const handleSaveView = () => {
+    if (!newViewName.trim()) return;
+    const newView: any = {
+      id: crypto.randomUUID(),
+      name: newViewName.trim(),
+      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
+      widths: columnWidths
+    };
+    const updated = [...savedViews, newView];
+    setSavedViews(updated);
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    setNewViewName('');
+    setSaveViewDialogOpen(false);
+    setSelectedViewId(newView.id);
+    toast({ title: 'View Template Saved', description: `"${newView.name}" is now available.` });
+  };
+
+  if (!mounted || loading || !session) return <AppLayout session={session}><AssetSkeleton /></AppLayout>;
 
   return (
     <AppLayout session={session}>
@@ -856,8 +835,8 @@ function AssetPageContent() {
                           ))}
                           <TableCell className="text-right pr-10 py-4 align-middle">
                             <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                              <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
-                              <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(part)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                              <Button variant="ghost" size="icon" onClick={() => setSelectedPart(part) || setEditDialogOpen(true)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm transition-all text-slate-600" title="Edit Record"><Edit className="h-4 w-4" /></Button>
+                              <Button variant="ghost" size="icon" onClick={() => setSelectedPart(part) || setDeleteDialogOpen(true)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -897,9 +876,9 @@ function AssetPageContent() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl w-40 p-1.5">
-                          <DropdownMenuItem onClick={() => openEditDialog(part)} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />Edit Record</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setSelectedPart(part) || setEditDialogOpen(true)} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />Edit Record</DropdownMenuItem>
                           <DropdownMenuSeparator className="bg-slate-50" />
-                          <DropdownMenuItem onClick={() => openDeleteDialog(part)} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />Delete Asset</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setSelectedPart(part) || setDeleteDialogOpen(true)} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />Delete Asset</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
@@ -937,14 +916,14 @@ function AssetPageContent() {
                         <Button 
                           variant="outline"
                           className="w-full h-9 rounded-xl border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-bold text-[9px] uppercase tracking-widest shadow-sm active:scale-95 transition-all"
-                          onClick={() => openCheckinDialog(part)}
+                          onClick={() => setSelectedPart(part) || setCheckinOpen(true)}
                         >
                           <ArrowDownLeft className="h-3.5 w-3.5 mr-1.5" /> Return Asset
                         </Button>
                       ) : (
                         <Button 
                           className="w-full h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[9px] uppercase tracking-widest shadow-lg active:scale-95 transition-all"
-                          onClick={() => openCheckoutDialog(part)}
+                          onClick={() => setSelectedPart(part) || setCheckoutDialogOpen(true)}
                         >
                           <ArrowUpRight className="h-3.5 w-3.5 mr-1.5" /> Deploy Asset
                         </Button>
@@ -1073,7 +1052,15 @@ function AssetPageContent() {
               </AlertDialogHeader>
               <AlertDialogFooter className="mt-10 gap-3">
                 <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Confirm Delete</AlertDialogAction>
+                <AlertDialogAction onClick={() => {
+                    if (selectedPart) {
+                        supabase.from('asset_parts').delete().eq('id', selectedPart.id).then(({error}) => {
+                            if (error) toast({title: "Error", variant: "destructive"});
+                            else handleActionComplete();
+                        });
+                    }
+                    setDeleteDialogOpen(false);
+                }} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Confirm Delete</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
