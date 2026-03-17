@@ -227,35 +227,37 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
 
                 const existingCodes = {
                     categories: new Set(cats?.filter(c => c.code).map(c => c.code!.toLowerCase()) || []),
-                    locations: new Set(locs?.filter(l => l.code).map(l => l.code!.toLowerCase()) || [])
+                    locations: new Set(locs?.filter(l => l.code).map(l => l.code!.toLowerCase()) || []),
+                    departments: new Set(depts?.filter(d => d.code).map(d => d.code!.toLowerCase()) || []),
+                    floors: new Set(flrs?.filter(f => f.code).map(f => f.code!.toLowerCase()) || [])
                 };
 
                 const entitiesToCreate = {
                     categories: new Map(),
-                    locations: new Map()
+                    locations: new Map(),
+                    departments: new Map(),
+                    floors: new Map()
                 };
 
                 parsedData.forEach(row => {
                     if (!row) return;
-                    const catName = row['category_name'];
-                    const catNameLower = catName ? String(catName).toLowerCase() : null;
-                    if (catNameLower && !lookup.categories.has(catNameLower) && !entitiesToCreate.categories.has(catNameLower)) {
-                        let code = row['category_code'];
-                        if (!code || existingCodes.categories.has(String(code).toLowerCase())) {
-                            code = generateUniqueCode(String(catName), existingCodes.categories);
-                        }
-                        entitiesToCreate.categories.set(catNameLower, { name: catName, code, user_id: user.id, module: tableName });
-                    }
                     
-                    const locName = row['location_name'];
-                    const locNameLower = locName ? String(locName).toLowerCase() : null;
-                    if (locNameLower && !lookup.locations.has(locNameLower) && !entitiesToCreate.locations.has(locNameLower)) {
-                        let code = row['location_code'];
-                        if (!code || existingCodes.locations.has(String(code).toLowerCase())) {
-                            code = generateUniqueCode(String(locName), existingCodes.locations);
+                    const checkAndPlan = (entityKey: string, dbMap: Map<string, string>, createMap: Map<string, any>, codeSet: Set<string>) => {
+                        const name = row[entityKey];
+                        const nameLower = name ? String(name).toLowerCase() : null;
+                        if (nameLower && !dbMap.has(nameLower) && !createMap.has(nameLower)) {
+                            let code = row[entityKey.replace('_name', '_code')];
+                            if (!code || codeSet.has(String(code).toLowerCase())) {
+                                code = generateUniqueCode(String(name), codeSet);
+                            }
+                            createMap.set(nameLower, { name, code, user_id: user.id, ...(entityKey === 'category_name' ? { module: tableName } : {}) });
                         }
-                        entitiesToCreate.locations.set(locNameLower, { name: locName, code, user_id: user.id });
-                    }
+                    };
+
+                    checkAndPlan('category_name', lookup.categories, entitiesToCreate.categories, existingCodes.categories);
+                    checkAndPlan('location_name', lookup.locations, entitiesToCreate.locations, existingCodes.locations);
+                    checkAndPlan('department_name', lookup.departments, entitiesToCreate.departments, existingCodes.departments);
+                    checkAndPlan('floor_name', lookup.floors, entitiesToCreate.floors, existingCodes.floors);
                 });
 
                 if (entitiesToCreate.categories.size > 0) {
@@ -268,6 +270,18 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                     const { data: newLocs, error: locErr } = await supabase.from('locations').insert(Array.from(entitiesToCreate.locations.values())).select('id, name');
                     if (locErr) throw locErr;
                     newLocs?.forEach(l => lookup.locations.set(l.name.toLowerCase(), l.id));
+                }
+
+                if (entitiesToCreate.departments.size > 0) {
+                    const { data: newDepts, error: deptErr } = await supabase.from('departments').insert(Array.from(entitiesToCreate.departments.values())).select('id, name');
+                    if (deptErr) throw deptErr;
+                    newDepts?.forEach(d => lookup.departments.set(d.name.toLowerCase(), d.id));
+                }
+
+                if (entitiesToCreate.floors.size > 0) {
+                    const { data: newFlrs, error: floorErr } = await supabase.from('floors').insert(Array.from(entitiesToCreate.floors.values())).select('id, name');
+                    if (floorErr) throw floorErr;
+                    newFlrs?.forEach(f => lookup.floors.set(f.name.toLowerCase(), f.id));
                 }
 
                 const partsToImport = parsedData.map(row => {

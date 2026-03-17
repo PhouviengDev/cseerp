@@ -279,32 +279,6 @@ export default function ScanBarcodePage() {
           </div>
         </div>
 
-        {/* Quick Stats Grid */}
-        <div className="no-print grid grid-cols-1 md:grid-cols-2 gap-1.5">
-          <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
-            <CardContent className="py-1 px-3 flex items-center gap-2.5">
-              <div className="size-7 bg-primary/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-primary/10 shadow-inner">
-                <Archive className="h-4.5 w-4.5 text-primary" />
-              </div>
-              <div className="space-y-0 flex-1 min-w-0">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">Scope Population</p>
-                <h3 className="text-base font-bold text-slate-900 leading-tight">{filteredAssets.length} items</h3>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="bg-white border-none shadow-sm rounded-2xl overflow-hidden group hover:shadow-md transition-all">
-            <CardContent className="py-1 px-3 flex items-center gap-2.5">
-              <div className="size-7 bg-success/5 rounded-xl flex items-center justify-center transition-colors group-hover:bg-success/10 shadow-inner">
-                <CheckCircle2 className="h-4.5 w-4.5 text-success" />
-              </div>
-              <div className="space-y-0 flex-1 min-w-0">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest truncate">Registry Coverage</p>
-                <h3 className="text-base font-bold text-success leading-tight">{selectedModules.length} Modules</h3>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
         {/* Action & Filter Bar */}
         <div className="flex flex-col md:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm no-print">
             <div className="relative flex-1 w-full flex items-center px-1">

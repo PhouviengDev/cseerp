@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, PartType, Category, Group, Project, Uom } from '@/types';
+import type { SparePart, PartType, Category, Group, Project, Uom, Location } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -104,7 +104,7 @@ import {
   sortableKeyboardCoordinates,
   horizontalListSortingStrategy,
   useSortable,
-} from '@dnd-kit/sortable';
+} from '@nd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -112,10 +112,10 @@ import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v21';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v21';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v21';
-const VIEW_MODE_KEY = 'catalogViewMode_v21';
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v22';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v22';
+const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v22';
+const VIEW_MODE_KEY = 'catalogViewMode_v22';
 
 type ColumnTemplate = {
   id: string;
@@ -531,11 +531,6 @@ function CatalogPageContent() {
   const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
 
-  const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
-    setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
-    setSelectedViewId('custom');
-  };
-
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
   const handleExport = () => {
@@ -643,7 +638,7 @@ function CatalogPageContent() {
                           <DropdownMenuCheckboxItem 
                             key={col.id} 
                             checked={col.visible} 
-                            onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} 
+                            onCheckedChange={(v) => { setColumns(prev => prev.map(c => c.id === col.id ? { ...c, visible: v } : c)); setSelectedViewId('custom'); }} 
                             onSelect={(e) => e.preventDefault()}
                             className="rounded-xl text-xs font-medium py-2.5"
                           >
@@ -821,7 +816,7 @@ function CatalogPageContent() {
         )}
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
-          <div className="flex items-center gap-8"><div className="flex items-center gap-2 px-2"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Catalog Scope</span><span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span></div><div className="h-4 w-px bg-slate-300 hidden sm:block" /><div className="flex items-center gap-3"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span><Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}><SelectTrigger className="w-[60px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl">{[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}</SelectContent></Select></div></div>
+          <div className="flex items-center gap-8"><div className="flex items-center gap-2 px-2"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Catalog Scope</span><span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span></div><div className="h-4 w-px bg-slate-300 hidden sm:block" /><div className="flex items-center gap-3"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span><Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}><SelectTrigger className="w-[60px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl">{[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}</Select></div></div>
           <div className="flex items-center gap-2"><Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Previous</Button><div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-widest shadow-inner">Page {page} of {totalPages || 1}</div><Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Next</Button></div>
         </div>
 
