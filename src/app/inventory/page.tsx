@@ -48,7 +48,8 @@ import {
   Check,
   ChevronsUpDown,
   MessageSquare,
-  Boxes
+  Boxes,
+  X
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -494,6 +495,26 @@ function InventoryPageContent() {
     if (selectedViewId === id) setSelectedViewId('default');
     toast({ title: 'Template Removed' });
   };
+
+  const handleColumnDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setColumns((currentColumns) => {
+        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
+        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
+        return arrayMove(currentColumns, oldIndex, newIndex);
+      });
+      setSelectedViewId('custom');
+    }
+  };
+
+  const handleResize = useCallback((id: string, newWidth: number) => {
+    setColumnWidths(prev => {
+      const next = { ...prev, [id]: newWidth };
+      if (typeof window !== 'undefined') localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
 
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {

@@ -48,7 +48,8 @@ import {
   Check,
   ChevronsUpDown,
   Boxes,
-  MessageSquare
+  MessageSquare,
+  X
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -79,7 +80,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreateSparePartForm } from '@/components/CreateSparePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
