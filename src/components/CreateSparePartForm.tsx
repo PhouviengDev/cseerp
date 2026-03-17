@@ -69,7 +69,6 @@ const formatWithCommas = (value: string | number | undefined | null) => {
 const formSchema = z.object({
   item_name: z.string().min(2, 'Item Name is required.'),
   item_code: z.string().min(1, 'Item Code is required.'),
-  size: z.string().optional().or(z.literal('')),
   image_url: z.string().url().optional().or(z.literal('')),
   group_id: z.string().min(1, 'Group classification is required.'),
   category_id: z.string().optional(),

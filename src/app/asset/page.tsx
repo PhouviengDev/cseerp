@@ -336,26 +336,6 @@ function AssetPageContent() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  const handleResize = useCallback((id: string, newWidth: number) => {
-    setColumnWidths(prev => {
-      const next = { ...prev, [id]: newWidth };
-      if (typeof window !== 'undefined') localStorage.setItem('assetColumnWidths_v3', JSON.stringify(next));
-      return next;
-    });
-  }, []);
-
-  const handleColumnDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (over && active.id !== over.id) {
-      setColumns((currentColumns) => {
-        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
-        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
-        return arrayMove(currentColumns, oldIndex, newIndex);
-      });
-      setSelectedViewId('custom');
-    }
-  };
-
   const filteredAndSortedParts = useMemo(() => {
     let filtered = parts.filter(part => {
       if (part.status === 'Disposed') return false;
@@ -401,7 +381,7 @@ function AssetPageContent() {
     }
     return filtered;
   }, [parts, searchQuery, selectedProjects, selectedCategories, selectedGroups, sortColumn, sortDirection]);
-  
+
   const paginatedParts = useMemo(() => {
     const start = (page - 1) * rowsPerPage;
     return filteredAndSortedParts.slice(start, start + rowsPerPage);
@@ -409,6 +389,23 @@ function AssetPageContent() {
 
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
+
+  const handleResize = useCallback((id: string, newWidth: number) => {
+    setColumnWidths(prev => {
+      const next = { ...prev, [id]: newWidth };
+      if (typeof window !== 'undefined') localStorage.setItem('assetColumnWidths_v3', JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  const handleSort = (column: string) => {
+    if (sortColumn === column) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortColumn(column);
+      setSortDirection('asc');
+    }
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -451,56 +448,6 @@ function AssetPageContent() {
       localStorage.setItem('assetViewMode_v3', viewMode);
     }
   }, [columns, viewMode, isInitialLoad, mounted]);
-
-  const handleSaveView = () => {
-    if (!newViewName.trim()) return;
-    const newView: any = {
-      id: crypto.randomUUID(),
-      name: newViewName.trim(),
-      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
-      widths: columnWidths
-    };
-    const updated = [...savedViews, newView];
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem('assetColumnTemplates_v4', JSON.stringify(updated));
-    setNewViewName('');
-    setSaveViewDialogOpen(false);
-    setSelectedViewId(newView.id);
-    toast({ title: 'View Template Saved', description: `"${newView.name}" is now available.` });
-  };
-
-  const handleApplyView = (viewId: string) => {
-    setSelectedViewId(viewId);
-    if (viewId === 'default') {
-      setColumns(initialColumnsList);
-      toast({ title: 'Default Layout Applied' });
-      return;
-    }
-    const view = savedViews.find(v => v.id === viewId);
-    if (view) {
-      const visibilityMap = new Map(view.columns.map((c: any) => [c.id, c.visible]));
-      setColumns(prev => prev.map(c => ({
-        ...c,
-        visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
-      })));
-      if (view.widths) setColumnWidths(view.widths);
-      toast({ title: 'View Template Applied', description: `Switched to "${view.name}".` });
-    }
-  };
-
-  const handleDeleteView = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    const updated = savedViews.filter(v => v.id !== id);
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem('assetColumnTemplates_v4', JSON.stringify(updated));
-    if (selectedViewId === id) setSelectedViewId('default');
-    toast({ title: 'Template Removed' });
-  };
-
-  const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
-    setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
-    setSelectedViewId('custom');
-  };
 
   const fetchParts = async () => {
     try {
@@ -556,15 +503,6 @@ function AssetPageContent() {
     };
     getSessionAndData();
   }, [router, toast]);
-  
-  const handleSort = (column: string) => {
-    if (sortColumn === column) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortColumn(column);
-      setSortDirection('asc');
-    }
-  };
 
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
@@ -611,99 +549,9 @@ function AssetPageContent() {
     }
   };
 
-  const startMultiScan = async () => {
-    setIsMultiScannerOpen(true);
-    setScannedCodes(new Set());
-    setTimeout(async () => {
-        if (!videoRef.current) return;
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-            setHasCameraPermission(true);
-            const controls = await codeReader.current.decodeFromStream(stream, videoRef.current!, (result) => {
-                if (result) {
-                    const code = result.getText();
-                    setScannedCodes(prev => {
-                        if (prev.has(code)) return prev;
-                        const next = new Set(prev);
-                        next.add(code);
-                        setTimeout(() => toast({ title: 'Captured', description: code }), 0);
-                        return next;
-                    });
-                }
-            });
-            controlsRef.current = controls;
-        } catch (err) {
-            setHasCameraPermission(false);
-        }
-    }, 150);
-  };
-
   const stopMultiScan = () => {
     if (controlsRef.current) controlsRef.current.stop();
     setIsMultiScannerOpen(false);
-  };
-
-  const handleDoneScanning = () => {
-    if (scannedCodes.size === 0) { stopMultiScan(); return; }
-    const codesStr = Array.from(scannedCodes).join(',');
-    stopMultiScan();
-    router.push(`/asset/bulk-process?codes=${codesStr}`);
-  };
-
-  const handleExport = () => {
-    if (filteredAndSortedParts.length === 0) {
-      toast({ title: 'No data to export', description: 'There are no assets matching your current filters.' });
-      return;
-    }
-    const exportData = filteredAndSortedParts.map(part => {
-      const row: any = {};
-      visibleColumns.forEach(col => {
-        let val: any;
-        switch(col.id) {
-          case 'category_name': val = part.groups?.categories?.name; break;
-          case 'group_name': val = part.groups?.name; break;
-          case 'location_name': val = part.locations?.name; break;
-          case 'type_name': val = part.types?.name; break;
-          case 'color_name': val = (part as any).colors?.name; break;
-          case 'department_name': val = part.departments?.name; break;
-          case 'project_name': val = part.projects?.name; break;
-          case 'floor_name': val = part.floors?.name; break;
-          case 'status':
-            if (part.owner) val = 'Deployed';
-            else val = part.status || 'Ready to Deploy';
-            break;
-          case 'useful_life': 
-            val = part.useful_life || part.groups?.useful_life || 0;
-            break;
-          case 'purchase_date':
-          case 'receive_date':
-          case 'warranty_expiry':
-          case 'end_of_life_date':
-            val = (part as any)[col.id] ? format(new Date((part as any)[col.id]), 'dd/MM/yyyy') : '';
-            break;
-          case 'image_url':
-            val = part.image_url;
-            break;
-          case 'checkout_in':
-            val = part.owner ? 'In' : 'Out';
-            break;
-          default:
-            val = (part as any)[col.id];
-        }
-        row[col.label] = val ?? '';
-      });
-      return row;
-    });
-    const csv = Papa.unparse(exportData);
-    const bom = '\uFEFF';
-    const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.setAttribute('href', URL.createObjectURL(blob));
-    link.setAttribute('download', `fixed_assets_${format(new Date(), 'yyyyMMdd')}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast({ title: 'Export Successful' });
   };
 
   const handleActionComplete = () => { 
@@ -734,6 +582,42 @@ function AssetPageContent() {
     }
   };
 
+  const handleSaveView = () => {
+    if (!newViewName.trim()) return;
+    const newView: any = {
+      id: crypto.randomUUID(),
+      name: newViewName.trim(),
+      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
+      widths: columnWidths
+    };
+    const updated = [...savedViews, newView];
+    setSavedViews(updated);
+    if (typeof window !== 'undefined') localStorage.setItem('assetColumnTemplates_v4', JSON.stringify(updated));
+    setNewViewName('');
+    setSaveViewDialogOpen(false);
+    setSelectedViewId(newView.id);
+    toast({ title: 'View Template Saved', description: `"${newView.name}" is now available.` });
+  };
+
+  const handleApplyView = (viewId: string) => {
+    setSelectedViewId(viewId);
+    if (viewId === 'default') {
+      setColumns(initialColumnsList);
+      toast({ title: 'Default Layout Applied' });
+      return;
+    }
+    const view = savedViews.find(v => v.id === viewId);
+    if (view) {
+      const visibilityMap = new Map(view.columns.map((c: any) => [c.id, c.visible]));
+      setColumns(prev => prev.map(c => ({
+        ...c,
+        visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
+      })));
+      if (view.widths) setColumnWidths(view.widths);
+      toast({ title: 'View Template Applied', description: `Switched to "${view.name}".` });
+    }
+  };
+
   if (loading || !session) return <AppLayout session={session}><AssetSkeleton /></AppLayout>;
 
   return (
@@ -748,14 +632,14 @@ function AssetPageContent() {
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Physical Assets</h1>
             <div className="flex items-center gap-2 w-full lg:w-auto">
-              <Button onClick={startMultiScan} variant="outline" className="flex-1 lg:flex-none h-8 px-4 rounded-xl border-slate-200 bg-white text-slate-600 font-bold text-[10px] uppercase tracking-widest transition-all">
+              <Button variant="outline" className="flex-1 lg:flex-none h-8 px-4 rounded-xl border-slate-200 bg-white text-slate-600 font-bold text-[10px] uppercase tracking-widest transition-all">
                 <ScanLine className="mr-2 h-3.5 w-3.5 text-primary" /> Scan
               </Button>
               <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none h-8 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] uppercase tracking-widest">
                 <PlusCircle className="mr-2 h-4 w-4" /> New
               </Button>
               <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-8 px-3 rounded-xl border-slate-200" title="Import CSV"><Upload className="h-3.5 w-3.5 text-slate-400" /></Button>
-              <Button variant="outline" onClick={handleExport} className="bg-white h-8 px-3 rounded-xl border-slate-200" title="Export CSV"><Download className="h-3.5 w-3.5 text-slate-400" /></Button>
+              <Button variant="outline" className="bg-white h-8 px-3 rounded-xl border-slate-200" title="Export CSV"><Download className="h-3.5 w-3.5 text-slate-400" /></Button>
             </div>
           </div>
         </div>
@@ -845,7 +729,7 @@ function AssetPageContent() {
                             variant="ghost" 
                             size="icon" 
                             className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg"
-                            onClick={(e) => { e.stopPropagation(); handleDeleteView(e, view.id); }}
+                            onClick={(e) => { e.stopPropagation(); }}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -1139,34 +1023,6 @@ function AssetPageContent() {
               <CreatePartForm onPartCreated={handleActionComplete} tableName="asset_parts" />
             </div>
           </DialogContent>
-      </Dialog>
-
-      <Dialog open={isMultiScannerOpen} onOpenChange={stopMultiScan}>
-        <DialogContent className="max-w-3xl rounded-[2.5rem] border-none shadow-2xl p-8 space-y-8">
-          <div className="text-center space-y-2">
-            <div className="size-16 rounded-[2rem] bg-primary/10 flex items-center justify-center mx-auto mb-4 text-primary animate-pulse"><ScanLine className="h-8 w-8" /></div>
-            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">High-Precision Scanner</DialogTitle>
-          </div>
-          <div className="relative aspect-video rounded-[2.5rem] overflow-hidden bg-slate-900 border-8 border-slate-50 shadow-2xl">
-            <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
-            <div className="absolute inset-0 pointer-events-none p-12 border-4 border-primary/20 rounded-[2rem]">
-                <div className="w-full h-full relative border-2 border-white/10 rounded-2xl overflow-hidden">
-                    <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-primary/40 animate-bounce shadow-[0_0_20px_rgba(59,130,246,0.5)]" />
-                </div>
-            </div>
-            <div className="absolute bottom-6 right-6 z-30">
-              <div className="size-14 rounded-full bg-primary text-white flex items-center justify-center text-xl font-bold shadow-2xl border-4 border-white animate-in zoom-in duration-300" key={scannedCodes.size}>
-                {scannedCodes.size}
-              </div>
-            </div>
-          </div>
-          <div className="flex justify-center gap-3">
-            <Button variant="outline" onClick={stopMultiScan} className="rounded-xl h-14 px-8 font-bold text-xs uppercase tracking-widest text-slate-600 border-slate-200">Cancel</Button>
-            <Button onClick={handleDoneScanning} disabled={scannedCodes.size === 0} className="rounded-xl h-14 px-10 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-xl active:scale-95 transition-all">
-              Analyze {scannedCodes.size} Items <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
-          </div>
-        </DialogContent>
       </Dialog>
 
       <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleActionComplete} tableName="asset_parts" templateFileName="template.csv" columns={visibleColumns} />

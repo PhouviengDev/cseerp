@@ -56,6 +56,7 @@ import type { Category, Group, Project, Uom, Location } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
+import { Textarea } from '@/components/ui/textarea';
 
 const formatWithCommas = (value: string | number | undefined | null) => {
   if (value === undefined || value === null || value === '') return '';
@@ -241,6 +242,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
   const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
+
     setIsUploading(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -255,11 +257,12 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
 
       const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(filePath);
       form.setValue('image_url', publicUrl, { shouldValidate: true });
-      toast({ title: 'Image uploaded successfully!' });
+      toast({ title: 'Image uploaded successfully!', description: 'The public URL has been set.' });
     } catch (error) {
       toast({ title: 'Upload Error', description: (error as Error).message, variant: 'destructive' });
     } finally {
       setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
@@ -629,7 +632,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                   <Popover open={recordDateOpen} onOpenChange={setRecordDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
+                        <Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
                           {field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}
                           <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
                         </Button>
