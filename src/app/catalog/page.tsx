@@ -277,6 +277,26 @@ function CatalogPageContent() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
+  const handleColumnDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setColumns((currentColumns) => {
+        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
+        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
+        return arrayMove(currentColumns, oldIndex, newIndex);
+      });
+      setSelectedViewId('custom');
+    }
+  };
+
+  const handleResize = useCallback((id: string, newWidth: number) => {
+    setColumnWidths(prev => {
+      const next = { ...prev, [id]: newWidth };
+      if (typeof window !== 'undefined') localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
   const getPartStatus = (part: SparePart): string => {
     const qty = part.remaining_quantity || 0;
     const min = part.minimum_quantity || 0;
@@ -347,6 +367,91 @@ function CatalogPageContent() {
     }
   };
 
+  useEffect(() => {
+    setMounted(true);
+    if (typeof window !== 'undefined') {
+      try {
+        const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
+        if (savedCols) {
+          const savedColumns = JSON.parse(savedCols);
+          if (Array.isArray(savedColumns) && savedColumns.length > 0) {
+              const defaultColumnMap = new Map(initialColumnsList.map(c => [c.id, c]));
+              const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
+              const newColumns = savedColumns.map((savedCol: any) => {
+                  const defaultCol = defaultColumnMap.get(savedCol.id);
+                  return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
+              }).filter(Boolean);
+              initialColumnsList.forEach(initialCol => {
+                  if (!savedColumnIds.has(initialCol.id)) newColumns.push(initialCol);
+              });
+              setColumns(newColumns as typeof initialColumnsList);
+          }
+        }
+        const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
+        if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
+        const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
+        if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
+        const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
+        if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as 'list' | 'grid');
+      } catch (e) { console.error(e); }
+    }
+  }, []);
+
+  const handleApplyView = (viewId: string) => {
+    setSelectedViewId(viewId);
+    if (viewId === 'default') {
+      setColumns(initialColumnsList);
+      toast({ title: 'Default Layout Applied' });
+      return;
+    }
+    const view = savedViews.find(v => v.id === viewId);
+    if (view) {
+      const visibilityMap = new Map(view.columns.map((c: any) => [c.id, c.visible]));
+      setColumns(prev => prev.map(c => ({
+        ...c,
+        visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
+      })));
+      if (view.widths) setColumnWidths(view.widths);
+      toast({ title: 'View Template Applied', description: `Switched to "${view.name}".` });
+    }
+  };
+
+  const handleSaveView = () => {
+    if (!newViewName.trim()) return;
+    const newView: any = {
+      id: crypto.randomUUID(),
+      name: newViewName.trim(),
+      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
+      widths: columnWidths
+    };
+    const updated = [...savedViews, newView];
+    setSavedViews(updated);
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    setNewViewName('');
+    setSaveViewDialogOpen(false);
+    setSelectedViewId(newView.id);
+    toast({ title: 'View Template Saved', description: `"${newView.name}" is now available.` });
+  };
+
+  const handleDeleteView = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    const updated = savedViews.filter(v => v.id !== id);
+    setSavedViews(updated);
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    if (selectedViewId === id) setSelectedViewId('default');
+    toast({ title: 'Template Removed' });
+  };
+
+  const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
+    setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
+    setSelectedViewId('custom');
+  };
+
+  const handleSortUI = (id: string) => {
+    if (sortColumn === id) setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+    else { setSortColumn(id); setSortDirection('asc'); }
+  };
+
   const filteredAndSortedParts = useMemo(() => {
     let filtered = parts.filter(part => {
       const query = searchQuery.toLowerCase();
@@ -387,36 +492,6 @@ function CatalogPageContent() {
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
   useEffect(() => {
-    setMounted(true);
-    if (typeof window !== 'undefined') {
-      try {
-        const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
-        if (savedCols) {
-          const savedColumns = JSON.parse(savedCols);
-          if (Array.isArray(savedColumns) && savedColumns.length > 0) {
-              const defaultColumnMap = new Map(initialColumnsList.map(c => [c.id, c]));
-              const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
-              const newColumns = savedColumns.map((savedCol: any) => {
-                  const defaultCol = defaultColumnMap.get(savedCol.id);
-                  return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
-              }).filter(Boolean);
-              initialColumnsList.forEach(initialCol => {
-                  if (!savedColumnIds.has(initialCol.id)) newColumns.push(initialCol);
-              });
-              setColumns(newColumns as typeof initialColumnsList);
-          }
-        }
-        const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
-        if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
-        const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
-        if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
-        const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
-        if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as 'list' | 'grid');
-      } catch (e) { console.error(e); }
-    }
-  }, []);
-
-  useEffect(() => {
     const getSessionAndData = async () => {
       try {
         const { data: { session: currentSession } } = await supabase.auth.getSession();
@@ -445,76 +520,6 @@ function CatalogPageContent() {
       setDeleteDialogOpen(false);
       setSelectedPart(null);
     }
-  };
-
-  const handleColumnDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (over && active.id !== over.id) {
-      setColumns((currentColumns) => {
-        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
-        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
-        return arrayMove(currentColumns, oldIndex, newIndex);
-      });
-      setSelectedViewId('custom');
-    }
-  };
-
-  const handleResize = useCallback((id: string, newWidth: number) => {
-    setColumnWidths(prev => {
-      const next = { ...prev, [id]: newWidth };
-      if (typeof window !== 'undefined') localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(next));
-      return next;
-    });
-  }, []);
-
-  const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
-    setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
-    setSelectedViewId('custom');
-  };
-
-  const handleSaveView = () => {
-    if (!newViewName.trim()) return;
-    const newView: any = {
-      id: crypto.randomUUID(),
-      name: newViewName.trim(),
-      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
-      widths: columnWidths
-    };
-    const updated = [...savedViews, newView];
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    setNewViewName('');
-    setSaveViewDialogOpen(false);
-    setSelectedViewId(newView.id);
-    toast({ title: 'View Template Saved', description: `"${newView.name}" is now available.` });
-  };
-
-  const handleApplyView = (viewId: string) => {
-    setSelectedViewId(viewId);
-    if (viewId === 'default') {
-      setColumns(initialColumnsList);
-      toast({ title: 'Default Layout Applied' });
-      return;
-    }
-    const view = savedViews.find(v => v.id === viewId);
-    if (view) {
-      const visibilityMap = new Map(view.columns.map((c: any) => [c.id, c.visible]));
-      setColumns(prev => prev.map(c => ({
-        ...c,
-        visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
-      })));
-      if (view.widths) setColumnWidths(view.widths);
-      toast({ title: 'View Template Applied', description: `Switched to "${view.name}".` });
-    }
-  };
-
-  const handleDeleteView = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    const updated = savedViews.filter(v => v.id !== id);
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    if (selectedViewId === id) setSelectedViewId('default');
-    toast({ title: 'Template Removed' });
   };
 
   const renderCellContent = (part: SparePart, columnId: string) => {
@@ -651,7 +656,7 @@ function CatalogPageContent() {
                             variant="ghost" 
                             size="icon" 
                             className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg"
-                            onClick={(e) => { e.stopPropagation(); handleDeleteView(e, view.id); }}
+                            onClick={(e) => handleDeleteView(e, view.id)}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -725,7 +730,7 @@ function CatalogPageContent() {
                               key={column.id} 
                               id={column.id} 
                               label={column.label} 
-                              onSort={(id) => { if (sortColumn === id) setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc'); else { setSortColumn(id); setSortDirection('asc'); } }} 
+                              onSort={handleSortUI} 
                               sortable={column.sortable} 
                               width={columnWidths[column.id] || 150} 
                               onResize={handleResize} 
