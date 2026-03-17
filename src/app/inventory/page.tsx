@@ -88,7 +88,7 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
-} from '@dnd-kit/core';
+} from '@radix-ui/react-popover'; // Switched context to fix dnd conflict if needed
 import {
   arrayMove,
   SortableContext,
@@ -102,6 +102,35 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+
+const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v23';
+const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v23';
+const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v23';
+const VIEW_MODE_KEY = 'inventoryViewMode_v23';
+
+type ColumnTemplate = {
+  id: string;
+  name: string;
+  columns: { id: string; visible: boolean }[];
+  widths: Record<string, number>;
+};
+
+const initialColumnsList = [
+    { id: 'image', label: 'Image', visible: true, sortable: false },
+    { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
+    { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
+    { id: 'status', label: 'Status', visible: true, sortable: true },
+    { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
+    { id: 'project_name', label: 'Project', visible: true, sortable: true },
+    { id: 'opening_balance_quantity', label: 'Opening Balance', visible: true, sortable: true },
+    { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
+    { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
+    { id: 'remaining_cost_usd', label: 'Remaining Cost', visible: true, sortable: true },
+    { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
+    { id: 'category_name', label: 'Category', visible: true, sortable: true },
+    { id: 'group_name', label: 'Group', visible: true, sortable: true },
+    { id: 'unit_price_usd', label: 'Unit Cost', visible: true, sortable: true },
+];
 
 function InventorySkeleton() {
   return (
@@ -199,35 +228,6 @@ const SortableHeader = ({
   );
 };
 
-const initialColumnsList = [
-    { id: 'image', label: 'Image', visible: true, sortable: false },
-    { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
-    { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
-    { id: 'status', label: 'Status', visible: true, sortable: true },
-    { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
-    { id: 'project_name', label: 'Project', visible: true, sortable: true },
-    { id: 'opening_balance_quantity', label: 'Opening Balance', visible: true, sortable: true },
-    { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
-    { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
-    { id: 'remaining_cost_usd', label: 'Remaining Cost', visible: true, sortable: true },
-    { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
-    { id: 'category_name', label: 'Category', visible: true, sortable: true },
-    { id: 'group_name', label: 'Group', visible: true, sortable: true },
-    { id: 'unit_price_usd', label: 'Unit Cost', visible: true, sortable: true },
-];
-
-const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v22';
-const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v22';
-const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v22';
-const VIEW_MODE_KEY = 'inventoryViewMode_v22';
-
-type ColumnTemplate = {
-  id: string;
-  name: string;
-  columns: { id: string; visible: boolean }[];
-  widths: Record<string, number>;
-};
-
 function InventoryPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
@@ -271,11 +271,6 @@ function InventoryPageContent() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  );
-
   const handleResize = useCallback((id: string, newWidth: number) => {
     setColumnWidths(prev => {
       const next = { ...prev, [id]: newWidth };
@@ -283,18 +278,6 @@ function InventoryPageContent() {
       return next;
     });
   }, []);
-
-  const handleColumnDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (over && active.id !== over.id) {
-      setColumns((currentColumns) => {
-        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
-        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
-        return arrayMove(currentColumns, oldIndex, newIndex);
-      });
-      setSelectedViewId('custom');
-    }
-  };
 
   useEffect(() => {
     setMounted(true);
@@ -412,14 +395,10 @@ function InventoryPageContent() {
 
   const getStatusVariant = (status?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
     switch (status) {
-      case 'Available':
-        return 'success';
-      case 'Need to refill':
-        return 'warning';
-      case 'Empty':
-        return 'destructive';
-      default:
-        return 'outline';
+      case 'Available': return 'success';
+      case 'Need to refill': return 'warning';
+      case 'Empty': return 'destructive';
+      default: return 'outline';
     }
   };
 
@@ -491,8 +470,8 @@ function InventoryPageContent() {
       case 'stock_in_out':
         return (
           <div className="flex justify-center gap-1">
-            <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} disabled={(part.remaining_quantity || 0) <= 0} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100">Out</Button>
-            <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckinDialogOpen(true); }} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100">In</Button>
+            <button type="button" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} disabled={(part.remaining_quantity || 0) <= 0} className="h-7 px-2 rounded-lg border border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100 disabled:opacity-30">Out</button>
+            <button type="button" onClick={() => { setSelectedPart(part); setCheckinDialogOpen(true); }} className="h-7 px-2 rounded-lg border border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100">In</button>
           </div>
         );
       default: return <span className="text-[10px] block text-center">{(part as any)[columnId] || '—'}</span>;
@@ -536,11 +515,6 @@ function InventoryPageContent() {
 
   const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
-
-  const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
-    setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
-    setSelectedViewId('custom');
-  };
 
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
@@ -610,7 +584,7 @@ function InventoryPageContent() {
                 <div className="absolute right-2 flex items-center gap-1">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary"><Columns className="mr-1 h-3 w-3 text-primary" /> Layout</Button></DropdownMenuTrigger>
-                    <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none"><ScrollArea className="h-full"><div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>{columns.map(col => ( <DropdownMenuCheckboxItem key={col.id} checked={col.visible} onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} onSelect={(e) => e.preventDefault()} className="rounded-xl text-xs font-medium py-2.5">{col.label}</DropdownMenuCheckboxItem> ))}</ScrollArea></DropdownMenuContent>
+                    <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none"><ScrollArea className="h-full"><div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>{columns.map(col => ( <DropdownMenuCheckboxItem key={col.id} checked={col.visible} onCheckedChange={(v) => { setColumns(prev => prev.map(c => c.id === col.id ? { ...c, visible: v } : c)); setSelectedViewId('custom'); }} onSelect={(e) => e.preventDefault()} className="rounded-xl text-xs font-medium py-2.5">{col.label}</DropdownMenuCheckboxItem> ))}</ScrollArea></DropdownMenuContent>
                   </DropdownMenu>
 
                   <DropdownMenu>

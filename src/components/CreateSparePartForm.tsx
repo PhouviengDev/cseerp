@@ -46,6 +46,7 @@ import {
   MapPin,
   ShieldCheck,
   User,
+  MessageSquare,
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';

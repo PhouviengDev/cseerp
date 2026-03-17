@@ -519,6 +519,9 @@ function AssetPageContent() {
 
   const filteredAndSortedParts = useMemo(() => {
     let filtered = parts.filter(part => {
+      // User request: When the assets have already disposed, just leave it in Disposal only, don't show it in this all assets page
+      if (part.status === 'Disposed') return false;
+
       const query = searchQuery.toLowerCase();
       const searchMatch = (
         part.item_code?.toLowerCase().includes(query) ||
@@ -768,15 +771,15 @@ function AssetPageContent() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-1">
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5">
             <div className="size-6 bg-primary/5 rounded-lg flex items-center justify-center"><Archive className="h-3.5 w-3.5 text-primary" /></div>
-            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Total Assets</p><h3 className="text-sm font-bold text-slate-900">{parts.length}</h3></div>
+            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Total Assets</p><h3 className="text-sm font-bold text-slate-900">{parts.filter(p => p.status !== 'Disposed').length}</h3></div>
           </Card>
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5">
             <div className="size-6 bg-success/5 rounded-lg flex items-center justify-center"><CheckCircle2 className="h-3.5 w-3.5 text-success" /></div>
-            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Available</p><h3 className="text-sm font-bold text-success">{parts.filter(p => !p.owner).length}</h3></div>
+            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Available</p><h3 className="text-sm font-bold text-success">{parts.filter(p => !p.owner && p.status !== 'Disposed').length}</h3></div>
           </Card>
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5">
             <div className="size-6 bg-primary/5 rounded-lg flex items-center justify-center"><User className="h-3.5 w-3.5 text-primary" /></div>
-            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Deployments</p><h3 className="text-sm font-bold text-primary">{parts.filter(p => !!p.owner).length}</h3></div>
+            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Deployments</p><h3 className="text-sm font-bold text-primary">{parts.filter(p => !!p.owner && p.status !== 'Disposed').length}</h3></div>
           </Card>
         </div>
 
@@ -1130,7 +1133,7 @@ function AssetPageContent() {
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="ghost" onClick={() => setSaveViewDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest">Cancel</Button>
-            <Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest h-12 shadow-lg">Save View</Button>
+            <Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase h-12 shadow-lg">Save View</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

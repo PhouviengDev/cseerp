@@ -112,10 +112,10 @@ import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v22';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v22';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v22';
-const VIEW_MODE_KEY = 'catalogViewMode_v22';
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v23';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v23';
+const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v23';
+const VIEW_MODE_KEY = 'catalogViewMode_v23';
 
 type ColumnTemplate = {
   id: string;
@@ -123,6 +123,35 @@ type ColumnTemplate = {
   columns: { id: string; visible: boolean }[];
   widths: Record<string, number>;
 };
+
+const initialColumnsList = [
+    { id: 'image', label: 'Image', visible: true, sortable: false },
+    { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
+    { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
+    { id: 'status', label: 'Status', visible: true, sortable: true },
+    { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
+    { id: 'project_name', label: 'Project', visible: true, sortable: true },
+    { id: 'opening_balance_quantity', label: 'Opening Balance', visible: true, sortable: true },
+    { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
+    { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
+    { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
+    { id: 'category_name', label: 'Category', visible: true, sortable: true },
+    { id: 'group_name', label: 'Group', visible: true, sortable: true },
+    { id: 'unit_price_usd', label: 'Unit Price', visible: true, sortable: true },
+    { id: 'remaining_cost_usd', label: 'Remaining Cost', visible: true, sortable: true },
+];
+
+function CatalogSkeleton() {
+  return (
+    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
+      <Skeleton className="h-4 w-48 rounded-md" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
+      </div>
+      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
+    </div>
+  );
+}
 
 const SortableHeader = ({ 
   id, 
@@ -207,23 +236,6 @@ const SortableHeader = ({
     </TableHead>
   );
 };
-
-const initialColumnsList = [
-    { id: 'image', label: 'Image', visible: true, sortable: false },
-    { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
-    { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
-    { id: 'status', label: 'Status', visible: true, sortable: true },
-    { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
-    { id: 'project_name', label: 'Project', visible: true, sortable: true },
-    { id: 'opening_balance_quantity', label: 'Opening Balance', visible: true, sortable: true },
-    { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
-    { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
-    { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
-    { id: 'category_name', label: 'Category', visible: true, sortable: true },
-    { id: 'group_name', label: 'Group', visible: true, sortable: true },
-    { id: 'unit_price_usd', label: 'Unit Price', visible: true, sortable: true },
-    { id: 'remaining_cost_usd', label: 'Remaining Cost', visible: true, sortable: true },
-];
 
 function CatalogPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -582,7 +594,7 @@ function CatalogPageContent() {
     }
   };
 
-  if (!mounted || loading || !session) return <AppLayout session={null}><div className="p-8 space-y-5 bg-[#F5F2ED] min-h-full"><Skeleton className="h-4 w-48"/><Skeleton className="h-20 w-full"/><Skeleton className="h-[500px] w-full"/></div></AppLayout>;
+  if (!mounted || loading || !session) return <AppLayout session={null}><CatalogSkeleton /></AppLayout>;
 
   return (
     <AppLayout session={session}>
