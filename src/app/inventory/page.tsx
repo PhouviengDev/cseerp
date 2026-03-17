@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'react';
@@ -109,10 +110,10 @@ import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v26';
-const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v26';
-const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v26';
-const VIEW_MODE_KEY = 'inventoryViewMode_v26';
+const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v28';
+const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v28';
+const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v28';
+const VIEW_MODE_KEY = 'inventoryViewMode_v28';
 
 type ColumnTemplate = {
   id: string;
@@ -608,7 +609,7 @@ function InventoryPageContent() {
         <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
             <div className="relative flex-1 w-full flex items-center px-1">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-                <Input placeholder="Search item code or name..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 pr-24 h-8 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-[10px] w-full" />
+                <Input placeholder="Search item code or name..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 pr-24 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-[10px] w-full" />
                 <div className="absolute right-2 flex items-center gap-1">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary"><Columns className="mr-1 h-3 w-3 text-primary" /> Layout</Button></DropdownMenuTrigger>
@@ -617,7 +618,7 @@ function InventoryPageContent() {
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
+                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
                         <div className="flex items-center">
                           <List className="h-3 w-3 mr-1 text-primary" />
                           <span className="truncate">
@@ -780,11 +781,11 @@ function InventoryPageContent() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8"><div className="flex items-center gap-2 px-2"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inventory Scope</span><span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span></div><div className="h-4 w-px bg-slate-300 hidden sm:block" /><div className="flex items-center gap-3"><span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span><Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}><SelectTrigger className="w-[60px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs"><SelectValue /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl">{[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}</SelectContent></Select></div></div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" suppressHydrationWarning>Previous</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Previous</Button>
             <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">
               Page {page} of {totalPages || 1}
             </div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" suppressHydrationWarning>Next</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Next</Button>
           </div>
         </div>
       </div>
@@ -872,7 +873,7 @@ function InventoryPageContent() {
       )}
 
       <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleActionComplete} tableName="inventory_parts" templateFileName="inventory_parts_template.csv" columns={visibleColumns} />
-    </div>
+    </AppLayout>
   );
 }
 

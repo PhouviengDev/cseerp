@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useRef, useMemo } from 'react';
@@ -35,7 +36,7 @@ import {
 } from 'lucide-react';
 import { startOfMonth, endOfMonth, eachDayOfInterval, format, isToday } from 'date-fns';
 import { TransactionType } from '@/types';
-import type { Location, PartType, Transaction } from '@/types';
+import type { Location, PartType, Transaction, Project } from '@/types';
 import { Bar, BarChart, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Bar as RechartsBar } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -148,13 +149,15 @@ export default function Home() {
           { data: ipData },
           { count: apCount },
           { data: allTransactions },
-          { data: locationsData }
+          { data: locationsData },
+          { data: projectsData }
         ] = await Promise.all([
           spQuery,
           ipQuery,
           apQuery,
           allTransQuery,
-          supabase.from('locations').select('*').order('name', { ascending: true })
+          supabase.from('locations').select('*').order('name', { ascending: true }),
+          supabase.from('projects').select('*')
         ]);
 
         const transMap = new Map<string, { received: number, issued: number }>();
