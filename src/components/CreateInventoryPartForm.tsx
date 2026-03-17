@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -290,8 +289,6 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
       setIsSubmitting(false);
     }
   }
-
-  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl overflow-hidden";
 
   return (
     <Form {...form}>

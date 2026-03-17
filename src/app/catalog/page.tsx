@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'react';
@@ -397,7 +396,8 @@ function CatalogPageContent() {
       const transMap = new Map<string, { received: number, issued: number }>();
       (transRes.data || []).forEach(t => {
         if (!t.item_code) return;
-        const key = `${String(t.item_code).trim()}_${t.location_id || ''}`;
+        const normalizedCode = String(t.item_code).trim();
+        const key = `${normalizedCode}_${t.location_id || ''}`;
         const current = transMap.get(key) || { received: 0, issued: 0 };
         if (t.transaction_type === 'Receive') current.received += (t.received_quantity || 0);
         else if (t.transaction_type === 'Issue') current.issued += (t.issued_quantity || 0);
@@ -410,7 +410,8 @@ function CatalogPageContent() {
       setAllGroups(groupsRes.data || []);
 
       const mergedParts = (partsRes.data || []).map(part => {
-        const key = `${String(part.item_code).trim()}_${part.location_id || ''}`;
+        const normalizedCode = String(part.item_code).trim();
+        const key = `${normalizedCode}_${part.location_id || ''}`;
         const aggregates = transMap.get(key) || { received: 0, issued: 0 };
         const remaining = Math.max(0, (part.opening_balance_quantity || 0) + aggregates.received - aggregates.issued);
         return {

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -47,7 +46,7 @@ const NUMERIC_COLUMNS = [
 ];
 
 const DATE_COLUMNS = [
-  'purchase_date', 'receive_date', 'warranty_expiry', 'end_of_life_date'
+  'purchase_date', 'receive_date', 'warranty_expiry', 'end_of_life_date', 'record_date'
 ];
 
 const PRIMITIVE_DB_COLUMNS = [
@@ -105,6 +104,32 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
   const [file, setFile] = useState<File | null>(null);
   const [isImporting, setIsImporting] = useState(false);
   const { toast } = useToast();
+
+  const parseCSVDate = (dateStr: any) => {
+    if (!dateStr) return null;
+    const str = String(dateStr).trim();
+    if (!str) return null;
+
+    // Handle DD/MM/YYYY or DD-MM-YYYY
+    const dmyMatch = str.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+    if (dmyMatch) {
+      const day = dmyMatch[1].padStart(2, '0');
+      const month = dmyMatch[2].padStart(2, '0');
+      const year = dmyMatch[3];
+      return `${year}-${month}-${day}`;
+    }
+
+    // Handle YYYY/MM/DD or YYYY-MM-DD
+    const isoMatch = str.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);
+    if (isoMatch) {
+      const year = isoMatch[1];
+      const month = isoMatch[2].padStart(2, '0');
+      const day = isoMatch[3].padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    return str;
+  };
 
   const handleDownloadTemplate = () => {
     const headers = tableName === 'asset_parts' ? ASSET_IMPORT_HEADERS : columns.map(c => c.label);
@@ -256,6 +281,8 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                                 const cleaned = String(val).replace(/[$,]/g, '').trim();
                                 const num = parseFloat(cleaned);
                                 part[dbKey] = isNaN(num) ? 0 : num;
+                            } else if (DATE_COLUMNS.includes(dbKey)) {
+                                part[dbKey] = parseCSVDate(val);
                             } else part[dbKey] = val;
                         }
                     });
