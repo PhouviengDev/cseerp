@@ -155,7 +155,7 @@ export default function ScanBarcodePage() {
   
   // Pagination State
   const [page, setPage] = useState(1);
-  const [rowsPerPage, setRowsPerPage] = useState(24);
+  const [rowsPerPage, setRowsPerPage] = useState(20);
   
   const router = useRouter();
   const { toast } = useToast();
@@ -424,7 +424,7 @@ export default function ScanBarcodePage() {
                 <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
                     <SelectTrigger className="w-[70px] h-8 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]"><SelectValue /></SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl">
-                      {[24, 48, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}
+                      {[10, 20, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}
                     </SelectContent>
                 </Select>
             </div>
