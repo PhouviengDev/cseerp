@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'rea
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { AppLayout } from '@/components/AppLayout';
 import type { SparePart, Location, Project, Category, Group, PartType, Uom } from '@/types';
 import {
@@ -261,7 +262,7 @@ function InventoryPageContent() {
       minimum_quantity: 100, category_name: 150, group_name: 150, unit_price_usd: 120, project_name: 150,
   }));
 
-  const [savedViews, setSavedViews] = useState<ColumnTemplate[]>([]);
+  const [savedViews, setSavedViews] = useState<any[]>([]);
   const [isSaveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
   const [newViewName, setNewViewName] = useState('');
   const [selectedViewId, setSelectedViewId] = useState<string>('default');
@@ -435,10 +436,12 @@ function InventoryPageContent() {
 
   useEffect(() => {
     const getSessionAndData = async () => {
-      const { data: { session: currentSession } } = await supabase.auth.getSession();
-      if (!currentSession) { router.push('/login'); return; }
-      setSession(currentSession);
-      await fetchParts();
+      try {
+        const { data: { session: currentSession } } = await supabase.auth.getSession();
+        if (!currentSession) { router.push('/login'); return; }
+        setSession(currentSession);
+        await fetchParts();
+      } catch (err) { console.error(err); }
     };
     if (mounted) getSessionAndData();
   }, [router, toast, mounted]);
@@ -469,7 +472,7 @@ function InventoryPageContent() {
 
   const handleSaveView = () => {
     if (!newViewName.trim()) return;
-    const newView: ColumnTemplate = {
+    const newView: any = {
       id: crypto.randomUUID(),
       name: newViewName.trim(),
       columns: columns.map(c => ({ id: c.id, visible: c.visible })),
@@ -515,7 +518,7 @@ function InventoryPageContent() {
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
       case 'image': return <span className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div></span>;
-      case 'item_code': return <span className="font-bold text-foreground font-mono text-[10px] block text-center">{part.item_code}</span>;
+      case 'item_code': return <Link href={`/asset/${part.id}`} className="font-bold text-foreground font-mono text-[10px] block text-center">{part.item_code}</Link>;
       case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
       case 'project_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).project_name || '—'}</span>;
       case 'opening_balance_quantity': return <span className="text-[11px] font-bold text-slate-500 block text-center">{part.opening_balance_quantity || 0}</span>;

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'rea
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { AppLayout } from '@/components/AppLayout';
 import type { SparePart, Location, Project, Category, Group, PartType, Floor, Department, Type, Color, Condition } from '@/types';
 import { TransactionType } from '@/types';
@@ -269,7 +270,7 @@ const initialColumnsList = [
     { id: 'department_name', label: 'Department', visible: true, sortable: true },
     { id: 'condition', label: 'Condition', visible: true, sortable: true },
     { id: 'owner', label: 'Owner', visible: true, sortable: true },
-  ];
+];
 
 function AssetPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -315,7 +316,7 @@ function AssetPageContent() {
   }));
 
   const [isInitialLoad, setIsInitialLoad] = useState(true);
-  const [savedViews, setSavedViews] = useState<ColumnTemplate[]>([]);
+  const [savedViews, setSavedViews] = useState<any[]>([]);
   const [isSaveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
   const [newViewName, setNewViewName] = useState('');
   const [selectedViewId, setSelectedViewId] = useState<string>('default');
@@ -453,7 +454,7 @@ function AssetPageContent() {
 
   const handleSaveView = () => {
     if (!newViewName.trim()) return;
-    const newView: ColumnTemplate = {
+    const newView: any = {
       id: crypto.randomUUID(),
       name: newViewName.trim(),
       columns: columns.map(c => ({ id: c.id, visible: c.visible })),

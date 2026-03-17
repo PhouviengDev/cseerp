@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'rea
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, PartType, Category, Group, Project, Uom, Location } from '@/types';
-import { TransactionType } from '@/types';
+import type { SparePart, Category, Group, Project, Uom, Location } from '@/types';
 import {
   Table,
   TableBody,
@@ -263,7 +263,7 @@ function CatalogPageContent() {
       unit_of_measure: 120,
   }));
 
-  const [savedViews, setSavedViews] = useState<ColumnTemplate[]>([]);
+  const [savedViews, setSavedViews] = useState<any[]>([]);
   const [isSaveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
   const [newViewName, setNewViewName] = useState('');
   const [selectedViewId, setSelectedViewId] = useState<string>('default');
@@ -502,7 +502,7 @@ function CatalogPageContent() {
 
   const handleSaveView = () => {
     if (!newViewName.trim()) return;
-    const newView: ColumnTemplate = {
+    const newView: any = {
       id: crypto.randomUUID(),
       name: newViewName.trim(),
       columns: columns.map(c => ({ id: c.id, visible: c.visible })),
@@ -635,7 +635,7 @@ function CatalogPageContent() {
                           Unsaved Custom View
                         </DropdownMenuItem>
                       )}
-                      {savedTemplates.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
+                      {savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
                       {savedViews.map(view => (
                         <div key={view.id} className="flex items-center justify-between group px-1 py-0.5">
                           <DropdownMenuItem 
