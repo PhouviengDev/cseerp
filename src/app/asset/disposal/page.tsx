@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState, useCallback } from 'react';
@@ -187,7 +186,47 @@ export default function DisposalPage() {
   const [columns, setColumns] = useState(initialColumns);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
 
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [sortColumn, setSortColumn] = useState<string | null>('dispose_date');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
+
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  const filteredAndSortedParts = useMemo(() => {
+    let filtered = parts.filter(part => {
+      const query = searchQuery.toLowerCase();
+      return (
+        part.item_code?.toLowerCase().includes(query) ||
+        part.item_name?.toLowerCase().includes(query) ||
+        part.serial_number?.toLowerCase().includes(query)
+      );
+    });
+
+    if (sortColumn) {
+      filtered.sort((a, b) => {
+        const aVal = (a as any)[sortColumn];
+        const bVal = (b as any)[sortColumn];
+        if (!aVal) return 1; if (!bVal) return -1;
+        const order = sortDirection === 'asc' ? 1 : -1;
+        return aVal < bVal ? -order : aVal > bVal ? order : 0;
+      });
+    }
+    return filtered;
+  }, [parts, searchQuery, sortColumn, sortDirection]);
+
+  const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
+  const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
+
+  // Stats calculation
+  const totalRetired = useMemo(() => parts.length, [parts]);
+  const totalValueRetired = useMemo(() => parts.reduce((acc, p) => acc + (p.equivalent_in_usd || 0), 0), [parts]);
+  const recentRetired = useMemo(() => parts.filter(p => p.dispose_date && isAfter(new Date(p.dispose_date), subDays(new Date(), 30))).length, [parts]);
 
   useEffect(() => {
     setIsInitialLoad(true);
@@ -224,11 +263,6 @@ export default function DisposalPage() {
     }
   }, [columns, isInitialLoad]);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  );
-  
   const handleColumnDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (over && active.id !== over.id) {
@@ -239,11 +273,6 @@ export default function DisposalPage() {
       });
     }
   };
-
-  const [page, setPage] = useState(1);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [sortColumn, setSortColumn] = useState<string | null>('dispose_date');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
   const fetchParts = async () => {
     try {
@@ -293,7 +322,11 @@ export default function DisposalPage() {
     const csvData = filteredAndSortedParts.map(part => {
       const row: any = {};
       visibleColumns.forEach(col => {
-        row[col.label] = (part as any)[col.id] || '';
+        let val = (part as any)[col.id] || '';
+        if (col.id === 'dispose_date' || col.id === 'purchase_date') {
+            val = val ? format(new Date(val), 'dd/MM/yyyy') : '';
+        }
+        row[col.label] = val;
       });
       return row;
     });
@@ -302,43 +335,15 @@ export default function DisposalPage() {
     const link = document.createElement('a');
     link.setAttribute('href', URL.createObjectURL(blob));
     link.setAttribute('download', 'disposed_assets.csv');
+    document.body.appendChild(link);
     link.click();
+    document.body.removeChild(link);
   };
 
   const handleSort = (column: string) => {
     if (sortColumn === column) setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
     else { setSortColumn(column); setSortDirection('asc'); }
   };
-
-  const filteredAndSortedParts = useMemo(() => {
-    let filtered = parts.filter(part => {
-      const query = searchQuery.toLowerCase();
-      return (
-        part.item_code?.toLowerCase().includes(query) ||
-        part.item_name?.toLowerCase().includes(query) ||
-        part.serial_number?.toLowerCase().includes(query)
-      );
-    });
-
-    if (sortColumn) {
-      filtered.sort((a, b) => {
-        const aVal = (a as any)[sortColumn];
-        const bVal = (b as any)[sortColumn];
-        if (!aVal) return 1; if (!bVal) return -1;
-        const order = sortDirection === 'asc' ? 1 : -1;
-        return aVal < bVal ? -order : aVal > bVal ? order : 0;
-      });
-    }
-    return filtered;
-  }, [parts, searchQuery, sortColumn, sortDirection]);
-
-  const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
-  const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
-
-  // Stats calculation
-  const totalRetired = parts.length;
-  const totalValueRetired = parts.reduce((acc, p) => acc + (p.equivalent_in_usd || 0), 0);
-  const recentRetired = parts.filter(p => p.dispose_date && isAfter(new Date(p.dispose_date), subDays(new Date(), 30))).length;
 
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
@@ -353,7 +358,7 @@ export default function DisposalPage() {
           </Badge>
         </div>
       );
-      case 'dispose_date': return <span className="text-xs text-muted-foreground block text-center">{part.dispose_date ? format(new Date(part.dispose_date), 'MMM d, yyyy') : 'N/A'}</span>;
+      case 'dispose_date': return <span className="text-xs text-muted-foreground block text-center">{part.dispose_date ? format(new Date(part.dispose_date), 'dd/MM/yyyy') : 'N/A'}</span>;
       case 'disposed_by': return (
         <div className="flex items-center justify-center gap-2">
           <div className="size-6 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 border border-slate-200">

@@ -189,7 +189,8 @@ const SortableHeader = ({
             </span>
             {sortable ? (
                 <button 
-                  onClick={() => onSort(id)} 
+                  type="button"
+                  onClick={() => onSort?.(id)} 
                   className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
                 >
                   <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 group-hover/btn:text-slate-900 text-center whitespace-normal break-words leading-tight">
@@ -360,6 +361,60 @@ function AssetPageContent() {
     }
   };
 
+  const filteredAndSortedParts = useMemo(() => {
+    let filtered = parts.filter(part => {
+      if (part.status === 'Disposed') return false;
+      const query = searchQuery.toLowerCase();
+      const searchMatch = (
+        part.item_code?.toLowerCase().includes(query) ||
+        part.item_name?.toLowerCase().includes(query) ||
+        part.owner?.toLowerCase().includes(query) ||
+        part.location_details?.toLowerCase().includes(query)
+      );
+      const projectMatch = selectedProjects.length === 0 || selectedProjects.includes(part.project_id || '');
+      const actualCategoryId = part.category_id || part.groups?.category_id || '';
+      const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(actualCategoryId);
+      const groupMatch = selectedGroups.length === 0 || selectedGroups.includes(part.group_id || '');
+      return searchMatch && projectMatch && categoryMatch && groupMatch;
+    });
+
+    if (sortColumn) {
+      filtered.sort((a, b) => {
+        const getNestedValue = (part: SparePart, column: string) => {
+          switch(column) {
+            case 'category_name': return part.groups?.categories?.name;
+            case 'group_name': return part.groups?.name;
+            case 'location_name': return part.locations?.name;
+            case 'type_name': return part.types?.name;
+            case 'color_name': return (part as any).colors?.name;
+            case 'department_name': return part.departments?.name;
+            case 'project_name': return part.projects?.name;
+            case 'floor_name': return part.floors?.name;
+            case 'status': return part.owner ? 'Deployed' : (part.status || 'Ready to Deploy');
+            case 'useful_life': return part.useful_life || part.groups?.useful_life || 0;
+            default: return (part as any)[column];
+          }
+        }
+        let aVal = getNestedValue(a, sortColumn);
+        let bVal = getNestedValue(b, sortColumn);
+        if (aVal === bVal) return 0;
+        if (!aVal) return 1; if (!bVal) return -1;
+        const order = sortDirection === 'asc' ? 1 : -1;
+        if (typeof aVal === 'number' && typeof bValue === 'number') return (aVal - bVal) * order;
+        return String(aVal).localeCompare(String(bVal)) * order;
+      });
+    }
+    return filtered;
+  }, [parts, searchQuery, selectedProjects, selectedCategories, selectedGroups, sortColumn, sortDirection]);
+  
+  const paginatedParts = useMemo(() => {
+    const start = (page - 1) * rowsPerPage;
+    return filteredAndSortedParts.slice(start, start + rowsPerPage);
+  }, [filteredAndSortedParts, page, rowsPerPage]);
+
+  const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
+  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
+
   useEffect(() => {
     setMounted(true);
     setIsInitialLoad(true);
@@ -514,61 +569,6 @@ function AssetPageContent() {
       setSortDirection('asc');
     }
   };
-
-  const filteredAndSortedParts = useMemo(() => {
-    let filtered = parts.filter(part => {
-      // Hide already disposed assets from All Assets page
-      if (part.status === 'Disposed') return false;
-
-      const query = searchQuery.toLowerCase();
-      const searchMatch = (
-        part.item_code?.toLowerCase().includes(query) ||
-        part.item_name?.toLowerCase().includes(query) ||
-        part.owner?.toLowerCase().includes(query) ||
-        part.location_details?.toLowerCase().includes(query)
-      );
-      const projectMatch = selectedProjects.length === 0 || selectedProjects.includes(part.project_id || '');
-      const actualCategoryId = part.category_id || part.groups?.category_id || '';
-      const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(actualCategoryId);
-      const groupMatch = selectedGroups.length === 0 || selectedGroups.includes(part.group_id || '');
-      return searchMatch && projectMatch && categoryMatch && groupMatch;
-    });
-
-    if (sortColumn) {
-      filtered.sort((a, b) => {
-        const getNestedValue = (part: SparePart, column: string) => {
-          switch(column) {
-            case 'category_name': return part.groups?.categories?.name;
-            case 'group_name': return part.groups?.name;
-            case 'location_name': return part.locations?.name;
-            case 'type_name': return part.types?.name;
-            case 'color_name': return (part as any).colors?.name;
-            case 'department_name': return part.departments?.name;
-            case 'project_name': return part.projects?.name;
-            case 'floor_name': return part.floors?.name;
-            case 'status': return part.owner ? 'Deployed' : (part.status || 'Ready to Deploy');
-            case 'useful_life': return part.useful_life || part.groups?.useful_life || 0;
-            default: return (part as any)[column];
-          }
-        }
-        let aVal = getNestedValue(a, sortColumn);
-        let bVal = getNestedValue(b, sortColumn);
-        if (aVal === bVal) return 0;
-        if (!aVal) return 1; if (!bVal) return -1;
-        const order = sortDirection === 'asc' ? 1 : -1;
-        if (typeof aVal === 'number' && typeof bValue === 'number') return (aVal - bVal) * order;
-        return String(aVal).localeCompare(String(bVal)) * order;
-      });
-    }
-    return filtered;
-  }, [parts, searchQuery, selectedProjects, selectedCategories, selectedGroups, sortColumn, sortDirection]);
-  
-  const paginatedParts = useMemo(() => {
-    const start = (page - 1) * rowsPerPage;
-    return filteredAndSortedParts.slice(start, start + rowsPerPage);
-  }, [filteredAndSortedParts, page, rowsPerPage]);
-
-  const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
 
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
@@ -737,8 +737,6 @@ function AssetPageContent() {
       setSelectedPart(null);
     }
   };
-
-  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
   if (loading || !session) return <AppLayout session={session}><AssetSkeleton /></AppLayout>;
 
@@ -1008,7 +1006,7 @@ function AssetPageContent() {
                     <div className="flex flex-col items-end gap-1.5">
                       <Badge 
                         variant={part.status === 'Disposed' ? 'destructive' : part.owner ? 'default' : 'success'} 
-                        className="text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 border-none shadow-sm"
+                        className="text-[8px] font-bold uppercase tracking-widest px-2.5 py-0.5 border-none shadow-sm"
                       >
                         {part.status === 'Disposed' ? 'Disposed' : part.owner ? 'Deployed' : (part.status || 'Ready to Deploy')}
                       </Badge>

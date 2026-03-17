@@ -523,6 +523,7 @@ function CatalogPageContent() {
 
   const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
+  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
   const handleDeleteConfirm = async () => {
     if (!selectedPart) return;
@@ -579,8 +580,6 @@ function CatalogPageContent() {
   };
 
   if (!mounted || loading || !session) return <AppLayout session={null}><CatalogSkeleton /></AppLayout>;
-
-  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
   return (
     <AppLayout session={session}>

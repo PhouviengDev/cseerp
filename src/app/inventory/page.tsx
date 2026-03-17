@@ -220,7 +220,7 @@ const SortableHeader = ({
             
             <div 
               onMouseDown={handleMouseDown}
-              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover/header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
+              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover:header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
             />
         </div>
     </TableHead>
@@ -294,148 +294,6 @@ function InventoryPageContent() {
     }
   };
 
-  useEffect(() => {
-    setMounted(true);
-    if (typeof window !== 'undefined') {
-      try {
-        const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
-        if (savedCols) {
-          const savedColumns = JSON.parse(savedCols);
-          if (Array.isArray(savedColumns) && savedColumns.length > 0) {
-              const defaultColumnMap = new Map(initialColumnsList.map(c => [c.id, c]));
-              const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
-              const newColumns = savedColumns.map((savedCol: any) => {
-                  const defaultCol = defaultColumnMap.get(savedCol.id);
-                  return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
-              }).filter(Boolean);
-              initialColumnsList.forEach(initialCol => {
-                  if (!savedColumnIds.has(initialCol.id)) newColumns.push(initialCol);
-              });
-              setColumns(newColumns as typeof initialColumnsList);
-          }
-        }
-        const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
-        if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
-        const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
-        if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
-        const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
-        if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as 'list' | 'grid');
-      } catch (e) { console.error(e); }
-    }
-  }, []);
-
-  const handleSaveView = () => {
-    if (!newViewName.trim()) return;
-    const newView: ColumnTemplate = {
-      id: crypto.randomUUID(),
-      name: newViewName.trim(),
-      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
-      widths: columnWidths
-    };
-    const updated = [...savedViews, newView];
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    setNewViewName('');
-    setSaveViewDialogOpen(false);
-    setSelectedViewId(newView.id);
-    toast({ title: 'View Template Saved', description: `"${newView.name}" is now available.` });
-  };
-
-  const handleApplyView = (viewId: string) => {
-    setSelectedViewId(viewId);
-    if (viewId === 'default') {
-      setColumns(initialColumnsList);
-      toast({ title: 'Default Layout Applied' });
-      return;
-    }
-    const view = savedViews.find(v => v.id === viewId);
-    if (view) {
-      const visibilityMap = new Map(view.columns.map((c: any) => [c.id, c.visible]));
-      setColumns(prev => prev.map(c => ({
-        ...c,
-        visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
-      })));
-      if (view.widths) setColumnWidths(view.widths);
-      toast({ title: 'View Template Applied', description: `Switched to "${view.name}".` });
-    }
-  };
-
-  const handleDeleteView = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    const updated = savedViews.filter(v => v.id !== id);
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    if (selectedViewId === id) setSelectedViewId('default');
-    toast({ title: 'Template Removed' });
-  };
-
-  const fetchParts = async () => {
-    try {
-      setLoading(true);
-      const [partsRes, transRes, projectsRes, categoriesRes, groupsRes] = await Promise.all([
-        supabase.from('inventory_parts').select('*, groups(id, name, code, category_id, categories(id, name, code)), locations(id, name), uom(name)'),
-        supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'inventory_parts'),
-        supabase.from('projects').select('id, name'),
-        supabase.from('categories').select('id, name').eq('module', 'inventory_parts').order('name'),
-        supabase.from('groups').select('id, name')
-      ]);
-      
-      if (partsRes.error) throw partsRes.error;
-      if (transRes.error) throw transRes.error;
-      if (projectsRes.error) throw projectsRes.error;
-
-      const transMap = new Map<string, { received: number, issued: number }>();
-      (transRes.data || []).forEach(t => {
-        if (!t.item_code) return;
-        const normalizedCode = String(t.item_code).trim();
-        const key = `${normalizedCode}_${t.location_id || ''}`;
-        const current = transMap.get(key) || { received: 0, issued: 0 };
-        if (t.transaction_type === 'Receive') current.received += (t.received_quantity || 0);
-        else if (t.transaction_type === 'Issue') current.issued += (t.issued_quantity || 0);
-        transMap.set(key, current);
-      });
-
-      const projectMap = new Map(projectsRes.data?.map(p => [p.id, p.name as string]));
-      setAllProjects(projectsRes.data || []);
-      setAllCategories(categoriesRes.data || []);
-      setAllGroups(groupsRes.data || []);
-
-      const mergedParts = (partsRes.data || []).map(part => {
-        const normalizedCode = String(part.item_code).trim();
-        const key = `${normalizedCode}_${part.location_id || ''}`;
-        const aggregates = transMap.get(key) || { received: 0, issued: 0 };
-        const remaining = (part.opening_balance_quantity || 0) + aggregates.received - aggregates.issued;
-        return {
-          ...part,
-          received_quantity: aggregates.received,
-          issued_quantity: aggregates.issued,
-          remaining_quantity: remaining,
-          total_quantity: (part.opening_balance_quantity || 0) + aggregates.received,
-          project_name: part.project_id ? projectMap.get(part.project_id) || 'Unknown' : null
-        };
-      });
-      setParts(mergedParts);
-    } catch (error) {
-      toast({ title: 'Error fetching parts', description: (error as Error).message, variant: 'destructive' });
-    } finally {
-      setLoading(false);
-    }
-  };
-  
-  useEffect(() => {
-    const getSessionAndData = async () => {
-      const { data: { session: currentSession } } = await supabase.auth.getSession();
-      if (!currentSession) { router.push('/login'); return; }
-      setSession(currentSession);
-      await fetchParts();
-    };
-    if (mounted) getSessionAndData();
-  }, [router, toast, mounted]);
-
-  const handleActionComplete = () => { 
-    fetchParts(); setCheckinDialogOpen(false); setCheckoutDialogOpen(false); setEditDialogOpen(false); setCreateDialogOpen(false); setSelectedPart(null); 
-  };
-
   const getPartStatus = (part: SparePart): string => {
     const qty = part.remaining_quantity || 0;
     const min = part.minimum_quantity || 0;
@@ -446,14 +304,10 @@ function InventoryPageContent() {
 
   const getStatusVariant = (status?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
     switch (status) {
-      case 'Available':
-        return 'success';
-      case 'Need to refill':
-        return 'warning';
-      case 'Empty':
-        return 'destructive';
-      default:
-        return 'outline';
+      case 'Available': return 'success';
+      case 'Need to refill': return 'warning';
+      case 'Empty': return 'destructive';
+      default: return 'outline';
     }
   };
 
@@ -525,8 +379,104 @@ function InventoryPageContent() {
 
   const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
-
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
+
+  useEffect(() => {
+    setMounted(true);
+    if (typeof window !== 'undefined') {
+      try {
+        const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
+        if (savedCols) {
+          const savedColumns = JSON.parse(savedCols);
+          if (Array.isArray(savedColumns) && savedColumns.length > 0) {
+              const defaultColumnMap = new Map(initialColumnsList.map(c => [c.id, c]));
+              const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
+              const newColumns = savedColumns.map((savedCol: any) => {
+                  const defaultCol = defaultColumnMap.get(savedCol.id);
+                  return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
+              }).filter(Boolean);
+              initialColumnsList.forEach(initialCol => {
+                  if (!savedColumnIds.has(initialCol.id)) newColumns.push(initialCol);
+              });
+              setColumns(newColumns as typeof initialColumnsList);
+          }
+        }
+        const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
+        if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
+        const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
+        if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
+        const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
+        if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as 'list' | 'grid');
+      } catch (e) { console.error(e); }
+    }
+  }, []);
+
+  const fetchParts = async () => {
+    try {
+      setLoading(true);
+      const [partsRes, transRes, projectsRes, categoriesRes, groupsRes] = await Promise.all([
+        supabase.from('inventory_parts').select('*, groups(id, name, code, category_id, categories(id, name, code)), locations(id, name), uom(name)'),
+        supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'inventory_parts'),
+        supabase.from('projects').select('id, name'),
+        supabase.from('categories').select('id, name').eq('module', 'inventory_parts').order('name'),
+        supabase.from('groups').select('id, name')
+      ]);
+      
+      if (partsRes.error) throw partsRes.error;
+      if (transRes.error) throw transRes.error;
+      if (projectsRes.error) throw projectsRes.error;
+
+      const transMap = new Map<string, { received: number, issued: number }>();
+      (transRes.data || []).forEach(t => {
+        if (!t.item_code) return;
+        const normalizedCode = String(t.item_code).trim();
+        const key = `${normalizedCode}_${t.location_id || ''}`;
+        const current = transMap.get(key) || { received: 0, issued: 0 };
+        if (t.transaction_type === 'Receive') current.received += (t.received_quantity || 0);
+        else if (t.transaction_type === 'Issue') current.issued += (t.issued_quantity || 0);
+        transMap.set(key, current);
+      });
+
+      const projectMap = new Map(projectsRes.data?.map(p => [p.id, p.name as string]));
+      setAllProjects(projectsRes.data || []);
+      setAllCategories(categoriesRes.data || []);
+      setAllGroups(groupsRes.data || []);
+
+      const mergedParts = (partsRes.data || []).map(part => {
+        const normalizedCode = String(part.item_code).trim();
+        const key = `${normalizedCode}_${part.location_id || ''}`;
+        const aggregates = transMap.get(key) || { received: 0, issued: 0 };
+        const remaining = (part.opening_balance_quantity || 0) + aggregates.received - aggregates.issued;
+        return {
+          ...part,
+          received_quantity: aggregates.received,
+          issued_quantity: aggregates.issued,
+          remaining_quantity: remaining,
+          total_quantity: (part.opening_balance_quantity || 0) + aggregates.received,
+          project_name: part.project_id ? projectMap.get(part.project_id) || 'Unknown' : null
+        };
+      });
+      setParts(mergedParts);
+    } catch (error) {
+      toast({ title: 'Error fetching parts', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  };
+  
+  useEffect(() => {
+    const getSessionAndData = async () => {
+      const { data: { session: currentSession } } = await supabase.auth.getSession();
+      if (!currentSession) { router.push('/login'); return; }
+      setSession(currentSession);
+      await fetchParts();
+    };
+    if (mounted) getSessionAndData();
+  }, [router, toast, mounted]);
+
+  const handleActionComplete = () => { 
+    fetchParts(); setCheckinDialogOpen(false); setCheckoutDialogOpen(false); setEditDialogOpen(false); setCreateDialogOpen(false); setSelectedPart(null); 
+  };
 
   const handleDeleteConfirm = async () => {
     if (!selectedPart) return;
