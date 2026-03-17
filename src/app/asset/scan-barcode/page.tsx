@@ -61,7 +61,7 @@ function MultiSelectFilter({ title, options, selectedValues, onChange }: {
                     variant="outline"
                     size="sm"
                     className={cn(
-                        "h-8 border-none bg-white shadow-sm rounded-xl font-bold text-[10px] uppercase tracking-widest text-slate-600",
+                        "h-10 border-none bg-white shadow-sm rounded-xl font-bold text-[10px] uppercase tracking-widest text-slate-600 flex-1 lg:flex-none",
                         selectedValues.length < options.length && "text-primary bg-primary/5"
                     )}
                 >
@@ -129,16 +129,16 @@ function MultiSelectFilter({ title, options, selectedValues, onChange }: {
 
 function BarcodeSkeleton() {
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pt-4">
             {[...Array(12)].map((_, i) => (
                 <Card key={i} className="rounded-2xl border-none shadow-sm overflow-hidden">
-                    <CardHeader className="pb-1.5">
+                    <CardHeader className="pb-1.5 border-b border-slate-50">
                         <Skeleton className="h-4 w-3/4 mb-1" />
                         <Skeleton className="h-3 w-1/2" />
                     </CardHeader>
-                    <CardContent className="flex flex-col items-center p-3 space-y-3">
-                       <Skeleton className="h-16 w-full" />
-                       <Skeleton className="h-7 w-full rounded-xl" />
+                    <CardContent className="flex flex-col items-center p-6 space-y-4">
+                       <Skeleton className="h-32 w-32 rounded-xl" />
+                       <Skeleton className="h-9 w-full rounded-xl" />
                     </CardContent>
                 </Card>
             ))}
@@ -261,21 +261,17 @@ export default function ScanBarcodePage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-1.5 bg-[#F5F2ED] min-h-full">
+      <div className="p-4 sm:p-8 space-y-4 bg-[#F5F2ED] min-h-full">
         {/* Header Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
-            <Link href="/" className="hover:text-primary transition-colors">Home</Link>
+            <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
             <ChevronRight className="h-3 w-3" />
             <span className="text-primary">Labeling Hub (QR)</span>
           </div>
           
           <div className="no-print flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-            <div className="space-y-1">
-              <h1 className="text-xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-4">
-                Labeling Hub (QR)
-              </h1>
-            </div>
+            <h1 className="text-2xl font-serif font-bold text-slate-900 tracking-tight">Labeling Hub (QR)</h1>
           </div>
         </div>
 
@@ -287,128 +283,134 @@ export default function ScanBarcodePage() {
                   placeholder="Filter by name, serial, or code..." 
                   value={searchQuery} 
                   onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }} 
-                  className="pl-10 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px]" 
+                  className="pl-10 h-10 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px]" 
                 />
             </div>
             
-            <div className="flex flex-wrap items-center gap-1 px-1">
+            <div className="flex flex-wrap items-center gap-1.5 px-1 w-full md:w-auto">
                 <MultiSelectFilter 
-                    title="Source Module" 
+                    title="Source Registry" 
                     options={[
                         { label: 'Fixed Assets', value: 'asset_parts' },
-                        { label: 'Inventory', value: 'inventory_parts' },
+                        { label: 'Bulk Inventory', value: 'inventory_parts' },
                         { label: 'Spare Parts', value: 'spare_parts' }
                     ]} 
                     selectedValues={selectedModules} 
                     onChange={(v) => { setSelectedModules(v); setPage(1); }} 
                 />
                 
-                <Separator orientation="vertical" className="h-6 mx-1 bg-slate-200 hidden md:block" />
+                <Separator orientation="vertical" className="h-6 mx-1 bg-slate-200 hidden lg:block" />
 
-                <Button 
-                    variant="outline" 
-                    onClick={handlePrint} 
-                    className="h-8 px-3 rounded-xl bg-white border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600"
-                >
-                    <Printer className="mr-1.5 h-3 w-3 text-primary" />
-                    Print
-                </Button>
-                <Button 
-                    variant="outline" 
-                    onClick={handleDownloadPdf} 
-                    className="h-8 px-3 rounded-xl bg-white border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600"
-                >
-                    <FileDown className="mr-1.5 h-3 w-3 text-primary" />
-                    Export PDF
-                </Button>
+                <div className="flex items-center gap-1 flex-1 sm:flex-none">
+                    <Button 
+                        variant="outline" 
+                        onClick={handlePrint} 
+                        className="h-10 px-4 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 flex-1 sm:flex-none"
+                    >
+                        <Printer className="mr-2 h-4 w-4 text-primary" />
+                        Print
+                    </Button>
+                    <Button 
+                        variant="outline" 
+                        onClick={handleDownloadPdf} 
+                        className="h-10 px-4 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 flex-1 sm:flex-none"
+                    >
+                        <FileDown className="mr-2 h-4 w-4 text-primary" />
+                        PDF
+                    </Button>
+                </div>
             </div>
         </div>
 
         {/* QR Code Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 pt-1.5">
+        <div className="pt-2">
           {loading ? (
             <BarcodeSkeleton />
           ) : paginatedAssets.length > 0 ? (
-            paginatedAssets.map(asset => (
-              <Card key={`${asset.module}-${asset.id}`} className="group bg-white border-none shadow-sm rounded-2xl overflow-hidden hover:shadow-lg transition-all break-inside-avoid-page">
-                  <CardHeader className="pb-1.5 border-b border-slate-50">
-                      <div className="flex justify-between items-start">
-                        <div className="space-y-1">
-                          <CardTitle className="text-sm font-bold truncate max-w-[180px]">{asset.asset_name || asset.item_name}</CardTitle>
-                          <div className="flex flex-col gap-0.5">
-                            <span className="text-[10px] font-mono font-bold text-slate-400 leading-none">TAG: {asset.item_code}</span>
-                            <CardDescription className="text-[9px] font-bold uppercase tracking-widest text-primary/60">
-                                {asset.module.replace('_parts', '').replace(/s$/, '').replace('_', ' ')}
-                            </CardDescription>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+              {paginatedAssets.map(asset => (
+                <Card key={`${asset.module}-${asset.id}`} className="group bg-white border-none shadow-sm rounded-2xl overflow-hidden hover:shadow-xl transition-all duration-500 break-inside-avoid-page">
+                    <CardHeader className="pb-3 border-b border-slate-50">
+                        <div className="flex justify-between items-start">
+                          <div className="space-y-1 min-w-0">
+                            <CardTitle className="text-sm font-bold truncate pr-2">{asset.asset_name || asset.item_name}</CardTitle>
+                            <div className="flex flex-col gap-0.5">
+                              <span className="text-[10px] font-mono font-bold text-slate-400 leading-none">TAG: {asset.item_code}</span>
+                              <CardDescription className="text-[9px] font-bold uppercase tracking-widest text-primary/60">
+                                  {asset.module.replace('_parts', '').replace(/s$/, '').replace('_', ' ')}
+                              </CardDescription>
+                            </div>
                           </div>
+                          <Badge variant="outline" className="text-[8px] font-bold bg-slate-50 border-slate-100 rounded-md shrink-0">ID: {asset.id.substring(0,6).toUpperCase()}</Badge>
                         </div>
-                        <Badge variant="outline" className="text-[8px] font-bold bg-slate-50 border-slate-100 rounded-md">ID: {asset.id.substring(0,6)}</Badge>
+                    </CardHeader>
+                    <CardContent className="flex flex-col items-center p-6 space-y-4">
+                      <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-inner group-hover:border-primary/20 transition-colors duration-500">
+                        {asset.item_code ? (
+                          <div id={`qr-container-${asset.id}`}>
+                            <QRCodeCanvas 
+                              value={asset.item_code} 
+                              size={120}
+                              level="H"
+                              includeMargin={false}
+                            />
+                          </div>
+                        ) : (
+                          <div className="size-[120px] flex items-center justify-center bg-slate-50 rounded-xl italic text-[10px] text-muted-foreground text-center px-4 leading-relaxed">
+                            No Item Code<br/>Available
+                          </div>
+                        )}
                       </div>
-                  </CardHeader>
-                  <CardContent className="flex flex-col items-center p-3 space-y-3">
-                    <div className="bg-white p-2 rounded-xl border border-slate-100 shadow-inner group-hover:border-primary/20 transition-colors">
-                      {asset.item_code ? (
-                        <div id={`qr-container-${asset.id}`}>
-                          <QRCodeCanvas 
-                            value={asset.item_code} 
-                            size={100}
-                            level="H"
-                            includeMargin={false}
-                          />
-                        </div>
-                      ) : (
-                        <div className="size-[100px] flex items-center justify-center bg-slate-50 rounded-xl italic text-[10px] text-muted-foreground text-center px-4">
-                          Missing item code
-                        </div>
-                      )}
-                    </div>
-                    <Button variant="ghost" size="sm" asChild className="no-print w-full rounded-xl group-hover:bg-primary group-hover:text-white transition-all font-bold text-[9px] uppercase tracking-widest h-8 border border-slate-50">
-                      <Link href={asset.module === 'asset_parts' ? `/asset/${asset.id}` : asset.module === 'inventory_parts' ? '/inventory' : '/catalog'}>
-                        <ExternalLink className="mr-2 h-3 w-3" />
-                        View Source Record
-                      </Link>
-                    </Button>
-                  </CardContent>
-              </Card>
-            ))
+                      <Button variant="ghost" size="sm" asChild className="no-print w-full rounded-xl group-hover:bg-primary group-hover:text-white transition-all duration-300 font-bold text-[9px] uppercase tracking-[0.2em] h-10 border border-slate-50">
+                        <Link href={asset.module === 'asset_parts' ? `/asset/${asset.id}` : asset.module === 'inventory_parts' ? '/inventory' : '/catalog'}>
+                          <ExternalLink className="mr-2 h-3.5 w-3.5" />
+                          Source Record
+                        </Link>
+                      </Button>
+                    </CardContent>
+                </Card>
+              ))}
+            </div>
           ) : (
-            <div className="col-span-full py-20 text-center space-y-4 bg-white/40 rounded-[2rem] border border-dashed border-slate-300">
-              <div className="size-16 bg-white rounded-2xl shadow-sm flex items-center justify-center mx-auto">
-                <Search className="h-8 w-8 text-slate-300" />
+            <div className="py-32 text-center space-y-4 bg-white/40 rounded-[2.5rem] border border-dashed border-slate-300">
+              <div className="size-20 bg-white rounded-3xl shadow-sm flex items-center justify-center mx-auto transition-transform duration-500 hover:scale-110">
+                <Search className="h-10 w-10 text-slate-200" />
               </div>
               <div className="space-y-1">
-                <h3 className="font-bold text-slate-900">No items found</h3>
-                <p className="text-sm text-slate-500">Adjust your module selection or search criteria.</p>
+                <h3 className="text-xl font-serif font-bold text-slate-900">No registry matches</h3>
+                <p className="text-sm text-slate-500 font-medium">Try adjusting your filters or search criteria.</p>
               </div>
-              <Button variant="ghost" onClick={() => { setSearchQuery(''); setPage(1); }} className="text-primary font-bold text-xs uppercase">Clear search</Button>
+              <Button variant="ghost" onClick={() => { setSearchQuery(''); setSelectedModules(['asset_parts', 'inventory_parts', 'spare_parts']); setPage(1); }} className="text-primary font-bold text-[10px] uppercase tracking-widest hover:bg-primary/5 px-6 rounded-xl">Clear global filters</Button>
             </div>
           )}
         </div>
 
-        {/* Pagination Footer */}
+        {/* Unified Pagination Footer */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm no-print mt-4">
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2 px-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Batch Scope</span>
-              <span className="font-bold text-slate-900 text-center">{filteredAssets.length} Labels</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Registry Scope</span>
+              <span className="font-bold text-slate-900">{filteredAssets.length} Total Labels</span>
             </div>
             <div className="h-4 w-px bg-slate-300 hidden sm:block" />
             <div className="flex items-center gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Page Size:</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Batch Size:</span>
                 <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
-                    <SelectTrigger className="w-[70px] h-8 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="w-[70px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-[10px] focus:ring-0">
+                        <SelectValue />
+                    </SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl">
-                      {[10, 20, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}
+                      {[10, 20, 50, 100].map(v => <SelectItem key={v} value={String(v)} className="text-xs font-bold">{v}</SelectItem>)}
                     </SelectContent>
                 </Select>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Previous</Button>
-            <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-tighter shadow-inner">
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest transition-all active:scale-95 disabled:opacity-30" suppressHydrationWarning>Previous</Button>
+            <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-widest shadow-inner min-w-[100px]">
               Page {page} of {totalPages || 1}
             </div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Next</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest transition-all active:scale-95 disabled:opacity-30" suppressHydrationWarning>Next</Button>
           </div>
         </div>
       </div>
