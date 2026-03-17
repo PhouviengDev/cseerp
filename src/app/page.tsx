@@ -39,7 +39,7 @@ import type { Location, PartType, Transaction } from '@/types';
 import { Bar, BarChart, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Bar as RechartsBar } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
+import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import type { DateRange } from 'react-day-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -166,17 +166,17 @@ export default function Home() {
             transMap.set(key, current);
         });
 
-        // Calculate accurate remaining quantities for Spare Parts
         const spWithStock = (spData || []).map(p => {
-            const key = `spare_parts_${String(p.item_code).trim()}_${p.location_id || ''}`;
+            const normalizedCode = String(p.item_code).trim();
+            const key = `spare_parts_${normalizedCode}_${p.location_id || ''}`;
             const aggs = transMap.get(key) || { received: 0, issued: 0 };
             const remaining = (p.opening_balance_quantity || 0) + aggs.received - aggs.issued;
             return { ...p, remaining_quantity: remaining, registry: 'Spares' };
         });
 
-        // Calculate accurate remaining quantities for Bulk Inventory
         const ipWithStock = (ipData || []).map(p => {
-            const key = `inventory_parts_${String(p.item_code).trim()}_${p.location_id || ''}`;
+            const normalizedCode = String(p.item_code).trim();
+            const key = `inventory_parts_${normalizedCode}_${p.location_id || ''}`;
             const aggs = transMap.get(key) || { received: 0, issued: 0 };
             const remaining = (p.opening_balance_quantity || 0) + aggs.received - aggs.issued;
             return { ...p, remaining_quantity: remaining, registry: 'Inventory' };
@@ -187,14 +187,12 @@ export default function Home() {
         setAssetPartsCount(apCount || 0);
         setAllLocations(locationsData || []);
 
-        // Filter activities for the selected date range
         const periodTransactions = (allTransactions || []).filter(t => {
             const d = new Date(t.created_at);
             return d >= startDate && d <= endDate;
         });
         setRecentActivity(periodTransactions.slice(0, 5) as any);
 
-        // Calculate critical stock thresholds using accurate remaining values
         const lowStock = [
             ...spWithStock.filter(p => (p.minimum_quantity || 0) > 0 && p.remaining_quantity < (p.minimum_quantity || 0)),
             ...ipWithStock.filter(p => (p.minimum_quantity || 0) > 0 && p.remaining_quantity < (p.minimum_quantity || 0))
@@ -203,7 +201,6 @@ export default function Home() {
         setLowStockCount(lowStock.length);
         setLowStockItems(lowStock.slice(0, 10));
 
-        // Period Summary Data
         const receivedTotals = { spare_parts: 0, inventory_parts: 0, asset_parts: 0 };
         const issuedTotals = { spare_parts: 0, inventory_parts: 0, asset_parts: 0 };
         const daysInInterval = eachDayOfInterval({ start: startDate, end: endDate });
@@ -370,8 +367,8 @@ export default function Home() {
                             ) : "Reporting Period"}
                         </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" align="start">
-                        <Calendar mode="range" selected={dateRange} onSelect={setDateRange} initialFocus numberOfMonths={2} />
+                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" align="start" portal={false}>
+                        <CalendarComponent mode="range" selected={dateRange} onSelect={setDateRange} initialFocus numberOfMonths={2} />
                     </PopoverContent>
                 </Popover>
 

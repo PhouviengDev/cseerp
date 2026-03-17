@@ -5,8 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, Project, Uom, PartType, Category, Group } from '@/types';
-import { TransactionType } from '@/types';
+import type { SparePart, Location, Project, Category, Group, PartType, Floor, Department } from '@/types';
 import {
   Table,
   TableBody,
@@ -19,45 +18,44 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { 
   PlusCircle, 
+  Edit, 
+  Trash2, 
   Upload, 
   Download, 
   Search, 
-  Columns, 
-  ArrowUpDown, 
-  GripVertical, 
-  Edit, 
-  Trash2, 
-  Loader2,
-  Save,
+  ChevronRight, 
+  Save, 
   List,
   ChevronDown,
-  ChevronRight,
+  Loader2,
+  CheckCircle2,
+  ArrowUpDown,
+  GripVertical,
+  Columns,
   Package,
   History,
   Info,
-  CheckCircle2,
-  MapPin,
-  Clock,
-  LayoutGrid,
-  RefreshCw,
   Hash,
-  MoreVertical,
-  Briefcase,
-  Boxes,
-  ShieldCheck,
-  Check,
-  ChevronsUpDown,
-  X,
+  LayoutGrid,
+  ExternalLink,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Filter as FilterIcon,
   FilterX,
-  Filter as FilterIcon
+  MapPin,
+  Building,
+  Layers,
+  Briefcase,
+  Check,
+  ChevronsUpDown
 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   DropdownMenuCheckboxItem,
-  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -79,7 +77,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreateInventoryPartForm } from '@/components/CreateInventoryPartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
@@ -104,12 +103,23 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Label } from '@/components/ui/label';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+
+const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v26';
+const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v26';
+const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v26';
+const VIEW_MODE_KEY = 'inventoryViewMode_v26';
+
+type ColumnTemplate = {
+  id: string;
+  name: string;
+  columns: { id: string; visible: boolean }[];
+  widths: Record<string, number>;
+};
 
 function AssetSkeleton() {
   return (
@@ -207,11 +217,6 @@ const SortableHeader = ({
   );
 };
 
-const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v18';
-const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v18';
-const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v18';
-const VIEW_MODE_KEY = 'inventoryViewMode_v18';
-
 const initialColumnsList = [
     { id: 'image', label: 'Image', visible: true, sortable: false },
     { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
@@ -228,13 +233,6 @@ const initialColumnsList = [
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
     { id: 'unit_price_usd', label: 'Unit Cost', visible: true, sortable: true },
 ];
-
-type ColumnTemplate = {
-  id: string;
-  name: string;
-  columns: { id: string; visible: boolean }[];
-  widths: Record<string, number>;
-};
 
 function InventoryPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -385,7 +383,7 @@ function InventoryPageContent() {
           issued_quantity: aggregates.issued,
           remaining_quantity: remaining,
           total_quantity: (part.opening_balance_quantity || 0) + aggregates.received,
-          projects: part.project_id ? { id: part.project_id, name: projectMap.get(part.project_id) || 'Unknown' } : null
+          project_name: part.project_id ? projectMap.get(part.project_id) || 'Unknown' : null
         };
       });
       setParts(mergedParts);
@@ -477,7 +475,7 @@ function InventoryPageContent() {
       case 'image': return <span className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div></span>;
       case 'item_code': return <span className="font-bold text-foreground font-mono text-[10px] block text-center">{part.item_code}</span>;
       case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
-      case 'project_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).projects?.name || '—'}</span>;
+      case 'project_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).project_name || '—'}</span>;
       case 'opening_balance_quantity': return <span className="text-[11px] font-bold text-slate-500 block text-center">{part.opening_balance_quantity || 0}</span>;
       case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
       case 'group_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.groups?.name}</span>;
@@ -519,7 +517,7 @@ function InventoryPageContent() {
           switch(column) {
             case 'category_name': return part.groups?.categories?.name;
             case 'group_name': return part.groups?.name;
-            case 'project_name': return (part as any).projects?.name;
+            case 'project_name': return (part as any).project_name;
             case 'status': return getPartStatus(part);
             case 'unit_of_measure': return part.uom?.name || part.unit_of_measure;
             case 'remaining_cost_usd': return (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
@@ -547,38 +545,6 @@ function InventoryPageContent() {
   };
 
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
-
-  const handleExport = () => {
-    if (parts.length === 0) { toast({ title: 'No data to export' }); return; }
-    const exportData = filteredAndSortedParts.map(part => {
-      const row: any = {};
-      visibleColumns.forEach(col => {
-        let val: any;
-        switch(col.id) {
-          case 'category_name': val = part.groups?.categories?.name; break;
-          case 'group_name': val = part.groups?.name; break;
-          case 'project_name': val = (part as any).projects?.name; break;
-          case 'status': val = getPartStatus(part); break;
-          case 'unit_price_usd': val = part.unit_price_usd?.toFixed(2); break;
-          case 'remaining_cost_usd': val = ((part.remaining_quantity || 0) * (part.unit_price_usd || 0)).toFixed(2); break;
-          case 'unit_of_measure': val = part.uom?.name || part.unit_of_measure; break;
-          default: val = (part as any)[col.id];
-        }
-        row[col.label] = val ?? '';
-      });
-      return row;
-    });
-    const csv = Papa.unparse(exportData);
-    const bom = '\uFEFF';
-    const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.setAttribute('href', URL.createObjectURL(blob));
-    link.setAttribute('download', `inventory_report_${format(new Date(), 'yyyyMMdd')}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast({ title: 'Export Successful' });
-  };
 
   const handleDeleteConfirm = async () => {
     if (!selectedPart) return;
@@ -609,11 +575,11 @@ function InventoryPageContent() {
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Bulk Consumables</h1>
             <div className="flex items-center gap-2 w-full lg:w-auto">
-              <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none h-10 px-8 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
+              <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none h-10 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
                 <PlusCircle className="mr-2 h-4 w-4" /> New Entry
               </Button>
               <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-10 px-3 rounded-xl border-slate-200" title="Import CSV"><Upload className="h-4 w-4 text-slate-400" /></Button>
-              <Button variant="outline" onClick={handleExport} className="bg-white h-10 px-3 rounded-xl border-slate-200" title="Export CSV"><Download className="h-4 w-4 text-slate-400" /></Button>
+              <Button variant="outline" className="bg-white h-10 px-3 rounded-xl border-slate-200" title="Export CSV"><Download className="h-4 w-4 text-slate-400" /></Button>
             </div>
           </div>
         </div>
@@ -642,14 +608,55 @@ function InventoryPageContent() {
         <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
             <div className="relative flex-1 w-full flex items-center px-1">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-                <Input placeholder="Search item code or name..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 h-8 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-[10px] w-full" />
+                <Input placeholder="Search item code or name..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 pr-24 h-8 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-[10px] w-full" />
+                <div className="absolute right-2 flex items-center gap-1">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild><Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary"><Columns className="mr-1 h-3 w-3 text-primary" /> Layout</Button></DropdownMenuTrigger>
+                    <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none"><ScrollArea className="h-full"><div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>{columns.map(col => (<DropdownMenuCheckboxItem key={col.id} checked={col.visible} onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} onSelect={(e) => e.preventDefault()} className="rounded-xl text-xs font-medium py-2.5">{col.label}</DropdownMenuCheckboxItem>))}</ScrollArea></DropdownMenuContent>
+                  </DropdownMenu>
+
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
+                        <div className="flex items-center">
+                          <List className="h-3 w-3 mr-1 text-primary" />
+                          <span className="truncate">
+                            {selectedViewId === 'default' ? 'Default View' : 
+                             selectedViewId === 'custom' ? 'Custom View' : 
+                             savedViews.find(v => v.id === selectedViewId)?.name || 'View'}
+                          </span>
+                        </div>
+                        <ChevronDown className="h-2.5 w-2.5 opacity-50 ml-1" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-[240px] p-2 rounded-2xl shadow-xl border-none">
+                      <DropdownMenuItem onClick={() => handleApplyView('default')} className="rounded-xl text-xs py-2.5 font-semibold">
+                        Restore Default View
+                      </DropdownMenuItem>
+                      {selectedViewId === 'custom' && (
+                        <DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">
+                          Unsaved Custom View
+                        </DropdownMenuItem>
+                      )}
+                      {savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
+                      {savedViews.map(view => (
+                        <div key={view.id} className="flex items-center justify-between group px-1 py-0.5">
+                          <DropdownMenuItem onClick={() => handleApplyView(view.id)} className="flex-1 rounded-xl text-xs py-2.5 font-semibold">{view.name}</DropdownMenuItem>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg" onClick={(e) => { e.stopPropagation(); handleDeleteView(e, view.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                        </div>
+                      ))}
+                      <DropdownMenuSeparator className="bg-slate-50" />
+                      <DropdownMenuItem onClick={() => setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold"><Save className="h-4 w-4 mr-2" /> Save Current View</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
             </div>
             
             <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto px-1">
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className={cn(
-                    "h-8 px-3 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600",
+                    "h-8 px-3 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 flex-1 lg:flex-none",
                     (selectedCategories.length > 0 || selectedGroups.length > 0 || selectedProjects.length > 0) && "text-primary bg-primary/5"
                   )}>
                     <FilterIcon className="mr-1.5 h-3.5 w-3.5 text-primary" /> Filter
@@ -677,56 +684,18 @@ function InventoryPageContent() {
                 </PopoverContent>
               </Popover>
 
-              <Separator orientation="vertical" className="h-6 mx-1 bg-slate-200 hidden lg:block" />
-
-              <div className="flex items-center gap-1">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild><Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary"><Columns className="mr-1 h-3 w-3 text-primary" /> Layout</Button></DropdownMenuTrigger>
-                  <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none"><ScrollArea className="h-full"><div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>{columns.map(col => (<DropdownMenuCheckboxItem key={col.id} checked={col.visible} onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} onSelect={(e) => e.preventDefault()} className="rounded-xl text-xs font-medium py-2.5">{col.label}</DropdownMenuCheckboxItem>))}</ScrollArea></DropdownMenuContent>
-                </DropdownMenu>
-
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
-                      <div className="flex items-center">
-                        <List className="h-3 w-3 mr-1 text-primary" />
-                        <span className="truncate">
-                          {selectedViewId === 'default' ? 'Default View' : 
-                           selectedViewId === 'custom' ? 'Custom View' : 
-                           savedViews.find(v => v.id === selectedViewId)?.name || 'View'}
-                        </span>
-                      </div>
-                      <ChevronDown className="h-2.5 w-2.5 opacity-50 ml-1" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-[240px] p-2 rounded-2xl shadow-xl border-none">
-                    <DropdownMenuItem onClick={() => handleApplyView('default')} className="rounded-xl text-xs py-2.5 font-semibold">
-                      Restore Default View
-                    </DropdownMenuItem>
-                    {selectedViewId === 'custom' && (
-                      <DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">
-                        Unsaved Custom View
-                      </DropdownMenuItem>
-                    )}
-                    {savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
-                    {savedViews.map(view => (
-                      <div key={view.id} className="flex items-center justify-between group px-1 py-0.5">
-                        <DropdownMenuItem onClick={() => handleApplyView(view.id)} className="flex-1 rounded-xl text-xs py-2.5 font-semibold">{view.name}</DropdownMenuItem>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg" onClick={(e) => { e.stopPropagation(); handleDeleteView(e, view.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
-                      </div>
-                    ))}
-                    <DropdownMenuSeparator className="bg-slate-50" />
-                    <DropdownMenuItem onClick={() => setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold"><Save className="h-4 w-4 mr-2" /> Save Current View</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+              <div className="flex items-center gap-1.5 bg-white/50 p-1 rounded-xl border border-slate-200/50 flex-1 lg:flex-none">
+                <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-full">
+                  <TabsList className="bg-transparent h-8 p-0 gap-1 w-full">
+                    <TabsTrigger value="list" className="rounded-lg h-7 px-2.5 flex-1 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                      <List className="h-3 w-3 mr-1.5" /> List
+                    </TabsTrigger>
+                    <TabsTrigger value="grid" className="rounded-lg h-7 px-2.5 flex-1 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                      <LayoutGrid className="h-3 w-3 mr-1.5" /> Grid
+                    </TabsTrigger>
+                  </TabsList>
+                </Tabs>
               </div>
-
-              <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-auto">
-                <TabsList className="bg-transparent h-7 p-0 gap-1">
-                  <TabsTrigger value="list" className="rounded-lg h-6 px-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest"><List className="h-3 w-3 mr-1.5" /> List</TabsTrigger>
-                  <TabsTrigger value="grid" className="rounded-lg h-6 px-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest"><LayoutGrid className="h-3 w-3 mr-1.5" /> Grid</TabsTrigger>
-                </TabsList>
-              </Tabs>
             </div>
         </div>
 
@@ -815,7 +784,7 @@ function InventoryPageContent() {
             <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">
               Page {page} of {totalPages || 1}
             </div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" suppressHydrationWarning>Next &gt;</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" suppressHydrationWarning>Next</Button>
           </div>
         </div>
       </div>
@@ -846,47 +815,64 @@ function InventoryPageContent() {
       </Dialog>
 
       <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">New Inventory Entry</DialogTitle><DialogDescription className="text-slate-500 font-medium">Add bulk consumables or parts to the primary register.</DialogDescription></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateInventoryPartForm onPartCreated={handleActionComplete} /></div></DialogContent>
-      </Dialog>
-
-      <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Inventory Item</DialogTitle><DialogDescription className="text-slate-500 font-medium">Update metadata for "{selectedPart?.item_name}".</DialogDescription></DialogHeader></div><div className="p-8 overflow-y-auto flex-1">{selectedPart && <EditPartForm part={selectedPart} onPartUpdated={handleActionComplete} tableName="inventory_parts" />}</div></DialogContent>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
+          <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
+            <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">New Inventory Entry</DialogTitle><DialogDescription className="text-slate-500 font-medium">Add bulk consumables or parts to the primary register.</DialogDescription></DialogHeader>
+          </div>
+          <div className="p-8 overflow-y-auto flex-1"><CreateInventoryPartForm onPartCreated={handleActionComplete} /></div>
+        </DialogContent>
       </Dialog>
 
       {selectedPart && (
         <>
+          <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
+            <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
+              <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
+                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Inventory Item</DialogTitle><DialogDescription className="text-slate-500 font-medium">Update metadata for "{selectedPart?.item_name}".</DialogDescription></DialogHeader>
+              </div>
+              <div className="p-8 overflow-y-auto flex-1"><EditPartForm part={selectedPart} onPartUpdated={handleActionComplete} tableName="inventory_parts" /></div>
+            </DialogContent>
+          </Dialog>
           <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
-            <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-out / Issue</DialogTitle></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm key={`checkout-${selectedPart.id}`} transactionType="Issue" onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'inventory_parts'} as any} /></div></DialogContent>
+            <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
+              <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
+                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-out / Issue</DialogTitle></DialogHeader>
+              </div>
+              <div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm transactionType="Issue" onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'inventory_parts'} as any} /></div>
+            </DialogContent>
           </Dialog>
           <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
-            <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-in / Receive</DialogTitle></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm key={`checkin-${selectedPart.id}`} transactionType="Receive" onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'inventory_parts'} as any} /></div></DialogContent>
+            <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
+              <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
+                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-in / Receive</DialogTitle></DialogHeader>
+              </div>
+              <div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm transactionType="Receive" onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'inventory_parts'} as any} /></div>
+            </DialogContent>
           </Dialog>
+          <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+            <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl p-10">
+              <AlertDialogHeader className="space-y-4">
+                <div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0">
+                  <Trash2 className="h-8 w-8 text-destructive" />
+                </div>
+                <div className="space-y-2">
+                  <AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Part Record?</AlertDialogTitle>
+                  <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
+                    This will permanently remove <strong>"{selectedPart?.item_name}"</strong> from the catalog. All historical data for this item will be lost.
+                  </AlertDialogDescription>
+                </div>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="mt-10 gap-3">
+                <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </>
       )}
 
-      <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleActionComplete} tableName="inventory_parts" templateFileName="inventory_parts_template.csv" columns={columns} />
-
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl p-10">
-          <AlertDialogHeader className="space-y-4">
-            <div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0">
-              <Trash2 className="h-8 w-8 text-destructive" />
-            </div>
-            <div className="space-y-2">
-              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Part Record?</AlertDialogTitle>
-              <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
-                This will permanently remove <strong>"{selectedPart?.item_name}"</strong> from the catalog. All historical data for this item will be lost.
-              </AlertDialogDescription>
-            </div>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="mt-10 gap-3">
-            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleActionComplete} tableName="inventory_parts" templateFileName="inventory_parts_template.csv" columns={visibleColumns} />
     </div>
-    </AppLayout>
   );
 }
 
