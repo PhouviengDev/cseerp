@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'react';
@@ -44,14 +43,12 @@ import {
   ArrowUpRight,
   RefreshCw,
   Filter as FilterIcon,
-  MoreVertical,
-  Briefcase,
-  ShieldCheck,
-  Check as CheckIcon,
+  FilterX,
+  Tag,
+  Check,
   ChevronsUpDown,
   Boxes,
-  FilterX,
-  Tag
+  MessageSquare
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -231,13 +228,6 @@ const SortableHeader = ({
   );
 };
 
-type ColumnTemplate = {
-  id: string;
-  name: string;
-  columns: { id: string; visible: boolean }[];
-  widths: Record<string, number>;
-};
-
 function CatalogPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
@@ -273,7 +263,6 @@ function CatalogPageContent() {
       unit_of_measure: 120,
   }));
 
-  const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [savedViews, setSavedViews] = useState<ColumnTemplate[]>([]);
   const [isSaveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
   const [newViewName, setNewViewName] = useState('');
@@ -309,7 +298,6 @@ function CatalogPageContent() {
 
   useEffect(() => {
     setMounted(true);
-    setIsInitialLoad(true);
     if (typeof window !== 'undefined') {
       try {
         const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
@@ -336,15 +324,7 @@ function CatalogPageContent() {
         if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as 'list' | 'grid');
       } catch (e) { console.error(e); }
     }
-    setIsInitialLoad(false);
   }, []);
-
-  useEffect(() => {
-    if (!isInitialLoad && mounted && typeof window !== 'undefined') {
-      localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(columns.map(({ id, visible }) => ({ id, visible }))));
-      localStorage.setItem(VIEW_MODE_KEY, viewMode);
-    }
-  }, [columns, viewMode, isInitialLoad, mounted]);
 
   const handleSaveView = () => {
     if (!newViewName.trim()) return;
@@ -599,6 +579,8 @@ function CatalogPageContent() {
   };
 
   if (!mounted || loading || !session) return <AppLayout session={null}><CatalogSkeleton /></AppLayout>;
+
+  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
   return (
     <AppLayout session={session}>
@@ -883,6 +865,7 @@ function CatalogPageContent() {
             </Dialog>
             <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
               <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-in / Receive</DialogTitle></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm transactionType="Receive" onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'spare_parts'} as any} /></div></DialogContent>
+            </Dialog>
             <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
               <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl p-10"><AlertDialogHeader className="space-y-4"><div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0"><Trash2 className="h-8 w-8 text-destructive" /></div><div className="space-y-2"><AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Catalog Record?</AlertDialogTitle><AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">This will permanently remove <strong>"{selectedPart?.item_name}"</strong> from the catalog. All historical balance data for this SKU will be lost.</AlertDialogDescription></div></AlertDialogHeader><AlertDialogFooter className="mt-10 gap-3"><AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel><AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
             </AlertDialog>

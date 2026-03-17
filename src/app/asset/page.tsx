@@ -519,7 +519,7 @@ function AssetPageContent() {
 
   const filteredAndSortedParts = useMemo(() => {
     let filtered = parts.filter(part => {
-      // User request: When the assets have already disposed, just leave it in Disposal only, don't show it in this all assets page
+      // Hide already disposed assets from All Assets page
       if (part.status === 'Disposed') return false;
 
       const query = searchQuery.toLowerCase();
