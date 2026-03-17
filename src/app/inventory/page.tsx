@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, Project, Category, Group, PartType, Floor, Department } from '@/types';
+import type { SparePart, Location, Project, Category, Group, PartType } from '@/types';
 import {
   Table,
   TableBody,
@@ -41,12 +41,7 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   Filter as FilterIcon,
-  FilterX,
-  MapPin,
-  Building,
-  Layers,
-  Check,
-  ChevronsUpDown
+  FilterX
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -64,7 +59,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -875,8 +869,7 @@ function InventoryPageContent() {
       )}
 
       <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleActionComplete} tableName="inventory_parts" templateFileName="inventory_parts_template.csv" columns={visibleColumns} />
-    </div>
-  </AppLayout>
+    </AppLayout>
   );
 }
 
