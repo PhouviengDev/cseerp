@@ -580,6 +580,12 @@ function AssetPageContent() {
       case 'project_name': return <span className="text-[10px] block text-center truncate px-2">{part.projects?.name || '—'}</span>;
       case 'floor_name': return <span className="text-[10px] block text-center truncate px-2">{part.floors?.name || '—'}</span>;
       case 'useful_life': return <span className="text-[10px] block text-center px-2">{part.useful_life || part.groups?.useful_life || '—'}</span>;
+      case 'purchase_date':
+      case 'receive_date':
+      case 'warranty_expiry':
+      case 'end_of_life_date':
+        const dateVal = (part as any)[columnId];
+        return <span className="text-[10px] block text-center whitespace-nowrap">{dateVal ? format(new Date(dateVal), 'dd/MM/yyyy') : '—'}</span>;
       case 'status': {
         const { owner, status } = part;
         if (owner) return <div className="flex justify-center"><Badge variant="outline" className="border-primary/20 bg-primary/5 text-primary text-[9px] font-bold uppercase rounded-md py-0.5">Deployed</Badge></div>;
@@ -676,7 +682,7 @@ function AssetPageContent() {
           case 'receive_date':
           case 'warranty_expiry':
           case 'end_of_life_date':
-            val = (part as any)[col.id] ? format(new Date((part as any)[col.id]), 'yyyy-MM-dd') : '';
+            val = (part as any)[col.id] ? format(new Date((part as any)[col.id]), 'dd/MM/yyyy') : '';
             break;
           case 'image_url':
             val = part.image_url;
@@ -1124,7 +1130,7 @@ function AssetPageContent() {
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="ghost" onClick={() => setSaveViewDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest">Cancel</Button>
-            <Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest h-12 shadow-lg">Save View</Button>
+            <Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest h-12 shadow-lg">Save View</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
