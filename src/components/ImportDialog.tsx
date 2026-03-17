@@ -260,13 +260,37 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                         }
                     });
                     
-                    const catNameLower = row['category_name'] ? String(row['category_name']).toLowerCase() : null;
-                    const locNameLower = row['location_name'] ? String(row['location_name']).toLowerCase() : null;
-                    const projNameLower = row['project_name'] ? String(row['project_name']).toLowerCase() : null;
+                    const getLookupId = (key: string, map: Map<string, string>) => {
+                        const name = row[key];
+                        return name ? map.get(String(name).toLowerCase()) : null;
+                    };
 
-                    if (catNameLower) part.category_id = lookup.categories.get(catNameLower);
-                    if (locNameLower) part.location_id = lookup.locations.get(locNameLower);
-                    if (projNameLower) part.project_id = lookup.projects.get(projNameLower);
+                    const catId = getLookupId('category_name', lookup.categories);
+                    if (catId) part.category_id = catId;
+
+                    const grpId = getLookupId('group_name', lookup.groups);
+                    if (grpId) part.group_id = grpId;
+
+                    const typId = getLookupId('type_name', lookup.types);
+                    if (typId) part.type_id = typId;
+
+                    const locId = getLookupId('location_name', lookup.locations);
+                    if (locId) part.location_id = locId;
+
+                    const deptId = getLookupId('department_name', lookup.departments);
+                    if (deptId) part.department_id = deptId;
+
+                    const projId = getLookupId('project_name', lookup.projects);
+                    if (projId) part.project_id = projId;
+
+                    const flrId = getLookupId('floor_name', lookup.floors);
+                    if (flrId) part.floor_id = flrId;
+
+                    const colId = getLookupId('color_name', lookup.colors);
+                    if (colId) part.color_id = colId;
+
+                    const uomId = getLookupId('unit_of_measure', lookup.uom);
+                    if (uomId) part.uom_id = uomId;
                     
                     return part;
                 }).filter(p => p && (p.item_code || p.serial_number));
