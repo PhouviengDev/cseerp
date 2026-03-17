@@ -115,9 +115,59 @@ import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+
+const initialColumnsList = [
+    { id: 'image_url', label: 'Image', visible: true, sortable: false },
+    { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
+    { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
+    { id: 'status', label: 'Status', visible: true, sortable: true },
+    { id: 'checkout_in', label: 'Checkout/In', visible: true, sortable: false },
+    { id: 'useful_life', label: 'Useful Life', visible: true, sortable: true },
+    { id: 'project_name', label: 'Project', visible: true, sortable: true },
+    { id: 'serial_number', label: 'Serial', visible: true, sortable: true },
+    { id: 'purchase_date', label: 'Purchase Date', visible: true, sortable: true },
+    { id: 'purchase_value', label: 'Purchase Cost', visible: true, sortable: true },
+    { id: 'exchange_rate', label: 'Exchange Rate', visible: true, sortable: true },
+    { id: 'equivalent_in_usd', label: 'COST USD', visible: true, sortable: true },
+    { id: 'warranty_period', label: 'Warranty Period (Months)', visible: true, sortable: true },
+    { id: 'warranty_expiry', label: 'Warranty Expiry', visible: true, sortable: true },
+    { id: 'type_name', label: 'Type', visible: true, sortable: true },
+    { id: 'category_name', label: 'Category', visible: true, sortable: true },
+    { id: 'group_name', label: 'Group', visible: true, sortable: true },
+    { id: 'manufacturer', label: 'Manufacturer', visible: true, sortable: true },
+    { id: 'asset_po_number', label: 'Asset PO Number', visible: true, sortable: true },
+    { id: 'receive_date', label: 'Receive Date', visible: true, sortable: true },
+    { id: 'color_name', label: 'Color', visible: true, sortable: true },
+    { id: 'size', label: 'Size', visible: true, sortable: true },
+    { id: 'license_plate', label: 'License Plate', visible: true, sortable: true },
+    { id: 'engine_no', label: 'Engine No', visible: true, sortable: true },
+    { id: 'vin', label: 'VIN', visible: true, sortable: true },
+    { id: 'brand', label: 'Brand', visible: true, sortable: true },
+    { id: 'vehicle_model', label: 'Model', visible: true, sortable: true },
+    { id: 'year', label: 'Year', visible: true, sortable: true },
+    { id: 'mileage', label: 'Mileage', visible: true, sortable: true },
+    { id: 'location_name', label: 'Location', visible: true, sortable: true },
+    { id: 'location_details', label: 'Location Details', visible: true, sortable: true },
+    { id: 'notes', label: 'NOTES', visible: true, sortable: true },
+    { id: 'model_number', label: 'Model Number', visible: true, sortable: true },
+    { id: 'cpu', label: 'CPU', visible: true, sortable: true },
+    { id: 'gpu', label: 'GPU', visible: true, sortable: true },
+    { id: 'operating_system', label: 'OS', visible: true, sortable: true },
+    { id: 'ram', label: 'RAM', visible: true, sortable: true },
+    { id: 'screen_size', label: 'Screen Size', visible: true, sortable: true },
+    { id: 'storage_size', label: 'Storage', visible: true, sortable: true },
+    { id: 'floor_id', label: 'Floor', visible: true, sortable: true },
+    { id: 'department_id', label: 'Department', visible: true, sortable: true },
+    { id: 'condition', label: 'Condition', visible: true, sortable: true },
+    { id: 'owner', label: 'Owner', visible: true, sortable: true },
+];
+
+const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v10';
+const COLUMN_WIDTHS_KEY = 'assetColumnWidths_v10';
+const COLUMN_TEMPLATES_KEY = 'assetColumnTemplates_v10';
+const VIEW_MODE_KEY = 'assetViewMode_v10';
 
 function AssetSkeleton() {
   return (
@@ -226,57 +276,6 @@ const formatCurrency = (amount: number | null | undefined, currency?: string | n
     return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-const initialColumnsList = [
-    { id: 'image_url', label: 'Image', visible: true, sortable: false },
-    { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
-    { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
-    { id: 'status', label: 'Status', visible: true, sortable: true },
-    { id: 'checkout_in', label: 'Checkout/In', visible: true, sortable: false },
-    { id: 'useful_life', label: 'Useful Life', visible: true, sortable: true },
-    { id: 'project_name', label: 'Project', visible: true, sortable: true },
-    { id: 'serial_number', label: 'Serial', visible: true, sortable: true },
-    { id: 'purchase_date', label: 'Purchase Date', visible: true, sortable: true },
-    { id: 'purchase_value', label: 'Purchase Cost', visible: true, sortable: true },
-    { id: 'exchange_rate', label: 'Exchange Rate', visible: true, sortable: true },
-    { id: 'equivalent_in_usd', label: 'COST USD', visible: true, sortable: true },
-    { id: 'warranty_period', label: 'Warranty Period (Months)', visible: true, sortable: true },
-    { id: 'warranty_expiry', label: 'Warranty Expiry', visible: true, sortable: true },
-    { id: 'type_name', label: 'Type', visible: true, sortable: true },
-    { id: 'category_name', label: 'Category', visible: true, sortable: true },
-    { id: 'group_name', label: 'Group', visible: true, sortable: true },
-    { id: 'manufacturer', label: 'Manufacturer', visible: true, sortable: true },
-    { id: 'asset_po_number', label: 'Asset PO Number', visible: true, sortable: true },
-    { id: 'receive_date', label: 'Receive Date', visible: true, sortable: true },
-    { id: 'color_name', label: 'Color', visible: true, sortable: true },
-    { id: 'size', label: 'Size', visible: true, sortable: true },
-    { id: 'license_plate', label: 'License Plate', visible: true, sortable: true },
-    { id: 'engine_no', label: 'Engine No', visible: true, sortable: true },
-    { id: 'vin', label: 'VIN', visible: true, sortable: true },
-    { id: 'brand', label: 'Brand', visible: true, sortable: true },
-    { id: 'vehicle_model', label: 'Model', visible: true, sortable: true },
-    { id: 'year', label: 'Year', visible: true, sortable: true },
-    { id: 'mileage', label: 'Mileage', visible: true, sortable: true },
-    { id: 'location_name', label: 'Location', visible: true, sortable: true },
-    { id: 'location_details', label: 'Location Details', visible: true, sortable: true },
-    { id: 'notes', label: 'NOTES', visible: true, sortable: true },
-    { id: 'model_number', label: 'Model Number', visible: true, sortable: true },
-    { id: 'cpu', label: 'CPU', visible: true, sortable: true },
-    { id: 'gpu', label: 'GPU', visible: true, sortable: true },
-    { id: 'operating_system', label: 'OS', visible: true, sortable: true },
-    { id: 'ram', label: 'RAM', visible: true, sortable: true },
-    { id: 'screen_size', label: 'Screen Size', visible: true, sortable: true },
-    { id: 'storage_size', label: 'Storage', visible: true, sortable: true },
-    { id: 'floor_id', label: 'Floor', visible: true, sortable: true },
-    { id: 'department_id', label: 'Department', visible: true, sortable: true },
-    { id: 'condition', label: 'Condition', visible: true, sortable: true },
-    { id: 'owner', label: 'Owner', visible: true, sortable: true },
-];
-
-const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v5';
-const COLUMN_WIDTHS_KEY = 'assetColumnWidths_v3';
-const COLUMN_TEMPLATES_KEY = 'assetColumnTemplates_v4';
-const VIEW_MODE_KEY = 'assetViewMode_v3';
-
 function AssetPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
@@ -306,7 +305,7 @@ function AssetPageContent() {
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   const [columns, setColumns] = useState(initialColumnsList);
-  const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>({
       image_url: 80, item_code: 120, item_name: 200, status: 160, checkout_in: 120,
       useful_life: 100, project_name: 150, serial_number: 150, purchase_date: 150,
       purchase_value: 120, exchange_rate: 100, equivalent_in_usd: 120,
@@ -318,9 +317,8 @@ function AssetPageContent() {
       operating_system: 150, ram: 120, screen_size: 120, storage_size: 120,
       floor_id: 120, department_id: 150, condition: 120, owner: 150,
       id: 100, created_at: 150,
-  }));
+  });
 
-  const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [savedViews, setSavedViews] = useState<any[]>([]);
   const [isSaveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
   const [newViewName, setNewViewName] = useState('');
@@ -453,7 +451,6 @@ function AssetPageContent() {
 
   useEffect(() => {
     setMounted(true);
-    setIsInitialLoad(true);
     if (typeof window !== 'undefined') {
       try {
         const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
@@ -483,12 +480,10 @@ function AssetPageContent() {
         console.error(e);
       }
     }
-    setIsInitialLoad(false);
   }, []);
 
   useEffect(() => {
     const getSessionAndData = async () => {
-      setLoading(true);
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       setSession(currentSession);
       if (!currentSession) {
@@ -597,7 +592,12 @@ function AssetPageContent() {
     toast({ title: 'View Template Saved', description: `"${newView.name}" is now available.` });
   };
 
-  if (!mounted || loading || !session) return <AppLayout session={session}><AssetSkeleton /></AppLayout>;
+  const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
+    setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
+    setSelectedViewId('custom');
+  };
+
+  if (!mounted || loading || !session) return <AppLayout session={null}><AssetSkeleton /></AppLayout>;
 
   return (
     <AppLayout session={session}>

@@ -111,10 +111,10 @@ import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v23';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v23';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v23';
-const VIEW_MODE_KEY = 'catalogViewMode_v23';
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v25';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v25';
+const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v25';
+const VIEW_MODE_KEY = 'catalogViewMode_v25';
 
 const initialColumnsList = [
     { id: 'image', label: 'Image', visible: true, sortable: false },
@@ -257,12 +257,12 @@ function CatalogPageContent() {
   const [allProjects, setAllProjects] = useState<Project[]>([]);
 
   const [columns, setColumns] = useState(initialColumnsList);
-  const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>({
       image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120,
       opening_balance_quantity: 120, remaining_quantity: 100, minimum_quantity: 100,
       category_name: 150, group_name: 150, unit_price_usd: 120, remaining_cost_usd: 140, project_name: 150,
       unit_of_measure: 120,
-  }));
+  });
 
   const [savedViews, setSavedViews] = useState<any[]>([]);
   const [isSaveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
@@ -276,26 +276,6 @@ function CatalogPageContent() {
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
-
-  const handleColumnDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (over && active.id !== over.id) {
-      setColumns((currentColumns) => {
-        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
-        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
-        return arrayMove(currentColumns, oldIndex, newIndex);
-      });
-      setSelectedViewId('custom');
-    }
-  };
-
-  const handleResize = useCallback((id: string, newWidth: number) => {
-    setColumnWidths(prev => {
-      const next = { ...prev, [id]: newWidth };
-      if (typeof window !== 'undefined') localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(next));
-      return next;
-    });
-  }, []);
 
   const getPartStatus = (part: SparePart): string => {
     const qty = part.remaining_quantity || 0;
@@ -361,8 +341,10 @@ function CatalogPageContent() {
       });
       setParts(mergedParts);
     } catch (error) {
-      toast({ title: 'Error fetching data', description: (error as Error).message, variant: 'destructive' });
-    } finally { setLoading(false); }
+      toast({ title: 'Error fetching parts', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const filteredAndSortedParts = useMemo(() => {
@@ -465,36 +447,25 @@ function CatalogPageContent() {
     }
   };
 
-  const renderCellContent = (part: SparePart, columnId: string) => {
-    switch (columnId) {
-      case 'image': return <span className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div></span>;
-      case 'item_code': return <span className="font-bold text-foreground font-mono text-[10px] block text-center">{part.item_code}</span>;
-      case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
-      case 'project_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).project_name || '—'}</span>;
-      case 'opening_balance_quantity': return <span className="text-[11px] font-bold text-slate-500 block text-center">{part.opening_balance_quantity || 0}</span>;
-      case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
-      case 'group_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.groups?.name}</span>;
-      case 'remaining_quantity': return <span className="text-[11px] font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
-      case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || part.unit_of_measure || '—'}</span>;
-      case 'minimum_quantity': return <span className="text-[11px] font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
-      case 'unit_price_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
-      case 'remaining_cost_usd': {
-        const cost = (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
-        return <span className="font-mono text-[10px] font-bold text-primary block text-center">${cost.toFixed(2)}</span>;
-      }
-      case 'status':
-        const status = getPartStatus(part);
-        return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
-      case 'stock_in_out':
-        return (
-          <div className="flex justify-center gap-1">
-            <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} disabled={(part.remaining_quantity || 0) <= 0} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100">Out</Button>
-            <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckinDialogOpen(true); }} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100">In</Button>
-          </div>
-        );
-      default: return <span className="text-[10px] block text-center">{(part as any)[columnId] || '—'}</span>;
+  const handleColumnDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setColumns((currentColumns) => {
+        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
+        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
+        return arrayMove(currentColumns, oldIndex, newIndex);
+      });
+      setSelectedViewId('custom');
     }
   };
+
+  const handleResize = useCallback((id: string, newWidth: number) => {
+    setColumnWidths(prev => {
+      const next = { ...prev, [id]: newWidth };
+      if (typeof window !== 'undefined') localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
 
   const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
     setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
@@ -544,6 +515,37 @@ function CatalogPageContent() {
     if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
     if (selectedViewId === id) setSelectedViewId('default');
     toast({ title: 'Template Removed' });
+  };
+
+  const renderCellContent = (part: SparePart, columnId: string) => {
+    switch (columnId) {
+      case 'image': return <span className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div></span>;
+      case 'item_code': return <span className="font-bold text-foreground font-mono text-[10px] block text-center">{part.item_code}</span>;
+      case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
+      case 'project_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).project_name || '—'}</span>;
+      case 'opening_balance_quantity': return <span className="text-[11px] font-bold text-slate-500 block text-center">{part.opening_balance_quantity || 0}</span>;
+      case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
+      case 'group_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.groups?.name}</span>;
+      case 'remaining_quantity': return <span className="text-[11px] font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
+      case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || part.unit_of_measure || '—'}</span>;
+      case 'minimum_quantity': return <span className="text-[11px] font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
+      case 'unit_price_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
+      case 'remaining_cost_usd': {
+        const cost = (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
+        return <span className="font-mono text-[10px] font-bold text-primary block text-center">${cost.toFixed(2)}</span>;
+      }
+      case 'status':
+        const status = getPartStatus(part);
+        return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
+      case 'stock_in_out':
+        return (
+          <div className="flex justify-center gap-1">
+            <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} disabled={(part.remaining_quantity || 0) <= 0} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100">Out</Button>
+            <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckinDialogOpen(true); }} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100">In</Button>
+          </div>
+        );
+      default: return <span className="text-[10px] block text-center">{(part as any)[columnId] || '—'}</span>;
+    }
   };
 
   if (!mounted || loading || !session) return <AppLayout session={null}><CatalogSkeleton /></AppLayout>;

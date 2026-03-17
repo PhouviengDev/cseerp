@@ -111,10 +111,10 @@ import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v23';
-const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v23';
-const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v23';
-const VIEW_MODE_KEY = 'inventoryViewMode_v23';
+const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v25';
+const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v25';
+const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v25';
+const VIEW_MODE_KEY = 'inventoryViewMode_v25';
 
 const initialColumnsList = [
     { id: 'image', label: 'Image', visible: true, sortable: false },
@@ -257,11 +257,11 @@ function InventoryPageContent() {
   const [allProjects, setAllProjects] = useState<Project[]>([]);
 
   const [columns, setColumns] = useState(initialColumnsList);
-  const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>({
       image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120,
       opening_balance_quantity: 120, unit_of_measure: 100, remaining_quantity: 100, remaining_cost_usd: 140, 
       minimum_quantity: 100, category_name: 150, group_name: 150, unit_price_usd: 120, project_name: 150,
-  }));
+  });
 
   const [savedViews, setSavedViews] = useState<any[]>([]);
   const [isSaveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
@@ -446,56 +446,6 @@ function InventoryPageContent() {
     }
   };
 
-  const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
-    setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
-    setSelectedViewId('custom');
-  };
-
-  const handleSaveView = () => {
-    if (!newViewName.trim()) return;
-    const newView: any = {
-      id: crypto.randomUUID(),
-      name: newViewName.trim(),
-      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
-      widths: columnWidths
-    };
-    const updated = [...savedViews, newView];
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    setNewViewName('');
-    setSaveViewDialogOpen(false);
-    setSelectedViewId(newView.id);
-    toast({ title: 'View Template Saved', description: `"${newView.name}" is now available.` });
-  };
-
-  const handleApplyView = (viewId: string) => {
-    setSelectedViewId(viewId);
-    if (viewId === 'default') {
-      setColumns(initialColumnsList);
-      toast({ title: 'Default Layout Applied' });
-      return;
-    }
-    const view = savedViews.find(v => v.id === viewId);
-    if (view) {
-      const visibilityMap = new Map(view.columns.map((c: any) => [c.id, c.visible]));
-      setColumns(prev => prev.map(c => ({
-        ...c,
-        visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
-      })));
-      if (view.widths) setColumnWidths(view.widths);
-      toast({ title: 'View Template Applied', description: `Switched to "${view.name}".` });
-    }
-  };
-
-  const handleDeleteView = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    const updated = savedViews.filter(v => v.id !== id);
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    if (selectedViewId === id) setSelectedViewId('default');
-    toast({ title: 'Template Removed' });
-  };
-
   const handleColumnDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (over && active.id !== over.id) {
@@ -547,7 +497,7 @@ function InventoryPageContent() {
     }
   };
 
-  if (!mounted || loading || !session) return <AppLayout session={session}><InventorySkeleton /></AppLayout>;
+  if (!mounted || loading || !session) return <AppLayout session={null}><InventorySkeleton /></AppLayout>;
 
   return (
     <AppLayout session={session}>
@@ -618,7 +568,7 @@ function InventoryPageContent() {
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
+                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
                         <div className="flex items-center">
                           <List className="h-3 w-3 mr-1 text-primary" />
                           <span className="truncate">
@@ -873,6 +823,7 @@ function InventoryPageContent() {
       )}
 
       <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleActionComplete} tableName="inventory_parts" templateFileName="inventory_parts_template.csv" columns={visibleColumns} />
+    </div>
     </AppLayout>
   );
 }

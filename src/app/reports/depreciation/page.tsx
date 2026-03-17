@@ -8,12 +8,12 @@ import { AppLayout } from '@/components/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
-import { format, startOfYear, startOfMonth, isAfter, differenceInMonths, differenceInDays, getDaysInMonth, endOfYear } from 'date-fns';
+import { format, startOfMonth, isAfter, differenceInDays, getDaysInMonth, isValid } from 'date-fns';
 import type { SparePart, Category } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Download, Calculator, Tag, List, Layers, GripVertical, ArrowUpDown, ChevronRight, Banknote, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { Download, Calculator, Tag, List, Layers, GripVertical, ArrowUpDown, Banknote, ShieldCheck, CheckCircle2, ChevronRight } from 'lucide-react';
 import Papa from 'papaparse';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Link from 'next/link';
@@ -23,6 +23,7 @@ import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, us
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
 
 const formatUSD = (amount: number | null | undefined) => {
   const val = amount || 0;
@@ -128,7 +129,7 @@ const detailColumnDefs = [
   { id: 'percentDepr', label: '%', className: 'text-center' },
 ];
 
-export function DepreciationReportPage() {
+export default function DepreciationReportPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const sessionRef = useRef<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
@@ -169,10 +170,10 @@ export function DepreciationReportPage() {
   const assetSummaries = useMemo(() => {
     if (!mounted || !selectedYear || !selectedMonth || !selectedDay) return [];
 
-    const year = parseInt(selectedYear);
-    const month = parseInt(selectedMonth);
-    const day = parseInt(selectedDay);
-    const referenceDate = new Date(year, month - 1, day);
+    const yearNum = parseInt(selectedYear);
+    const monthNum = parseInt(selectedMonth);
+    const dayNum = parseInt(selectedDay);
+    const referenceDate = new Date(yearNum, monthNum - 1, dayNum);
     const startOfSelectedMonth = startOfMonth(referenceDate);
 
     let filteredAssets = assets;
@@ -191,7 +192,7 @@ export function DepreciationReportPage() {
       const totalDays = isAfter(receiveDate, referenceDate) ? 0 : differenceInDays(referenceDate, receiveDate) + 1;
       const accumulated = Math.min(usdCost, Math.max(0, totalDays * dailyDepr));
 
-      const endOfPrevYear = new Date(year - 1, 11, 31, 23, 59, 59);
+      const endOfPrevYear = new Date(yearNum - 1, 11, 31, 23, 59, 59);
       const daysUntilEndPrevYear = isAfter(receiveDate, endOfPrevYear) ? 0 : differenceInDays(endOfPrevYear, receiveDate) + 1;
       const prevAccum = Math.min(usdCost, Math.max(0, daysUntilEndPrevYear * dailyDepr));
 
@@ -478,10 +479,6 @@ export function DepreciationReportPage() {
     }
   }, [daysArray, selectedDay, mounted]);
 
-  useEffect(() => {
-    setPage(1);
-  }, [selectedCategoryId, selectedDay, selectedMonth, selectedYear]);
-
   if (!mounted || loading || !session) return <AppLayout session={session}><div className="p-8 space-y-6"><Skeleton className="h-10 w-48" /><Skeleton className="h-[400px] w-full" /></div></AppLayout>;
 
   const renderGroupCell = (row: any, columnId: string) => {
@@ -629,10 +626,9 @@ export function DepreciationReportPage() {
           />
         </div>
 
-        {/* Glass-morphism Filter Bar - Responsive for Mobile */}
+        {/* Filter Bar */}
         <div className="flex flex-col sm:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex flex-wrap items-center gap-2 flex-1 w-full px-1">
-            {/* Category Select */}
             <div className="flex items-center bg-white rounded-xl px-3 h-10 border-none shadow-sm gap-2 min-w-[160px] flex-1 sm:flex-none">
               <Tag className="h-3.5 w-3.5 text-slate-400 shrink-0" />
               <Select value={selectedCategoryId} onValueChange={setSelectedCategoryId}>
@@ -646,7 +642,6 @@ export function DepreciationReportPage() {
               </Select>
             </div>
 
-            {/* Date Selectors Group */}
             <div className="flex items-center justify-center bg-white rounded-xl px-1 h-10 border-none shadow-sm flex-1 sm:flex-none">
               <Select value={selectedDay} onValueChange={setSelectedDay}>
                 <SelectTrigger className="w-[50px] sm:w-[60px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold p-0 justify-center gap-1">
@@ -670,7 +665,6 @@ export function DepreciationReportPage() {
               </Select>
             </div>
 
-            {/* Export Button */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="h-10 px-4 rounded-xl bg-white border-slate-200 shadow-sm hover:bg-slate-50 hover:text-primary transition-all ml-auto">
