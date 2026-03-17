@@ -78,7 +78,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreateInventoryPartForm } from '@/components/CreateInventoryPartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
@@ -220,7 +220,7 @@ const SortableHeader = ({
             
             <div 
               onMouseDown={handleMouseDown}
-              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover:header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
+              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover/header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
             />
         </div>
     </TableHead>
@@ -311,34 +311,56 @@ function InventoryPageContent() {
     }
   };
 
-  const renderCellContent = (part: SparePart, columnId: string) => {
-    switch (columnId) {
-      case 'image': return <span className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div></span>;
-      case 'item_code': return <span className="font-bold text-foreground font-mono text-[10px] block text-center">{part.item_code}</span>;
-      case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
-      case 'project_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).project_name || '—'}</span>;
-      case 'opening_balance_quantity': return <span className="text-[11px] font-bold text-slate-500 block text-center">{part.opening_balance_quantity || 0}</span>;
-      case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
-      case 'group_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.groups?.name}</span>;
-      case 'remaining_quantity': return <span className="text-[11px] font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
-      case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || part.unit_of_measure || '—'}</span>;
-      case 'minimum_quantity': return <span className="text-[11px] font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
-      case 'unit_price_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
-      case 'remaining_cost_usd': {
-        const cost = (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
-        return <span className="font-mono text-[10px] font-bold text-primary block text-center">${cost.toFixed(2)}</span>;
-      }
-      case 'status':
-        const status = getPartStatus(part);
-        return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
-      case 'stock_in_out':
-        return (
-          <div className="flex justify-center gap-1">
-            <button type="button" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} disabled={(part.remaining_quantity || 0) <= 0} className="h-7 px-2 rounded-lg border border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100 disabled:opacity-30">Out</button>
-            <button type="button" onClick={() => { setSelectedPart(part); setCheckinDialogOpen(true); }} className="h-7 px-2 rounded-lg border border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100">In</button>
-          </div>
-        );
-      default: return <span className="text-[10px] block text-center">{(part as any)[columnId] || '—'}</span>;
+  const fetchParts = async () => {
+    try {
+      setLoading(true);
+      const [partsRes, transRes, projectsRes, categoriesRes, groupsRes] = await Promise.all([
+        supabase.from('inventory_parts').select('*, groups(id, name, code, category_id, categories(id, name, code)), locations(id, name), uom(name)'),
+        supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'inventory_parts'),
+        supabase.from('projects').select('id, name'),
+        supabase.from('categories').select('id, name').eq('module', 'inventory_parts').order('name'),
+        supabase.from('groups').select('id, name')
+      ]);
+      
+      if (partsRes.error) throw partsRes.error;
+      if (transRes.error) throw transRes.error;
+      if (projectsRes.error) throw projectsRes.error;
+
+      const transMap = new Map<string, { received: number, issued: number }>();
+      (transRes.data || []).forEach(t => {
+        if (!t.item_code) return;
+        const normalizedCode = String(t.item_code).trim();
+        const key = `${normalizedCode}_${t.location_id || ''}`;
+        const current = transMap.get(key) || { received: 0, issued: 0 };
+        if (t.transaction_type === 'Receive') current.received += (t.received_quantity || 0);
+        else if (t.transaction_type === 'Issue') current.issued += (t.issued_quantity || 0);
+        transMap.set(key, current);
+      });
+
+      const projectMap = new Map(projectsRes.data?.map(p => [p.id, p.name as string]));
+      setAllProjects(projectsRes.data || []);
+      setAllCategories(categoriesRes.data || []);
+      setAllGroups(groupsRes.data || []);
+
+      const mergedParts = (partsRes.data || []).map(part => {
+        const normalizedCode = String(part.item_code).trim();
+        const key = `${normalizedCode}_${part.location_id || ''}`;
+        const aggregates = transMap.get(key) || { received: 0, issued: 0 };
+        const remaining = (part.opening_balance_quantity || 0) + aggregates.received - aggregates.issued;
+        return {
+          ...part,
+          received_quantity: aggregates.received,
+          issued_quantity: aggregates.issued,
+          remaining_quantity: remaining,
+          total_quantity: (part.opening_balance_quantity || 0) + aggregates.received,
+          project_name: part.project_id ? projectMap.get(part.project_id) || 'Unknown' : null
+        };
+      });
+      setParts(mergedParts);
+    } catch (error) {
+      toast({ title: 'Error fetching parts', description: (error as Error).message, variant: 'destructive' });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -411,59 +433,6 @@ function InventoryPageContent() {
     }
   }, []);
 
-  const fetchParts = async () => {
-    try {
-      setLoading(true);
-      const [partsRes, transRes, projectsRes, categoriesRes, groupsRes] = await Promise.all([
-        supabase.from('inventory_parts').select('*, groups(id, name, code, category_id, categories(id, name, code)), locations(id, name), uom(name)'),
-        supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'inventory_parts'),
-        supabase.from('projects').select('id, name'),
-        supabase.from('categories').select('id, name').eq('module', 'inventory_parts').order('name'),
-        supabase.from('groups').select('id, name')
-      ]);
-      
-      if (partsRes.error) throw partsRes.error;
-      if (transRes.error) throw transRes.error;
-      if (projectsRes.error) throw projectsRes.error;
-
-      const transMap = new Map<string, { received: number, issued: number }>();
-      (transRes.data || []).forEach(t => {
-        if (!t.item_code) return;
-        const normalizedCode = String(t.item_code).trim();
-        const key = `${normalizedCode}_${t.location_id || ''}`;
-        const current = transMap.get(key) || { received: 0, issued: 0 };
-        if (t.transaction_type === 'Receive') current.received += (t.received_quantity || 0);
-        else if (t.transaction_type === 'Issue') current.issued += (t.issued_quantity || 0);
-        transMap.set(key, current);
-      });
-
-      const projectMap = new Map(projectsRes.data?.map(p => [p.id, p.name as string]));
-      setAllProjects(projectsRes.data || []);
-      setAllCategories(categoriesRes.data || []);
-      setAllGroups(groupsRes.data || []);
-
-      const mergedParts = (partsRes.data || []).map(part => {
-        const normalizedCode = String(part.item_code).trim();
-        const key = `${normalizedCode}_${part.location_id || ''}`;
-        const aggregates = transMap.get(key) || { received: 0, issued: 0 };
-        const remaining = (part.opening_balance_quantity || 0) + aggregates.received - aggregates.issued;
-        return {
-          ...part,
-          received_quantity: aggregates.received,
-          issued_quantity: aggregates.issued,
-          remaining_quantity: remaining,
-          total_quantity: (part.opening_balance_quantity || 0) + aggregates.received,
-          project_name: part.project_id ? projectMap.get(part.project_id) || 'Unknown' : null
-        };
-      });
-      setParts(mergedParts);
-    } catch (error) {
-      toast({ title: 'Error fetching parts', description: (error as Error).message, variant: 'destructive' });
-    } finally {
-      setLoading(false);
-    }
-  };
-  
   useEffect(() => {
     const getSessionAndData = async () => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
@@ -496,6 +465,82 @@ function InventoryPageContent() {
   const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
     setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
     setSelectedViewId('custom');
+  };
+
+  const handleSaveView = () => {
+    if (!newViewName.trim()) return;
+    const newView: ColumnTemplate = {
+      id: crypto.randomUUID(),
+      name: newViewName.trim(),
+      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
+      widths: columnWidths
+    };
+    const updated = [...savedViews, newView];
+    setSavedViews(updated);
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    setNewViewName('');
+    setSaveViewDialogOpen(false);
+    setSelectedViewId(newView.id);
+    toast({ title: 'View Template Saved', description: `"${newView.name}" is now available.` });
+  };
+
+  const handleApplyView = (viewId: string) => {
+    setSelectedViewId(viewId);
+    if (viewId === 'default') {
+      setColumns(initialColumnsList);
+      toast({ title: 'Default Layout Applied' });
+      return;
+    }
+    const view = savedViews.find(v => v.id === viewId);
+    if (view) {
+      const visibilityMap = new Map(view.columns.map((c: any) => [c.id, c.visible]));
+      setColumns(prev => prev.map(c => ({
+        ...c,
+        visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
+      })));
+      if (view.widths) setColumnWidths(view.widths);
+      toast({ title: 'View Template Applied', description: `Switched to "${view.name}".` });
+    }
+  };
+
+  const handleDeleteView = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    const updated = savedViews.filter(v => v.id !== id);
+    setSavedViews(updated);
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    if (selectedViewId === id) setSelectedViewId('default');
+    toast({ title: 'Template Removed' });
+  };
+
+  const renderCellContent = (part: SparePart, columnId: string) => {
+    switch (columnId) {
+      case 'image': return <span className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div></span>;
+      case 'item_code': return <span className="font-bold text-foreground font-mono text-[10px] block text-center">{part.item_code}</span>;
+      case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
+      case 'project_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).project_name || '—'}</span>;
+      case 'opening_balance_quantity': return <span className="text-[11px] font-bold text-slate-500 block text-center">{part.opening_balance_quantity || 0}</span>;
+      case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
+      case 'group_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.groups?.name}</span>;
+      case 'remaining_quantity': return <span className="text-[11px] font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
+      case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || part.unit_of_measure || '—'}</span>;
+      case 'minimum_quantity': return <span className="text-[11px] font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
+      case 'unit_price_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
+      case 'remaining_cost_usd': {
+        const cost = (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
+        return <span className="font-mono text-[10px] font-bold text-primary block text-center">${cost.toFixed(2)}</span>;
+      }
+      case 'status':
+        const status = getPartStatus(part);
+        return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
+      case 'stock_in_out':
+        return (
+          <div className="flex justify-center gap-1">
+            <button type="button" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} disabled={(part.remaining_quantity || 0) <= 0} className="h-7 px-2 rounded-lg border border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100 disabled:opacity-30">Out</button>
+            <button type="button" onClick={() => { setSelectedPart(part); setCheckinDialogOpen(true); }} className="h-7 px-2 rounded-lg border border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100">In</button>
+          </div>
+        );
+      default: return <span className="text-[10px] block text-center">{(part as any)[columnId] || '—'}</span>;
+    }
   };
 
   if (!mounted || loading || !session) return <AppLayout session={session}><InventorySkeleton /></AppLayout>;
@@ -548,7 +593,7 @@ function InventoryPageContent() {
                 <Input placeholder="Search item code or name..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 pr-24 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-[10px] w-full" />
                 <div className="absolute right-2 flex items-center gap-1">
                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild><Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary"><Columns className="mr-1 h-3 w-3 text-primary" /> Layout</Button></DropdownMenuTrigger>
+                    <DropdownMenuTrigger asChild><Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary"><Columns className="mr-1 h-3 w-3 text-primary" /> Layout</Button></DropdownMenuTrigger>
                     <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none">
                       <ScrollArea className="h-full">
                         <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>
@@ -569,7 +614,7 @@ function InventoryPageContent() {
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
+                      <Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
                         <div className="flex items-center">
                           <List className="h-3 w-3 mr-1 text-primary" />
                           <span className="truncate">
@@ -824,7 +869,6 @@ function InventoryPageContent() {
       )}
 
       <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleActionComplete} tableName="inventory_parts" templateFileName="inventory_parts_template.csv" columns={visibleColumns} />
-    </div>
     </AppLayout>
   );
 }

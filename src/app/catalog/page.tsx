@@ -296,79 +296,21 @@ function CatalogPageContent() {
     }
   };
 
-  useEffect(() => {
-    setMounted(true);
-    if (typeof window !== 'undefined') {
-      try {
-        const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
-        if (savedCols) {
-          const savedColumns = JSON.parse(savedCols);
-          if (Array.isArray(savedColumns) && savedColumns.length > 0) {
-              const defaultColumnMap = new Map(initialColumnsList.map(c => [c.id, c]));
-              const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
-              const newColumns = savedColumns.map((savedCol: any) => {
-                  const defaultCol = defaultColumnMap.get(savedCol.id);
-                  return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
-              }).filter(Boolean);
-              initialColumnsList.forEach(initialCol => {
-                  if (!savedColumnIds.has(initialCol.id)) newColumns.push(initialCol);
-              });
-              setColumns(newColumns as typeof initialColumnsList);
-          }
-        }
-        const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
-        if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
-        const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
-        if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
-        const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
-        if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as 'list' | 'grid');
-      } catch (e) { console.error(e); }
-    }
-  }, []);
-
-  const handleSaveView = () => {
-    if (!newViewName.trim()) return;
-    const newView: ColumnTemplate = {
-      id: crypto.randomUUID(),
-      name: newViewName.trim(),
-      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
-      widths: columnWidths
-    };
-    const updated = [...savedViews, newView];
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    setNewViewName('');
-    setSaveViewDialogOpen(false);
-    setSelectedViewId(newView.id);
-    toast({ title: 'View Template Saved', description: `"${newView.name}" is now available.` });
+  const getPartStatus = (part: SparePart): string => {
+    const qty = part.remaining_quantity || 0;
+    const min = part.minimum_quantity || 0;
+    if (qty < 1) return 'Empty';
+    if (min > 0 && qty < min) return 'Need to refill';
+    return 'Available';
   };
 
-  const handleApplyView = (viewId: string) => {
-    setSelectedViewId(viewId);
-    if (viewId === 'default') {
-      setColumns(initialColumnsList);
-      toast({ title: 'Default Layout Applied' });
-      return;
+  const getStatusVariant = (status?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
+    switch (status) {
+      case 'Available': return 'success';
+      case 'Need to refill': return 'warning';
+      case 'Empty': return 'destructive';
+      default: return 'outline';
     }
-    const view = savedViews.find(v => v.id === viewId);
-    if (view) {
-      const visibilityMap = new Map(view.columns.map((c: any) => [c.id, c.visible]));
-      setColumns(prev => prev.map(c => ({
-        ...c,
-        visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
-      })));
-      if (view.widths) setColumnWidths(view.widths);
-      toast({ title: 'View Template Applied', description: `Switched to "${view.name}".` });
-    }
-  };
-
-  const handleDeleteView = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    const updated = savedViews.filter(v => v.id !== id);
-    setSavedViews(updated);
-    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
-    if (selectedViewId === id) setSelectedViewId('default');
-    toast({ title: 'Template Removed' });
   };
 
   const fetchParts = async () => {
@@ -421,70 +363,6 @@ function CatalogPageContent() {
       toast({ title: 'Error fetching data', description: (error as Error).message, variant: 'destructive' });
     } finally { setLoading(false); }
   };
-  
-  useEffect(() => {
-    const getSessionAndData = async () => {
-      try {
-        const { data: { session: currentSession } } = await supabase.auth.getSession();
-        if (!currentSession) { router.push('/login'); return; }
-        setSession(currentSession);
-        await fetchParts();
-      } catch (err) { console.error(err); }
-    };
-    if (mounted) getSessionAndData();
-  }, [router, toast, mounted]);
-
-  const handleActionComplete = () => { 
-    fetchParts(); setCheckinDialogOpen(false); setCheckoutDialogOpen(false); setEditDialogOpen(false); setCreateDialogOpen(false); setSelectedPart(null); 
-  };
-
-  const getPartStatus = (part: SparePart): string => {
-    const qty = part.remaining_quantity || 0;
-    const min = part.minimum_quantity || 0;
-    if (qty < 1) return 'Empty';
-    if (min > 0 && qty < min) return 'Need to refill';
-    return 'Available';
-  };
-
-  const getStatusVariant = (status?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
-    switch (status) {
-      case 'Available': return 'success';
-      case 'Need to refill': return 'warning';
-      case 'Empty': return 'destructive';
-      default: return 'outline';
-    }
-  };
-
-  const renderCellContent = (part: SparePart, columnId: string) => {
-    switch (columnId) {
-      case 'image': return <span className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div></span>;
-      case 'item_code': return <span className="font-bold text-foreground font-mono text-[10px] block text-center">{part.item_code}</span>;
-      case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
-      case 'project_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).project_name || '—'}</span>;
-      case 'opening_balance_quantity': return <span className="text-[11px] font-bold text-slate-500 block text-center">{part.opening_balance_quantity || 0}</span>;
-      case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
-      case 'group_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.groups?.name}</span>;
-      case 'remaining_quantity': return <span className="text-[11px] font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
-      case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || part.unit_of_measure || '—'}</span>;
-      case 'minimum_quantity': return <span className="text-[11px] font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
-      case 'unit_price_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
-      case 'remaining_cost_usd': {
-        const cost = (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
-        return <span className="font-mono text-[10px] font-bold text-primary block text-center">${cost.toFixed(2)}</span>;
-      }
-      case 'status':
-        const status = getPartStatus(part);
-        return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
-      case 'stock_in_out':
-        return (
-          <div className="flex justify-center gap-1">
-            <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} disabled={(part.remaining_quantity || 0) <= 0} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100">Out</Button>
-            <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckinDialogOpen(true); }} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100">In</Button>
-          </div>
-        );
-      default: return <span className="text-[10px] block text-center">{(part as any)[columnId] || '—'}</span>;
-    }
-  };
 
   const filteredAndSortedParts = useMemo(() => {
     let filtered = parts.filter(part => {
@@ -525,6 +403,52 @@ function CatalogPageContent() {
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
+  useEffect(() => {
+    setMounted(true);
+    if (typeof window !== 'undefined') {
+      try {
+        const savedCols = localStorage.getItem(COLUMN_STORAGE_KEY);
+        if (savedCols) {
+          const savedColumns = JSON.parse(savedCols);
+          if (Array.isArray(savedColumns) && savedColumns.length > 0) {
+              const defaultColumnMap = new Map(initialColumnsList.map(c => [c.id, c]));
+              const savedColumnIds = new Set(savedColumns.map((c: any) => c.id));
+              const newColumns = savedColumns.map((savedCol: any) => {
+                  const defaultCol = defaultColumnMap.get(savedCol.id);
+                  return defaultCol ? { ...defaultCol, visible: savedCol.visible } : null;
+              }).filter(Boolean);
+              initialColumnsList.forEach(initialCol => {
+                  if (!savedColumnIds.has(initialCol.id)) newColumns.push(initialCol);
+              });
+              setColumns(newColumns as typeof initialColumnsList);
+          }
+        }
+        const savedWidths = localStorage.getItem(COLUMN_WIDTHS_KEY);
+        if (savedWidths) setColumnWidths(JSON.parse(savedWidths));
+        const savedTmpl = localStorage.getItem(COLUMN_TEMPLATES_KEY);
+        if (savedTmpl) setSavedViews(JSON.parse(savedTmpl));
+        const savedViewMode = localStorage.getItem(VIEW_MODE_KEY);
+        if (savedViewMode === 'grid' || savedViewMode === 'list') setViewMode(savedViewMode as 'list' | 'grid');
+      } catch (e) { console.error(e); }
+    }
+  }, []);
+
+  useEffect(() => {
+    const getSessionAndData = async () => {
+      try {
+        const { data: { session: currentSession } } = await supabase.auth.getSession();
+        if (!currentSession) { router.push('/login'); return; }
+        setSession(currentSession);
+        await fetchParts();
+      } catch (err) { console.error(err); }
+    };
+    if (mounted) getSessionAndData();
+  }, [router, toast, mounted]);
+
+  const handleActionComplete = () => { 
+    fetchParts(); setCheckinDialogOpen(false); setCheckoutDialogOpen(false); setEditDialogOpen(false); setCreateDialogOpen(false); setSelectedPart(null); 
+  };
+
   const handleDeleteConfirm = async () => {
     if (!selectedPart) return;
     try {
@@ -540,43 +464,85 @@ function CatalogPageContent() {
     }
   };
 
-  const handleExport = () => {
-    if (filteredAndSortedParts.length === 0) {
-      toast({ title: 'No data to export', description: 'There are no parts matching your current filters.' });
-      return;
+  const renderCellContent = (part: SparePart, columnId: string) => {
+    switch (columnId) {
+      case 'image': return <span className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm mx-auto"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div></span>;
+      case 'item_code': return <span className="font-bold text-foreground font-mono text-[10px] block text-center">{part.item_code}</span>;
+      case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
+      case 'project_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).project_name || '—'}</span>;
+      case 'opening_balance_quantity': return <span className="text-[11px] font-bold text-slate-500 block text-center">{part.opening_balance_quantity || 0}</span>;
+      case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
+      case 'group_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.groups?.name}</span>;
+      case 'remaining_quantity': return <span className="text-[11px] font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
+      case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || part.unit_of_measure || '—'}</span>;
+      case 'minimum_quantity': return <span className="text-[11px] font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
+      case 'unit_price_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
+      case 'remaining_cost_usd': {
+        const cost = (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
+        return <span className="font-mono text-[10px] font-bold text-primary block text-center">${cost.toFixed(2)}</span>;
+      }
+      case 'status':
+        const status = getPartStatus(part);
+        return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
+      case 'stock_in_out':
+        return (
+          <div className="flex justify-center gap-1">
+            <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} disabled={(part.remaining_quantity || 0) <= 0} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100">Out</Button>
+            <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckinDialogOpen(true); }} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100">In</Button>
+          </div>
+        );
+      default: return <span className="text-[10px] block text-center">{(part as any)[columnId] || '—'}</span>;
     }
-    const exportData = filteredAndSortedParts.map(part => {
-      const row: any = {};
-      visibleColumns.forEach(col => {
-        let val: any;
-        switch(col.id) {
-          case 'category_name': val = part.groups?.categories?.name; break;
-          case 'group_name': val = part.groups?.name; break;
-          case 'project_name': val = (part as any).project_name; break;
-          case 'status': val = getPartStatus(part); break;
-          case 'unit_of_measure': val = part.uom?.name || part.unit_of_measure; break;
-          case 'remaining_cost_usd': val = ((part.remaining_quantity || 0) * (part.unit_price_usd || 0)).toFixed(2); break;
-          default: val = (part as any)[col.id];
-        }
-        row[col.label] = val ?? '';
-      });
-      return row;
-    });
-    const csv = Papa.unparse(exportData);
-    const bom = '\uFEFF';
-    const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.setAttribute('href', URL.createObjectURL(blob));
-    link.setAttribute('download', `spare_parts_catalog_${format(new Date(), 'yyyyMMdd')}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast({ title: 'Export Successful' });
   };
 
   const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
     setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
     setSelectedViewId('custom');
+  };
+
+  const handleSaveView = () => {
+    if (!newViewName.trim()) return;
+    const newView: ColumnTemplate = {
+      id: crypto.randomUUID(),
+      name: newViewName.trim(),
+      columns: columns.map(c => ({ id: c.id, visible: c.visible })),
+      widths: columnWidths
+    };
+    const updated = [...savedViews, newView];
+    setSavedViews(updated);
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    setNewViewName('');
+    setSaveViewDialogOpen(false);
+    setSelectedViewId(newView.id);
+    toast({ title: 'View Template Saved', description: `"${newView.name}" is now available.` });
+  };
+
+  const handleApplyView = (viewId: string) => {
+    setSelectedViewId(viewId);
+    if (viewId === 'default') {
+      setColumns(initialColumnsList);
+      toast({ title: 'Default Layout Applied' });
+      return;
+    }
+    const view = savedViews.find(v => v.id === viewId);
+    if (view) {
+      const visibilityMap = new Map(view.columns.map((c: any) => [c.id, c.visible]));
+      setColumns(prev => prev.map(c => ({
+        ...c,
+        visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
+      })));
+      if (view.widths) setColumnWidths(view.widths);
+      toast({ title: 'View Template Applied', description: `Switched to "${view.name}".` });
+    }
+  };
+
+  const handleDeleteView = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    const updated = savedViews.filter(v => v.id !== id);
+    setSavedViews(updated);
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    if (selectedViewId === id) setSelectedViewId('default');
+    toast({ title: 'Template Removed' });
   };
 
   if (!mounted || loading || !session) return <AppLayout session={null}><CatalogSkeleton /></AppLayout>;
@@ -599,7 +565,7 @@ function CatalogPageContent() {
               <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-10 px-3 rounded-xl border-slate-200" title="Import CSV">
                 <Upload className="h-4 w-4 text-slate-400" />
               </Button>
-              <Button variant="outline" onClick={handleExport} className="bg-white h-10 px-3 rounded-xl border-slate-200" title="Download CSV">
+              <Button variant="outline" className="bg-white h-10 px-3 rounded-xl border-slate-200" title="Download CSV">
                 <Download className="h-4 w-4 text-slate-400" />
               </Button>
             </div>
@@ -669,7 +635,7 @@ function CatalogPageContent() {
                           Unsaved Custom View
                         </DropdownMenuItem>
                       )}
-                      {savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
+                      {savedTemplates.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
                       {savedViews.map(view => (
                         <div key={view.id} className="flex items-center justify-between group px-1 py-0.5">
                           <DropdownMenuItem 

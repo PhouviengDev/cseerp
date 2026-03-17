@@ -116,6 +116,7 @@ import { format } from 'date-fns';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 function AssetSkeleton() {
   return (
@@ -270,13 +271,6 @@ const initialColumnsList = [
     { id: 'owner', label: 'Owner', visible: true, sortable: true },
   ];
 
-type ColumnTemplate = {
-  id: string;
-  name: string;
-  columns: { id: string; visible: boolean }[];
-  widths: Record<string, number>;
-};
-
 function AssetPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
@@ -305,9 +299,6 @@ function AssetPageContent() {
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
-  const router = useRouter();
-  const { toast } = useToast();
-
   const [columns, setColumns] = useState(initialColumnsList);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(() => ({
       image_url: 80, item_code: 120, item_name: 200, status: 160, checkout_in: 120,
@@ -335,6 +326,9 @@ function AssetPageContent() {
   const codeReader = useRef(new BrowserMultiFormatReader());
   const controlsRef = useRef<IScannerControls | null>(null);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+
+  const router = useRouter();
+  const { toast } = useToast();
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -521,7 +515,8 @@ function AssetPageContent() {
             category_id,
             categories (
               id,
-              name
+              name,
+              code
             )
           ),
           locations (name),
@@ -575,7 +570,7 @@ function AssetPageContent() {
       case 'image_url': return <Link href={`/asset/${part.id}`} className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div></Link>;
       case 'item_code': return <Link href={`/asset/${part.id}`} className="font-bold text-foreground hover:text-primary transition-colors font-mono text-[10px] block text-center truncate">{part.item_code || 'N/A'}</Link>;
       case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words leading-tight px-2">{part.item_name || 'N/A'}</span>;
-      case 'category_name': return <span className="text-[10px] font-medium text-muted-foreground block text-center">{part.groups?.categories?.name || 'N/A'}</span>;
+      case 'category_name': return <span className="text-[10px] font-bold text-muted-foreground block text-center">{part.groups?.categories?.name || 'N/A'}</span>;
       case 'group_name': return <span className="text-[10px] block text-center truncate px-2">{part.groups?.name || '—'}</span>;
       case 'type_name': return <span className="text-[10px] block text-center truncate px-2">{part.types?.name || '—'}</span>;
       case 'project_name': return <span className="text-[10px] block text-center truncate px-2">{part.projects?.name || '—'}</span>;

@@ -128,7 +128,7 @@ const detailColumnDefs = [
   { id: 'percentDepr', label: '%', className: 'text-center' },
 ];
 
-export default function DepreciationReportPage() {
+export function DepreciationReportPage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const sessionRef = useRef<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
@@ -160,103 +160,11 @@ export default function DepreciationReportPage() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
-  const handleGroupDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (over && active.id !== over.id) {
-      setGroupColumns((current) => {
-        const oldIndex = current.findIndex((col) => col.id === active.id);
-        const newIndex = current.findIndex((col) => col.id === over.id);
-        return arrayMove(current, oldIndex, newIndex);
-      });
-    }
-  };
-
-  const handleDetailDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (over && active.id !== over.id) {
-      setDetailColumns((current) => {
-        const oldIndex = current.findIndex((col) => col.id === active.id);
-        const newIndex = current.findIndex((col) => col.id === over.id);
-        return arrayMove(current, oldIndex, newIndex);
-      });
-    }
-  };
-
-  const handleGroupSort = (columnId: string) => {
-    if (groupSortColumn === columnId) {
-      setGroupSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
-    } else {
-      setGroupSortColumn(columnId);
-      setGroupSortDirection('asc');
-    }
-  };
-
-  const handleDetailSort = (columnId: string) => {
-    if (detailSortColumn === columnId) {
-      setDetailSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
-    } else {
-      setDetailSortColumn(columnId);
-      setDetailSortDirection('asc');
-    }
-  };
-
-  useEffect(() => {
-    setMounted(true);
-    const now = new Date();
-    setSelectedDay(String(now.getDate()));
-    setSelectedMonth(String(now.getMonth() + 1));
-    setSelectedYear(String(now.getFullYear()));
-    setYears(Array.from({ length: 11 }, (_, i) => String(now.getFullYear() - 5 + i)));
-
-    const getSessionAndData = async () => {
-      const { data: { session: currentSession } } = await supabase.auth.getSession();
-      if (currentSession?.user.id !== sessionRef.current?.user.id) {
-        sessionRef.current = currentSession;
-        setSession(currentSession);
-      }
-      if (!currentSession) {
-        router.push('/login');
-        return;
-      }
-
-      setLoading(true);
-      try {
-        const [assetsRes, categoriesRes] = await Promise.all([
-          supabase.from('asset_parts')
-            .select('*, groups (useful_life, category_id, categories (id, name, code, description))')
-            .not('purchase_value', 'is', null)
-            .neq('status', 'Disposed')
-            .order('item_code'),
-          supabase.from('categories').select('*').order('name', { ascending: true })
-        ]);
-        if (assetsRes.error) throw assetsRes.error;
-        if (categoriesRes.error) throw categoriesRes.error;
-        setAssets(assetsRes.data as any[] || []);
-        setCategories(categoriesRes.data || []);
-      } catch (error) {
-        console.error(error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    getSessionAndData();
-  }, [router]);
-
   const daysArray = useMemo(() => {
     if (!mounted || !selectedYear || !selectedMonth) return [];
     const count = getDaysInMonth(new Date(parseInt(selectedYear), parseInt(selectedMonth) - 1));
     return Array.from({ length: count }, (_, i) => String(i + 1));
   }, [selectedMonth, selectedYear, mounted]);
-
-  useEffect(() => {
-    if (mounted && selectedDay && daysArray.length > 0 && parseInt(selectedDay) > daysArray.length) {
-      setSelectedDay(String(daysArray.length));
-    }
-  }, [daysArray, selectedDay, mounted]);
-
-  useEffect(() => {
-    setPage(1);
-  }, [selectedCategoryId, selectedDay, selectedMonth, selectedYear]);
 
   const assetSummaries = useMemo(() => {
     if (!mounted || !selectedYear || !selectedMonth || !selectedDay) return [];
@@ -421,6 +329,46 @@ export default function DepreciationReportPage() {
 
   const totalPages = Math.ceil(assetSummaries.length / rowsPerPage);
 
+  const handleGroupDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setGroupColumns((current) => {
+        const oldIndex = current.findIndex((col) => col.id === active.id);
+        const newIndex = current.findIndex((col) => col.id === over.id);
+        return arrayMove(current, oldIndex, newIndex);
+      });
+    }
+  };
+
+  const handleDetailDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setDetailColumns((current) => {
+        const oldIndex = current.findIndex((col) => col.id === active.id);
+        const newIndex = current.findIndex((col) => col.id === over.id);
+        return arrayMove(current, oldIndex, newIndex);
+      });
+    }
+  };
+
+  const handleGroupSort = (columnId: string) => {
+    if (groupSortColumn === columnId) {
+      setGroupSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+    } else {
+      setGroupSortColumn(columnId);
+      setGroupSortDirection('asc');
+    }
+  };
+
+  const handleDetailSort = (columnId: string) => {
+    if (detailSortColumn === columnId) {
+      setDetailSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+    } else {
+      setDetailSortColumn(columnId);
+      setDetailSortDirection('asc');
+    }
+  };
+
   const handleExportGroups = () => {
     if (categoryAggregates.length === 0) { toast({ title: 'No data to export' }); return; }
     const filename = `Depreciation_Groups_Summary_${selectedDay}_${selectedMonth}_${selectedYear}.csv`;
@@ -481,6 +429,60 @@ export default function DepreciationReportPage() {
     document.body.removeChild(link);
     toast({ title: 'Export Successful' });
   };
+
+  useEffect(() => {
+    setMounted(true);
+    const now = new Date();
+    setSelectedDay(String(now.getDate()));
+    setSelectedMonth(String(now.getMonth() + 1));
+    setSelectedYear(String(now.getFullYear()));
+    setYears(Array.from({ length: 11 }, (_, i) => String(now.getFullYear() - 5 + i)));
+
+    const getSessionAndData = async () => {
+      const { data: { session: currentSession } } = await supabase.auth.getSession();
+      if (currentSession?.user.id !== sessionRef.current?.user.id) {
+        sessionRef.current = currentSession;
+        setSession(currentSession);
+      }
+      if (!currentSession) {
+        router.push('/login');
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const [assetsRes, categoriesRes] = await Promise.all([
+          supabase.from('asset_parts')
+            .select('*, groups (useful_life, category_id, categories (id, name, code, description))')
+            .not('purchase_value', 'is', null)
+            .neq('status', 'Disposed')
+            .order('item_code'),
+          supabase.from('categories').select('*').order('name', { ascending: true })
+        ]);
+        if (assetsRes.error) throw assetsRes.error;
+        if (categoriesRes.error) throw categoriesRes.error;
+        setAssets(assetsRes.data as any[] || []);
+        setCategories(categoriesRes.data || []);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    getSessionAndData();
+  }, [router]);
+
+  useEffect(() => {
+    if (mounted && selectedDay && daysArray.length > 0 && parseInt(selectedDay) > daysArray.length) {
+      setSelectedDay(String(daysArray.length));
+    }
+  }, [daysArray, selectedDay, mounted]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [selectedCategoryId, selectedDay, selectedMonth, selectedYear]);
+
+  if (!mounted || loading || !session) return <AppLayout session={session}><div className="p-8 space-y-6"><Skeleton className="h-10 w-48" /><Skeleton className="h-[400px] w-full" /></div></AppLayout>;
 
   const renderGroupCell = (row: any, columnId: string) => {
     switch (columnId) {
@@ -575,8 +577,6 @@ export default function DepreciationReportPage() {
       </CardContent>
     </Card>
   );
-
-  if (!mounted || loading) return <AppLayout session={session}><div className="p-8 space-y-6"><Skeleton className="h-10 w-48" /><Skeleton className="h-[400px] w-full" /></div></AppLayout>;
 
   return (
     <AppLayout session={session}>
