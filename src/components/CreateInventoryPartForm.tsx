@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -298,7 +299,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-              <Info className="h-3.5 w-3.5 text-primary"/>
+              <ImageIcon className="h-3.5 w-3.5 text-primary"/>
               Inventory Identity & Media
             </CardTitle>
           </CardHeader>

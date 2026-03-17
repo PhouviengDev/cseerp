@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, useRef, Suspense } from 'react';
@@ -221,6 +222,11 @@ const initialColumnsList = [
     { id: 'group_name', label: 'Group', visible: true, sortable: true },
     { id: 'unit_price_usd', label: 'Unit Cost', visible: true, sortable: true },
 ];
+
+const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v21';
+const COLUMN_WIDTHS_KEY = 'inventoryColumnWidths_v21';
+const COLUMN_TEMPLATES_KEY = 'inventoryColumnTemplates_v21';
+const VIEW_MODE_KEY = 'inventoryViewMode_v21';
 
 type ColumnTemplate = {
   id: string;

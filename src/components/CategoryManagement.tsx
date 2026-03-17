@@ -280,7 +280,12 @@ export function CategoryManagement() {
                   filteredAndSortedCategories.map((category) => (
                     <TableRow key={category.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
                       <TableCell className="px-6 text-center">{getModuleBadge(category.module)}</TableCell>
-                      <TableCell className="font-mono text-[11px] font-bold text-slate-400">{category.code}</TableCell>
+                      <TableCell className="px-6">
+                        <div className="flex flex-col">
+                          <span className="font-mono text-[11px] font-bold text-slate-400">{category.code}</span>
+                          <span className="text-[8px] font-bold text-primary uppercase tracking-tighter">Source: {category.module?.replace('_', ' ')}</span>
+                        </div>
+                      </TableCell>
                       <TableCell className="font-bold text-slate-900 text-sm">{category.name}</TableCell>
                       <TableCell className="text-slate-500 text-xs italic max-w-[400px] truncate">{category.description || '—'}</TableCell>
                       <TableCell className="text-right pr-10">
