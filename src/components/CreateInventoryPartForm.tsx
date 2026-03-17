@@ -290,6 +290,8 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
     }
   }
 
+  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl";
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">

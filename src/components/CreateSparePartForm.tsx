@@ -399,7 +399,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                               <CommandEmpty>No group found.</CommandEmpty>
                               <CommandGroup>
                                 {filteredGroups.map(g => (
-                                  <CommandItem key={g.id} value={g.name} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <CommandItem key={g.id} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                     <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", g.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {g.code} — {g.name}
                                   </CommandItem>

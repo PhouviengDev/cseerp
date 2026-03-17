@@ -148,15 +148,13 @@ export default function Home() {
           { data: ipData },
           { count: apCount },
           { data: allTransactions },
-          { data: locationsData },
-          { data: projectsData }
+          { data: locationsData }
         ] = await Promise.all([
           spQuery,
           ipQuery,
           apQuery,
           allTransQuery,
-          supabase.from('locations').select('*').order('name', { ascending: true }),
-          supabase.from('projects').select('*')
+          supabase.from('locations').select('*').order('name', { ascending: true })
         ]);
 
         const transMap = new Map<string, { received: number, issued: number }>();
@@ -369,7 +367,7 @@ export default function Home() {
                             ) : "Reporting Period"}
                         </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" align="start" portal={false}>
+                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" align="start">
                         <CalendarComponent mode="range" selected={dateRange} onSelect={setDateRange} initialFocus numberOfMonths={2} />
                     </PopoverContent>
                 </Popover>

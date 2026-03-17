@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState, Suspense } from 'react';
@@ -154,7 +153,7 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
                   className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
                 >
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
-                  <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
+                  <ArrowUpDown className="absolute right-2 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
                 </button>
             ) : (
                 <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-2 mx-auto text-center">{label}</span>
@@ -439,7 +438,7 @@ function LicensesPageContent() {
         const newIndex = currentColumns.findIndex((col) => col.id === over.id);
         return arrayMove(currentColumns, oldIndex, newIndex);
       });
-      setSelectedTemplateId('custom');
+      setSelectedViewId('custom');
     }
   };
 
@@ -692,7 +691,7 @@ function LicensesPageContent() {
                   placeholder="Search license name, vendor or ID..." 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-[10px] w-full placeholder:text-[10px]" 
+                  className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px]" 
                 />
                 
                 <div className="absolute right-2 flex items-center gap-1">

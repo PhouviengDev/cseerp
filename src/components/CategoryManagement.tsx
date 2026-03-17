@@ -25,7 +25,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { PlusCircle, Edit, Trash2, Search, ArrowUpDown, Hash, Info, MessageSquare, ChevronRight, LayoutGrid, Save, Database } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, Search, ArrowUpDown, Hash, Info, ChevronRight, LayoutGrid, Save, Database } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -252,7 +252,7 @@ export function CategoryManagement() {
                 <TableRow className="hover:bg-transparent border-b border-slate-100 h-14">
                   <TableHead className="h-14 px-6 text-center">
                     <Button variant="ghost" onClick={() => handleSort('module')} className="h-8 px-2 mx-auto text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900">
-                      Module <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
+                      Source Registry <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
                     </Button>
                   </TableHead>
                   <TableHead className="h-14">
@@ -278,11 +278,8 @@ export function CategoryManagement() {
                   filteredAndSortedCategories.map((category) => (
                     <TableRow key={category.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
                       <TableCell className="px-6 text-center">{getModuleBadge(category.module)}</TableCell>
-                      <TableCell className="px-6">
-                        <div className="flex flex-col">
-                          <span className="font-mono text-[11px] font-bold text-slate-400">{category.code}</span>
-                          <span className="text-[8px] font-bold text-primary uppercase tracking-tighter">Source: {category.module?.replace('_', ' ')}</span>
-                        </div>
+                      <TableCell className="px-6 font-mono text-[11px] font-bold text-slate-400">
+                        {category.code}
                       </TableCell>
                       <TableCell className="font-bold text-slate-900 text-sm">{category.name}</TableCell>
                       <TableCell className="text-slate-500 text-xs italic max-w-[400px] truncate">{category.description || '—'}</TableCell>
@@ -355,7 +352,7 @@ export function CategoryManagement() {
       </Dialog>
       
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl p-10">
+        <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl p-10">
           <AlertDialogHeader className="space-y-4">
             <div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0">
               <Trash2 className="h-8 w-8 text-destructive" />
