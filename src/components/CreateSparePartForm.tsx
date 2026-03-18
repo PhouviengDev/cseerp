@@ -620,7 +620,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
               )} />
               <FormField control={form.control} name="record_date" render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Received Date</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Recorded Date</FormLabel>
                   <Popover open={recordDateOpen} onOpenChange={setRecordDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl><Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" /></Button></FormControl>

@@ -436,7 +436,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
                     )} />
                     <FormField control={form.control} name="receiving_datetime" render={({ field }) => (
                       <FormItem className="flex flex-col">
-                        <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Received Date</FormLabel>
+                        <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Recorded Date</FormLabel>
                         <Popover>
                           <PopoverTrigger asChild>
                             <FormControl>

@@ -121,10 +121,10 @@ import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-const COLUMN_STORAGE_KEY = 'sparePartsColumnsOrder_v16';
-const COLUMN_WIDTHS_KEY = 'sparePartsColumnWidths_v16';
-const COLUMN_TEMPLATES_KEY = 'sparePartsColumnTemplates_v16';
-const VIEW_MODE_KEY = 'sparePartsViewMode_v16';
+const COLUMN_STORAGE_KEY = 'sparePartsColumnsOrder_v17';
+const COLUMN_WIDTHS_KEY = 'sparePartsColumnWidths_v17';
+const COLUMN_TEMPLATES_KEY = 'sparePartsColumnTemplates_v17';
+const VIEW_MODE_KEY = 'sparePartsViewMode_v17';
 
 function CatalogSkeleton() {
   return (
@@ -234,6 +234,7 @@ const initialColumnsList = [
     { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
     { id: 'recorded_by', label: 'Recorded By', visible: true, sortable: true },
+    { id: 'record_date', label: 'Recorded Date', visible: true, sortable: true },
     { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
     { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
@@ -275,7 +276,7 @@ function CatalogPageContent() {
       image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120,
       opening_balance_quantity: 120, remaining_quantity: 100, minimum_quantity: 100,
       category_name: 150, group_name: 150, unit_price_usd: 120, remaining_cost_usd: 140, project_name: 150,
-      unit_of_measure: 120, received_quantity: 100, issued_quantity: 100, recorded_by: 150,
+      unit_of_measure: 120, received_quantity: 100, issued_quantity: 100, recorded_by: 150, record_date: 120
   });
 
   const [savedViews, setSavedViews] = useState<any[]>([]);
@@ -550,6 +551,7 @@ function CatalogPageContent() {
       case 'group_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.groups?.name}</span>;
       case 'remaining_quantity': return <span className="text-[11px] font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
       case 'recorded_by': return <span className="text-[10px] font-bold text-slate-900 block text-center">{part.recorded_by || '—'}</span>;
+      case 'record_date': return <span className="text-[10px] block text-center whitespace-nowrap">{part.record_date ? format(new Date(part.record_date), 'dd/MM/yyyy') : '—'}</span>;
       case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || part.unit_of_measure || '—'}</span>;
       case 'minimum_quantity': return <span className="text-[11px] font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
       case 'unit_price_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
@@ -664,26 +666,12 @@ function CatalogPageContent() {
                       {savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
                       {savedViews.map(view => (
                         <div key={view.id} className="flex items-center justify-between group px-1 py-0.5">
-                          <DropdownMenuItem 
-                            onClick={() => handleApplyView(view.id)} 
-                            className="flex-1 rounded-xl text-xs py-2.5 font-semibold"
-                          >
-                            {view.name}
-                          </DropdownMenuItem>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg"
-                            onClick={(e) => handleDeleteView(e, view.id)}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
+                          <DropdownMenuItem onClick={() => handleApplyView(view.id)} className="flex-1 rounded-xl text-xs py-2.5 font-semibold">{view.name}</DropdownMenuItem>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg" onClick={(e) => handleDeleteView(e, view.id)}><Trash2 className="h-3.5 w-3.5" /></Button>
                         </div>
                       ))}
                       <DropdownMenuSeparator className="bg-slate-50" />
-                      <DropdownMenuItem onClick={() => setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold">
-                        <Save className="h-4 w-4 mr-2" /> Save Current View
-                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold"><Save className="h-4 w-4 mr-2" /> Save Current View</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
@@ -737,7 +725,7 @@ function CatalogPageContent() {
         {viewMode === 'list' ? (
           <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
             <CardContent className="p-0">
-              <DndContext id="catalog-column-reorder" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
+              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
                 <div className="overflow-x-auto">
                   <Table className="table-fixed w-full">
                     <TableHeader className="bg-slate-50/50">
@@ -807,7 +795,7 @@ function CatalogPageContent() {
                 </Card>
               ))
             ) : (
-              <div className="col-span-full h-64 flex flex-col items-center justify-center bg-white/50 rounded-[2.5rem] border border-dashed border-slate-200"><Package className="h-10 w-10 text-slate-200 mb-2" /><p className="text-sm font-medium text-slate-400">No parts matching current filters.</p></div>
+              <div className="col-span-full h-64 flex flex-col items-center justify-center bg-white/50 rounded-[2.5rem] border border-dashed border-slate-200"><Package className="h-10 w-10 text-slate-200 mb-2" /><p className="text-sm font-medium text-slate-400">No technical records found.</p></div>
             )}
           </div>
         )}
