@@ -15,6 +15,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableFooter,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -115,31 +116,6 @@ import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v35';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v35';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v35';
-const VIEW_MODE_KEY = 'catalogViewMode_v35';
-
-const initialColumnsList = [
-    { id: 'image', label: 'Image', visible: true, sortable: false },
-    { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
-    { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
-    { id: 'status', label: 'Status', visible: true, sortable: true },
-    { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
-    { id: 'project_name', label: 'Project', visible: true, sortable: true },
-    { id: 'opening_balance_quantity', label: 'Opening Balance', visible: true, sortable: true },
-    { id: 'received_quantity', label: 'Received', visible: true, sortable: true },
-    { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
-    { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
-    { id: 'recorded_by', label: 'Received by', visible: true, sortable: true },
-    { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
-    { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
-    { id: 'category_name', label: 'Category', visible: true, sortable: true },
-    { id: 'group_name', label: 'Group', visible: true, sortable: true },
-    { id: 'unit_price_usd', label: 'Unit Price', visible: true, sortable: true },
-    { id: 'remaining_cost_usd', label: 'Remaining Cost', visible: true, sortable: true },
-];
-
 function CatalogSkeleton() {
   return (
     <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
@@ -235,6 +211,26 @@ const SortableHeader = ({
     </TableHead>
   );
 };
+
+const initialColumnsList = [
+    { id: 'image', label: 'Image', visible: true, sortable: false },
+    { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
+    { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
+    { id: 'status', label: 'Status', visible: true, sortable: true },
+    { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
+    { id: 'project_name', label: 'Project', visible: true, sortable: true },
+    { id: 'opening_balance_quantity', label: 'Opening Balance', visible: true, sortable: true },
+    { id: 'received_quantity', label: 'Received', visible: true, sortable: true },
+    { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
+    { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
+    { id: 'recorded_by', label: 'Received by', visible: true, sortable: true },
+    { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
+    { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
+    { id: 'category_name', label: 'Category', visible: true, sortable: true },
+    { id: 'group_name', label: 'Group', visible: true, sortable: true },
+    { id: 'unit_price_usd', label: 'Unit Price', visible: true, sortable: true },
+    { id: 'remaining_cost_usd', label: 'Remaining Cost', visible: true, sortable: true },
+];
 
 function CatalogPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);

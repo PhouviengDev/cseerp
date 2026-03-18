@@ -297,7 +297,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                       )}
                     </div>
                     <div className="flex flex-col gap-3 justify-center">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex wrap items-center gap-2">
                         <Button type="button" variant="outline" onClick={handleUploadClick} disabled={isUploading} size="sm" className="rounded-xl h-10 border-slate-200 font-bold text-[10px] uppercase tracking-widest px-5">
                           {isUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" /> : <Upload className="mr-2 h-3.5 w-3.5" />}
                           {field.value ? 'Replace' : 'Upload Image'}
@@ -571,6 +571,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                         }}
                       />
                     </FormControl>
+                    <FormMessage />
                   </FormItem>
                 )} />
               </div>
@@ -580,6 +581,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                   <FormItem>
                     <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><RefreshCw className="h-3.5 w-3.5" />Exchange Rate</FormLabel>
                     <FormControl><Input {...field} value={formatWithCommas(field.value)} onChange={(e) => { const val = e.target.value.replace(/,/g, ''); if (val === '' || /^\d*\.?\d*$/.test(val)) field.onChange(val); }} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                    <FormMessage />
                   </FormItem>
                 )} />
               )}
@@ -588,6 +590,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                 <FormItem>
                   <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Total Value (USD)</FormLabel>
                   <FormControl><Input readOnly value={formatWithCommas(field.value)} className="h-10 bg-primary/5 border-primary/10 rounded-xl font-bold px-4 text-xs text-primary shadow-inner"/></FormControl>
+                  <FormMessage />
                 </FormItem>
               )} />
 
@@ -595,6 +598,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                 <FormItem>
                   <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Derived Unit Price (USD)</FormLabel>
                   <FormControl><Input readOnly value={formatWithCommas(field.value)} className="h-10 bg-success/5 border-success/10 rounded-xl font-bold px-4 text-xs text-success shadow-inner"/></FormControl>
+                  <FormMessage />
                 </FormItem>
               )} />
           </CardContent>
@@ -610,7 +614,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
           <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
               <FormField control={form.control} name="recorded_by" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Audit Processor (Requested By)</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Received By</FormLabel>
                   <FormControl><Input {...field} value={field.value ?? ''} placeholder="Audit Official Name" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                 </FormItem>
               )} />
