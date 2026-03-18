@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -82,8 +81,11 @@ const formSchema = z.object({
   pr_code: z.string().optional(),
   received_quantity: z.coerce.number().optional(),
   total_price: z.coerce.number().optional(),
+  total_price_lak: z.coerce.number().optional(),
   received_by: z.string().optional(),
+  receiving_type: z.string().optional(),
   receiving_datetime: z.date().optional(),
+  exchange_id: z.string().optional(),
   
   // Issue specific
   issued_quantity: z.coerce.number().optional(),
@@ -211,7 +213,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
       const combinedParts = [
           ...(sparePartsData || []).map(p => ({ ...p, part_type: 'spare_parts' })),
           ...(inventoryPartsData || []).map(p => ({ ...p, part_type: 'inventory_parts' })),
-          ...(asset_partsData || []).map(p => ({ ...p, part_type: 'asset_parts' }))
+          ...(assetPartsData || []).map(p => ({ ...p, part_type: 'asset_parts' }))
       ];
       setAllParts(combinedParts as any);
       setAllLocations(locationsData || []);

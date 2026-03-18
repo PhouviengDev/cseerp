@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, Suspense } from 'react';
@@ -85,6 +84,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { CreateSparePartForm } from '@/components/CreateSparePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
@@ -114,12 +114,11 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v28';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v28';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v28';
-const VIEW_MODE_KEY = 'catalogViewMode_v28';
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v29';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v29';
+const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v29';
+const VIEW_MODE_KEY = 'catalogViewMode_v29';
 
 const initialColumnsList = [
     { id: 'image', label: 'Image', visible: true, sortable: false },
