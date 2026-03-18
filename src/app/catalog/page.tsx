@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, useCallback, Suspense } from 'react';
+import { useEffect, useMemo, useState, useCallback, Suspense, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
@@ -115,10 +115,10 @@ import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v32';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v32';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v32';
-const VIEW_MODE_KEY = 'catalogViewMode_v32';
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v35';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v35';
+const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v35';
+const VIEW_MODE_KEY = 'catalogViewMode_v35';
 
 const initialColumnsList = [
     { id: 'image', label: 'Image', visible: true, sortable: false },
@@ -408,6 +408,18 @@ function CatalogPageContent() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
+  const handleColumnDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setColumns((currentColumns) => {
+        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
+        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
+        return arrayMove(currentColumns, oldIndex, newIndex);
+      });
+      setSelectedViewId('custom');
+    }
+  };
+
   useEffect(() => {
     setMounted(true);
     if (typeof window !== 'undefined') {
@@ -517,18 +529,6 @@ function CatalogPageContent() {
   const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
     setColumns(prev => prev.map(col => col.id === columnId ? { ...col, visible: checked } : col));
     setSelectedViewId('custom');
-  };
-
-  const handleColumnDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (over && active.id !== over.id) {
-      setColumns((currentColumns) => {
-        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
-        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
-        return arrayMove(currentColumns, oldIndex, newIndex);
-      });
-      setSelectedViewId('custom');
-    }
   };
 
   const renderCellContent = (part: SparePart, columnId: string) => {
@@ -731,7 +731,7 @@ function CatalogPageContent() {
         {viewMode === 'list' ? (
           <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
             <CardContent className="p-0">
-              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
+              <DndContext id="catalog-column-reorder" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
                 <div className="overflow-x-auto">
                   <Table className="table-fixed w-full">
                     <TableHeader className="bg-slate-50/50">

@@ -541,7 +541,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
               Financial Recognition
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <div className="flex gap-0 items-end">
                 <FormField control={form.control} name="original_currency" render={({ field }) => (
                   <FormItem className="w-[80px] shrink-0">
