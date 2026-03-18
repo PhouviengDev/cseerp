@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, Suspense } from 'react';
@@ -100,7 +99,7 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
-} from '@radix-ui/react-dropdown-menu';
+} from '@dnd-kit/core';
 import {
   arrayMove,
   SortableContext,
@@ -132,8 +131,7 @@ const initialColumnsList = [
     { id: 'received_quantity', label: 'Received', visible: true, sortable: true },
     { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
-    { id: 'recorded_by', label: 'Requested By', visible: true, sortable: true },
-    { id: 'department_name', label: 'Department', visible: true, sortable: true },
+    { id: 'recorded_by', label: 'Recorded By', visible: true, sortable: true },
     { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
     { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
@@ -270,7 +268,7 @@ function InventoryPageContent() {
       image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120,
       opening_balance_quantity: 120, unit_of_measure: 100, remaining_quantity: 100, remaining_cost_usd: 140, 
       minimum_quantity: 100, category_name: 150, group_name: 150, unit_price_usd: 120, project_name: 150,
-      received_quantity: 100, issued_quantity: 100, recorded_by: 150, department_name: 150,
+      received_quantity: 100, issued_quantity: 100, recorded_by: 150,
   });
 
   const [savedViews, setSavedViews] = useState<any[]>([]);
@@ -301,13 +299,12 @@ function InventoryPageContent() {
   const fetchParts = async () => {
     try {
       setLoading(true);
-      const [partsRes, transRes, projectsRes, categoriesRes, groupsRes, deptsRes] = await Promise.all([
+      const [partsRes, transRes, projectsRes, categoriesRes, groupsRes] = await Promise.all([
         supabase.from('inventory_parts').select('*, groups(id, name, code, category_id, categories(id, name, code)), locations(id, name), uom(name)'),
         supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'inventory_parts'),
         supabase.from('projects').select('id, name'),
         supabase.from('categories').select('id, name').eq('module', 'inventory_parts').order('name'),
-        supabase.from('groups').select('id, name'),
-        supabase.from('departments').select('id, name')
+        supabase.from('groups').select('id, name')
       ]);
       
       if (partsRes.error) throw partsRes.error;
@@ -326,7 +323,6 @@ function InventoryPageContent() {
       });
 
       const projectMap = new Map(projectsRes.data?.map(p => [p.id, p.name as string]));
-      const deptMap = new Map(deptsRes.data?.map(d => [d.id, d.name as string]));
       
       setAllProjects(projectsRes.data || []);
       setAllCategories(categoriesRes.data || []);
@@ -343,8 +339,7 @@ function InventoryPageContent() {
           issued_quantity: aggregates.issued,
           remaining_quantity: remaining,
           total_quantity: (part.opening_balance_quantity || 0) + aggregates.received,
-          project_name: part.project_id ? projectMap.get(part.project_id) || 'Unknown' : null,
-          department_name: part.department_id ? deptMap.get(part.department_id) || 'Unknown' : 'N/A'
+          project_name: part.project_id ? projectMap.get(part.project_id) || 'Unknown' : null
         };
       });
       setParts(mergedParts);
@@ -388,7 +383,6 @@ function InventoryPageContent() {
             case 'status': return getPartStatus(part);
             case 'unit_of_measure': return part.uom?.name || part.unit_of_measure;
             case 'remaining_cost_usd': return (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
-            case 'department_name': return (part as any).department_name;
             default: return (part as any)[column];
           }
         }
@@ -407,6 +401,23 @@ function InventoryPageContent() {
   const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  const handleColumnDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setColumns((currentColumns) => {
+        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
+        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
+        return arrayMove(currentColumns, oldIndex, newIndex);
+      });
+      setSelectedViewId('custom');
+    }
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -539,7 +550,6 @@ function InventoryPageContent() {
         return <span className="font-mono text-[10px] font-bold text-primary block text-center">${cost.toFixed(2)}</span>;
       }
       case 'recorded_by': return <span className="text-[10px] font-bold text-slate-900 block text-center">{part.recorded_by || '—'}</span>;
-      case 'department_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).department_name || '—'}</span>;
       case 'status':
         const status = getPartStatus(part);
         return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
@@ -710,45 +720,49 @@ function InventoryPageContent() {
         {viewMode === 'list' ? (
           <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
             <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <Table className="table-fixed w-full">
-                  <TableHeader className="bg-slate-50/50">
-                    <TableRow className="hover:bg-transparent border-b border-slate-100">
-                      {visibleColumns.map((column) => (
-                        <SortableHeader 
-                          key={column.id} 
-                          id={column.id} 
-                          label={column.label} 
-                          onSort={handleSortUI} 
-                          sortable={column.sortable} 
-                          width={columnWidths[column.id] || 150} 
-                          onResize={handleResize} 
-                        />
-                      ))}
-                      <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase bg-slate-50/50 w-[100px]">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginatedParts.length > 0 ? (
-                      paginatedParts.map((part) => (
-                        <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
-                          {visibleColumns.map(column => (
-                            <TableCell key={column.id} className="py-4 border-none align-middle overflow-hidden text-center">{renderCellContent(part, column.id)}</TableCell>
+              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
+                <div className="overflow-x-auto">
+                  <Table className="table-fixed w-full">
+                    <TableHeader className="bg-slate-50/50">
+                      <TableRow className="hover:bg-transparent border-b border-slate-100">
+                        <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
+                          {visibleColumns.map((column) => (
+                            <SortableHeader 
+                              key={column.id} 
+                              id={column.id} 
+                              label={column.label} 
+                              onSort={handleSortUI} 
+                              sortable={column.sortable} 
+                              width={columnWidths[column.id] || 150} 
+                              onResize={handleResize} 
+                            />
                           ))}
-                          <TableCell className="text-right pr-10 align-middle">
-                            <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                              <button type="button" onClick={() => { setSelectedPart(part); setEditDialogOpen(true); }} className="h-9 w-9 rounded-xl flex items-center justify-center hover:bg-white hover:shadow-sm transition-all text-slate-600" title="Edit Record"><Edit className="h-4 w-4" /></button>
-                              <button type="button" onClick={() => { setSelectedPart(part); setDeleteDialogOpen(true); }} className="h-9 w-9 rounded-xl flex items-center justify-center text-destructive hover:bg-destructive/5 hover:shadow-sm" title="Delete Part"><Trash2 className="h-4 w-4" /></button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center text-muted-foreground italic">No parts found matching your criteria.</TableCell></TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
+                        </SortableContext>
+                        <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase bg-slate-50/50 w-[100px]">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {paginatedParts.length > 0 ? (
+                        paginatedParts.map((part) => (
+                          <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
+                            {visibleColumns.map(column => (
+                              <TableCell key={column.id} className="py-4 border-none align-middle overflow-hidden text-center">{renderCellContent(part, column.id)}</TableCell>
+                            ))}
+                            <TableCell className="text-right pr-10 align-middle">
+                              <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                                <button type="button" onClick={() => { setSelectedPart(part); setEditDialogOpen(true); }} className="h-9 w-9 rounded-xl flex items-center justify-center hover:bg-white hover:shadow-sm transition-all text-slate-600" title="Edit Record"><Edit className="h-4 w-4" /></button>
+                                <button type="button" onClick={() => { setSelectedPart(part); setDeleteDialogOpen(true); }} className="h-9 w-9 rounded-xl flex items-center justify-center text-destructive hover:bg-destructive/5 hover:shadow-sm" title="Delete Part"><Trash2 className="h-4 w-4" /></button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center text-muted-foreground italic">No parts found matching your criteria.</TableCell></TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+              </DndContext>
             </CardContent>
           </Card>
         ) : (

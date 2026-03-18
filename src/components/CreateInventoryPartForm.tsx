@@ -46,8 +46,7 @@ import {
   MapPin,
   ShieldCheck,
   User,
-  MessageSquare,
-  Building
+  MessageSquare
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
@@ -112,7 +111,6 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
   const [groupPopoverOpen, setGroupPopoverOpen] = useState(false);
   const [projectPopoverOpen, setProjectPopoverOpen] = useState(false);
   const [locationPopoverOpen, setLocationPopoverOpen] = useState(false);
-  const [departmentPopoverOpen, setDepartmentPopoverOpen] = useState(false);
 
   const form = useForm<CreateInventoryPartFormValues>({
     resolver: zodResolver(formSchema),
@@ -367,7 +365,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                           <Command>
                             <CommandInput placeholder="Search project..." className="h-10" />
                             <CommandList>
-                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No project found.</CommandEmpty>
+                              <CommandEmpty>No project found.</CommandEmpty>
                               <CommandGroup>
                                 {projects.map(p => (
                                   <CommandItem key={p.id} value={p.name} onSelect={() => { field.onChange(p.id); setProjectPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
@@ -400,7 +398,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                           <Command>
                             <CommandInput placeholder="Search category..." className="h-10" />
                             <CommandList>
-                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No category found.</CommandEmpty>
+                              <CommandEmpty>No category found.</CommandEmpty>
                               <CommandGroup>
                                 {categories.map(c => (
                                   <CommandItem key={c.id} value={c.name} onSelect={() => { handleCategoryChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
@@ -433,7 +431,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                           <Command>
                             <CommandInput placeholder="Search group..." className="h-10" />
                             <CommandList>
-                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No group found.</CommandEmpty>
+                              <CommandEmpty>No group found.</CommandEmpty>
                               <CommandGroup>
                                 {filteredGroups.map(g => (
                                   <CommandItem key={g.id} value={g.name} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
@@ -659,9 +657,9 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-primary"/>Logistics Scope</CardTitle>
           </CardHeader>
-          <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <CardContent className="p-6">
               <FormField control={form.control} name="location_id" render={({ field }) => (
-                <FormItem className="flex flex-col">
+                <FormItem className="flex flex-col max-w-sm">
                   <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Physical Site *</FormLabel>
                   <Popover open={locationPopoverOpen} onOpenChange={setLocationPopoverOpen}>
                     <PopoverTrigger asChild>
@@ -682,39 +680,6 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                               <CommandItem key={l.id} value={l.name} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }}>
                                 <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", l.id === field.value ? "opacity-100" : "opacity-0")} />
                                 {l.name}
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              )} />
-
-              <FormField control={form.control} name="department_id" render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Building className="h-3.5 w-3.5" />Department</FormLabel>
-                  <Popover open={departmentPopoverOpen} onOpenChange={setDepartmentPopoverOpen}>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                          <span className="truncate">{field.value ? departments.find(d => d.id === field.value)?.name : "Assign department"}</span>
-                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
-                      <Command>
-                        <CommandInput placeholder="Search departments..." className="h-10" />
-                        <CommandList>
-                          <CommandEmpty>No departments found.</CommandEmpty>
-                          <CommandGroup>
-                            {departments.map(d => (
-                              <CommandItem key={d.id} value={d.name} onSelect={() => { field.onChange(d.id); setDepartmentPopoverOpen(false); }}>
-                                <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", d.id === field.value ? "opacity-100" : "opacity-0")} />
-                                {d.name}
                               </CommandItem>
                             ))}
                           </CommandGroup>
