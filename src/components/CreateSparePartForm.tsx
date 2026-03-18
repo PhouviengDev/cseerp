@@ -46,8 +46,7 @@ import {
   MapPin,
   ShieldCheck,
   User,
-  MessageSquare,
-  Building
+  MessageSquare
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
@@ -142,6 +141,16 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
   const watchedOpeningValue = form.watch('opening_balance_value');
   const watchedExchangeRate = form.watch('exchange_rate');
   const watchedCurrency = form.watch('original_currency');
+
+  useEffect(() => {
+    async function fetchUserData() {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user?.email) {
+        form.setValue('recorded_by', session.user.email);
+      }
+    }
+    fetchUserData();
+  }, [form]);
 
   useEffect(() => {
     async function fetchData() {
@@ -368,7 +377,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                               <CommandEmpty>No category found.</CommandEmpty>
                               <CommandGroup>
                                 {categories.map(c => (
-                                  <CommandItem key={c.id} value={c.name} onSelect={() => { handleCategoryChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <CommandItem key={c.id} onSelect={() => { handleCategoryChange(c.id); field.onChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                     <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {c.code} — {c.name}
                                   </CommandItem>

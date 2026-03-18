@@ -122,10 +122,10 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import Papa from 'papaparse';
 
-const COLUMN_STORAGE_KEY = 'sparePartsColumnsOrder_v20';
-const COLUMN_WIDTHS_KEY = 'sparePartsColumnWidths_v20';
-const COLUMN_TEMPLATES_KEY = 'sparePartsColumnTemplates_v20';
-const VIEW_MODE_KEY = 'sparePartsViewMode_v20';
+const COLUMN_STORAGE_KEY = 'sparePartsColumnsOrder_v26';
+const COLUMN_WIDTHS_KEY = 'sparePartsColumnWidths_v26';
+const COLUMN_TEMPLATES_KEY = 'sparePartsColumnTemplates_v26';
+const VIEW_MODE_KEY = 'sparePartsViewMode_v26';
 
 const initialColumnsList = [
     { id: 'image', label: 'Image', visible: true, sortable: false },
@@ -138,7 +138,7 @@ const initialColumnsList = [
     { id: 'received_quantity', label: 'Received', visible: true, sortable: true },
     { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
-    { id: 'recorded_by', label: 'Recorded By', visible: true, sortable: true },
+    { id: 'recorded_by', label: 'Recorded by', visible: true, sortable: true },
     { id: 'record_date', label: 'Recorded Date', visible: true, sortable: true },
     { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
     { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
@@ -726,7 +726,7 @@ function CatalogPageContent() {
         {viewMode === 'list' ? (
           <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
             <CardContent className="p-0">
-              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
+              <DndContext id="spare-parts-catalog-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
                 <div className="overflow-x-auto">
                   <Table className="table-fixed w-full">
                     <TableHeader className="bg-slate-50/50">

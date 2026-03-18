@@ -121,6 +121,8 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
   const isReceive = transactionType === 'Receive';
   const isIssue = transactionType === 'Issue';
 
+  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl overflow-hidden";
+
   const defaultValues: Partial<CreateTransactionFormValues> = {
     part_type: (initialPart as any)?.part_type || 'spare_parts',
     item_code: initialPart?.item_code || '',
@@ -312,8 +314,6 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
     }
     setItemSelectorOpen(false);
   };
-
-  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl overflow-hidden";
 
   return (
     <Form {...form}>
