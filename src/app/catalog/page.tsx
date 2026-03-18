@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, Suspense, useRef } from 'react';
@@ -138,7 +139,7 @@ const initialColumnsList = [
     { id: 'received_quantity', label: 'Received', visible: true, sortable: true },
     { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
-    { id: 'recorded_by', label: 'Recorded by', visible: true, sortable: true },
+    { id: 'recorded_by', label: 'Recorded By', visible: true, sortable: true },
     { id: 'record_date', label: 'Recorded Date', visible: true, sortable: true },
     { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
     { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
