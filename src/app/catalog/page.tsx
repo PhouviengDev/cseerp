@@ -6,7 +6,7 @@ import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Category, Group, Project, Uom, Location } from '@/types';
+import type { SparePart, Category, Group, Project, Uom, Location, Department } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -120,11 +120,12 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import Papa from 'papaparse';
 
-const COLUMN_STORAGE_KEY = 'sparePartsColumnsOrder_v17';
-const COLUMN_WIDTHS_KEY = 'sparePartsColumnWidths_v17';
-const COLUMN_TEMPLATES_KEY = 'sparePartsColumnTemplates_v17';
-const VIEW_MODE_KEY = 'sparePartsViewMode_v17';
+const COLUMN_STORAGE_KEY = 'sparePartsColumnsOrder_v20';
+const COLUMN_WIDTHS_KEY = 'sparePartsColumnWidths_v20';
+const COLUMN_TEMPLATES_KEY = 'sparePartsColumnTemplates_v20';
+const VIEW_MODE_KEY = 'sparePartsViewMode_v20';
 
 function CatalogSkeleton() {
   return (
@@ -732,7 +733,7 @@ function CatalogPageContent() {
                       <TableRow className="hover:bg-transparent border-b border-slate-100">
                         <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
                           {visibleColumns.map((column) => (
-                            <SortableHeader 
+                            <SortableReportHeader 
                               key={column.id} 
                               id={column.id} 
                               label={column.label} 
@@ -840,10 +841,10 @@ function CatalogPageContent() {
               <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Catalog Record</DialogTitle><DialogDescription className="text-slate-500 font-medium">Update technical metadata for "{selectedPart?.item_name}".</DialogDescription></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><EditPartForm part={selectedPart} onPartUpdated={handleActionComplete} tableName="spare_parts" /></div></DialogContent>
             </Dialog>
             <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
-              <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-out / Issue</DialogTitle></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm transactionType={TransactionType.Issue} onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'spare_parts'} as any} /></div></DialogContent>
+              <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-out / Issue</DialogTitle></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm transactionType="Issue" onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'spare_parts'} as any} /></div></DialogContent>
             </Dialog>
             <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
-              <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-in / Receive</DialogTitle></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm transactionType={TransactionType.Receive} onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'spare_parts'} as any} /></div></DialogContent>
+              <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-in / Receive</DialogTitle></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm transactionType="Receive" onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'spare_parts'} as any} /></div></DialogContent>
             </Dialog>
             <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
               <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl p-10"><AlertDialogHeader className="space-y-4"><div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0"><Trash2 className="h-8 w-8 text-destructive" /></div><div className="space-y-2"><AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Catalog Record?</AlertDialogTitle><AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">This will permanently remove <strong>"{selectedPart?.item_name}"</strong> from the catalog. All historical balance data for this SKU will be lost.</AlertDialogDescription></div></AlertDialogHeader><AlertDialogFooter className="mt-10 gap-3"><AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel><AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
@@ -864,3 +865,87 @@ export default function Page() {
         </Suspense>
     );
 }
+
+const SortableReportHeader = ({ 
+  id, 
+  label, 
+  onSort, 
+  sortable, 
+  width, 
+  onResize 
+}: { 
+  id: string, 
+  label: string, 
+  onSort: (id: string) => void, 
+  sortable: boolean,
+  width: number,
+  onResize: (id: string, newWidth: number) => void
+}) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    position: 'relative',
+    zIndex: isDragging ? 10 : 0,
+    width: `${width}px`,
+    minWidth: `${width}px`,
+  };
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.pageX;
+    const startWidth = width;
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const currentWidth = startWidth + (moveEvent.pageX - startX);
+      onResize(id, Math.max(50, currentWidth));
+    };
+
+    const onMouseUp = () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+  };
+
+  return (
+    <TableHead 
+      ref={setNodeRef} 
+      style={style} 
+      {...attributes} 
+      className="h-14 px-2 bg-slate-50/50 group/header relative border-none align-middle"
+    >
+        <div className="relative flex items-center justify-center h-full w-full group">
+            <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <GripVertical className="h-3.5 w-3.5 text-slate-400" />
+            </span>
+            {sortable ? (
+                <button 
+                  type="button"
+                  onClick={() => onSort?.(id)} 
+                  className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
+                >
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 group-hover/btn:text-slate-900 text-center whitespace-normal break-words leading-tight">
+                    {label}
+                  </span>
+                  <ArrowUpDown className="absolute right-2 h-3 w-3 opacity-0 group-hover/btn:opacity-100 transition-opacity" />
+                </button>
+            ) : (
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center px-4 whitespace-normal break-words leading-tight">
+                  {label}
+                </span>
+            )}
+            
+            <div 
+              onMouseDown={handleMouseDown}
+              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover/header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
+            />
+        </div>
+    </TableHead>
+  );
+};
