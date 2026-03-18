@@ -38,7 +38,8 @@ import {
   MessageSquare,
   Layers,
   Hash,
-  Building
+  Building,
+  Briefcase
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';

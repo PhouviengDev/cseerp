@@ -64,6 +64,12 @@ import {
   DropdownMenuTrigger,
   DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu';
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent
+} from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -85,12 +91,10 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { CreateSparePartForm } from '@/components/CreateSparePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
 import { CreateTransactionForm } from '@/components/CreateTransactionForm';
-import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
@@ -115,6 +119,11 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+
+const COLUMN_STORAGE_KEY = 'sparePartsColumnsOrder_v12';
+const COLUMN_WIDTHS_KEY = 'sparePartsColumnWidths_v12';
+const COLUMN_TEMPLATES_KEY = 'sparePartsColumnTemplates_v12';
+const VIEW_MODE_KEY = 'sparePartsViewMode_v12';
 
 function CatalogSkeleton() {
   return (
