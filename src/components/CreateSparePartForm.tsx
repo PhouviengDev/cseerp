@@ -75,7 +75,6 @@ const formSchema = z.object({
   category_id: z.string().optional(),
   project_id: z.string().optional(),
   location_id: z.string().min(1, 'Location is required.'),
-  department_id: z.string().optional(),
   stock_name: z.string().min(1, 'Stock name is required.'),
   uom_id: z.string().min(1, 'Unit of Measure is required.'),
   opening_balance_quantity: z.coerce.number().min(0),
@@ -98,7 +97,6 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
   const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [departments, setDepartments] = useState<Department[]>([]);
   const [locations, setLocations] = useState<any[]>([]);
   const [uoms, setUoms] = useState<any[]>([]);
   
@@ -112,7 +110,6 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
   const [groupPopoverOpen, setGroupPopoverOpen] = useState(false);
   const [projectPopoverOpen, setProjectPopoverOpen] = useState(false);
   const [locationPopoverOpen, setLocationPopoverOpen] = useState(false);
-  const [departmentPopoverOpen, setDepartmentPopoverOpen] = useState(false);
 
   const form = useForm<CreateSparePartFormValues>({
     resolver: zodResolver(formSchema),
@@ -124,7 +121,6 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
       category_id: '',
       project_id: '',
       location_id: '',
-      department_id: '',
       stock_name: '',
       uom_id: '',
       opening_balance_quantity: 0,
@@ -150,20 +146,18 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
   useEffect(() => {
     async function fetchData() {
       try {
-        const [catRes, grpRes, projRes, locRes, uomRes, deptRes] = await Promise.all([
+        const [catRes, grpRes, projRes, locRes, uomRes] = await Promise.all([
           supabase.from('categories').select('*').eq('module', 'spare_parts').order('name'),
           supabase.from('groups').select('*').order('name'),
           supabase.from('projects').select('*').order('name'),
           supabase.from('locations').select('*').order('name'),
           supabase.from('uom').select('*').order('name'),
-          supabase.from('departments').select('*').order('name')
         ]);
         setCategories(catRes.data || []);
         setAllGroups(grpRes.data || []);
         setProjects(projRes.data || []);
         setLocations(locRes.data || []);
         setUoms(uomRes.data || []);
-        setDepartments(deptRes.data || []);
       } catch (err) {
         console.error(err);
       }
@@ -487,39 +481,6 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                                   <CommandItem key={l.id} value={l.name} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }}>
                                     <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", l.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {l.name}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-
-                  <FormField control={form.control} name="department_id" render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Building className="h-3.5 w-3.5" />Department</FormLabel>
-                      <Popover open={departmentPopoverOpen} onOpenChange={setDepartmentPopoverOpen}>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                              <span className="truncate">{field.value ? departments.find(d => d.id === field.value)?.name : "Assign department"}</span>
-                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
-                          <Command>
-                            <CommandInput placeholder="Search departments..." className="h-10" />
-                            <CommandList>
-                              <CommandEmpty>No departments found.</CommandEmpty>
-                              <CommandGroup>
-                                {departments.map(d => (
-                                  <CommandItem key={d.id} value={d.name} onSelect={() => { field.onChange(d.id); setDepartmentPopoverOpen(false); }}>
-                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", d.id === field.value ? "opacity-100" : "opacity-0")} />
-                                    {d.name}
                                   </CommandItem>
                                 ))}
                               </CommandGroup>

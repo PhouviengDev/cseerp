@@ -115,10 +115,10 @@ import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v29';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v29';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v29';
-const VIEW_MODE_KEY = 'catalogViewMode_v29';
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v30';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v30';
+const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v30';
+const VIEW_MODE_KEY = 'catalogViewMode_v30';
 
 const initialColumnsList = [
     { id: 'image', label: 'Image', visible: true, sortable: false },
@@ -139,18 +139,6 @@ const initialColumnsList = [
     { id: 'unit_price_usd', label: 'Unit Price', visible: true, sortable: true },
     { id: 'remaining_cost_usd', label: 'Remaining Cost', visible: true, sortable: true },
 ];
-
-function CatalogSkeleton() {
-  return (
-    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
-      <Skeleton className="h-4 w-48 rounded-md" />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
-      </div>
-      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
-    </div>
-  );
-}
 
 const SortableHeader = ({ 
   id, 
@@ -262,7 +250,6 @@ function CatalogPageContent() {
   const [allCategories, setAllCategories] = useState<Category[]>([]);
   const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [allProjects, setAllProjects] = useState<Project[]>([]);
-  const [allDepartments, setAllDepartments] = useState<Department[]>([]);
 
   const [columns, setColumns] = useState(initialColumnsList);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>({
@@ -300,13 +287,12 @@ function CatalogPageContent() {
   const fetchParts = async () => {
     try {
       setLoading(true);
-      const [partsRes, transRes, projectsRes, categoriesRes, groupsRes, deptsRes] = await Promise.all([
+      const [partsRes, transRes, projectsRes, categoriesRes, groupsRes] = await Promise.all([
         supabase.from('spare_parts').select('*, image_url, groups(id, name, code, category_id, categories(id, name, code)), locations(id, name), stocks(name, code), uom(name)'),
         supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'spare_parts'),
         supabase.from('projects').select('id, name'),
         supabase.from('categories').select('id, name').eq('module', 'spare_parts').order('name'),
-        supabase.from('groups').select('id, name'),
-        supabase.from('departments').select('id, name')
+        supabase.from('groups').select('id, name')
       ]);
       
       if (partsRes.error) throw partsRes.error;
@@ -325,12 +311,10 @@ function CatalogPageContent() {
       });
 
       const projectMap = new Map(projectsRes.data?.map(p => [p.id, p.name as string]));
-      const deptMap = new Map(deptsRes.data?.map(d => [d.id, d.name as string]));
       
       setAllProjects(projectsRes.data || []);
       setAllCategories(categoriesRes.data || []);
       setAllGroups(groupsRes.data || []);
-      setAllDepartments(deptsRes.data || []);
 
       const mergedParts = (partsRes.data || []).map(part => {
         const normalizedCode = String(part.item_code).trim();
@@ -343,8 +327,7 @@ function CatalogPageContent() {
           issued_quantity: aggregates.issued,
           remaining_quantity: remaining,
           total_quantity: (part.opening_balance_quantity || 0) + aggregates.received,
-          project_name: part.project_id ? projectMap.get(part.project_id) || 'Unknown' : null,
-          department_name: part.department_id ? deptMap.get(part.department_id) || 'Unknown' : 'N/A'
+          project_name: part.project_id ? projectMap.get(part.project_id) || 'Unknown' : null
         };
       });
       setParts(mergedParts);
@@ -388,7 +371,6 @@ function CatalogPageContent() {
             case 'status': return getPartStatus(part);
             case 'unit_of_measure': return part.uom?.name || part.unit_of_measure;
             case 'remaining_cost_usd': return (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
-            case 'department_name': return (part as any).department_name;
             default: return (part as any)[column];
           }
         }
