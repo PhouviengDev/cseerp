@@ -6,7 +6,7 @@ import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Category, Group, Project, Uom, Location, Department } from '@/types';
+import type { SparePart, Category, Group, Project, Uom, Location } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -115,10 +115,10 @@ import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v30';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v30';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v30';
-const VIEW_MODE_KEY = 'catalogViewMode_v30';
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v31';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v31';
+const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v31';
+const VIEW_MODE_KEY = 'catalogViewMode_v31';
 
 const initialColumnsList = [
     { id: 'image', label: 'Image', visible: true, sortable: false },
@@ -131,7 +131,7 @@ const initialColumnsList = [
     { id: 'received_quantity', label: 'Received', visible: true, sortable: true },
     { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
-    { id: 'recorded_by', label: 'Requested By', visible: true, sortable: true },
+    { id: 'recorded_by', label: 'Requested by', visible: true, sortable: true },
     { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
     { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
@@ -139,6 +139,18 @@ const initialColumnsList = [
     { id: 'unit_price_usd', label: 'Unit Price', visible: true, sortable: true },
     { id: 'remaining_cost_usd', label: 'Remaining Cost', visible: true, sortable: true },
 ];
+
+function CatalogSkeleton() {
+  return (
+    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
+      <Skeleton className="h-4 w-48 rounded-md" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
+      </div>
+      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
+    </div>
+  );
+}
 
 const SortableHeader = ({ 
   id, 
@@ -530,6 +542,7 @@ function CatalogPageContent() {
       case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
       case 'group_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.groups?.name}</span>;
       case 'remaining_quantity': return <span className="text-[11px] font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
+      case 'recorded_by': return <span className="text-[10px] font-bold text-slate-900 block text-center">{part.recorded_by || '—'}</span>;
       case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || part.unit_of_measure || '—'}</span>;
       case 'minimum_quantity': return <span className="text-[11px] font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
       case 'unit_price_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
@@ -537,7 +550,6 @@ function CatalogPageContent() {
         const cost = (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
         return <span className="font-mono text-[10px] font-bold text-primary block text-center">${cost.toFixed(2)}</span>;
       }
-      case 'recorded_by': return <span className="text-[10px] font-bold text-slate-900 block text-center">{part.recorded_by || '—'}</span>;
       case 'status':
         const status = getPartStatus(part);
         return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
