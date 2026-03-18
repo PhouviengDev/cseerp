@@ -6,7 +6,7 @@ import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Category, Group, Project, Uom, Location } from '@/types';
+import type { SparePart, Category, Group, Project, Uom, Location, Department } from '@/types';
 import {
   Table,
   TableBody,
@@ -49,7 +49,10 @@ import {
   ChevronsUpDown,
   Boxes,
   MessageSquare,
-  X
+  X,
+  Briefcase,
+  Building,
+  User
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -80,7 +83,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Label } from '@/components/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CreateSparePartForm } from '@/components/CreateSparePartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
@@ -111,10 +113,10 @@ import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v25';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v25';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v25';
-const VIEW_MODE_KEY = 'catalogViewMode_v25';
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v26';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v26';
+const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v26';
+const VIEW_MODE_KEY = 'catalogViewMode_v26';
 
 const initialColumnsList = [
     { id: 'image', label: 'Image', visible: true, sortable: false },
@@ -124,7 +126,11 @@ const initialColumnsList = [
     { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
     { id: 'project_name', label: 'Project', visible: true, sortable: true },
     { id: 'opening_balance_quantity', label: 'Opening Balance', visible: true, sortable: true },
+    { id: 'received_quantity', label: 'Received', visible: true, sortable: true },
+    { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
+    { id: 'recorded_by', label: 'Requested By', visible: true, sortable: true },
+    { id: 'department_name', label: 'Department', visible: true, sortable: true },
     { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
     { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
@@ -261,7 +267,7 @@ function CatalogPageContent() {
       image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120,
       opening_balance_quantity: 120, remaining_quantity: 100, minimum_quantity: 100,
       category_name: 150, group_name: 150, unit_price_usd: 120, remaining_cost_usd: 140, project_name: 150,
-      unit_of_measure: 120,
+      unit_of_measure: 120, received_quantity: 100, issued_quantity: 100, recorded_by: 150, department_name: 150,
   });
 
   const [savedViews, setSavedViews] = useState<any[]>([]);
@@ -276,26 +282,6 @@ function CatalogPageContent() {
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
-
-  const handleColumnDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (over && active.id !== over.id) {
-      setColumns((currentColumns) => {
-        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
-        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
-        return arrayMove(currentColumns, oldIndex, newIndex);
-      });
-      setSelectedViewId('custom');
-    }
-  };
-
-  const handleResize = useCallback((id: string, newWidth: number) => {
-    setColumnWidths(prev => {
-      const next = { ...prev, [id]: newWidth };
-      if (typeof window !== 'undefined') localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(next));
-      return next;
-    });
-  }, []);
 
   const getPartStatus = (part: SparePart): string => {
     const qty = part.remaining_quantity || 0;
@@ -317,12 +303,13 @@ function CatalogPageContent() {
   const fetchParts = async () => {
     try {
       setLoading(true);
-      const [partsRes, transRes, projectsRes, categoriesRes, groupsRes] = await Promise.all([
+      const [partsRes, transRes, projectsRes, categoriesRes, groupsRes, deptsRes] = await Promise.all([
         supabase.from('spare_parts').select('*, image_url, groups(id, name, code, category_id, categories(id, name, code)), locations(id, name), stocks(name, code), uom(name)'),
         supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'spare_parts'),
         supabase.from('projects').select('id, name'),
         supabase.from('categories').select('id, name').eq('module', 'spare_parts').order('name'),
-        supabase.from('groups').select('id, name')
+        supabase.from('groups').select('id, name'),
+        supabase.from('departments').select('id, name')
       ]);
       
       if (partsRes.error) throw partsRes.error;
@@ -341,6 +328,8 @@ function CatalogPageContent() {
       });
 
       const projectMap = new Map(projectsRes.data?.map(p => [p.id, p.name as string]));
+      const deptMap = new Map(deptsRes.data?.map(d => [d.id, d.name as string]));
+      
       setAllProjects(projectsRes.data || []);
       setAllCategories(categoriesRes.data || []);
       setAllGroups(groupsRes.data || []);
@@ -356,7 +345,8 @@ function CatalogPageContent() {
           issued_quantity: aggregates.issued,
           remaining_quantity: remaining,
           total_quantity: (part.opening_balance_quantity || 0) + aggregates.received,
-          project_name: part.project_id ? projectMap.get(part.project_id) || 'Unknown' : null
+          project_name: part.project_id ? projectMap.get(part.project_id) || 'Unknown' : null,
+          department_name: part.department_id ? deptMap.get(part.department_id) || 'Unknown' : null
         };
       });
       setParts(mergedParts);
@@ -366,6 +356,71 @@ function CatalogPageContent() {
       setLoading(false);
     }
   };
+
+  const handleColumnDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setColumns((currentColumns) => {
+        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
+        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
+        return arrayMove(currentColumns, oldIndex, newIndex);
+      });
+      setSelectedViewId('custom');
+    }
+  };
+
+  const handleResize = useCallback((id: string, newWidth: number) => {
+    setColumnWidths(prev => {
+      const next = { ...prev, [id]: newWidth };
+      if (typeof window !== 'undefined') localStorage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  const handleSortUI = (id: string) => {
+    if (sortColumn === id) setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+    else { setSortColumn(id); setSortDirection('asc'); }
+  };
+
+  const filteredAndSortedParts = useMemo(() => {
+    let filtered = parts.filter(part => {
+      const query = searchQuery.toLowerCase();
+      const searchMatch = (part.item_code?.toLowerCase().includes(query) || part.item_name?.toLowerCase().includes(query));
+      const projectMatch = selectedProjects.length === 0 || selectedProjects.includes(part.project_id || '');
+      const actualCategoryId = part.category_id || part.groups?.category_id || '';
+      const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(actualCategoryId);
+      const groupMatch = selectedGroups.length === 0 || selectedGroups.includes(part.group_id || '');
+      return searchMatch && projectMatch && categoryMatch && groupMatch;
+    });
+    if (sortColumn) {
+      filtered.sort((a, b) => {
+        const getNestedValue = (part: SparePart, column: string) => {
+          switch(column) {
+            case 'category_name': return part.groups?.categories?.name;
+            case 'group_name': return part.groups?.name;
+            case 'project_name': return (part as any).project_name;
+            case 'status': return getPartStatus(part);
+            case 'unit_of_measure': return part.uom?.name || part.unit_of_measure;
+            case 'remaining_cost_usd': return (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
+            case 'department_name': return (part as any).department_name;
+            default: return (part as any)[column];
+          }
+        }
+        let aVal = getNestedValue(a, sortColumn);
+        let bVal = getNestedValue(b, sortColumn);
+        if (aVal === bVal) return 0;
+        if (!aVal) return 1; if (!bVal) return -1;
+        const order = sortDirection === 'asc' ? 1 : -1;
+        if (typeof aVal === 'number' && typeof bValue === 'number') return (aVal - bVal) * order;
+        return String(aVal).localeCompare(String(bVal)) * order;
+      });
+    }
+    return filtered;
+  }, [parts, searchQuery, selectedProjects, selectedCategories, selectedGroups, sortColumn, sortDirection]);
+
+  const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
+  const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
+  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
 
   useEffect(() => {
     setMounted(true);
@@ -447,50 +502,6 @@ function CatalogPageContent() {
     setSelectedViewId('custom');
   };
 
-  const handleSortUI = (id: string) => {
-    if (sortColumn === id) setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
-    else { setSortColumn(id); setSortDirection('asc'); }
-  };
-
-  const filteredAndSortedParts = useMemo(() => {
-    let filtered = parts.filter(part => {
-      const query = searchQuery.toLowerCase();
-      const searchMatch = (part.item_code?.toLowerCase().includes(query) || part.item_name?.toLowerCase().includes(query));
-      const projectMatch = selectedProjects.length === 0 || selectedProjects.includes(part.project_id || '');
-      const actualCategoryId = part.category_id || part.groups?.category_id || '';
-      const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(actualCategoryId);
-      const groupMatch = selectedGroups.length === 0 || selectedGroups.includes(part.group_id || '');
-      return searchMatch && projectMatch && categoryMatch && groupMatch;
-    });
-    if (sortColumn) {
-      filtered.sort((a, b) => {
-        const getNestedValue = (part: SparePart, column: string) => {
-          switch(column) {
-            case 'category_name': return part.groups?.categories?.name;
-            case 'group_name': return part.groups?.name;
-            case 'project_name': return (part as any).project_name;
-            case 'status': return getPartStatus(part);
-            case 'unit_of_measure': return part.uom?.name || part.unit_of_measure;
-            case 'remaining_cost_usd': return (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
-            default: return (part as any)[column];
-          }
-        }
-        let aVal = getNestedValue(a, sortColumn);
-        let bVal = getNestedValue(b, sortColumn);
-        if (aVal === bVal) return 0;
-        if (!aVal) return 1; if (!bVal) return -1;
-        const order = sortDirection === 'asc' ? 1 : -1;
-        if (typeof aVal === 'number' && typeof bValue === 'number') return (aVal - bVal) * order;
-        return String(aVal).localeCompare(String(bVal)) * order;
-      });
-    }
-    return filtered;
-  }, [parts, searchQuery, selectedProjects, selectedCategories, selectedGroups, sortColumn, sortDirection]);
-
-  const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
-  const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
-  const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
-
   useEffect(() => {
     const getSessionAndData = async () => {
       try {
@@ -529,6 +540,8 @@ function CatalogPageContent() {
       case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words px-2 leading-tight">{part.item_name}</span>;
       case 'project_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).project_name || '—'}</span>;
       case 'opening_balance_quantity': return <span className="text-[11px] font-bold text-slate-500 block text-center">{part.opening_balance_quantity || 0}</span>;
+      case 'received_quantity': return <span className="text-[11px] font-bold text-success block text-center">+{part.received_quantity || 0}</span>;
+      case 'issued_quantity': return <span className="text-[11px] font-bold text-destructive block text-center">-{part.issued_quantity || 0}</span>;
       case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
       case 'group_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.groups?.name}</span>;
       case 'remaining_quantity': return <span className="text-[11px] font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
@@ -539,6 +552,8 @@ function CatalogPageContent() {
         const cost = (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
         return <span className="font-mono text-[10px] font-bold text-primary block text-center">${cost.toFixed(2)}</span>;
       }
+      case 'recorded_by': return <span className="text-[10px] font-bold text-slate-900 block text-center">{part.recorded_by || '—'}</span>;
+      case 'department_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).department_name || '—'}</span>;
       case 'status':
         const status = getPartStatus(part);
         return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
@@ -671,7 +686,7 @@ function CatalogPageContent() {
                 </div>
             </div>
             
-            <div className="flex items-center gap-1.5 bg-white/50 p-1 rounded-xl border border-slate-200/50 flex-1 lg:flex-none">
+            <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto px-1">
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className={cn(

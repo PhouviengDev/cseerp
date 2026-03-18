@@ -37,7 +37,8 @@ import {
   Search,
   MessageSquare,
   Layers,
-  Hash
+  Hash,
+  Building
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
@@ -46,7 +47,7 @@ import { Calendar } from './ui/calendar';
 import { Textarea } from './ui/textarea';
 import { ApprovalStatus } from '@/types';
 import React, { useEffect, useState, useMemo } from 'react';
-import type { SparePart, PartType, Location } from '@/types';
+import type { SparePart, PartType, Location, Department } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Command,
@@ -87,6 +88,7 @@ const formSchema = z.object({
   issued_quantity: z.coerce.number().optional(),
   total_price_usd: z.coerce.number().optional(),
   requested_by: z.string().optional(),
+  department_id: z.string().optional(),
   issued_by: z.string().optional(),
   issue_date: z.date().optional(),
   issue_time: z.string().optional(),
@@ -107,7 +109,9 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
   const { toast } = useToast();
   const [allParts, setAllParts] = useState<SparePart[]>([]);
   const [allLocations, setAllLocations] = useState<Location[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [isItemSelectorOpen, setItemSelectorOpen] = useState(false);
+  const [isDeptSelectorOpen, setIsDeptSelectorOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const isReceive = transactionType === 'Receive';
@@ -126,6 +130,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
     remarks: '',
     received_by: '',
     requested_by: '',
+    department_id: '',
     issued_by: '',
     location_id: initialPart?.location_id || '',
     remaining_quantity: initialPart?.remaining_quantity || 0,
@@ -133,7 +138,6 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
     issue_date: new Date(),
   };
 
-  // Dynamically build validation based on transaction type to avoid validation errors on hidden fields
   const schemaWithRefinement = useMemo(() => {
     return formSchema.superRefine((data, ctx) => {
       if (isReceive) {
@@ -152,7 +156,6 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
             path: ["issued_quantity"],
           });
         }
-        // Strict stock validation for field deployment
         if (data.issued_quantity !== undefined && data.remaining_quantity !== undefined && data.issued_quantity > 0) {
           if (data.issued_quantity > data.remaining_quantity) {
             ctx.addIssue({
@@ -189,17 +192,19 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
   }, [received_quantity, issued_quantity, unit_price, form, isReceive]);
 
   useEffect(() => {
-    async function fetchAllParts() {
+    async function fetchAllData() {
       const [
           { data: sparePartsData },
           { data: inventoryPartsData },
           { data: assetPartsData },
           { data: locationsData },
+          { data: deptsData },
       ] = await Promise.all([
           supabase.from('spare_parts').select('*, locations(name)').order('item_code', { ascending: true }),
           supabase.from('inventory_parts').select('*, locations(name)').order('item_code', { ascending: true }),
           supabase.from('asset_parts').select('*, locations(name)').order('item_code', { ascending: true }),
-          supabase.from('locations').select('*').order('name', { ascending: true })
+          supabase.from('locations').select('*').order('name', { ascending: true }),
+          supabase.from('departments').select('*').order('name', { ascending: true })
       ]);
 
       const combinedParts = [
@@ -209,8 +214,9 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
       ];
       setAllParts(combinedParts as any);
       setAllLocations(locationsData || []);
+      setDepartments(deptsData || []);
     }
-    fetchAllParts();
+    fetchAllData();
   }, []);
 
   const onSubmit = async (data: CreateTransactionFormValues) => {
@@ -220,6 +226,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
       if (!user) throw new Error('Not authenticated.');
 
       const normalizedLocationId = data.location_id === '' ? null : data.location_id;
+      const deptName = departments.find(d => d.id === data.department_id)?.name;
 
       let transactionData: any = {
           user_id: user.id,
@@ -233,6 +240,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
           location_id: normalizedLocationId,
           remarks: data.remarks || null,
           approval_status: ApprovalStatus.Pending,
+          department_name: deptName || null,
       };
         
       if (isReceive) {
@@ -290,8 +298,6 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
     setItemSelectorOpen(false);
   };
 
-  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl overflow-hidden";
-
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pb-8">
@@ -299,7 +305,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
               <Package className="h-3.5 w-3.5 text-primary"/>
-              Item selection
+              Item Selection
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -372,7 +378,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
               <Banknote className="h-3.5 w-3.5 text-primary"/>
-              Logistics & Valuation
+              Logistics & Details
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -399,7 +405,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
                   )} />
                   <FormField control={form.control} name="total_price" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Aggregate Value (USD)</FormLabel>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Total Value (USD)</FormLabel>
                       <FormControl><Input readOnly value={formatWithCommas(field.value)} className="h-10 bg-primary/5 border-primary/10 rounded-xl font-bold px-4 text-xs text-primary shadow-inner"/></FormControl>
                     </FormItem>
                   )} />
@@ -414,15 +420,46 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
                 <>
                   <FormField control={form.control} name="issued_quantity" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Issuance Volume</FormLabel>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Deployment Volume</FormLabel>
                       <FormControl><Input type="number" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
-                  <FormField control={form.control} name="total_price_usd" render={({ field }) => (
+                  <FormField control={form.control} name="requested_by" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Recognition Value (USD)</FormLabel>
-                      <FormControl><Input readOnly value={formatWithCommas(field.value)} className="h-10 bg-primary/5 border-primary/10 rounded-xl font-bold px-4 text-xs text-primary shadow-inner"/></FormControl>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Requested By</FormLabel>
+                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="Recipient Name" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="department_id" render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Building className="h-3.5 w-3.5" />Recipient Department</FormLabel>
+                      <Popover open={isDeptSelectorOpen} onOpenChange={setIsDeptSelectorOpen}>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button variant="outline" role="combobox" className={cn("w-full justify-between h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs", !field.value && "text-muted-foreground")}>
+                              <span className="truncate">{field.value ? departments.find(d => d.id === field.value)?.name : "Assign department..."}</span>
+                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                          <Command>
+                            <CommandInput placeholder="Search department..." className="h-10" />
+                            <CommandList>
+                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No results found.</CommandEmpty>
+                              <CommandGroup>
+                                {departments.map(d => (
+                                  <CommandItem key={d.id} value={d.name} onSelect={() => { field.onChange(d.id); setIsDeptSelectorOpen(false); }}>
+                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", d.id === field.value ? "opacity-100" : "opacity-0")} />
+                                    {d.name}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="issued_by" render={({ field }) => (
@@ -440,7 +477,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
           <CardHeader className="bg-slate-50/50 px-5 py-3 border-b border-slate-100/50">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
               <MessageSquare className="h-3.5 w-3.5 text-primary"/>
-              Administrative Remarks
+              Audit Remarks
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
