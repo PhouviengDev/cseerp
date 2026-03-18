@@ -614,7 +614,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
           <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
               <FormField control={form.control} name="recorded_by" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Received By</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Recorded By</FormLabel>
                   <FormControl><Input {...field} value={field.value ?? ''} placeholder="Handler Name" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                 </FormItem>
               )} />

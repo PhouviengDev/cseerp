@@ -121,10 +121,10 @@ import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-const COLUMN_STORAGE_KEY = 'sparePartsColumnsOrder_v15';
-const COLUMN_WIDTHS_KEY = 'sparePartsColumnWidths_v15';
-const COLUMN_TEMPLATES_KEY = 'sparePartsColumnTemplates_v15';
-const VIEW_MODE_KEY = 'sparePartsViewMode_v15';
+const COLUMN_STORAGE_KEY = 'sparePartsColumnsOrder_v16';
+const COLUMN_WIDTHS_KEY = 'sparePartsColumnWidths_v16';
+const COLUMN_TEMPLATES_KEY = 'sparePartsColumnTemplates_v16';
+const VIEW_MODE_KEY = 'sparePartsViewMode_v16';
 
 function CatalogSkeleton() {
   return (
@@ -233,7 +233,7 @@ const initialColumnsList = [
     { id: 'received_quantity', label: 'Received', visible: true, sortable: true },
     { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
-    { id: 'recorded_by', label: 'Received By', visible: true, sortable: true },
+    { id: 'recorded_by', label: 'Recorded By', visible: true, sortable: true },
     { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
     { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
@@ -563,8 +563,8 @@ function CatalogPageContent() {
       case 'stock_in_out':
         return (
           <div className="flex justify-center gap-1">
-            <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} disabled={(part.remaining_quantity || 0) <= 0} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100">Out</Button>
-            <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckinDialogOpen(true); }} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100">In</Button>
+            <button type="button" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} disabled={(part.remaining_quantity || 0) <= 0} className="h-7 px-2 rounded-lg border border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-green-100 disabled:opacity-30">Out</button>
+            <button type="button" onClick={() => { setSelectedPart(part); setCheckinDialogOpen(true); }} className="h-7 px-2 rounded-lg border border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter hover:bg-blue-100">In</button>
           </div>
         );
       default: return <span className="text-[10px] block text-center">{(part as any)[columnId] || '—'}</span>;
