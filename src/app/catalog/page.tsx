@@ -132,7 +132,6 @@ const initialColumnsList = [
     { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
     { id: 'recorded_by', label: 'Requested By', visible: true, sortable: true },
-    { id: 'department_name', label: 'Department', visible: true, sortable: true },
     { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
     { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
@@ -270,7 +269,7 @@ function CatalogPageContent() {
       image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120,
       opening_balance_quantity: 120, remaining_quantity: 100, minimum_quantity: 100,
       category_name: 150, group_name: 150, unit_price_usd: 120, remaining_cost_usd: 140, project_name: 150,
-      unit_of_measure: 120, received_quantity: 100, issued_quantity: 100, recorded_by: 150, department_name: 150,
+      unit_of_measure: 120, received_quantity: 100, issued_quantity: 100, recorded_by: 150,
   });
 
   const [savedViews, setSavedViews] = useState<any[]>([]);
@@ -557,7 +556,6 @@ function CatalogPageContent() {
         return <span className="font-mono text-[10px] font-bold text-primary block text-center">${cost.toFixed(2)}</span>;
       }
       case 'recorded_by': return <span className="text-[10px] font-bold text-slate-900 block text-center">{part.recorded_by || '—'}</span>;
-      case 'department_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).department_name || '—'}</span>;
       case 'status':
         const status = getPartStatus(part);
         return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
@@ -738,7 +736,7 @@ function CatalogPageContent() {
         {viewMode === 'list' ? (
           <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
             <CardContent className="p-0">
-              <DndContext id="catalog-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
+              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
                 <div className="overflow-x-auto">
                   <Table className="table-fixed w-full">
                     <TableHeader className="bg-slate-50/50">
