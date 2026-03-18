@@ -115,10 +115,10 @@ import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v31';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v31';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v31';
-const VIEW_MODE_KEY = 'catalogViewMode_v31';
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v32';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v32';
+const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v32';
+const VIEW_MODE_KEY = 'catalogViewMode_v32';
 
 const initialColumnsList = [
     { id: 'image', label: 'Image', visible: true, sortable: false },
@@ -131,7 +131,7 @@ const initialColumnsList = [
     { id: 'received_quantity', label: 'Received', visible: true, sortable: true },
     { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
-    { id: 'recorded_by', label: 'Requested by', visible: true, sortable: true },
+    { id: 'recorded_by', label: 'Received by', visible: true, sortable: true },
     { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
     { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
@@ -238,6 +238,7 @@ const SortableHeader = ({
 
 function CatalogPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
+  const sessionRef = useRef<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [parts, setParts] = useState<SparePart[]>([]);

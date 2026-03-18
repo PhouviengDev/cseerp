@@ -182,7 +182,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
   const issued_quantity = form.watch('issued_quantity');
   const unit_price = form.watch('unit_price');
 
-  useEffect(() => {
+  React.useEffect(() => {
     const qty = Number(isReceive ? received_quantity : issued_quantity) || 0;
     const price = Number(unit_price) || 0;
     const total = qty * price;
