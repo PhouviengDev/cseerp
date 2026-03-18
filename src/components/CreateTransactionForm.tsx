@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -189,7 +190,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
     } else if (isIssue) {
         form.setValue('total_price_usd', total);
     }
-  }, [received_quantity, issued_quantity, unit_price, form, isReceive]);
+  }, [received_quantity, issued_quantity, unit_price, form, isReceive, isIssue]);
 
   useEffect(() => {
     async function fetchAllData() {
@@ -210,7 +211,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
       const combinedParts = [
           ...(sparePartsData || []).map(p => ({ ...p, part_type: 'spare_parts' })),
           ...(inventoryPartsData || []).map(p => ({ ...p, part_type: 'inventory_parts' })),
-          ...(assetPartsData || []).map(p => ({ ...p, part_type: 'asset_parts' }))
+          ...(asset_partsData || []).map(p => ({ ...p, part_type: 'asset_parts' }))
       ];
       setAllParts(combinedParts as any);
       setAllLocations(locationsData || []);
@@ -297,6 +298,8 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
     }
     setItemSelectorOpen(false);
   };
+
+  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl overflow-hidden";
 
   return (
     <Form {...form}>
@@ -447,7 +450,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
                           <Command>
                             <CommandInput placeholder="Search department..." className="h-10" />
                             <CommandList>
-                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No results found.</CommandEmpty>
+                              <CommandEmpty>No results found.</CommandEmpty>
                               <CommandGroup>
                                 {departments.map(d => (
                                   <CommandItem key={d.id} value={d.name} onSelect={() => { field.onChange(d.id); setIsDeptSelectorOpen(false); }}>

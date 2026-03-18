@@ -46,13 +46,14 @@ import {
   MapPin,
   ShieldCheck,
   User,
-  MessageSquare
+  MessageSquare,
+  Building
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format } from 'date-fns';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { useEffect, useState, useRef, useCallback } from 'react';
-import type { Category, Group, Project, Uom, Location } from '@/types';
+import type { Category, Group, Project, Uom, Location, Department } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
@@ -76,6 +77,7 @@ const formSchema = z.object({
   category_id: z.string().optional(),
   project_id: z.string().optional(),
   location_id: z.string().min(1, 'Location is required.'),
+  department_id: z.string().optional(),
   uom_id: z.string().min(1, 'Unit of Measure is required.'),
   opening_balance_quantity: z.coerce.number().min(0),
   opening_balance_value: z.coerce.number().min(0),
@@ -97,6 +99,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
   const [filteredGroups, setFilteredGroups] = useState<Group[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [uoms, setUoms] = useState<Uom[]>([]);
   
   const [isUploading, setIsUploading] = useState(false);
@@ -109,6 +112,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
   const [groupPopoverOpen, setGroupPopoverOpen] = useState(false);
   const [projectPopoverOpen, setProjectPopoverOpen] = useState(false);
   const [locationPopoverOpen, setLocationPopoverOpen] = useState(false);
+  const [departmentPopoverOpen, setDepartmentPopoverOpen] = useState(false);
 
   const form = useForm<CreateInventoryPartFormValues>({
     resolver: zodResolver(formSchema),
@@ -122,6 +126,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
       category_id: '',
       project_id: '',
       location_id: '',
+      department_id: '',
       uom_id: '',
       opening_balance_quantity: 0,
       opening_balance_value: 0,
@@ -145,18 +150,20 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
   useEffect(() => {
     async function fetchData() {
       try {
-        const [catRes, grpRes, projRes, locRes, uomRes] = await Promise.all([
+        const [catRes, grpRes, projRes, locRes, uomRes, deptRes] = await Promise.all([
           supabase.from('categories').select('*').eq('module', 'inventory_parts').order('name'),
           supabase.from('groups').select('*').order('name'),
           supabase.from('projects').select('*').order('name'),
           supabase.from('locations').select('*').order('name'),
-          supabase.from('uom').select('*').order('name')
+          supabase.from('uom').select('*').order('name'),
+          supabase.from('departments').select('*').order('name')
         ]);
         setAllCategories(catRes.data || []);
         setAllGroups(grpRes.data || []);
         setProjects(projRes.data || []);
         setLocations(locRes.data || []);
         setUoms(uomRes.data || []);
+        setDepartments(deptRes.data || []);
       } catch (err) {
         console.error(err);
       }
@@ -323,7 +330,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                       )}
                     </div>
                     <div className="flex flex-col gap-3 justify-center">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex wrap items-center gap-2">
                         <Button type="button" variant="outline" onClick={handleUploadClick} disabled={isUploading} size="sm" className="rounded-xl h-10 border-slate-200 font-bold text-[10px] uppercase tracking-widest px-5">
                           {isUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" /> : <Upload className="mr-2 h-3.5 w-3.5" />}
                           {field.value ? 'Replace' : 'Upload Image'}
@@ -652,9 +659,9 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-primary"/>Logistics Scope</CardTitle>
           </CardHeader>
-          <CardContent className="p-6">
+          <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
               <FormField control={form.control} name="location_id" render={({ field }) => (
-                <FormItem className="flex flex-col max-w-sm">
+                <FormItem className="flex flex-col">
                   <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Physical Site *</FormLabel>
                   <Popover open={locationPopoverOpen} onOpenChange={setLocationPopoverOpen}>
                     <PopoverTrigger asChild>
@@ -675,6 +682,39 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                               <CommandItem key={l.id} value={l.name} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }}>
                                 <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", l.id === field.value ? "opacity-100" : "opacity-0")} />
                                 {l.name}
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )} />
+
+              <FormField control={form.control} name="department_id" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Building className="h-3.5 w-3.5" />Department</FormLabel>
+                  <Popover open={departmentPopoverOpen} onOpenChange={setDepartmentPopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
+                          <span className="truncate">{field.value ? departments.find(d => d.id === field.value)?.name : "Assign department"}</span>
+                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                      <Command>
+                        <CommandInput placeholder="Search departments..." className="h-10" />
+                        <CommandList>
+                          <CommandEmpty>No departments found.</CommandEmpty>
+                          <CommandGroup>
+                            {departments.map(d => (
+                              <CommandItem key={d.id} value={d.name} onSelect={() => { field.onChange(d.id); setDepartmentPopoverOpen(false); }}>
+                                <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", d.id === field.value ? "opacity-100" : "opacity-0")} />
+                                {d.name}
                               </CommandItem>
                             ))}
                           </CommandGroup>

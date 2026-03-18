@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, Suspense } from 'react';
@@ -7,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AppLayout } from '@/components/AppLayout';
 import type { SparePart, Category, Group, Project, Uom, Location, Department } from '@/types';
+import { TransactionType } from '@/types';
 import {
   Table,
   TableBody,
@@ -112,11 +114,12 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
-const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v26';
-const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v26';
-const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v26';
-const VIEW_MODE_KEY = 'catalogViewMode_v26';
+const COLUMN_STORAGE_KEY = 'catalogColumnsOrder_v28';
+const COLUMN_WIDTHS_KEY = 'catalogColumnWidths_v28';
+const COLUMN_TEMPLATES_KEY = 'catalogColumnTemplates_v28';
+const VIEW_MODE_KEY = 'catalogViewMode_v28';
 
 const initialColumnsList = [
     { id: 'image', label: 'Image', visible: true, sortable: false },
@@ -261,6 +264,7 @@ function CatalogPageContent() {
   const [allCategories, setAllCategories] = useState<Category[]>([]);
   const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [allProjects, setAllProjects] = useState<Project[]>([]);
+  const [allDepartments, setAllDepartments] = useState<Department[]>([]);
 
   const [columns, setColumns] = useState(initialColumnsList);
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>({
@@ -278,18 +282,13 @@ function CatalogPageContent() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  );
-
-  const getPartStatus = (part: SparePart): string => {
+  const getPartStatus = useCallback((part: SparePart): string => {
     const qty = part.remaining_quantity || 0;
     const min = part.minimum_quantity || 0;
     if (qty < 1) return 'Empty';
     if (min > 0 && qty < min) return 'Need to refill';
     return 'Available';
-  };
+  }, []);
 
   const getStatusVariant = (status?: string | null): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
     switch (status) {
@@ -333,6 +332,7 @@ function CatalogPageContent() {
       setAllProjects(projectsRes.data || []);
       setAllCategories(categoriesRes.data || []);
       setAllGroups(groupsRes.data || []);
+      setAllDepartments(deptsRes.data || []);
 
       const mergedParts = (partsRes.data || []).map(part => {
         const normalizedCode = String(part.item_code).trim();
@@ -346,7 +346,7 @@ function CatalogPageContent() {
           remaining_quantity: remaining,
           total_quantity: (part.opening_balance_quantity || 0) + aggregates.received,
           project_name: part.project_id ? projectMap.get(part.project_id) || 'Unknown' : null,
-          department_name: part.department_id ? deptMap.get(part.department_id) || 'Unknown' : null
+          department_name: part.department_id ? deptMap.get(part.department_id) || 'Unknown' : 'N/A'
         };
       });
       setParts(mergedParts);
@@ -354,18 +354,6 @@ function CatalogPageContent() {
       toast({ title: 'Error fetching parts', description: (error as Error).message, variant: 'destructive' });
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleColumnDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (over && active.id !== over.id) {
-      setColumns((currentColumns) => {
-        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
-        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
-        return arrayMove(currentColumns, oldIndex, newIndex);
-      });
-      setSelectedViewId('custom');
     }
   };
 
@@ -416,11 +404,16 @@ function CatalogPageContent() {
       });
     }
     return filtered;
-  }, [parts, searchQuery, selectedProjects, selectedCategories, selectedGroups, sortColumn, sortDirection]);
+  }, [parts, searchQuery, selectedProjects, selectedCategories, selectedGroups, sortColumn, sortDirection, getPartStatus]);
 
   const paginatedParts = useMemo(() => filteredAndSortedParts.slice((page - 1) * rowsPerPage, page * rowsPerPage), [filteredAndSortedParts, page, rowsPerPage]);
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
   useEffect(() => {
     setMounted(true);
@@ -451,6 +444,37 @@ function CatalogPageContent() {
       } catch (e) { console.error(e); }
     }
   }, []);
+
+  useEffect(() => {
+    const getSessionAndData = async () => {
+      try {
+        const { data: { session: currentSession } } = await supabase.auth.getSession();
+        if (!currentSession) { router.push('/login'); return; }
+        setSession(currentSession);
+        await fetchParts();
+      } catch (err) { console.error(err); }
+    };
+    if (mounted) getSessionAndData();
+  }, [router, toast, mounted]);
+
+  const handleActionComplete = () => { 
+    fetchParts(); setCheckinDialogOpen(false); setCheckoutDialogOpen(false); setEditDialogOpen(false); setCreateDialogOpen(false); setSelectedPart(null); 
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!selectedPart) return;
+    try {
+      const { error } = await supabase.from('spare_parts').delete().eq('id', selectedPart.id);
+      if (error) throw error;
+      toast({ title: 'Success!' });
+      fetchParts();
+    } catch (e) {
+      toast({ title: 'Error', variant: 'destructive' });
+    } finally {
+      setDeleteDialogOpen(false);
+      setSelectedPart(null);
+    }
+  };
 
   const handleApplyView = (viewId: string) => {
     setSelectedViewId(viewId);
@@ -502,34 +526,15 @@ function CatalogPageContent() {
     setSelectedViewId('custom');
   };
 
-  useEffect(() => {
-    const getSessionAndData = async () => {
-      try {
-        const { data: { session: currentSession } } = await supabase.auth.getSession();
-        if (!currentSession) { router.push('/login'); return; }
-        setSession(currentSession);
-        await fetchParts();
-      } catch (err) { console.error(err); }
-    };
-    if (mounted) getSessionAndData();
-  }, [router, toast, mounted]);
-
-  const handleActionComplete = () => { 
-    fetchParts(); setCheckinDialogOpen(false); setCheckoutDialogOpen(false); setEditDialogOpen(false); setCreateDialogOpen(false); setSelectedPart(null); 
-  };
-
-  const handleDeleteConfirm = async () => {
-    if (!selectedPart) return;
-    try {
-      const { error } = await supabase.from('spare_parts').delete().eq('id', selectedPart.id);
-      if (error) throw error;
-      toast({ title: 'Success!' });
-      fetchParts();
-    } catch (e) {
-      toast({ title: 'Error', variant: 'destructive' });
-    } finally {
-      setDeleteDialogOpen(false);
-      setSelectedPart(null);
+  const handleColumnDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setColumns((currentColumns) => {
+        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
+        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
+        return arrayMove(currentColumns, oldIndex, newIndex);
+      });
+      setSelectedViewId('custom');
     }
   };
 
@@ -616,7 +621,7 @@ function CatalogPageContent() {
                 <Input placeholder="Search item code or name..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 pr-24 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-[10px] w-full" />
                 <div className="absolute right-2 flex items-center gap-1">
                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild><Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary"><Columns className="mr-1 h-3 w-3 text-primary" /> Layout</Button></DropdownMenuTrigger>
+                    <DropdownMenuTrigger asChild><Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary"><Columns className="mr-1 h-3 w-3 text-primary" /> Layout</Button></DropdownMenuTrigger>
                     <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none">
                       <ScrollArea className="h-full">
                         <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>
@@ -637,7 +642,7 @@ function CatalogPageContent() {
 
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
+                      <Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
                         <div className="flex items-center">
                           <List className="h-3 w-3 mr-1 text-primary" />
                           <span className="truncate">
@@ -690,7 +695,7 @@ function CatalogPageContent() {
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className={cn(
-                    "h-8 px-3 rounded-lg bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600",
+                    "h-8 px-3 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 flex-1 lg:flex-none",
                     (selectedCategories.length > 0 || selectedGroups.length > 0 || selectedProjects.length > 0) && "text-primary bg-primary/5"
                   )}>
                     <FilterIcon className="mr-1.5 h-3.5 w-3.5 text-primary" /> Filter
@@ -849,10 +854,10 @@ function CatalogPageContent() {
               <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Catalog Record</DialogTitle><DialogDescription className="text-slate-500 font-medium">Update technical metadata for "{selectedPart?.item_name}".</DialogDescription></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><EditPartForm part={selectedPart} onPartUpdated={handleActionComplete} tableName="spare_parts" /></div></DialogContent>
             </Dialog>
             <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
-              <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-out / Issue</DialogTitle></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm transactionType="Issue" onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'spare_parts'} as any} /></div></DialogContent>
+              <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-out / Issue</DialogTitle></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm transactionType={TransactionType.Issue} onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'spare_parts'} as any} /></div></DialogContent>
             </Dialog>
             <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
-              <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-in / Receive</DialogTitle></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm transactionType="Receive" onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'spare_parts'} as any} /></div></DialogContent>
+              <DialogContent className="max-w-4xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col"><div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0"><DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Stock-in / Receive</DialogTitle></DialogHeader></div><div className="p-8 overflow-y-auto flex-1"><CreateTransactionForm transactionType={TransactionType.Receive} onTransactionCreated={handleActionComplete} initialPart={{...selectedPart, part_type: 'spare_parts'} as any} /></div></DialogContent>
             </Dialog>
             <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
               <AlertDialogContent className="rounded-[2.5rem] border-none shadow-2xl p-10"><AlertDialogHeader className="space-y-4"><div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0"><Trash2 className="h-8 w-8 text-destructive" /></div><div className="space-y-2"><AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Catalog Record?</AlertDialogTitle><AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">This will permanently remove <strong>"{selectedPart?.item_name}"</strong> from the catalog. All historical balance data for this SKU will be lost.</AlertDialogDescription></div></AlertDialogHeader><AlertDialogFooter className="mt-10 gap-3"><AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel><AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction></AlertDialogFooter></AlertDialogContent>

@@ -374,7 +374,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                               <CommandEmpty>No category found.</CommandEmpty>
                               <CommandGroup>
                                 {categories.map(c => (
-                                  <CommandItem key={c.id} onSelect={() => { handleCategoryChange(c.id); field.onChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <CommandItem key={c.id} value={c.name} onSelect={() => { handleCategoryChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                     <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {c.code} — {c.name}
                                   </CommandItem>
@@ -588,9 +588,9 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl><SelectTrigger className="rounded-r-none border-r-0 h-10 bg-slate-50/50 border-slate-200 rounded-l-xl font-bold px-3 text-xs"><SelectValue /></SelectTrigger></FormControl>
                       <SelectContent className="rounded-xl border-none shadow-2xl">
-                        <SelectItem value="USD">USD</SelectItem>
-                        <SelectItem value="LAK">LAK</SelectItem>
-                        <SelectItem value="THB">THB</SelectItem>
+                        <SelectItem value="USD" className="text-xs py-2.5">USD</SelectItem>
+                        <SelectItem value="LAK" className="text-xs py-2.5">LAK</SelectItem>
+                        <SelectItem value="THB" className="text-xs py-2.5">THB</SelectItem>
                       </SelectContent>
                     </Select>
                   </FormItem>
