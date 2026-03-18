@@ -183,7 +183,6 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
   const issued_quantity = form.watch('issued_quantity');
   const unit_price = form.watch('unit_price');
 
-  // Auto-fill current user
   useEffect(() => {
     async function fillCurrentUser() {
       const { data: { session } } = await supabase.auth.getSession();
@@ -313,6 +312,8 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
     }
     setItemSelectorOpen(false);
   };
+
+  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl overflow-hidden";
 
   return (
     <Form {...form}>

@@ -127,6 +127,27 @@ const COLUMN_WIDTHS_KEY = 'sparePartsColumnWidths_v20';
 const COLUMN_TEMPLATES_KEY = 'sparePartsColumnTemplates_v20';
 const VIEW_MODE_KEY = 'sparePartsViewMode_v20';
 
+const initialColumnsList = [
+    { id: 'image', label: 'Image', visible: true, sortable: false },
+    { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
+    { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
+    { id: 'status', label: 'Status', visible: true, sortable: true },
+    { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
+    { id: 'project_name', label: 'Project', visible: true, sortable: true },
+    { id: 'opening_balance_quantity', label: 'Opening Balance', visible: true, sortable: true },
+    { id: 'received_quantity', label: 'Received', visible: true, sortable: true },
+    { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
+    { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
+    { id: 'recorded_by', label: 'Recorded By', visible: true, sortable: true },
+    { id: 'record_date', label: 'Recorded Date', visible: true, sortable: true },
+    { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
+    { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
+    { id: 'category_name', label: 'Category', visible: true, sortable: true },
+    { id: 'group_name', label: 'Group', visible: true, sortable: true },
+    { id: 'unit_price_usd', label: 'Unit Price', visible: true, sortable: true },
+    { id: 'remaining_cost_usd', label: 'Remaining Cost', visible: true, sortable: true },
+];
+
 function CatalogSkeleton() {
   return (
     <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
@@ -222,27 +243,6 @@ const SortableHeader = ({
     </TableHead>
   );
 };
-
-const initialColumnsList = [
-    { id: 'image', label: 'Image', visible: true, sortable: false },
-    { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
-    { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
-    { id: 'status', label: 'Status', visible: true, sortable: true },
-    { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
-    { id: 'project_name', label: 'Project', visible: true, sortable: true },
-    { id: 'opening_balance_quantity', label: 'Opening Balance', visible: true, sortable: true },
-    { id: 'received_quantity', label: 'Received', visible: true, sortable: true },
-    { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
-    { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
-    { id: 'recorded_by', label: 'Recorded By', visible: true, sortable: true },
-    { id: 'record_date', label: 'Recorded Date', visible: true, sortable: true },
-    { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
-    { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
-    { id: 'category_name', label: 'Category', visible: true, sortable: true },
-    { id: 'group_name', label: 'Group', visible: true, sortable: true },
-    { id: 'unit_price_usd', label: 'Unit Price', visible: true, sortable: true },
-    { id: 'remaining_cost_usd', label: 'Remaining Cost', visible: true, sortable: true },
-];
 
 function CatalogPageContent() {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -733,7 +733,7 @@ function CatalogPageContent() {
                       <TableRow className="hover:bg-transparent border-b border-slate-100">
                         <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
                           {visibleColumns.map((column) => (
-                            <SortableReportHeader 
+                            <SortableHeader 
                               key={column.id} 
                               id={column.id} 
                               label={column.label} 
@@ -865,87 +865,3 @@ export default function Page() {
         </Suspense>
     );
 }
-
-const SortableReportHeader = ({ 
-  id, 
-  label, 
-  onSort, 
-  sortable, 
-  width, 
-  onResize 
-}: { 
-  id: string, 
-  label: string, 
-  onSort: (id: string) => void, 
-  sortable: boolean,
-  width: number,
-  onResize: (id: string, newWidth: number) => void
-}) => {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
-
-  const style: React.CSSProperties = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-    position: 'relative',
-    zIndex: isDragging ? 10 : 0,
-    width: `${width}px`,
-    minWidth: `${width}px`,
-  };
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const startX = e.pageX;
-    const startWidth = width;
-
-    const onMouseMove = (moveEvent: MouseEvent) => {
-      const currentWidth = startWidth + (moveEvent.pageX - startX);
-      onResize(id, Math.max(50, currentWidth));
-    };
-
-    const onMouseUp = () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
-    };
-
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
-  };
-
-  return (
-    <TableHead 
-      ref={setNodeRef} 
-      style={style} 
-      {...attributes} 
-      className="h-14 px-2 bg-slate-50/50 group/header relative border-none align-middle"
-    >
-        <div className="relative flex items-center justify-center h-full w-full group">
-            <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                <GripVertical className="h-3.5 w-3.5 text-slate-400" />
-            </span>
-            {sortable ? (
-                <button 
-                  type="button"
-                  onClick={() => onSort?.(id)} 
-                  className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
-                >
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 group-hover/btn:text-slate-900 text-center whitespace-normal break-words leading-tight">
-                    {label}
-                  </span>
-                  <ArrowUpDown className="absolute right-2 h-3 w-3 opacity-0 group-hover/btn:opacity-100 transition-opacity" />
-                </button>
-            ) : (
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center px-4 whitespace-normal break-words leading-tight">
-                  {label}
-                </span>
-            )}
-            
-            <div 
-              onMouseDown={handleMouseDown}
-              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover/header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
-            />
-        </div>
-    </TableHead>
-  );
-};
