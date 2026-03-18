@@ -183,7 +183,7 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
   const issued_quantity = form.watch('issued_quantity');
   const unit_price = form.watch('unit_price');
 
-  React.useEffect(() => {
+  useEffect(() => {
     const qty = Number(isReceive ? received_quantity : issued_quantity) || 0;
     const price = Number(unit_price) || 0;
     const total = qty * price;
@@ -415,12 +415,32 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
                       <FormControl><Input readOnly value={formatWithCommas(field.value)} className="h-10 bg-primary/5 border-primary/10 rounded-xl font-bold px-4 text-xs text-primary shadow-inner"/></FormControl>
                     </FormItem>
                   )} />
-                  <FormField control={form.control} name="received_by" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Received By</FormLabel>
-                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="Handler Name" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
-                    </FormItem>
-                  )} />
+                  <div className="grid grid-cols-2 gap-2 md:col-span-2">
+                    <FormField control={form.control} name="received_by" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Received By</FormLabel>
+                        <FormControl><Input {...field} value={field.value ?? ''} placeholder="Handler Name" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="receiving_datetime" render={({ field }) => (
+                      <FormItem className="flex flex-col">
+                        <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Received Date</FormLabel>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <FormControl>
+                              <Button variant={'outline'} className={cn('w-full h-10 pl-4 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
+                                {field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}
+                                <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
+                              </Button>
+                            </FormControl>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false}>
+                            <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                          </PopoverContent>
+                        </Popover>
+                      </FormItem>
+                    )} />
+                  </div>
                 </>
               ) : (
                 <>

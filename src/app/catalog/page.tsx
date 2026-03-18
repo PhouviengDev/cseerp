@@ -54,7 +54,8 @@ import {
   X,
   Briefcase,
   Building,
-  User
+  User,
+  Clock
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -120,10 +121,10 @@ import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
-const COLUMN_STORAGE_KEY = 'sparePartsColumnsOrder_v12';
-const COLUMN_WIDTHS_KEY = 'sparePartsColumnWidths_v12';
-const COLUMN_TEMPLATES_KEY = 'sparePartsColumnTemplates_v12';
-const VIEW_MODE_KEY = 'sparePartsViewMode_v12';
+const COLUMN_STORAGE_KEY = 'sparePartsColumnsOrder_v15';
+const COLUMN_WIDTHS_KEY = 'sparePartsColumnWidths_v15';
+const COLUMN_TEMPLATES_KEY = 'sparePartsColumnTemplates_v15';
+const VIEW_MODE_KEY = 'sparePartsViewMode_v15';
 
 function CatalogSkeleton() {
   return (
