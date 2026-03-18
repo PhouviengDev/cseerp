@@ -233,7 +233,7 @@ const initialColumnsList = [
     { id: 'received_quantity', label: 'Received', visible: true, sortable: true },
     { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
-    { id: 'recorded_by', label: 'Received by', visible: true, sortable: true },
+    { id: 'recorded_by', label: 'Received By', visible: true, sortable: true },
     { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
     { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },

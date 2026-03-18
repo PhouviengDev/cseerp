@@ -39,7 +39,7 @@ import {
   Layers,
   Hash,
   Building,
-  Briefcase
+  RefreshCw
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { cn } from '@/lib/utils';
@@ -182,6 +182,18 @@ export function CreateTransactionForm({ transactionType, onTransactionCreated, i
   const received_quantity = form.watch('received_quantity');
   const issued_quantity = form.watch('issued_quantity');
   const unit_price = form.watch('unit_price');
+
+  // Auto-fill current user
+  useEffect(() => {
+    async function fillCurrentUser() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user?.email) {
+        if (isReceive) form.setValue('received_by', user.email);
+        if (isIssue) form.setValue('issued_by', user.email);
+      }
+    }
+    fillCurrentUser();
+  }, [form, isReceive, isIssue]);
 
   useEffect(() => {
     const qty = Number(isReceive ? received_quantity : issued_quantity) || 0;
