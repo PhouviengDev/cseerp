@@ -386,6 +386,30 @@ function CatalogPageContent() {
     }
   };
 
+  const handleActionComplete = useCallback(() => { 
+    fetchParts(); 
+    setCheckinDialogOpen(false); 
+    setCheckoutDialogOpen(false); 
+    setEditDialogOpen(false); 
+    setCreateDialogOpen(false);
+    setSelectedPart(null); 
+  }, []);
+
+  const handleDeleteConfirm = async () => {
+    if (!selectedPart) return;
+    try {
+      const { error } = await supabase.from('spare_parts').delete().eq('id', selectedPart.id);
+      if (error) throw error;
+      toast({ title: 'Success!', description: `Part "${selectedPart.item_name}" deleted.` });
+      fetchParts();
+    } catch (e) {
+      toast({ title: 'Error', variant: 'destructive' });
+    } finally {
+      setDeleteDialogOpen(false);
+      setSelectedPart(null);
+    }
+  };
+
   const filteredAndSortedParts = useMemo(() => {
     let filtered = parts.filter(part => {
       const query = searchQuery.toLowerCase();
