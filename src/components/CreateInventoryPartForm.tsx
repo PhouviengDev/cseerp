@@ -146,6 +146,16 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
   const watchedCurrency = form.watch('original_currency');
 
   useEffect(() => {
+    async function fetchUserData() {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user?.email) {
+        form.setValue('recorded_by', session.user.email);
+      }
+    }
+    fetchUserData();
+  }, [form]);
+
+  useEffect(() => {
     async function fetchData() {
       try {
         const [catRes, grpRes, projRes, locRes, uomRes, deptRes] = await Promise.all([
@@ -626,14 +636,14 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
           <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
               <FormField control={form.control} name="recorded_by" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Audit Processor</FormLabel>
-                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="Audit Official Name" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Recorded By</FormLabel>
+                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="Handler Name" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
               <FormField control={form.control} name="record_date" render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Audit Date</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Recorded Date</FormLabel>
                   <Popover open={recordDateOpen} onOpenChange={setRecordDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>

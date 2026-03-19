@@ -560,7 +560,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                               <CommandEmpty>No group found.</CommandEmpty>
                               <CommandGroup>
                                 {filteredGroups.map(g => (
-                                  <CommandItem key={g.id} value={g.name} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <CommandItem key={g.id} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                     <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", g.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {g.code} — {g.name}
                                   </CommandItem>
@@ -618,7 +618,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                                     <CommandEmpty>No color found.</CommandEmpty>
                                     <CommandGroup>
                                       {colors.map(c => (
-                                        <CommandItem key={c.id} value={c.name} onSelect={() => { field.onChange(c.id); setColorPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                        <CommandItem key={c.id} onSelect={() => { field.onChange(c.id); setColorPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                           <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.id === field.value ? "opacity-100" : "opacity-0")} />
                                           {c.name}
                                         </CommandItem>
@@ -970,7 +970,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
                         <FormControl>
                           <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
                             <span className="truncate">{field.value ? floors.find(f => f.id === field.value)?.name : "Select level"}</span>
-                            <ChevronsUpDown className="ml-2 h-10 w-10 shrink-0 opacity-50" />
+                            <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
@@ -1014,7 +1014,7 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
               <FormField control={form.control} name="notes" render={({ field }) => (
                 <FormItem>
                   <FormControl>
-                    <Textarea placeholder="Any additional information about this asset..." className="min-h-[120px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs shadow-inner" {...field} value={field.value ?? ''}/>
+                    <Textarea placeholder="Any additional information about this asset..." className="min-h-[120px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs" {...field} value={field.value ?? ''}/>
                   </FormControl>
                 </FormItem>
               )} />
@@ -1022,8 +1022,8 @@ export function EditPartForm({ part, onPartUpdated, tableName }: EditPartFormPro
         </Card>
 
         <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 pb-8">
-            <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
-              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+            <Button type="submit" size="lg" disabled={form.formState.isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
+              {form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
               Save Changes
             </Button>
         </div>
