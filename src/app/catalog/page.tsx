@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState, useCallback, Suspense, useRef } from 'react';
@@ -16,7 +15,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  TableFooter,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -374,6 +372,18 @@ function CatalogPageContent() {
   const handleSortUI = (id: string) => {
     if (sortColumn === id) setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
     else { setSortColumn(id); setSortDirection('asc'); }
+  };
+
+  const handleColumnDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setColumns((currentColumns) => {
+        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
+        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
+        return arrayMove(currentColumns, oldIndex, newIndex);
+      });
+      setSelectedViewId('custom');
+    }
   };
 
   const filteredAndSortedParts = useMemo(() => {
