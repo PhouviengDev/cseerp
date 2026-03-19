@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import { 
   Download, 
   ChevronRight, 
@@ -16,7 +18,9 @@ import {
   Boxes,
   Banknote,
   History,
-  MapPin
+  MapPin,
+  FileDown,
+  Tag
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -92,7 +96,7 @@ export default function SparePartsReportPage() {
     return { total, totalValue, lowStock };
   }, [filteredParts]);
 
-  const handleExport = () => {
+  const handleExportCSV = () => {
     if (filteredParts.length === 0) {
       toast({ title: "No data to export" });
       return;
@@ -117,7 +121,52 @@ export default function SparePartsReportPage() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast({ title: "Report Exported" });
+    toast({ title: "CSV Exported" });
+  };
+
+  const handleExportPDF = () => {
+    if (filteredParts.length === 0) {
+      toast({ title: "No data to export" });
+      return;
+    }
+
+    const doc = new jsPDF('l', 'mm', 'a4');
+    const timestamp = format(new Date(), 'PPP p');
+
+    doc.setFontSize(18);
+    doc.text('Spare Parts Registry Report', 14, 20);
+    doc.setFontSize(10);
+    doc.setTextColor(100);
+    doc.text(`Generated on: ${timestamp}`, 14, 28);
+
+    const body = filteredParts.map(p => [
+      p.item_code || '',
+      p.item_name || '',
+      p.groups?.categories?.name || '',
+      p.locations?.name || '',
+      p.remaining_quantity || '0',
+      p.uom?.name || 'Units',
+      `$${(p.unit_price_usd || 0).toFixed(2)}`,
+      `$${((p.remaining_quantity || 0) * (p.unit_price_usd || 0)).toFixed(2)}`
+    ]);
+
+    autoTable(doc, {
+      startY: 35,
+      head: [['Tag ID', 'Description', 'Category', 'Site', 'Balance', 'UoM', 'Unit Cost', 'Total Value']],
+      body: body,
+      theme: 'striped',
+      headStyles: { fillColor: [59, 130, 246], textColor: [255, 255, 255] },
+      styles: { fontSize: 8, cellPadding: 2 },
+      columnStyles: {
+        4: { halign: 'center' },
+        5: { halign: 'center' },
+        6: { halign: 'right' },
+        7: { halign: 'right' }
+      }
+    });
+
+    doc.save(`spare_parts_report_${format(new Date(), 'yyyyMMdd')}.pdf`);
+    toast({ title: "PDF Exported" });
   };
 
   if (loading || !session) return <AppLayout session={session}><div className="p-8 space-y-4"><Skeleton className="h-8 w-48" /><Skeleton className="h-64 w-full" /></div></AppLayout>;
@@ -183,9 +232,14 @@ export default function SparePartsReportPage() {
                 {locations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs">{l.name}</SelectItem>)}
               </SelectContent>
             </Select>
-            <Button variant="outline" onClick={handleExport} className="h-10 px-4 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 hover:bg-primary hover:text-white transition-all">
-              <Download className="mr-2 h-4 w-4" /> Export CSV
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button variant="outline" onClick={handleExportCSV} className="h-10 px-4 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 hover:bg-primary hover:text-white transition-all">
+                <Download className="mr-2 h-4 w-4 text-primary" /> Export CSV
+              </Button>
+              <Button variant="outline" onClick={handleExportPDF} className="h-10 px-4 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 hover:bg-primary hover:text-white transition-all">
+                <FileDown className="mr-2 h-4 w-4 text-primary" /> Export PDF
+              </Button>
+            </div>
           </div>
         </div>
 
@@ -198,6 +252,7 @@ export default function SparePartsReportPage() {
                 <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Category</TableHead>
                 <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Site</TableHead>
                 <TableHead className="text-center text-[10px] font-bold uppercase tracking-widest text-slate-400">On-Hand Balance</TableHead>
+                <TableHead className="text-center text-[10px] font-bold uppercase tracking-widest text-slate-400">UoM</TableHead>
                 <TableHead className="text-right pr-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Valuation (USD)</TableHead>
               </TableRow>
             </TableHeader>
@@ -217,8 +272,13 @@ export default function SparePartsReportPage() {
                   </TableCell>
                   <TableCell className="text-center">
                     <Badge variant={(p.remaining_quantity || 0) < (p.minimum_quantity || 0) ? "destructive" : "success"} className="text-[10px] font-bold h-5 shadow-sm px-2">
-                      {p.remaining_quantity} {p.uom?.name || 'Units'}
+                      {p.remaining_quantity}
                     </Badge>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                      {p.uom?.name || 'Units'}
+                    </span>
                   </TableCell>
                   <TableCell className="text-right pr-8 font-mono text-xs font-bold text-slate-900">
                     ${((p.remaining_quantity || 0) * (p.unit_price_usd || 0)).toLocaleString(undefined, { minimumFractionDigits: 2 })}
@@ -227,7 +287,7 @@ export default function SparePartsReportPage() {
               ))}
               {filteredParts.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-64 text-center text-slate-300 font-bold uppercase tracking-widest italic">No data found in registry scope.</TableCell>
+                  <TableCell colSpan={7} className="h-64 text-center text-slate-300 font-bold uppercase tracking-widest italic">No data found in registry scope.</TableCell>
                 </TableRow>
               )}
             </TableBody>
