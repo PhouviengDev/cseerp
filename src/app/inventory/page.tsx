@@ -52,7 +52,8 @@ import {
   X,
   Briefcase,
   Building,
-  User
+  User,
+  ArrowRightLeft
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -108,7 +109,7 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from './ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -132,6 +133,7 @@ const initialColumnsList = [
     { id: 'issued_quantity', label: 'Issued', visible: true, sortable: true },
     { id: 'remaining_quantity', label: 'Remaining', visible: true, sortable: true },
     { id: 'recorded_by', label: 'Recorded By', visible: true, sortable: true },
+    { id: 'record_date', label: 'Recorded Date', visible: true, sortable: true },
     { id: 'unit_of_measure', label: 'UoM', visible: true, sortable: true },
     { id: 'minimum_quantity', label: 'Threshold', visible: true, sortable: true },
     { id: 'category_name', label: 'Category', visible: true, sortable: true },
@@ -174,7 +176,7 @@ const SortableHeader = ({
     transition,
     opacity: isDragging ? 0.5 : 1,
     position: 'relative',
-    zIndex: isDragging ? 10 : 0,
+    zIndex: iDragging ? 10 : 0,
     width: `${width}px`,
     minWidth: `${width}px`,
   };
@@ -268,7 +270,7 @@ function InventoryPageContent() {
       image: 80, item_code: 120, item_name: 200, status: 160, stock_in_out: 120,
       opening_balance_quantity: 120, unit_of_measure: 100, remaining_quantity: 100, remaining_cost_usd: 140, 
       minimum_quantity: 100, category_name: 150, group_name: 150, unit_price_usd: 120, project_name: 150,
-      received_quantity: 100, issued_quantity: 100, recorded_by: 150,
+      received_quantity: 100, issued_quantity: 100, recorded_by: 150, record_date: 120
   });
 
   const [savedViews, setSavedViews] = useState<any[]>([]);
@@ -550,6 +552,7 @@ function InventoryPageContent() {
         return <span className="font-mono text-[10px] font-bold text-primary block text-center">${cost.toFixed(2)}</span>;
       }
       case 'recorded_by': return <span className="text-[10px] font-bold text-slate-900 block text-center">{part.recorded_by || '—'}</span>;
+      case 'record_date': return <span className="text-[10px] block text-center whitespace-nowrap">{part.record_date ? format(new Date(part.record_date), 'dd/MM/yyyy') : '—'}</span>;
       case 'status':
         const status = getPartStatus(part);
         return <div className="flex justify-center"><Badge variant={getStatusVariant(status)} className="text-[9px] uppercase font-bold tracking-tighter px-2 py-0.5 rounded-md border-none shadow-sm">{status}</Badge></div>;
@@ -890,7 +893,7 @@ function InventoryPageContent() {
       )}
 
       <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleActionComplete} tableName="inventory_parts" templateFileName="inventory_parts_template.csv" columns={visibleColumns} />
-    </AppLayout>
+    </div>
   );
 }
 
