@@ -749,7 +749,6 @@ function CatalogPageContent() {
             </div>
         </div>
 
-        {/* Catalog List / Grid View */}
         {viewMode === 'list' ? (
           <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
             <CardContent className="p-0">

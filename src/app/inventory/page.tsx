@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
-import type { SparePart, Location, Project, Category, Group, PartType, Uom, Department } from '@/types';
+import type { SparePart, Location, Project, Category, Group, PartType, Uom } from '@/types';
 import { TransactionType } from '@/types';
 import {
   Table,
@@ -89,7 +89,6 @@ import { CreateInventoryPartForm } from '@/components/CreateInventoryPartForm';
 import { EditPartForm } from '@/components/EditPartForm';
 import { ImportDialog } from '@/components/ImportDialog';
 import { CreateTransactionForm } from '@/components/CreateTransactionForm';
-import Papa from 'papaparse';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
@@ -109,11 +108,12 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Card, CardContent } from './ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Checkbox } from '@/components/ui/checkbox';
 import Link from 'next/link';
 
 const COLUMN_STORAGE_KEY = 'inventoryColumnsOrder_v26';
@@ -176,7 +176,7 @@ const SortableHeader = ({
     transition,
     opacity: isDragging ? 0.5 : 1,
     position: 'relative',
-    zIndex: iDragging ? 10 : 0,
+    zIndex: isDragging ? 10 : 0,
     width: `${width}px`,
     minWidth: `${width}px`,
   };
@@ -365,6 +365,18 @@ function InventoryPageContent() {
     else { setSortColumn(id); setSortDirection('asc'); }
   };
 
+  const handleColumnDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      setColumns((currentColumns) => {
+        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
+        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
+        return arrayMove(currentColumns, oldIndex, newIndex);
+      });
+      setSelectedViewId('custom');
+    }
+  };
+
   const filteredAndSortedParts = useMemo(() => {
     let filtered = parts.filter(part => {
       const query = searchQuery.toLowerCase();
@@ -408,18 +420,6 @@ function InventoryPageContent() {
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
-
-  const handleColumnDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (over && active.id !== over.id) {
-      setColumns((currentColumns) => {
-        const oldIndex = currentColumns.findIndex((col) => col.id === active.id);
-        const newIndex = currentColumns.findIndex((col) => col.id === over.id);
-        return arrayMove(currentColumns, oldIndex, newIndex);
-      });
-      setSelectedViewId('custom');
-    }
-  };
 
   useEffect(() => {
     setMounted(true);
@@ -726,7 +726,7 @@ function InventoryPageContent() {
               <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
                 <div className="overflow-x-auto">
                   <Table className="table-fixed w-full">
-                    <TableHeader className="bg-slate-50/50">
+                    <TableHeader className="bg-slate-50/50 h-12">
                       <TableRow className="hover:bg-transparent border-b border-slate-100">
                         <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
                           {visibleColumns.map((column) => (
@@ -893,7 +893,7 @@ function InventoryPageContent() {
       )}
 
       <ImportDialog isOpen={isImportDialogOpen} onOpenChange={setImportDialogOpen} onImported={handleActionComplete} tableName="inventory_parts" templateFileName="inventory_parts_template.csv" columns={visibleColumns} />
-    </div>
+    </AppLayout>
   );
 }
 
