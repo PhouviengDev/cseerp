@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -261,7 +262,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated.');
-      const submissionData = {
+      const submissionData: any = {
         ...values,
         user_id: user.id,
         record_date: values.record_date ? format(values.record_date, 'yyyy-MM-dd') : null,
@@ -269,6 +270,15 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
         total_quantity: values.opening_balance_quantity,
         received_quantity: 0, issued_quantity: 0
       };
+
+      // Clean up empty strings for UUID fields to prevent database errors
+      const uuidFields = ['group_id', 'category_id', 'project_id', 'location_id', 'uom_id'];
+      uuidFields.forEach(field => {
+        if (submissionData[field] === '') {
+          submissionData[field] = null;
+        }
+      });
+
       const { error } = await supabase.from('spare_parts').insert([submissionData]);
       if (error) throw error;
       toast({ title: 'Success!', description: 'Spare part added to catalog.' });
@@ -409,7 +419,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                               <CommandEmpty>No group found.</CommandEmpty>
                               <CommandGroup>
                                 {filteredGroups.map(g => (
-                                  <CommandItem key={g.id} value={g.name} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <CommandItem key={g.id} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                     <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", g.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {g.code} — {g.name}
                                   </CommandItem>
@@ -615,10 +625,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
 
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
-            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-              <User className="h-3.5 w-3.5 text-primary"/>
-              Audit & Archival Context
-            </CardTitle>
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2"><User className="h-3.5 w-3.5 text-primary"/>Audit & Archival Context</CardTitle>
           </CardHeader>
           <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
               <FormField control={form.control} name="recorded_by" render={({ field }) => (
@@ -632,7 +639,7 @@ export function CreateSparePartForm({ onPartCreated }: { onPartCreated: () => vo
                   <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Recorded Date</FormLabel>
                   <Popover open={recordDateOpen} onOpenChange={setRecordDateOpen}>
                     <PopoverTrigger asChild>
-                      <FormControl><Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" /></Button></FormControl>
+                      <FormControl><Button type="button" variant={'outline'} className={cn('w-full h-10 h-10 pl-4 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>{field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}<CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" /></Button></FormControl>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                       <CalendarComponent mode="single" selected={field.value} onSelect={(d) => { if(d) field.onChange(d); setRecordDateOpen(false); }} initialFocus />

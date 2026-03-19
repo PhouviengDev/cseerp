@@ -1,3 +1,4 @@
+
 'use client';
 
 import { z } from 'zod';
@@ -287,7 +288,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated.');
 
-      const submissionData = {
+      const submissionData: any = {
         ...values,
         user_id: user.id,
         record_date: values.record_date ? format(values.record_date, 'yyyy-MM-dd') : null,
@@ -296,6 +297,14 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
         received_quantity: 0,
         issued_quantity: 0
       };
+
+      // Clean up empty strings for UUID fields to prevent database errors
+      const uuidFields = ['group_id', 'category_id', 'project_id', 'location_id', 'department_id', 'uom_id'];
+      uuidFields.forEach(field => {
+        if (submissionData[field] === '') {
+          submissionData[field] = null;
+        }
+      });
 
       const { error } = await supabase.from('inventory_parts').insert([submissionData]);
       if (error) throw error;
