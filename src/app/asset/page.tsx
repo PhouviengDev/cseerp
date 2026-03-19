@@ -55,7 +55,8 @@ import {
   GripVertical,
   Columns,
   ArrowRight,
-  Package
+  Package,
+  ArrowRightLeft
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -73,7 +74,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
 } from '@/components/ui/dialog';
 import {
   AlertDialog,
@@ -117,6 +117,8 @@ import { format } from 'date-fns';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Checkbox } from '@/components/ui/checkbox';
+import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
 
 const initialColumnsList = [
     { id: 'image_url', label: 'Image', visible: true, sortable: false },
@@ -327,6 +329,64 @@ function AssetPageContent() {
   const router = useRouter();
   const { toast } = useToast();
 
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isScannerOpen, setScannerOpen] = useState(false);
+  const [scannedCodes, setScannedCodes] = useState<Set<string>>(new Set());
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const codeReader = useRef(new BrowserMultiFormatReader());
+  const controlsRef = useRef<IScannerControls | null>(null);
+
+  const startScanner = async () => {
+    if (!videoRef.current) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      const controls = await codeReader.current.decodeFromStream(stream, videoRef.current, (result) => {
+        if (result) {
+          const text = result.getText();
+          setScannedCodes((prev) => new Set(prev).add(text));
+          toast({ title: "Item Captured", description: text });
+        }
+      });
+      controlsRef.current = controls;
+    } catch (err) {
+      console.error(err);
+      toast({ title: "Scanner Error", description: "Failed to initialize camera.", variant: "destructive" });
+    }
+  };
+
+  const stopScanner = () => {
+    if (controlsRef.current) {
+      controlsRef.current.stop();
+      controlsRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    if (isScannerOpen) {
+      startScanner();
+    } else {
+      stopScanner();
+    }
+    return () => stopScanner();
+  }, [isScannerOpen]);
+
+  const handleDoneScanning = () => {
+    if (scannedCodes.size === 0) {
+      setScannerOpen(false);
+      return;
+    }
+    const codes = Array.from(scannedCodes).join(',');
+    setScannerOpen(false);
+    router.push(`/asset/bulk-process?codes=${codes}`);
+  };
+
+  const handleBulkProcessManual = () => {
+    if (selectedIds.size === 0) return;
+    const selectedItems = parts.filter(p => selectedIds.has(p.id));
+    const codes = selectedItems.map(p => p.item_code).filter(Boolean).join(',');
+    router.push(`/asset/bulk-process?codes=${codes}`);
+  };
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
@@ -448,6 +508,21 @@ function AssetPageContent() {
 
   const totalPages = Math.ceil(filteredAndSortedParts.length / rowsPerPage);
   const visibleColumns = useMemo(() => columns.filter(c => c.visible), [columns]);
+
+  const handleToggleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedIds(new Set(paginatedParts.map(p => p.id)));
+    } else {
+      setSelectedIds(new Set());
+    }
+  };
+
+  const handleToggleRow = (id: string, checked: boolean) => {
+    const next = new Set(selectedIds);
+    if (checked) next.add(id);
+    else next.delete(id);
+    setSelectedIds(next);
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -611,8 +686,23 @@ function AssetPageContent() {
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Physical Assets</h1>
             <div className="flex items-center gap-2 w-full lg:w-auto">
-              <Button variant="outline" className="flex-1 lg:flex-none h-8 px-4 rounded-xl border-slate-200 bg-white text-slate-600 font-bold text-[10px] uppercase tracking-widest transition-all">
+              <Button 
+                variant="outline" 
+                onClick={() => setScannerOpen(true)}
+                className="flex-1 lg:flex-none h-8 px-4 rounded-xl border-slate-200 bg-white text-slate-600 font-bold text-[10px] uppercase tracking-widest transition-all active:scale-95"
+              >
                 <ScanLine className="mr-2 h-3.5 w-3.5 text-primary" /> Scan
+              </Button>
+              <Button 
+                onClick={handleBulkProcessManual} 
+                disabled={selectedIds.size === 0}
+                variant="outline" 
+                className={cn(
+                    "flex-1 lg:flex-none h-8 px-4 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all shadow-sm active:scale-95",
+                    selectedIds.size > 0 ? "bg-primary text-white border-primary" : "bg-white text-slate-400 border-slate-200"
+                )}
+              >
+                <ArrowRightLeft className="mr-2 h-3.5 w-3.5" /> Multi-Action {selectedIds.size > 0 && `(${selectedIds.size})`}
               </Button>
               <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none h-8 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] uppercase tracking-widest">
                 <PlusCircle className="mr-2 h-4 w-4" /> New
@@ -808,6 +898,12 @@ function AssetPageContent() {
                 <Table className="table-fixed w-full">
                   <TableHeader className="bg-slate-50/50">
                     <TableRow className="hover:bg-transparent border-b border-slate-100">
+                      <TableHead className="w-[50px] px-6">
+                        <Checkbox 
+                          onCheckedChange={handleToggleSelectAll} 
+                          checked={selectedIds.size > 0 && selectedIds.size === paginatedParts.length}
+                        />
+                      </TableHead>
                       <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
                         {visibleColumns.map((column) => (
                           <SortableHeader 
@@ -828,6 +924,12 @@ function AssetPageContent() {
                     {filteredAndSortedParts.length > 0 ? (
                       paginatedParts.map((part) => (
                         <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">
+                          <TableCell className="px-6">
+                            <Checkbox 
+                              checked={selectedIds.has(part.id)} 
+                              onCheckedChange={(checked) => handleToggleRow(part.id, !!checked)} 
+                            />
+                          </TableCell>
                           {visibleColumns.map(column => (
                             <TableCell key={column.id} className="py-4 align-middle border-none">
                               {renderCellContent(part, column.id)}
@@ -842,7 +944,7 @@ function AssetPageContent() {
                         </TableRow>
                       ))
                     ) : (
-                      <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center text-muted-foreground italic">No assets found matching current criteria.</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={visibleColumns.length + 2} className="h-64 text-center text-muted-foreground italic">No assets found matching current criteria.</TableCell></TableRow>
                     )}
                   </TableBody>
                 </Table>
@@ -863,12 +965,19 @@ function AssetPageContent() {
                       )}
                     </div>
                     <div className="flex flex-col items-end gap-1.5">
-                      <Badge 
-                        variant={part.status === 'Disposed' ? 'destructive' : part.owner ? 'default' : 'success'} 
-                        className="text-[8px] font-bold uppercase tracking-widest px-2.5 py-0.5 border-none shadow-sm"
-                      >
-                        {part.status === 'Disposed' ? 'Disposed' : part.owner ? 'Deployed' : (part.status || 'Ready to Deploy')}
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        <Checkbox 
+                          checked={selectedIds.has(part.id)} 
+                          onCheckedChange={(checked) => handleToggleRow(part.id, !!checked)} 
+                          className="rounded-lg h-5 w-5 bg-white shadow-sm border-slate-200 data-[state=checked]:bg-primary"
+                        />
+                        <Badge 
+                          variant={part.status === 'Disposed' ? 'destructive' : part.owner ? 'default' : 'success'} 
+                          className="text-[8px] font-bold uppercase tracking-widest px-2.5 py-0.5 border-none shadow-sm"
+                        >
+                          {part.status === 'Disposed' ? 'Disposed' : part.owner ? 'Deployed' : (part.status || 'Ready to Deploy')}
+                        </Badge>
+                      </div>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg opacity-40 hover:opacity-100">
@@ -967,6 +1076,61 @@ function AssetPageContent() {
           </div>
         </div>
       </div>
+
+      <Dialog open={isScannerOpen} onOpenChange={setScannerOpen}>
+        <DialogContent className="max-w-3xl rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col max-h-[90vh]">
+          <div className="bg-slate-50 p-6 border-b border-slate-100 shrink-0">
+            <DialogHeader>
+              <div className="flex items-center gap-3 mb-1">
+                <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                  <ScanLine className="h-5 w-5 text-primary" />
+                </div>
+                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Multi-Asset Scanner</DialogTitle>
+              </div>
+              <DialogDescription className="font-medium text-slate-500 pl-1">Capture multiple hardware tags to populate the batch queue.</DialogDescription>
+            </DialogHeader>
+          </div>
+          <div className="flex-1 overflow-y-auto p-8 space-y-8">
+            <div className="relative aspect-video rounded-[2rem] overflow-hidden bg-slate-900 border-8 border-slate-50 shadow-2xl">
+              <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
+              <div className="absolute inset-0 pointer-events-none p-12 border-4 border-primary/20 rounded-[2rem]">
+                <div className="w-full h-full relative border-2 border-white/10 rounded-2xl overflow-hidden">
+                  <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-primary/40 animate-bounce shadow-[0_0_20px_rgba(var(--primary),0.5)]" />
+                </div>
+              </div>
+              
+              <div className="absolute bottom-6 right-6 z-30">
+                <div 
+                  className="size-14 rounded-full bg-primary text-white flex items-center justify-center text-xl font-bold shadow-2xl border-4 border-white animate-in zoom-in duration-300"
+                  key={scannedCodes.size}
+                >
+                  {scannedCodes.size}
+                </div>
+              </div>
+            </div>
+
+            {scannedCodes.size > 0 && (
+              <div className="space-y-3">
+                <h4 className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Captured Tags ({scannedCodes.size})</h4>
+                <div className="flex flex-wrap gap-2">
+                  {Array.from(scannedCodes).map(code => (
+                    <Badge key={code} className="bg-white border-slate-200 text-slate-600 font-mono text-[10px] py-1.5 px-3 rounded-lg shadow-sm flex items-center gap-2 group">
+                      {code}
+                      <button onClick={() => setScannedCodes(prev => { const n = new Set(prev); n.delete(code); return n; })} className="hover:text-destructive transition-colors"><X className="h-3 w-3" /></button>
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="bg-slate-50 p-6 border-t border-slate-100 flex items-center justify-between">
+            <Button variant="ghost" onClick={() => { stopScanner(); setScannerOpen(false); setScannedCodes(new Set()); }} className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">Cancel Session</Button>
+            <Button onClick={handleDoneScanning} disabled={scannedCodes.size === 0} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg">
+              Finalize Batch ({scannedCodes.size}) <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={isSaveViewDialogOpen} onOpenChange={setSaveViewDialogOpen}>
         <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8">
