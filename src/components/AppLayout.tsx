@@ -26,13 +26,13 @@ import {
   Archive,
   FlaskConical,
   ChevronDown,
-  ClipboardCheck,
   FileText,
   HelpCircle,
   Compass,
   Cpu,
   Ticket,
   ChevronRight,
+  ClipboardCheck,
 } from 'lucide-react';
 import { Header } from './Header';
 import { usePathname, useRouter } from 'next/navigation';
@@ -138,6 +138,7 @@ const navGroups = [
         href: '/reports/activity',
         subItems: [
           { href: '/reports/activity', label: 'Activity Report', exact: true },
+          { href: '/reports/received-stock', label: 'Received Stock', exact: true },
           { href: '/reports/asset-report', label: 'Asset Report', exact: true },
           { href: '/reports/spare-parts', label: 'Spare Parts Report', exact: true },
           { href: '/reports/depreciation', label: 'Depreciation', exact: true },
