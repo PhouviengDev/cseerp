@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -9,8 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { 
   Download, 
   ChevronRight, 
@@ -125,57 +124,19 @@ export default function SparePartsReportPage() {
   };
 
   const handleExportPDF = () => {
-    if (filteredParts.length === 0) {
-      toast({ title: "No data to export" });
-      return;
-    }
-
-    const doc = new jsPDF('l', 'mm', 'a4');
-    const timestamp = format(new Date(), 'PPP p');
-
-    doc.setFontSize(18);
-    doc.text('Spare Parts Registry Report', 14, 20);
-    doc.setFontSize(10);
-    doc.setTextColor(100);
-    doc.text(`Generated on: ${timestamp}`, 14, 28);
-
-    const body = filteredParts.map(p => [
-      p.item_code || '',
-      p.item_name || '',
-      p.groups?.categories?.name || '',
-      p.locations?.name || '',
-      p.remaining_quantity || '0',
-      p.uom?.name || 'Units',
-      `$${(p.unit_price_usd || 0).toFixed(2)}`,
-      `$${((p.remaining_quantity || 0) * (p.unit_price_usd || 0)).toFixed(2)}`
-    ]);
-
-    autoTable(doc, {
-      startY: 35,
-      head: [['Tag ID', 'Description', 'Category', 'Site', 'Balance', 'UoM', 'Unit Cost', 'Total Value']],
-      body: body,
-      theme: 'striped',
-      headStyles: { fillColor: [59, 130, 246], textColor: [255, 255, 255] },
-      styles: { fontSize: 8, cellPadding: 2 },
-      columnStyles: {
-        4: { halign: 'center' },
-        5: { halign: 'center' },
-        6: { halign: 'right' },
-        7: { halign: 'right' }
-      }
-    });
-
-    doc.save(`spare_parts_report_${format(new Date(), 'yyyyMMdd')}.pdf`);
-    toast({ title: "PDF Exported" });
+    // Using window.print() ensures that Noto Sans Lao font is rendered perfectly
+    // The user can select "Save as PDF" in the print dialog.
+    window.print();
   };
 
   if (loading || !session) return <AppLayout session={session}><div className="p-8 space-y-4"><Skeleton className="h-8 w-48" /><Skeleton className="h-64 w-full" /></div></AppLayout>;
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-4 bg-[#F5F2ED] min-h-full">
+      <div className="p-4 sm:p-8 space-y-4 bg-[#F5F2ED] min-h-full font-body">
+        {/* Header Section */}
         <div className="space-y-4">
-          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
+          <div className="no-print flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
             <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
             <ChevronRight className="h-3 w-3" />
             <span className="text-primary">Reports</span>
@@ -188,6 +149,7 @@ export default function SparePartsReportPage() {
           </h1>
         </div>
 
+        {/* Analytical Hub */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
           <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4">
             <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary"><Boxes className="h-5 w-5" /></div>
@@ -203,14 +165,15 @@ export default function SparePartsReportPage() {
           </Card>
         </div>
 
-        <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+        {/* Unified Search & Utility Bar */}
+        <div className="no-print flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="relative flex-1 w-full flex items-center px-1">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
             <Input 
               placeholder="Filter by part name or code..." 
               value={searchQuery} 
               onChange={(e) => setSearchQuery(e.target.value)} 
-              className="pl-10 h-10 bg-white border-none shadow-sm rounded-2xl text-xs font-medium w-full" 
+              className="pl-10 h-10 bg-white border-none shadow-sm rounded-2xl text-xs font-medium w-full placeholder:text-[10px]" 
             />
           </div>
           <div className="flex flex-wrap items-center gap-2 px-1">
@@ -243,8 +206,9 @@ export default function SparePartsReportPage() {
           </div>
         </div>
 
+        {/* Main Table Card */}
         <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
-          <Table>
+          <Table className="font-body">
             <TableHeader className="bg-slate-50/50">
               <TableRow className="h-12 border-b border-slate-100">
                 <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Tag ID</TableHead>
