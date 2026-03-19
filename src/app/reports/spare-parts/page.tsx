@@ -15,7 +15,8 @@ import {
   Search, 
   Boxes,
   Banknote,
-  History
+  History,
+  MapPin
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import {

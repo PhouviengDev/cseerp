@@ -38,7 +38,8 @@ import {
   Layers,
   FilterX,
   Hash,
-  Banknote
+  Banknote,
+  Boxes
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Transaction, Location, PartType } from '@/types';
@@ -239,8 +240,7 @@ export default function ReceivedStockReportPage() {
     const bom = '\uFEFF';
     const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
+    link.setAttribute('href', URL.createObjectURL(blob));
     link.setAttribute('download', `received_stock_report_${format(new Date(), 'yyyyMMdd')}.csv`);
     document.body.appendChild(link);
     link.click();
