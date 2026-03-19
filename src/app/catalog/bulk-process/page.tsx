@@ -9,38 +9,22 @@ import {
   ArrowLeft, 
   ArrowUpRight, 
   ArrowDownLeft, 
-  Package, 
   Trash2, 
   Loader2, 
-  CheckCircle2, 
   ChevronRight,
-  ShieldCheck,
-  Tag,
-  MapPin,
-  Building,
+  Calendar as CalendarIcon,
   User,
   AlertTriangle,
-  Calendar as CalendarIcon,
-  MessageSquare,
-  Clock,
   Briefcase,
   Save,
-  Check,
-  ChevronsUpDown,
-  ExternalLink,
-  ScanLine,
-  Layers,
-  History,
-  ImageIcon,
-  Upload,
-  Boxes
+  Building
 } from 'lucide-react';
 import Link from 'next/link';
-import type { SparePart, Location, Project, Employee, Department } from '@/types';
+import type { SparePart, Location, Project, Department } from '@/types';
 import { TransactionType } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
@@ -48,16 +32,16 @@ import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 type ProcessItem = SparePart & {
     newQty: number;
     newPrice?: number;
     newRemarks: string;
+    newDeptId?: string;
 };
 
 function BulkProcessContent() {
@@ -143,7 +127,8 @@ function BulkProcessContent() {
                             remaining_quantity: remaining,
                             newQty: 1,
                             newPrice: p.unit_price_usd || 0,
-                            newRemarks: ''
+                            newRemarks: '',
+                            newDeptId: p.department_id || ''
                         };
                     }));
                 }
@@ -162,7 +147,7 @@ function BulkProcessContent() {
         getSessionAndData();
     }, [router, ids, toast]);
 
-    const handleUpdateItem = (id: string, field: 'newQty' | 'newPrice' | 'newRemarks', value: any) => {
+    const handleUpdateItem = (id: string, field: 'newQty' | 'newPrice' | 'newRemarks' | 'newDeptId', value: any) => {
         setItems(prev => prev.map(item => {
             if (item.id !== id) return item;
             return { ...item, [field]: value };
@@ -183,6 +168,7 @@ function BulkProcessContent() {
             if (!user) throw new Error("Auth required");
 
             const transactions = items.map(item => {
+                const deptName = departments.find(d => d.id === item.newDeptId)?.name;
                 const base = {
                     user_id: user.id,
                     transaction_type: processMode,
@@ -195,6 +181,7 @@ function BulkProcessContent() {
                     location_id: globalLocation,
                     location_name: locations.find(l => l.id === globalLocation)?.name,
                     remarks: `Bulk ${processMode}. ${item.newRemarks}`.trim(),
+                    department_name: deptName || null,
                 };
 
                 if (processMode === 'Receive') {
@@ -234,7 +221,7 @@ function BulkProcessContent() {
         return (
             <AppLayout session={session}>
                 <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
-                    <Skeleton className="h-4 w-48" />
+                    <Skeleton className="h-4 w-48 rounded-md" />
                     <Skeleton className="h-[400px] w-full rounded-[2.5rem]" />
                 </div>
             </AppLayout>
@@ -346,6 +333,7 @@ function BulkProcessContent() {
                                             <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Batch Quantity</TableHead>
                                             <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Unit Price (USD)</TableHead>
                                             <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Notes / Recipient</TableHead>
+                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Recipient Dept.</TableHead>
                                             <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Remove</TableHead>
                                         </TableRow>
                                     </TableHeader>
@@ -401,6 +389,22 @@ function BulkProcessContent() {
                                                             value={item.newRemarks} 
                                                             onChange={e => handleUpdateItem(item.id, 'newRemarks', e.target.value)} 
                                                         />
+                                                    </TableCell>
+                                                    <TableCell className="px-4 min-w-[160px]">
+                                                        <Select 
+                                                            value={item.newDeptId || ""} 
+                                                            onValueChange={val => handleUpdateItem(item.id, 'newDeptId', val)}
+                                                        >
+                                                            <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl text-xs font-bold shadow-inner focus:ring-primary/20">
+                                                                <SelectValue placeholder="Assign Dept..." />
+                                                            </SelectTrigger>
+                                                            <SelectContent className="rounded-xl border-none shadow-2xl">
+                                                                <SelectItem value="none" className="text-xs">Unassigned</SelectItem>
+                                                                {departments.map(d => (
+                                                                    <SelectItem key={d.id} value={d.id} className="text-xs py-2.5">{d.name}</SelectItem>
+                                                                ))}
+                                                            </SelectContent>
+                                                        </Select>
                                                     </TableCell>
                                                     <TableCell className="text-right pr-10">
                                                         <Button variant="ghost" size="icon" onClick={() => setItems(prev => prev.filter(i => i.id !== item.id))} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5">
