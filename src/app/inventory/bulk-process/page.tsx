@@ -1,0 +1,451 @@
+'use client';
+
+import { useEffect, useState, Suspense, useMemo } from 'react';
+import { supabase } from '@/lib/supabase';
+import { AuthSession } from '@supabase/supabase-js';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { AppLayout } from '@/components/AppLayout';
+import { 
+  ArrowLeft, 
+  ArrowUpRight, 
+  ArrowDownLeft, 
+  Trash2, 
+  Loader2, 
+  ChevronRight,
+  Calendar as CalendarIcon,
+  User,
+  AlertTriangle,
+  Briefcase,
+  Save,
+  Building,
+  Package
+} from 'lucide-react';
+import Link from 'next/link';
+import type { SparePart, Location, Project, Department } from '@/types';
+import { TransactionType } from '@/types';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useToast } from '@/hooks/use-toast';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { format } from 'date-fns';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+type ProcessItem = SparePart & {
+    newQty: number;
+    newPrice?: number;
+    newRemarks: string;
+    newDeptId?: string;
+    remaining_quantity: number;
+};
+
+function BulkProcessContent() {
+    const [session, setSession] = useState<AuthSession | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [processMode, setProcessMode] = useState<'Receive' | 'Issue'>('Receive');
+    const [items, setItems] = useState<ProcessItem[]>([]);
+    
+    // Global Header State
+    const [globalHandler, setGlobalHandler] = useState('');
+    const [globalDate, setGlobalDate] = useState<Date>(new Date());
+    const [globalLocation, setGlobalLocation] = useState('');
+    const [globalProject, setGlobalProject] = useState('');
+    
+    // Metadata
+    const [locations, setLocations] = useState<Location[]>([]);
+    const [projects, setProjects] = useState<Project[]>([]);
+    const [departments, setDepartments] = useState<Department[]>([]);
+
+    const [dateOpen, setDateOpen] = useState(false);
+
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const { toast } = useToast();
+    
+    const idsStr = searchParams.get('ids');
+    const ids = useMemo(() => idsStr ? idsStr.split(',') : [], [idsStr]);
+
+    useEffect(() => {
+        const getSessionAndData = async () => {
+            const { data: { session: currentSession } } = await supabase.auth.getSession();
+            setSession(currentSession);
+            if (!currentSession) {
+                router.push('/login');
+                return;
+            }
+            
+            if (currentSession.user?.email) {
+                setGlobalHandler(currentSession.user.email);
+            }
+
+            if (ids.length === 0) {
+                setLoading(false);
+                return;
+            }
+
+            try {
+                const [locRes, projRes, depRes, partsRes] = await Promise.all([
+                    supabase.from('locations').select('*').order('name'),
+                    supabase.from('projects').select('*').order('name'),
+                    supabase.from('departments').select('*').order('name'),
+                    supabase.from('inventory_parts').select('*, locations(name), uom(name)').in('id', ids)
+                ]);
+
+                if (partsRes.data) {
+                    const itemCodes = partsRes.data.map(p => p.item_code).filter(Boolean);
+                    
+                    // Fetch transactions to calculate real-time remaining quantity
+                    const { data: transData } = await supabase
+                        .from('transactions')
+                        .select('item_code, transaction_type, received_quantity, issued_quantity')
+                        .eq('part_type', 'inventory_parts')
+                        .in('item_code', itemCodes);
+
+                    const transMap = new Map<string, { received: number, issued: number }>();
+                    (transData || []).forEach(t => {
+                        if (!t.item_code) return;
+                        const code = String(t.item_code).trim();
+                        const current = transMap.get(code) || { received: 0, issued: 0 };
+                        if (t.transaction_type === 'Receive') current.received += (t.received_quantity || 0);
+                        else if (t.transaction_type === 'Issue') current.issued += (t.issued_quantity || 0);
+                        transMap.set(code, current);
+                    });
+
+                    setItems(partsRes.data.map(p => {
+                        const code = String(p.item_code).trim();
+                        const aggs = transMap.get(code) || { received: 0, issued: 0 };
+                        const remaining = (p.opening_balance_quantity || 0) + aggs.received - aggs.issued;
+                        
+                        return {
+                            ...p,
+                            remaining_quantity: remaining,
+                            newQty: 1,
+                            newPrice: p.unit_price_usd || 0,
+                            newRemarks: '',
+                            newDeptId: p.department_id || ''
+                        } as ProcessItem;
+                    }));
+                }
+
+                setLocations(locRes.data || []);
+                setProjects(projRes.data || []);
+                setDepartments(depRes.data || []);
+                
+            } catch (error) {
+                console.error(error);
+                toast({ title: 'Error', description: 'Failed to load assets.', variant: "destructive"});
+            } finally {
+                setLoading(false);
+            }
+        };
+        getSessionAndData();
+    }, [router, ids, toast]);
+
+    const handleUpdateItem = (id: string, field: 'newQty' | 'newPrice' | 'newRemarks' | 'newDeptId', value: any) => {
+        setItems(prev => prev.map(item => {
+            if (item.id !== id) return item;
+            return { ...item, [field]: value };
+        }));
+    };
+
+    const handleBulkSubmit = async () => {
+        if (items.length === 0) return;
+        
+        if (!globalLocation) {
+            toast({ title: 'Missing Location', description: 'Please select a site for this batch.', variant: 'destructive' });
+            return;
+        }
+
+        setIsSubmitting(true);
+        try {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) throw new Error("Auth required");
+
+            const transactions = items.map(item => {
+                const deptName = departments.find(d => d.id === item.newDeptId)?.name;
+                const base = {
+                    user_id: user.id,
+                    transaction_type: processMode,
+                    part_type: 'inventory_parts',
+                    item_code: item.item_code,
+                    item_name: item.item_name,
+                    image_url: item.image_url,
+                    unit_price: item.newPrice || item.unit_price_usd,
+                    currency: item.original_currency || 'USD',
+                    location_id: globalLocation,
+                    location_name: locations.find(l => l.id === globalLocation)?.name,
+                    remarks: `Bulk ${processMode}. ${item.newRemarks}`.trim(),
+                    department_name: deptName || null,
+                };
+
+                if (processMode === 'Receive') {
+                    return {
+                        ...base,
+                        received_quantity: item.newQty,
+                        total_price: (item.newPrice || 0) * item.newQty,
+                        received_by: globalHandler,
+                        receiving_datetime: globalDate.toISOString(),
+                    };
+                } else {
+                    return {
+                        ...base,
+                        issued_quantity: item.newQty,
+                        total_price_usd: (item.newPrice || 0) * item.newQty,
+                        issued_by: globalHandler,
+                        issue_date: globalDate.toISOString(),
+                        requested_by: item.newRemarks || 'Bulk Release'
+                    };
+                }
+            });
+
+            const { error: txError } = await supabase.from('transactions').insert(transactions);
+            if (txError) throw txError;
+
+            toast({ title: 'Process Complete', description: `Successfully processed ${items.length} records.` });
+            router.push('/inventory');
+        } catch (error) {
+            console.error(error);
+            toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    if (loading) {
+        return (
+            <AppLayout session={session}>
+                <div className="p-4 sm:p-8 space-y-8 bg-[#F5F2ED] min-h-full">
+                    <Skeleton className="h-4 w-48 rounded-md" />
+                    <Skeleton className="h-[400px] w-full rounded-[2.5rem]" />
+                </div>
+            </AppLayout>
+        );
+    }
+
+    return (
+        <AppLayout session={session}>
+            <div className="p-4 sm:p-6 space-y-3 bg-[#F5F2ED] min-h-full">
+                {/* Header */}
+                <div className="space-y-2">
+                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1">
+                        <Link href="/inventory" className="hover:text-primary transition-colors">Inventory</Link>
+                        <ChevronRight className="h-3 w-3" />
+                        <span className="text-primary">Bulk Management</span>
+                    </div>
+                    
+                    <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+                        <div className="flex items-center gap-4">
+                            <Button variant="outline" size="icon" className="bg-white rounded-xl h-9 w-9 shadow-sm border-slate-200" onClick={() => router.back()}>
+                                <ArrowLeft className="h-4 w-4" />
+                            </Button>
+                            <div>
+                                <h1 className="text-xl font-serif font-bold text-slate-900 tracking-tight">Technical Multi-Process</h1>
+                                <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest">Batched handling for {items.length} inventory items.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="space-y-4">
+                    {/* Mode Selector & Global Controls */}
+                    <Card className="rounded-[1.5rem] border-none shadow-xl bg-white overflow-hidden border-l-4 border-l-primary">
+                        <CardHeader className="bg-slate-50/50 p-4 border-b border-slate-100 flex flex-row items-center justify-between">
+                            <Tabs value={processMode} onValueChange={(v: any) => setProcessMode(v)} className="w-[240px]">
+                                <TabsList className="bg-slate-200/50 p-1 rounded-xl h-9">
+                                    <TabsTrigger value="Receive" className="h-full gap-2 px-4 rounded-lg text-[9px] font-bold uppercase tracking-widest data-[state=active]:bg-success data-[state=active]:text-white">
+                                        <ArrowDownLeft className="h-3.5 w-3.5" /> Stock-In
+                                    </TabsTrigger>
+                                    <TabsTrigger value="Issue" className="h-full gap-2 px-4 rounded-lg text-[9px] font-bold uppercase tracking-widest data-[state=active]:bg-destructive data-[state=active]:text-white">
+                                        <ArrowUpRight className="h-3.5 w-3.5" /> Stock-Out
+                                    </TabsTrigger>
+                                </TabsList>
+                            </Tabs>
+                            <Badge variant="outline" className="hidden sm:flex font-mono text-[9px] bg-white border-slate-200 py-1.5 px-3 rounded-lg shadow-sm">
+                                BATCH_ID: {crypto.randomUUID().substring(0,8).toUpperCase()}
+                            </Badge>
+                        </CardHeader>
+                        <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                            <div className="space-y-1.5">
+                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Responsible Handler</Label>
+                                <div className="relative">
+                                    <User className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-300" />
+                                    <Input value={globalHandler} onChange={e => setGlobalHandler(e.target.value)} className="h-10 pl-10 bg-slate-50 border-none rounded-xl text-xs font-bold" />
+                                </div>
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Event Date</Label>
+                                <Popover open={dateOpen} onOpenChange={setDateOpen}>
+                                    <PopoverTrigger asChild>
+                                        <Button variant="outline" className="w-full h-10 bg-slate-50 border-none rounded-xl font-bold text-xs justify-start shadow-inner">
+                                            <CalendarIcon className="mr-2 h-3.5 w-3.5 opacity-40 text-primary" />
+                                            {format(globalDate, "MMM d, yyyy")}
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start">
+                                        <Calendar mode="single" selected={globalDate} onSelect={(d) => { if(d) setGlobalDate(d); setDateOpen(false); }} initialFocus />
+                                    </PopoverContent>
+                                </Popover>
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Site Location *</Label>
+                                <Select value={globalLocation} onValueChange={setGlobalLocation}>
+                                    <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs shadow-inner">
+                                        <SelectValue placeholder="Pick a location..." />
+                                    </SelectTrigger>
+                                    <SelectContent className="rounded-xl border-none shadow-2xl max-h-[200px]">
+                                        {locations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs py-2.5">{l.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Associated Project</Label>
+                                <Select value={globalProject} onValueChange={setGlobalProject}>
+                                    <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs shadow-inner">
+                                        <SelectValue placeholder="None / Internal" />
+                                    </SelectTrigger>
+                                    <SelectContent className="rounded-xl border-none shadow-2xl">
+                                        <SelectItem value="none" className="text-xs">None / Internal</SelectItem>
+                                        {projects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs py-2.5">{p.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    {/* Items Grid */}
+                    <Card className="rounded-[2rem] border-none shadow-xl bg-white overflow-hidden">
+                        <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-3 px-8">
+                            <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Batch Queue ({items.length})</CardTitle>
+                        </CardHeader>
+                        <CardContent className="p-0">
+                            <div className="overflow-x-auto">
+                                <Table>
+                                    <TableHeader className="bg-slate-50/50 h-12">
+                                        <TableRow className="hover:bg-transparent border-b border-slate-100">
+                                            <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Identity</TableHead>
+                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Remaining</TableHead>
+                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Batch Quantity</TableHead>
+                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Unit Price (USD)</TableHead>
+                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Notes / Recipient</TableHead>
+                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Recipient Dept.</TableHead>
+                                            <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Remove</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {items.map((item) => {
+                                            const isOver = processMode === 'Issue' && (item.newQty || 0) > (item.remaining_quantity || 0);
+                                            return (
+                                                <TableRow key={item.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">
+                                                    <TableCell className="px-8">
+                                                        <div className="flex items-center gap-4">
+                                                            <div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden shadow-sm">
+                                                                <img src={item.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" />
+                                                            </div>
+                                                            <div className="flex flex-col gap-0.5">
+                                                                <span className="text-sm font-bold text-slate-900 group-hover:text-primary transition-colors">{item.item_name}</span>
+                                                                <span className="text-[9px] font-mono font-bold text-slate-400 uppercase tracking-tighter">TAG: {item.item_code}</span>
+                                                            </div>
+                                                        </div>
+                                                    </TableCell>
+                                                    <TableCell className="text-center">
+                                                        <div className="flex flex-col items-center">
+                                                            <span className="text-xs font-bold text-slate-900">{item.remaining_quantity ?? 0}</span>
+                                                            <span className="text-[9px] text-slate-400 font-bold uppercase">{item.uom?.name || 'Units'}</span>
+                                                        </div>
+                                                    </TableCell>
+                                                    <TableCell className="text-center px-4 min-w-[140px]">
+                                                        <div className="relative">
+                                                            <Input 
+                                                                type="number" 
+                                                                className={cn(
+                                                                    "h-10 bg-slate-50 border-none rounded-xl text-center font-bold shadow-inner focus-visible:ring-primary/20",
+                                                                    isOver && "bg-destructive/5 text-destructive ring-1 ring-destructive/20"
+                                                                )} 
+                                                                value={item.newQty} 
+                                                                onChange={e => handleUpdateItem(item.id, 'newQty', parseInt(e.target.value, 10))} 
+                                                            />
+                                                            {isOver && <AlertTriangle className="absolute -top-4 left-1/2 -translate-x-1/2 h-3 w-3 text-destructive animate-bounce" />}
+                                                        </div>
+                                                    </TableCell>
+                                                    <TableCell className="text-center px-4 min-w-[120px]">
+                                                        <Input 
+                                                            type="number" 
+                                                            step="0.01"
+                                                            className="h-10 bg-slate-50 border-none rounded-xl text-center font-mono font-bold shadow-inner focus-visible:ring-primary/20" 
+                                                            value={item.newPrice} 
+                                                            onChange={e => handleUpdateItem(item.id, 'newPrice', parseFloat(e.target.value))} 
+                                                        />
+                                                    </TableCell>
+                                                    <TableCell className="px-4">
+                                                        <Input 
+                                                            placeholder={processMode === 'Receive' ? "Batch notes..." : "Requested by / reason"} 
+                                                            className="h-10 bg-slate-50 border-none rounded-xl text-xs font-medium shadow-inner focus-visible:ring-primary/20" 
+                                                            value={item.newRemarks} 
+                                                            onChange={e => handleUpdateItem(item.id, 'newRemarks', e.target.value)} 
+                                                        />
+                                                    </TableCell>
+                                                    <TableCell className="px-4 min-w-[160px]">
+                                                        <Select 
+                                                            value={item.newDeptId || ""} 
+                                                            onValueChange={val => handleUpdateItem(item.id, 'newDeptId', val)}
+                                                        >
+                                                            <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl text-xs font-bold shadow-inner focus:ring-primary/20">
+                                                                <SelectValue placeholder="Assign Dept..." />
+                                                            </SelectTrigger>
+                                                            <SelectContent className="rounded-xl border-none shadow-2xl">
+                                                                <SelectItem value="none" className="text-xs">Unassigned</SelectItem>
+                                                                {departments.map(d => (
+                                                                    <SelectItem key={d.id} value={d.id} className="text-xs py-2.5">{d.name}</SelectItem>
+                                                                ))}
+                                                            </SelectContent>
+                                                        </Select>
+                                                    </TableCell>
+                                                    <TableCell className="text-right pr-10">
+                                                        <Button variant="ghost" size="icon" onClick={() => setItems(prev => prev.filter(i => i.id !== item.id))} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5">
+                                                            <Trash2 className="h-4 w-4" />
+                                                        </Button>
+                                                    </TableCell>
+                                                </TableRow>
+                                            )
+                                        })}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <div className="flex justify-end pt-4">
+                        <Button 
+                            onClick={handleBulkSubmit} 
+                            disabled={isSubmitting || items.length === 0} 
+                            size="lg" 
+                            className={cn(
+                                "min-w-[240px] h-14 rounded-2xl font-bold text-xs uppercase tracking-[0.2em] shadow-2xl transition-all active:scale-95",
+                                processMode === 'Receive' ? "bg-success hover:bg-success/90" : "bg-slate-900 hover:bg-slate-800"
+                            )}
+                        >
+                            {isSubmitting ? <Loader2 className="mr-3 h-5 w-5 animate-spin" /> : <Save className="mr-3 h-5 w-5" />}
+                            {isSubmitting ? 'Archiving Records...' : `Finalize ${items.length} ${processMode === 'Receive' ? 'Receipts' : 'Issuances'}`}
+                        </Button>
+                    </div>
+                </div>
+            </div>
+        </AppLayout>
+    );
+}
+
+export default function BulkProcessPage() {
+    return (
+        <Suspense fallback={<AppLayout session={null}><div className="p-8 text-center"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary/20" /></div></AppLayout>}>
+            <BulkProcessContent />
+        </Suspense>
+    )
+}

@@ -260,6 +260,7 @@ function InventoryPageContent() {
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const [allCategories, setAllCategories] = useState<Category[]>([]);
   const [allGroups, setAllGroups] = useState<Group[]>([]);
@@ -421,6 +422,27 @@ function InventoryPageContent() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
+  const handleToggleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedIds(new Set(paginatedParts.map(p => p.id)));
+    } else {
+      setSelectedIds(new Set());
+    }
+  };
+
+  const handleToggleSelectRow = (id: string, checked: boolean) => {
+    const next = new Set(selectedIds);
+    if (checked) next.add(id);
+    else next.delete(id);
+    setSelectedIds(next);
+  };
+
+  const handleBulkProcess = () => {
+    if (selectedIds.size === 0) return;
+    const idsStr = Array.from(selectedIds).join(',');
+    router.push(`/inventory/bulk-process?ids=${idsStr}`);
+  };
+
   useEffect(() => {
     setMounted(true);
     if (typeof window !== 'undefined') {
@@ -581,6 +603,17 @@ function InventoryPageContent() {
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Bulk Consumables</h1>
             <div className="flex items-center gap-2 w-full lg:w-auto">
+              <Button 
+                onClick={handleBulkProcess} 
+                disabled={selectedIds.size === 0}
+                variant="outline" 
+                className={cn(
+                    "flex-1 lg:flex-none h-10 px-6 rounded-xl font-bold text-xs uppercase tracking-widest transition-all shadow-lg active:scale-95",
+                    selectedIds.size > 0 ? "bg-primary text-white border-primary" : "bg-white text-slate-400 border-slate-200"
+                )}
+              >
+                <ArrowRightLeft className="mr-2 h-4 w-4" /> Multi-In/Out {selectedIds.size > 0 && `(${selectedIds.size})`}
+              </Button>
               <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none h-10 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
                 <PlusCircle className="mr-2 h-4 w-4" /> New Entry
               </Button>
@@ -728,6 +761,12 @@ function InventoryPageContent() {
                   <Table className="table-fixed w-full">
                     <TableHeader className="bg-slate-50/50 h-12">
                       <TableRow className="hover:bg-transparent border-b border-slate-100">
+                        <TableHead className="w-[50px] px-6">
+                          <Checkbox 
+                            onCheckedChange={handleToggleSelectAll} 
+                            checked={selectedIds.size > 0 && selectedIds.size === paginatedParts.length}
+                          />
+                        </TableHead>
                         <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
                           {visibleColumns.map((column) => (
                             <SortableHeader 
@@ -748,6 +787,12 @@ function InventoryPageContent() {
                       {paginatedParts.length > 0 ? (
                         paginatedParts.map((part) => (
                           <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-20">
+                            <TableCell className="px-6">
+                              <Checkbox 
+                                checked={selectedIds.has(part.id)} 
+                                onCheckedChange={(checked) => handleToggleSelectRow(part.id, !!checked)} 
+                              />
+                            </TableCell>
                             {visibleColumns.map(column => (
                               <TableCell key={column.id} className="py-4 border-none align-middle overflow-hidden text-center">{renderCellContent(part, column.id)}</TableCell>
                             ))}
@@ -760,7 +805,7 @@ function InventoryPageContent() {
                           </TableRow>
                         ))
                       ) : (
-                        <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center text-muted-foreground italic">No parts found matching your criteria.</TableCell></TableRow>
+                        <TableRow><TableCell colSpan={visibleColumns.length + 2} className="h-64 text-center text-muted-foreground italic">No parts found matching your criteria.</TableCell></TableRow>
                       )}
                     </TableBody>
                   </Table>
