@@ -124,16 +124,18 @@ export default function SparePartsReportPage() {
   };
 
   const handleExportPDF = () => {
-    // Using window.print() ensures that Noto Sans Lao font is rendered perfectly
-    // The user can select "Save as PDF" in the print dialog.
-    window.print();
+    // Triggers browser print dialog. User should select "Save as PDF"
+    // This method perfectly renders Noto Sans Lao as it uses the browser's font engine.
+    if (typeof window !== 'undefined') {
+      window.print();
+    }
   };
 
   if (loading || !session) return <AppLayout session={session}><div className="p-8 space-y-4"><Skeleton className="h-8 w-48" /><Skeleton className="h-64 w-full" /></div></AppLayout>;
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-4 bg-[#F5F2ED] min-h-full font-body">
+      <div className="p-4 sm:p-8 space-y-4 bg-[#F5F2ED] min-h-full font-body print:bg-white print:p-0">
         {/* Header Section */}
         <div className="space-y-4">
           <div className="no-print flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
@@ -143,24 +145,27 @@ export default function SparePartsReportPage() {
             <ChevronRight className="h-3 w-3" />
             <span className="text-primary opacity-60">Spare Parts Analysis</span>
           </div>
-          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-3">
-            <Boxes className="h-8 w-8 text-primary" />
+          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-3 print:text-2xl">
+            <Boxes className="h-8 w-8 text-primary print:h-6 print:w-6" />
             Spare Parts Report
           </h1>
+          <p className="hidden print:block text-xs text-slate-500 font-bold uppercase tracking-widest">
+            Audit Snapshot: {format(new Date(), 'PPP p')}
+          </p>
         </div>
 
         {/* Analytical Hub */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-          <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4">
-            <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary"><Boxes className="h-5 w-5" /></div>
+          <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4 print:border print:shadow-none">
+            <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary print:bg-slate-50"><Boxes className="h-5 w-5" /></div>
             <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Active SKUs</p><h3 className="text-xl font-bold">{stats.total}</h3></div>
           </Card>
-          <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4">
-            <div className="size-10 rounded-xl bg-success/5 flex items-center justify-center text-success"><Banknote className="h-5 w-5" /></div>
+          <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4 print:border print:shadow-none">
+            <div className="size-10 rounded-xl bg-success/5 flex items-center justify-center text-success print:bg-slate-50"><Banknote className="h-5 w-5" /></div>
             <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Registry Valuation</p><h3 className="text-xl font-bold">${stats.totalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</h3></div>
           </Card>
-          <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4">
-            <div className="size-10 rounded-xl bg-destructive/5 flex items-center justify-center text-destructive"><History className="h-5 w-5" /></div>
+          <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4 print:border print:shadow-none">
+            <div className="size-10 rounded-xl bg-destructive/5 flex items-center justify-center text-destructive print:bg-slate-50"><History className="h-5 w-5" /></div>
             <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Low Stock Alerts</p><h3 className="text-xl font-bold text-destructive">{stats.lowStock}</h3></div>
           </Card>
         </div>
@@ -173,7 +178,7 @@ export default function SparePartsReportPage() {
               placeholder="Filter by part name or code..." 
               value={searchQuery} 
               onChange={(e) => setSearchQuery(e.target.value)} 
-              className="pl-10 h-10 bg-white border-none shadow-sm rounded-2xl text-xs font-medium w-full placeholder:text-[10px]" 
+              className="pl-10 h-10 bg-white border-none shadow-sm rounded-2xl text-xs font-medium w-full" 
             />
           </div>
           <div className="flex flex-wrap items-center gap-2 px-1">
@@ -196,10 +201,10 @@ export default function SparePartsReportPage() {
               </SelectContent>
             </Select>
             <div className="flex items-center gap-1">
-              <Button variant="outline" onClick={handleExportCSV} className="h-10 px-4 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 hover:bg-primary hover:text-white transition-all">
+              <Button type="button" variant="outline" onClick={handleExportCSV} className="h-10 px-4 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 hover:bg-primary hover:text-white transition-all">
                 <Download className="mr-2 h-4 w-4 text-primary" /> Export CSV
               </Button>
-              <Button variant="outline" onClick={handleExportPDF} className="h-10 px-4 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 hover:bg-primary hover:text-white transition-all">
+              <Button type="button" variant="outline" onClick={handleExportPDF} className="h-10 px-4 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 hover:bg-primary hover:text-white transition-all">
                 <FileDown className="mr-2 h-4 w-4 text-primary" /> Export PDF
               </Button>
             </div>
@@ -207,9 +212,9 @@ export default function SparePartsReportPage() {
         </div>
 
         {/* Main Table Card */}
-        <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+        <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden print:border print:shadow-none print:rounded-none">
           <Table className="font-body">
-            <TableHeader className="bg-slate-50/50">
+            <TableHeader className="bg-slate-50/50 print:bg-slate-100">
               <TableRow className="h-12 border-b border-slate-100">
                 <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Tag ID</TableHead>
                 <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Technical Description</TableHead>
@@ -222,20 +227,20 @@ export default function SparePartsReportPage() {
             </TableHeader>
             <TableBody>
               {filteredParts.map(p => (
-                <TableRow key={p.id} className="h-16 hover:bg-slate-50/50 transition-colors border-b border-slate-50 last:border-0">
+                <TableRow key={p.id} className="h-16 hover:bg-slate-50/50 transition-colors border-b border-slate-50 last:border-0 print:h-12">
                   <TableCell className="px-8 font-mono text-[10px] font-bold text-slate-400 uppercase tracking-tighter">{p.item_code}</TableCell>
                   <TableCell className="font-bold text-sm text-slate-900">{p.item_name}</TableCell>
                   <TableCell className="text-center">
-                    <Badge variant="outline" className="text-[9px] uppercase border-slate-100 text-slate-400 font-bold">{p.groups?.categories?.name || 'Unset'}</Badge>
+                    <Badge variant="outline" className="text-[9px] uppercase border-slate-100 text-slate-400 font-bold print:border-none print:bg-transparent">{p.groups?.categories?.name || 'Unset'}</Badge>
                   </TableCell>
                   <TableCell className="text-center">
                     <div className="flex items-center justify-center gap-1.5 text-[10px] font-bold text-slate-500">
-                      <MapPin className="h-3 w-3 opacity-40" />
+                      <MapPin className="h-3 w-3 opacity-40 no-print" />
                       {p.locations?.name || 'N/A'}
                     </div>
                   </TableCell>
                   <TableCell className="text-center">
-                    <Badge variant={(p.remaining_quantity || 0) < (p.minimum_quantity || 0) ? "destructive" : "success"} className="text-[10px] font-bold h-5 shadow-sm px-2">
+                    <Badge variant={(p.remaining_quantity || 0) < (p.minimum_quantity || 0) ? "destructive" : "success"} className="text-[10px] font-bold h-5 shadow-sm px-2 print:shadow-none">
                       {p.remaining_quantity}
                     </Badge>
                   </TableCell>
