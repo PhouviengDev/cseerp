@@ -564,7 +564,7 @@ function InventoryPageContent() {
     }
   };
 
-  if (loading || !session) return <AppLayout session={null}><InventorySkeleton /></AppLayout>;
+  if (!mounted || loading || !session) return <AppLayout session={null}><InventorySkeleton /></AppLayout>;
 
   return (
     <AppLayout session={session}>
