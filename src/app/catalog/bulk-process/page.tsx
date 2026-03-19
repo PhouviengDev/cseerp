@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, Suspense, useMemo } from 'react';
@@ -111,24 +110,51 @@ function BulkProcessContent() {
                     supabase.from('locations').select('*').order('name'),
                     supabase.from('projects').select('*').order('name'),
                     supabase.from('departments').select('*').order('name'),
-                    supabase.from('spare_parts').select('*, locations(name)').in('id', ids)
+                    supabase.from('spare_parts').select('*, locations(name), uom(name)').in('id', ids)
                 ]);
+
+                if (partsRes.data) {
+                    const itemCodes = partsRes.data.map(p => p.item_code).filter(Boolean);
+                    
+                    // Fetch transactions to calculate real-time remaining quantity
+                    const { data: transData } = await supabase
+                        .from('transactions')
+                        .select('item_code, transaction_type, received_quantity, issued_quantity')
+                        .eq('part_type', 'spare_parts')
+                        .in('item_code', itemCodes);
+
+                    const transMap = new Map<string, { received: number, issued: number }>();
+                    (transData || []).forEach(t => {
+                        if (!t.item_code) return;
+                        const code = String(t.item_code).trim();
+                        const current = transMap.get(code) || { received: 0, issued: 0 };
+                        if (t.transaction_type === 'Receive') current.received += (t.received_quantity || 0);
+                        else if (t.transaction_type === 'Issue') current.issued += (t.issued_quantity || 0);
+                        transMap.set(code, current);
+                    });
+
+                    setItems(partsRes.data.map(p => {
+                        const code = String(p.item_code).trim();
+                        const aggs = transMap.get(code) || { received: 0, issued: 0 };
+                        const remaining = (p.opening_balance_quantity || 0) + aggs.received - aggs.issued;
+                        
+                        return {
+                            ...p,
+                            remaining_quantity: remaining,
+                            newQty: 1,
+                            newPrice: p.unit_price_usd || 0,
+                            newRemarks: ''
+                        };
+                    }));
+                }
 
                 setLocations(locRes.data || []);
                 setProjects(projRes.data || []);
                 setDepartments(depRes.data || []);
                 
-                if (partsRes.data) {
-                    setItems(partsRes.data.map(p => ({
-                        ...p,
-                        newQty: 1,
-                        newPrice: p.unit_price_usd || 0,
-                        newRemarks: ''
-                    })));
-                }
             } catch (error) {
                 console.error(error);
-                toast({ title: 'Error', description: 'Failed to load assets.', variant: 'destructive'});
+                toast({ title: 'Error', description: 'Failed to load assets.', variant: "destructive"});
             } finally {
                 setLoading(false);
             }
@@ -214,8 +240,6 @@ function BulkProcessContent() {
             </AppLayout>
         );
     }
-
-    const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl overflow-hidden";
 
     return (
         <AppLayout session={session}>
@@ -318,7 +342,7 @@ function BulkProcessContent() {
                                     <TableHeader className="bg-slate-50/50 h-12">
                                         <TableRow className="hover:bg-transparent border-b border-slate-100">
                                             <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Identity</TableHead>
-                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Catalog Bal.</TableHead>
+                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Remaining</TableHead>
                                             <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Batch Quantity</TableHead>
                                             <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Unit Price (USD)</TableHead>
                                             <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Notes / Recipient</TableHead>
@@ -343,8 +367,8 @@ function BulkProcessContent() {
                                                     </TableCell>
                                                     <TableCell className="text-center">
                                                         <div className="flex flex-col items-center">
-                                                            <span className="text-xs font-bold text-slate-900">{item.remaining_quantity || 0}</span>
-                                                            <span className="text-[9px] text-slate-400 font-bold uppercase">{item.unit_of_measure || 'Units'}</span>
+                                                            <span className="text-xs font-bold text-slate-900">{item.remaining_quantity ?? 0}</span>
+                                                            <span className="text-[9px] text-slate-400 font-bold uppercase">{item.uom?.name || 'Units'}</span>
                                                         </div>
                                                     </TableCell>
                                                     <TableCell className="text-center px-4 min-w-[140px]">
