@@ -284,6 +284,7 @@ function AssetPageContent() {
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [parts, setAllParts] = useState<SparePart[]>([]);
+  const [dashboardStats, setDashboardStats] = useState({ total: 0, available: 0, deployed: 0 });
   const [allLocations, setAllLocations] = useState<Location[]>([]);
   const [allProjects, setAllProjects] = useState<Project[]>([]);
   const [allCategories, setAllCategories] = useState<Category[]>([]);
@@ -422,8 +423,22 @@ function AssetPageContent() {
     }
   };
 
+  const fetchDashboardStats = async () => {
+    const [
+      { count: total },
+      { count: available },
+      { count: deployed }
+    ] = await Promise.all([
+      supabase.from('asset_parts').select('*', { count: 'exact', head: true }).neq('status', 'Disposed'),
+      supabase.from('asset_parts').select('*', { count: 'exact', head: true }).is('owner', null).neq('status', 'Disposed'),
+      supabase.from('asset_parts').select('*', { count: 'exact', head: true }).not('owner', 'is', null).neq('status', 'Disposed')
+    ]);
+    setDashboardStats({ total: total || 0, available: available || 0, deployed: deployed || 0 });
+  };
+
   const fetchParts = async () => {
     try {
+      fetchDashboardStats();
       const { data, error } = await supabase
         .from('asset_parts')
         .select(`
@@ -495,7 +510,7 @@ function AssetPageContent() {
         if (aVal === bVal) return 0;
         if (!aVal) return 1; if (!bVal) return -1;
         const order = sortDirection === 'asc' ? 1 : -1;
-        if (typeof aVal === 'number' && typeof bValue === 'number') return (aVal - bVal) * order;
+        if (typeof aVal === 'number' && typeof bVal === 'number') return (aVal - bVal) * order;
         return String(aVal).localeCompare(String(bVal)) * order;
       });
     }
@@ -559,6 +574,7 @@ function AssetPageContent() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     const getSessionAndData = async () => {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       setSession(currentSession);
@@ -566,16 +582,57 @@ function AssetPageContent() {
         router.push('/login');
         return;
       }
-      await Promise.all([
-        fetchParts(),
-        supabase.from('locations').select('*').order('name').then(({data}) => setAllLocations(data || [])),
-        supabase.from('projects').select('*').order('name').then(({data}) => setAllProjects(data || [])),
-        supabase.from('categories').select('*').order('name').then(({data}) => setAllCategories(data || [])),
-        supabase.from('groups').select('*').order('name').then(({data}) => setAllGroups(data || [])),
-      ]);
-      setLoading(false);
+      
+      try {
+        const [
+          { count: total },
+          { count: available },
+          { count: deployed },
+          { data: initialParts },
+          { data: locs },
+          { data: projs },
+          { data: cats },
+          { data: grps }
+        ] = await Promise.all([
+          supabase.from('asset_parts').select('*', { count: 'exact', head: true }).neq('status', 'Disposed'),
+          supabase.from('asset_parts').select('*', { count: 'exact', head: true }).is('owner', null).neq('status', 'Disposed'),
+          supabase.from('asset_parts').select('*', { count: 'exact', head: true }).not('owner', 'is', null).neq('status', 'Disposed'),
+          supabase.from('asset_parts').select(`*, image_url, groups (id, name, useful_life, category_id, categories (id, name, code)), locations (name), types (name), departments (name), colors (name), projects(name), floors(name)`).order('created_at', { ascending: false }).limit(50),
+          supabase.from('locations').select('*').order('name'),
+          supabase.from('projects').select('*').order('name'),
+          supabase.from('categories').select('*').order('name'),
+          supabase.from('groups').select('*').order('name'),
+        ]);
+
+        if (!active) return;
+
+        setDashboardStats({ total: total || 0, available: available || 0, deployed: deployed || 0 });
+        if (locs) setAllLocations(locs);
+        if (projs) setAllProjects(projs);
+        if (cats) setAllCategories(cats);
+        if (grps) setAllGroups(grps);
+        if (initialParts) setAllParts(initialParts);
+        
+        setLoading(false);
+
+        // Background progressive load full payload
+        const { data: allData } = await supabase.from('asset_parts')
+            .select(`*, image_url, groups (id, name, useful_life, category_id, categories (id, name, code)), locations (name), types (name), departments (name), colors (name), projects(name), floors(name)`)
+            .order('created_at', { ascending: false });
+        
+        if (active && allData) {
+            setAllParts(allData);
+        }
+      } catch (error) {
+        if (active) {
+            console.error("Error loading initial data:", error);
+            toast({ title: 'Error fetching dashboard', description: (error as Error).message, variant: 'destructive' });
+            setLoading(false);
+        }
+      }
     };
     getSessionAndData();
+    return () => { active = false; };
   }, [router, toast]);
 
   const handleActionComplete = () => { 
@@ -615,9 +672,9 @@ function AssetPageContent() {
         return (
           <div className="flex justify-center gap-1">
             {part.owner ? (
-              <Button variant="outline" size="sm" onClick={() => setSelectedPart(part) || setCheckinOpen(true)} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter">In</Button>
+              <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckinOpen(true); }} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter">In</Button>
             ) : (
-              <Button variant="outline" size="sm" onClick={() => setSelectedPart(part) || setCheckoutDialogOpen(true)} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter">Out</Button>
+              <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter">Out</Button>
             )}
           </div>
         );
@@ -644,7 +701,7 @@ function AssetPageContent() {
       const visibilityMap = new Map(view.columns.map((c: any) => [c.id, c.visible]));
       setColumns(prev => prev.map(c => ({
         ...c,
-        visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
+        visible: visibilityMap.has(c.id) ? Boolean(visibilityMap.get(c.id)) : c.visible
       })));
       if (view.widths) setColumnWidths(view.widths);
       toast({ title: 'View Template Applied', description: `Switched to "${view.name}".` });
@@ -717,15 +774,15 @@ function AssetPageContent() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-1">
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5">
             <div className="size-6 bg-primary/5 rounded-lg flex items-center justify-center"><Archive className="h-3.5 w-3.5 text-primary" /></div>
-            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Total Assets</p><h3 className="text-sm font-bold text-slate-900">{parts.filter(p => p.status !== 'Disposed').length}</h3></div>
+            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Total Assets</p><h3 className="text-sm font-bold text-slate-900">{dashboardStats.total}</h3></div>
           </Card>
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5">
             <div className="size-6 bg-success/5 rounded-lg flex items-center justify-center"><CheckCircle2 className="h-3.5 w-3.5 text-success" /></div>
-            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Available</p><h3 className="text-sm font-bold text-success">{parts.filter(p => !p.owner && p.status !== 'Disposed').length}</h3></div>
+            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Available</p><h3 className="text-sm font-bold text-success">{dashboardStats.available}</h3></div>
           </Card>
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5">
             <div className="size-6 bg-primary/5 rounded-lg flex items-center justify-center"><User className="h-3.5 w-3.5 text-primary" /></div>
-            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Deployments</p><h3 className="text-sm font-bold text-primary">{parts.filter(p => !!p.owner && p.status !== 'Disposed').length}</h3></div>
+            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Deployments</p><h3 className="text-sm font-bold text-primary">{dashboardStats.deployed}</h3></div>
           </Card>
         </div>
 
@@ -938,8 +995,8 @@ function AssetPageContent() {
                           ))}
                           <TableCell className="text-right pr-10 py-4 align-middle">
                             <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                              <Button variant="ghost" size="icon" onClick={() => setSelectedPart(part) || setEditDialogOpen(true)} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm transition-all text-slate-600" title="Edit Record"><Edit className="h-4 w-4" /></Button>
-                              <Button variant="ghost" size="icon" onClick={() => setSelectedPart(part) || setDeleteDialogOpen(true)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                              <Button variant="ghost" size="icon" onClick={() => { setSelectedPart(part); setEditDialogOpen(true); }} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm transition-all text-slate-600" title="Edit Record"><Edit className="h-4 w-4" /></Button>
+                              <Button variant="ghost" size="icon" onClick={() => { setSelectedPart(part); setDeleteDialogOpen(true); }} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -986,9 +1043,9 @@ function AssetPageContent() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl w-40 p-1.5">
-                          <DropdownMenuItem onClick={() => setSelectedPart(part) || setEditDialogOpen(true)} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />Edit Record</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => { setSelectedPart(part); setEditDialogOpen(true); }} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />Edit Record</DropdownMenuItem>
                           <DropdownMenuSeparator className="bg-slate-50" />
-                          <DropdownMenuItem onClick={() => setSelectedPart(part) || setDeleteDialogOpen(true)} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />Delete Asset</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => { setSelectedPart(part); setDeleteDialogOpen(true); }} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />Delete Asset</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
@@ -1026,14 +1083,14 @@ function AssetPageContent() {
                         <Button 
                           variant="outline"
                           className="w-full h-9 rounded-xl border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-bold text-[9px] uppercase tracking-widest shadow-sm active:scale-95 transition-all"
-                          onClick={() => setSelectedPart(part) || setCheckinOpen(true)}
+                          onClick={() => { setSelectedPart(part); setCheckinOpen(true); }}
                         >
                           <ArrowDownLeft className="h-3.5 w-3.5 mr-1.5" /> Return Asset
                         </Button>
                       ) : (
                         <Button 
                           className="w-full h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[9px] uppercase tracking-widest shadow-lg active:scale-95 transition-all"
-                          onClick={() => setSelectedPart(part) || setCheckoutDialogOpen(true)}
+                          onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }}
                         >
                           <ArrowUpRight className="h-3.5 w-3.5 mr-1.5" /> Deploy Asset
                         </Button>
