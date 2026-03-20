@@ -53,7 +53,8 @@ import {
   Briefcase,
   Building,
   User,
-  ArrowRightLeft
+  ArrowRightLeft,
+  MoreVertical
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -110,6 +111,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import Papa from 'papaparse';
 import { format } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -315,7 +317,7 @@ function InventoryPageContent() {
       if (projectsRes.error) throw projectsRes.error;
 
       const transMap = new Map<string, { received: number, issued: number }>();
-      (transRes.data || []).forEach(t => {
+      (transRes.data || []).forEach((t: any) => {
         if (!t.item_code) return;
         const normalizedCode = String(t.item_code).trim();
         const key = `${normalizedCode}_${t.location_id || ''}`;
@@ -325,13 +327,13 @@ function InventoryPageContent() {
         transMap.set(key, current);
       });
 
-      const projectMap = new Map(projectsRes.data?.map(p => [p.id, p.name as string]));
+      const projectMap = new Map((projectsRes.data || []).map((p: any) => [p.id, p.name as string]));
       
       setAllProjects(projectsRes.data || []);
       setAllCategories(categoriesRes.data || []);
       setAllGroups(groupsRes.data || []);
 
-      const mergedParts = (partsRes.data || []).map(part => {
+      const mergedParts = (partsRes.data || []).map((part: any) => {
         const normalizedCode = String(part.item_code).trim();
         const key = `${normalizedCode}_${part.location_id || ''}`;
         const aggregates = transMap.get(key) || { received: 0, issued: 0 };
@@ -406,7 +408,7 @@ function InventoryPageContent() {
         if (aVal === bVal) return 0;
         if (!aVal) return 1; if (!bVal) return -1;
         const order = sortDirection === 'asc' ? 1 : -1;
-        if (typeof aVal === 'number' && typeof bValue === 'number') return (aVal - bVal) * order;
+        if (typeof aVal === 'number' && typeof bVal === 'number') return (aVal - bVal) * order;
         return String(aVal).localeCompare(String(bVal)) * order;
       });
     }
@@ -516,7 +518,7 @@ function InventoryPageContent() {
       const visibilityMap = new Map(view.columns.map((c: any) => [c.id, c.visible]));
       setColumns(prev => prev.map(c => ({
         ...c,
-        visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
+        visible: visibilityMap.has(c.id) ? Boolean(visibilityMap.get(c.id)) : c.visible
       })));
       if (view.widths) setColumnWidths(view.widths);
       toast({ title: 'View Template Applied', description: `Switched to "${view.name}".` });
@@ -589,6 +591,43 @@ function InventoryPageContent() {
     }
   };
 
+  const handleExportCSV = () => {
+    if (!filteredAndSortedParts.length) {
+      toast({ title: 'No Data', description: 'No records to export.', variant: 'destructive' });
+      return;
+    }
+    const exportData = filteredAndSortedParts.map(part => {
+      const obj: Record<string, any> = {};
+      const activeCols = columns.filter(c => c.visible && c.id !== 'image' && c.id !== 'actions');
+      activeCols.forEach(col => {
+        let val: any = (part as any)[col.id];
+        if (col.id === 'category_name') val = part.groups?.categories?.name;
+        if (col.id === 'group_name') val = part.groups?.name;
+        if (col.id === 'project_name') val = (part as any).project_name; // Use project_name from mergedParts
+        if (col.id === 'location_name') val = part.locations?.name;
+        // if (col.id === 'type_name') val = part.types?.name; // 'types' not in SparePart type
+        // if (col.id === 'department_id') val = part.departments?.name; // 'departments' not in SparePart type
+        // if (col.id === 'floor_id') val = part.floors?.name; // 'floors' not in SparePart type
+        // if (col.id === 'color_name') val = (part as any).colors?.name; // 'colors' not in SparePart type
+        if (col.id === 'status') val = getPartStatus(part); // Use the derived status
+        if (col.id === 'unit_of_measure') val = part.uom?.name || (part as any).unit_of_measure; // Use the derived UoM
+
+        obj[col.label] = val ?? '';
+      });
+      return obj;
+    });
+
+    const csv = Papa.unparse(exportData);
+    const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.setAttribute('download', `Inventory_Export_${new Date().toISOString().slice(0, 19).replace(/[:-]/g, '')}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Export Successful', description: 'Inventory data exported to CSV.' });
+  };
+
   if (!mounted || loading || !session) return <AppLayout session={null}><InventorySkeleton /></AppLayout>;
 
   return (
@@ -618,7 +657,7 @@ function InventoryPageContent() {
                 <PlusCircle className="mr-2 h-4 w-4" /> New Entry
               </Button>
               <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-10 px-3 rounded-xl border-slate-200" title="Import CSV"><Upload className="h-4 w-4 text-slate-400" /></Button>
-              <Button variant="outline" className="bg-white h-10 px-3 rounded-xl border-slate-200" title="Export CSV"><Download className="h-4 w-4 text-slate-400" /></Button>
+              <Button onClick={handleExportCSV} variant="outline" className="bg-white h-10 px-3 rounded-xl border-slate-200" title="Export CSV"><Download className="h-4 w-4 text-slate-400" /></Button>
             </div>
           </div>
         </div>

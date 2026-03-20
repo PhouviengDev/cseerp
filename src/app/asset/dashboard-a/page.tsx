@@ -104,23 +104,23 @@ export default function AssetDashboardPage() {
     setDashboardLoading(true);
     try {
       const [assetsRes, transactionsRes] = await Promise.all([
-        supabase.from('asset_parts').select('*, groups(*, categories(*)), projects(name)'),
-        supabase.from('transactions').select('*').order('created_at', { ascending: false }).limit(5),
+        supabase.from('asset_parts').select('purchase_value, equivalent_in_usd, groups(categories(name)), projects(name)'),
+        supabase.from('transactions').select('item_code, item_name, created_at').order('created_at', { ascending: false }).limit(5),
       ]);
 
       if (assetsRes.error) throw assetsRes.error;
       if (transactionsRes.error) throw transactionsRes.error;
 
       const assets = assetsRes.data || [];
-      const totalValue = assets.reduce((acc, a) => acc + (a.purchase_value || 0), 0);
-      const netValue = assets.reduce((acc, a) => acc + (a.equivalent_in_usd || 0), 0);
+      const totalValue = assets.reduce((acc, a: any) => acc + (a.purchase_value || 0), 0);
+      const netValue = assets.reduce((acc, a: any) => acc + (a.equivalent_in_usd || 0), 0);
 
       // Group by category
       const categoryMap = new Map<string, { value: number, count: number }>();
       // Group by project
       const projectMap = new Map<string, { value: number, count: number }>();
 
-      assets.forEach(a => {
+      assets.forEach((a: any) => {
         // Category grouping
         const catName = a.groups?.categories?.name || 'Other';
         const catStats = categoryMap.get(catName) || { value: 0, count: 0 };

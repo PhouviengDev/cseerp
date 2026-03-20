@@ -593,6 +593,39 @@ function CatalogPageContent() {
     setSelectedViewId('custom');
   };
 
+  const handleExportCSV = () => {
+    if (!filteredAndSortedParts.length) {
+      toast({ title: 'No Data', description: 'No records to export.', variant: 'destructive' });
+      return;
+    }
+    const exportData = filteredAndSortedParts.map(part => {
+      const obj: Record<string, any> = {};
+      const activeCols = columns.filter(c => c.visible && c.id !== 'image' && c.id !== 'actions');
+      activeCols.forEach(col => {
+        let val: any = (part as any)[col.id];
+        if (col.id === 'category_name') val = part.groups?.categories?.name;
+        if (col.id === 'group_name') val = part.groups?.name;
+        if (col.id === 'project_name') val = (part as any).project_name;
+        if (col.id === 'location_name') val = part.locations?.name;
+        if (col.id === 'status') val = getPartStatus(part);
+        if (col.id === 'unit_of_measure') val = part.uom?.name || (part as any).unit_of_measure;
+        
+        obj[col.label] = val ?? '';
+      });
+      return obj;
+    });
+
+    const csv = Papa.unparse(exportData);
+    const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.setAttribute('download', `SpareParts_Export_${new Date().toISOString().slice(0, 19).replace(/[:-]/g, '')}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Export Successful', description: 'Spare Parts data exported to CSV.' });
+  };
+
   if (!mounted || loading || !session) return <AppLayout session={null}><CatalogSkeleton /></AppLayout>;
 
   return (
@@ -624,7 +657,7 @@ function CatalogPageContent() {
               <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-10 px-3 rounded-xl border-slate-200" title="Import CSV">
                 <Upload className="h-4 w-4 text-slate-400" />
               </Button>
-              <Button variant="outline" className="bg-white h-10 px-3 rounded-xl border-slate-200" title="Download CSV">
+              <Button onClick={handleExportCSV} variant="outline" className="bg-white h-10 px-3 rounded-xl border-slate-200" title="Download CSV">
                 <Download className="h-4 w-4 text-slate-400" />
               </Button>
             </div>
@@ -736,16 +769,18 @@ function CatalogPageContent() {
                 </PopoverContent>
               </Popover>
 
-              <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-full">
-                <TabsList className="bg-transparent h-8 p-0 gap-1 w-full">
-                  <TabsTrigger value="list" className="rounded-lg h-7 px-2.5 flex-1 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
-                    <List className="h-3 w-3 mr-1.5" /> List
-                  </TabsTrigger>
-                  <TabsTrigger value="grid" className="rounded-lg h-7 px-2.5 flex-1 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
-                    <LayoutGrid className="h-3 w-3 mr-1.5" /> Grid
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
+              <div className="flex items-center gap-1.5 bg-white/50 p-1 rounded-xl border border-slate-200/50 flex-1 lg:flex-none">
+                <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-full">
+                  <TabsList className="bg-transparent h-8 p-0 gap-1 w-full">
+                    <TabsTrigger value="list" className="rounded-lg h-7 px-2.5 flex-1 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                      <List className="h-3 w-3 mr-1.5" /> List
+                    </TabsTrigger>
+                    <TabsTrigger value="grid" className="rounded-lg h-7 px-2.5 flex-1 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
+                      <LayoutGrid className="h-3 w-3 mr-1.5" /> Grid
+                    </TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              </div>
             </div>
         </div>
 

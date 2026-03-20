@@ -730,6 +730,43 @@ function AssetPageContent() {
     setSelectedViewId('custom');
   };
 
+  const handleExportCSV = () => {
+    if (!filteredAndSortedParts.length) {
+      toast({ title: 'No Data', description: 'No records to export.', variant: 'destructive' });
+      return;
+    }
+    const exportData = filteredAndSortedParts.map(part => {
+      const obj: Record<string, any> = {};
+      const activeCols = columns.filter(c => c.visible && c.id !== 'image' && c.id !== 'actions');
+      activeCols.forEach(col => {
+        let val: any = (part as any)[col.id];
+        if (col.id === 'category_name') val = part.groups?.categories?.name;
+        if (col.id === 'group_name') val = part.groups?.name;
+        if (col.id === 'project_name') val = part.projects?.name;
+        if (col.id === 'location_name') val = part.locations?.name;
+        if (col.id === 'type_name') val = part.types?.name;
+        if (col.id === 'department_id') val = part.departments?.name;
+        if (col.id === 'floor_id') val = part.floors?.name;
+        if (col.id === 'color_name') val = (part as any).colors?.name;
+        if (col.id === 'status') val = part.owner ? 'Deployed' : (part.status || 'Ready to Deploy');
+        
+        obj[col.label] = val ?? '';
+      });
+      return obj;
+    });
+
+    const csv = Papa.unparse(exportData);
+    const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
+    link.setAttribute('download', `FixedAssets_Export_${timestamp}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast({ title: 'Export Successful', description: 'Fixed Assets data exported to CSV.' });
+  };
+
   if (!mounted || loading || !session) return <AppLayout session={null}><AssetSkeleton /></AppLayout>;
 
   return (
@@ -766,7 +803,7 @@ function AssetPageContent() {
                 <PlusCircle className="mr-2 h-4 w-4" /> New
               </Button>
               <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-8 px-3 rounded-xl border-slate-200" title="Import CSV"><Upload className="h-3.5 w-3.5 text-slate-400" /></Button>
-              <Button variant="outline" className="bg-white h-8 px-3 rounded-xl border-slate-200" title="Export CSV"><Download className="h-3.5 w-3.5 text-slate-400" /></Button>
+              <Button onClick={handleExportCSV} variant="outline" className="bg-white h-8 px-3 rounded-xl border-slate-200" title="Export CSV"><Download className="h-3.5 w-3.5 text-slate-400" /></Button>
             </div>
           </div>
         </div>
