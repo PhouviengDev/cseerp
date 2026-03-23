@@ -55,7 +55,8 @@ import {
   Building,
   User,
   Clock,
-  ArrowRightLeft
+  ArrowRightLeft,
+  MoreVertical
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -428,7 +429,7 @@ function CatalogPageContent() {
             case 'group_name': return part.groups?.name;
             case 'project_name': return (part as any).project_name;
             case 'status': return getPartStatus(part);
-            case 'unit_of_measure': return part.uom?.name || part.unit_of_measure;
+            case 'unit_of_measure': return part.uom?.name || (part as any).unit_of_measure;
             case 'remaining_cost_usd': return (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
             default: return (part as any)[column];
           }
@@ -438,7 +439,7 @@ function CatalogPageContent() {
         if (aVal === bVal) return 0;
         if (!aVal) return 1; if (!bVal) return -1;
         const order = sortDirection === 'asc' ? 1 : -1;
-        if (typeof aVal === 'number' && typeof bValue === 'number') return (aVal - bVal) * order;
+        if (typeof aVal === 'number' && typeof bVal === 'number') return (aVal - bVal) * order;
         return String(aVal).localeCompare(String(bVal)) * order;
       });
     }
@@ -470,7 +471,10 @@ function CatalogPageContent() {
   };
 
   const handleBulkProcess = () => {
-    if (selectedIds.size === 0) return;
+    if (selectedIds.size === 0) {
+      router.push('/catalog/bulk-process');
+      return;
+    }
     const idsStr = Array.from(selectedIds).join(',');
     router.push(`/catalog/bulk-process?ids=${idsStr}`);
   };
@@ -531,7 +535,7 @@ function CatalogPageContent() {
       case 'remaining_quantity': return <span className="text-[11px] font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
       case 'recorded_by': return <span className="text-[10px] font-bold text-slate-900 block text-center">{part.recorded_by || '—'}</span>;
       case 'record_date': return <span className="text-[10px] block text-center whitespace-nowrap">{part.record_date ? format(new Date(part.record_date), 'dd/MM/yyyy') : '—'}</span>;
-      case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || part.unit_of_measure || '—'}</span>;
+      case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || (part as any).unit_of_measure || '—'}</span>;
       case 'minimum_quantity': return <span className="text-[11px] font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
       case 'unit_price_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
       case 'remaining_cost_usd': {
@@ -564,7 +568,7 @@ function CatalogPageContent() {
       const visibilityMap = new Map(view.columns.map((c: any) => [c.id, c.visible]));
       setColumns(prev => prev.map(c => ({
         ...c,
-        visible: visibilityMap.has(c.id) ? visibilityMap.get(c.id)! : c.visible
+        visible: visibilityMap.has(c.id) ? Boolean(visibilityMap.get(c.id)) : c.visible
       })));
       if (view.widths) setColumnWidths(view.widths);
       toast({ title: 'View Template Applied', description: `Switched to "${view.name}".` });
@@ -644,12 +648,11 @@ function CatalogPageContent() {
                 <PlusCircle className="mr-2 h-4 w-4" /> New Part
               </Button>
               <Button 
-                onClick={handleBulkProcess} 
-                disabled={selectedIds.size === 0}
+                onClick={handleBulkProcess}
                 variant="outline" 
                 className={cn(
                     "flex-1 lg:flex-none h-10 px-6 rounded-xl font-bold text-xs uppercase tracking-widest transition-all shadow-lg active:scale-95",
-                    selectedIds.size > 0 ? "bg-primary text-white border-primary" : "bg-white text-slate-400 border-slate-200"
+                    selectedIds.size > 0 ? "bg-primary text-white border-primary" : "bg-white text-slate-800 border-slate-200 hover:bg-slate-50"
                 )}
               >
                 <ArrowRightLeft className="mr-2 h-4 w-4" /> Multi-In/Out {selectedIds.size > 0 && `(${selectedIds.size})`}

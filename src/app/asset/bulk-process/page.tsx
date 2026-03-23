@@ -32,7 +32,8 @@ import {
   Layers,
   History,
   ImageIcon,
-  Upload
+  Upload,
+  Search
 } from 'lucide-react';
 import Link from 'next/link';
 import type { SparePart, PartType, Location, Department, Project, Employee, Floor, Status } from '@/types';
@@ -105,6 +106,117 @@ function BulkProcessContent() {
     const [returnDateOpen, setReturnDateOpen] = useState(false);
     const [checkinDateOpen, setCheckinDateOpen] = useState(false);
 
+    // Manual Asset Addition State
+    const [manualCode, setManualCode] = useState('');
+    const [isAdding, setIsAdding] = useState(false);
+    
+    // Autocomplete State
+    const [searchResults, setSearchResults] = useState<ScannedAsset[]>([]);
+    const [isSearching, setIsSearching] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false);
+    const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+    const handleSearchInput = (value: string) => {
+        setManualCode(value);
+        if (!value.trim()) {
+            setSearchResults([]);
+            setSearchOpen(false);
+            return;
+        }
+        setSearchOpen(true);
+        setIsSearching(true);
+
+        if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+        searchTimeoutRef.current = setTimeout(async () => {
+            try {
+                const tables: PartType[] = ['asset_parts', 'accessories', 'components'];
+                const searchTerm = value.trim();
+                const fetchPromises = tables.map(table => 
+                    supabase
+                        .from(table)
+                        .select('*, locations(name), departments(name)')
+                        .or(`item_code.ilike.%${searchTerm}%,item_name.ilike.%${searchTerm}%,asset_name.ilike.%${searchTerm}%,serial_number.ilike.%${searchTerm}%,location_details.ilike.%${searchTerm}%`)
+                        .limit(8)
+                );
+
+                const results = await Promise.allSettled(fetchPromises);
+                const combinedResults: ScannedAsset[] = [];
+                results.forEach((res, i) => {
+                    if (res.status === 'fulfilled' && res.value.data) {
+                        res.value.data.forEach((item: any) => {
+                            combinedResults.push({...item, part_type: tables[i]} as ScannedAsset);
+                        });
+                    }
+                });
+                setSearchResults(combinedResults);
+            } catch (err) {
+                console.error(err);
+            } finally {
+                setIsSearching(false);
+            }
+        }, 400); // 400ms debounce
+    };
+
+    const handleSelectAsset = (asset: ScannedAsset) => {
+        if (scannedAssets.some(a => a.id === asset.id)) {
+            toast({ title: 'Already added', description: 'This asset is already in the queue.'});
+        } else {
+            setScannedAssets(prev => [...prev, asset]);
+            toast({ title: 'Asset Added', description: `Added ${asset.item_code} to queue.`});
+        }
+        setManualCode('');
+        setSearchOpen(false);
+        setSearchResults([]);
+    };
+
+    const handleAddManualCode = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!manualCode.trim() || isAdding) return;
+        setIsAdding(true);
+        try {
+            const tables: PartType[] = ['asset_parts', 'accessories', 'components'];
+            const searchTerm = manualCode.trim();
+            const fetchPromises = tables.map(table => 
+                supabase
+                    .from(table)
+                    .select('*, locations(name), departments(name)')
+                    .or(`item_code.ilike.%${searchTerm}%,item_name.ilike.%${searchTerm}%,asset_name.ilike.%${searchTerm}%,serial_number.ilike.%${searchTerm}%,location_details.ilike.%${searchTerm}%`)
+                    .limit(1)
+            );
+
+            const results = await Promise.allSettled(fetchPromises);
+            
+            let foundAsset = null;
+            let foundTable: PartType | null = null;
+            
+            for (let i = 0; i < results.length; i++) {
+                const res = results[i] as any;
+                if (res.status === 'fulfilled' && res.value.data && res.value.data.length > 0) {
+                    foundAsset = res.value.data[0];
+                    foundTable = tables[i];
+                    break;
+                }
+            }
+
+            if (foundAsset && foundTable) {
+                if (scannedAssets.some(a => a.id === foundAsset.id)) {
+                    toast({ title: 'Already added', description: 'This asset is already in the queue.'});
+                } else {
+                    setScannedAssets(prev => [...prev, { ...foundAsset, part_type: foundTable as PartType } as ScannedAsset]);
+                    setManualCode('');
+                    toast({ title: 'Asset Added', description: `Added ${foundAsset.item_code} to queue.`});
+                }
+            } else {
+                toast({ title: 'Not Found', description: 'Could not find an asset with that tag.', variant: 'destructive'});
+            }
+        } catch (err) {
+            console.error(err);
+            toast({ title: 'Error processing add', description: (err as Error).message, variant: 'destructive'});
+        } finally {
+            setIsAdding(false);
+        }
+    };
+
     const router = useRouter();
     const searchParams = useSearchParams();
     const { toast } = useToast();
@@ -120,14 +232,9 @@ function BulkProcessContent() {
                 router.push('/login');
                 return;
             }
-            
-            if (codes.length === 0) {
-                setLoading(false);
-                return;
-            }
 
             try {
-                // Fetch metadata
+                // Fetch metadata ALWAYS
                 const [locRes, deptRes, projRes, empRes, floorRes, statRes] = await Promise.all([
                     supabase.from('locations').select('*').order('name'),
                     supabase.from('departments').select('*').order('name'),
@@ -144,30 +251,32 @@ function BulkProcessContent() {
                 setFloors(floorRes.data || []);
                 setStatuses(statRes.data || []);
 
-                // Fetch from multiple tables to find all items
-                const tables: PartType[] = ['asset_parts', 'accessories', 'components'];
-                const fetchPromises = tables.map(table => 
-                    supabase
-                        .from(table)
-                        .select('*, locations(name), departments(name)')
-                        .in('item_code', codes)
-                );
+                // If we have initial codes, fetch them
+                if (codes.length > 0) {
+                    const tables: PartType[] = ['asset_parts', 'accessories', 'components'];
+                    const fetchPromises = tables.map(table => 
+                        supabase
+                            .from(table)
+                            .select('*, locations(name), departments(name)')
+                            .in('item_code', codes)
+                    );
 
-                const results = await Promise.all(fetchPromises);
-                
-                const foundItems: ScannedAsset[] = [];
-                results.forEach((res, index) => {
-                    if (res.data) {
-                        res.data.forEach(item => {
-                            foundItems.push({ ...item, part_type: tables[index] });
-                        });
-                    }
-                });
+                    const results = await Promise.all(fetchPromises);
+                    
+                    const foundItems: ScannedAsset[] = [];
+                    results.forEach((res, index) => {
+                        if (res.data) {
+                            res.data.forEach(item => {
+                                foundItems.push({ ...item, part_type: tables[index] });
+                            });
+                        }
+                    });
 
-                setScannedAssets(foundItems);
+                    setScannedAssets(foundItems);
+                }
             } catch (error) {
-                console.error('Error fetching scanned items:', error);
-                toast({ title: 'Error', description: 'Failed to load scanned assets.', variant: 'destructive'});
+                console.error('Error in initialization:', error);
+                toast({ title: 'Error', description: 'Failed to initialize page data.', variant: 'destructive'});
             } finally {
                 setLoading(false);
             }
@@ -408,10 +517,79 @@ function BulkProcessContent() {
                                 <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest">Processing {scannedAssets.length} captured assets.</p>
                             </div>
                         </div>
+
+                        <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm w-full lg:w-auto z-[60]">
+                            <Popover open={searchOpen} onOpenChange={setSearchOpen}>
+                                <PopoverTrigger asChild>
+                                    <div className="relative flex-1 w-full flex items-center px-1 lg:w-80">
+                                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                                        <Input 
+                                            placeholder="Search by tag, name, serial or locations..." 
+                                            value={manualCode} 
+                                            onChange={(e) => handleSearchInput(e.target.value)}
+                                            onFocus={() => { if (manualCode.trim() && searchResults.length > 0) setSearchOpen(true); }}
+                                            className="pl-10 pr-4 h-8 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-[10px] w-full" 
+                                            disabled={isAdding}
+                                        />
+                                    </div>
+                                </PopoverTrigger>
+                                <PopoverContent 
+                                    className="w-[calc(100vw-2rem)] lg:w-[400px] p-0 border-none shadow-2xl rounded-3xl overflow-hidden mt-3 z-[150]" 
+                                    onOpenAutoFocus={(e) => e.preventDefault()}
+                                    align="end"
+                                >
+                                    <Command shouldFilter={false} className="bg-white/80 backdrop-blur-md">
+                                        <CommandList className="max-h-[350px] overflow-y-auto w-full custom-scrollbar">
+                                            {isSearching ? (
+                                                <div className="p-4 text-center text-xs text-slate-400 flex flex-col items-center justify-center gap-2 h-28">
+                                                    <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                                                    Searching assets...
+                                                </div>
+                                            ) : searchResults.length === 0 && manualCode.trim() !== '' ? (
+                                                <CommandEmpty className="py-6 text-center text-xs text-slate-500 font-medium h-28 flex items-center justify-center">No matching assets found.</CommandEmpty>
+                                            ) : (
+                                                <CommandGroup heading={<span className="text-[9px] font-bold uppercase tracking-widest text-slate-400 px-2.5 py-1 block">Top Suggestions</span>} className="py-1">
+                                                    {searchResults.map(asset => (
+                                                        <CommandItem 
+                                                            key={asset.id} 
+                                                            value={asset.item_code} 
+                                                            onSelect={() => handleSelectAsset(asset)}
+                                                            className="flex flex-col items-start px-4 py-3 cursor-pointer hover:bg-slate-50 transition-colors border-b border-slate-50/50 last:border-0 rounded-none w-full w-full data-[selected=true]:bg-slate-50"
+                                                        >
+                                                            <div className="flex justify-between items-center w-full mb-1">
+                                                                <span className="font-bold text-slate-900 text-xs truncate mr-2">{asset.asset_name || asset.item_name}</span>
+                                                                <Badge variant="outline" className="text-[9px] px-2 py-0 h-4 min-w-16 bg-white border-slate-200 shadow-sm shrink-0 flex items-center justify-center font-mono font-bold tracking-widest text-primary">
+                                                                    {asset.item_code}
+                                                                </Badge>
+                                                            </div>
+                                                            <div className="flex items-center gap-3 text-[10px] text-slate-500 font-medium w-full truncate mt-1">
+                                                                {asset.serial_number && (
+                                                                    <div className="flex items-center gap-1">
+                                                                        <Tag className="h-3 w-3 text-slate-300" />
+                                                                        {asset.serial_number}
+                                                                    </div>
+                                                                )}
+                                                                <div className="flex items-center gap-1">
+                                                                    <MapPin className="h-3 w-3 text-primary/40" />
+                                                                    {asset.locations?.name || asset.location_details || 'Unassigned Location'}
+                                                                </div>
+                                                            </div>
+                                                        </CommandItem>
+                                                    ))}
+                                                </CommandGroup>
+                                            )}
+                                        </CommandList>
+                                    </Command>
+                                </PopoverContent>
+                            </Popover>
+                            <Button onClick={(e) => handleAddManualCode(e as any)} disabled={isAdding || !manualCode.trim()} className="h-8 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] shadow-sm tracking-widest uppercase transition-all w-full lg:w-auto">
+                                {isAdding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Add Asset"}
+                            </Button>
+                        </div>
                     </div>
                 </div>
 
-                 {scannedAssets.length > 0 ? (
+                <div className="flex-1">
                     <Tabs defaultValue={checkoutQueue.length > 0 ? "checkout" : "checkin"} className="w-full">
                         <TabsList className="bg-slate-200/50 p-1 w-full justify-start rounded-xl h-9 mb-2">
                             <TabsTrigger value="checkout" className="h-full gap-2 px-6 rounded-lg text-[10px] font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
@@ -843,22 +1021,7 @@ function BulkProcessContent() {
                             </div>
                         </TabsContent>
                     </Tabs>
-                ) : (
-                    <div className="max-w-xl mx-auto w-full pt-12">
-                        <Card className="p-12 text-center border-none shadow-2xl bg-white rounded-[2.5rem]">
-                            <div className="inline-flex h-20 w-20 items-center justify-center rounded-[2.5rem] bg-slate-50 text-slate-300 mb-6 shadow-inner">
-                                <AlertTriangle className="h-10 w-10" />
-                            </div>
-                            <h2 className="text-2xl font-serif font-bold text-slate-900 mb-2">Queue is Empty</h2>
-                            <p className="text-slate-500 font-medium mb-8 leading-relaxed">Please capture asset codes using the multi-scanner to populate this processing center.</p>
-                            <Button asChild className="h-12 px-8 rounded-xl font-bold text-xs uppercase tracking-widest shadow-lg bg-slate-900">
-                                <Link href="/asset">
-                                    <ScanLine className="mr-2 h-4 w-4" /> Start Scanning
-                                </Link>
-                            </Button>
-                        </Card>
-                    </div>
-                )}
+                </div>
             </div>
         </AppLayout>
     );

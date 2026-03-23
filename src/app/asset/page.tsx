@@ -383,7 +383,10 @@ function AssetPageContent() {
   };
 
   const handleBulkProcessManual = () => {
-    if (selectedIds.size === 0) return;
+    if (selectedIds.size === 0) {
+      router.push('/asset/bulk-process');
+      return;
+    }
     const selectedItems = parts.filter(p => selectedIds.has(p.id));
     const codes = selectedItems.map(p => p.item_code).filter(Boolean).join(',');
     router.push(`/asset/bulk-process?codes=${codes}`);
@@ -789,12 +792,11 @@ function AssetPageContent() {
                 <ScanLine className="mr-2 h-3.5 w-3.5 text-primary" /> Scan
               </Button>
               <Button 
-                onClick={handleBulkProcessManual} 
-                disabled={selectedIds.size === 0}
+                onClick={handleBulkProcessManual}
                 variant="outline" 
                 className={cn(
                     "flex-1 lg:flex-none h-8 px-4 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all shadow-sm active:scale-95",
-                    selectedIds.size > 0 ? "bg-primary text-white border-primary" : "bg-white text-slate-400 border-slate-200"
+                    selectedIds.size > 0 ? "bg-primary text-white border-primary" : "bg-white text-slate-800 border-slate-200 hover:bg-slate-50"
                 )}
               >
                 <ArrowRightLeft className="mr-2 h-3.5 w-3.5" /> Multi-Action {selectedIds.size > 0 && `(${selectedIds.size})`}

@@ -398,7 +398,7 @@ function InventoryPageContent() {
             case 'group_name': return part.groups?.name;
             case 'project_name': return (part as any).project_name;
             case 'status': return getPartStatus(part);
-            case 'unit_of_measure': return part.uom?.name || part.unit_of_measure;
+            case 'unit_of_measure': return part.uom?.name || (part as any).unit_of_measure;
             case 'remaining_cost_usd': return (part.remaining_quantity || 0) * (part.unit_price_usd || 0);
             default: return (part as any)[column];
           }
@@ -440,7 +440,10 @@ function InventoryPageContent() {
   };
 
   const handleBulkProcess = () => {
-    if (selectedIds.size === 0) return;
+    if (selectedIds.size === 0) {
+      router.push('/inventory/bulk-process');
+      return;
+    }
     const idsStr = Array.from(selectedIds).join(',');
     router.push(`/inventory/bulk-process?ids=${idsStr}`);
   };
@@ -568,7 +571,7 @@ function InventoryPageContent() {
       case 'category_name': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.groups?.categories?.name}</span>;
       case 'group_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.groups?.name}</span>;
       case 'remaining_quantity': return <span className="text-[11px] font-bold text-slate-900 block text-center">{part.remaining_quantity}</span>;
-      case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || part.unit_of_measure || '—'}</span>;
+      case 'unit_of_measure': return <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block text-center">{part.uom?.name || (part as any).unit_of_measure || '—'}</span>;
       case 'minimum_quantity': return <span className="text-[11px] font-mono font-bold text-amber-600 block text-center">{part.minimum_quantity || '—'}</span>;
       case 'unit_price_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">${part.unit_price_usd?.toFixed(2)}</span>;
       case 'remaining_cost_usd': {
@@ -643,12 +646,11 @@ function InventoryPageContent() {
             <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Bulk Consumables</h1>
             <div className="flex items-center gap-2 w-full lg:w-auto">
               <Button 
-                onClick={handleBulkProcess} 
-                disabled={selectedIds.size === 0}
+                onClick={handleBulkProcess}
                 variant="outline" 
                 className={cn(
                     "flex-1 lg:flex-none h-10 px-6 rounded-xl font-bold text-xs uppercase tracking-widest transition-all shadow-lg active:scale-95",
-                    selectedIds.size > 0 ? "bg-primary text-white border-primary" : "bg-white text-slate-400 border-slate-200"
+                    selectedIds.size > 0 ? "bg-primary text-white border-primary" : "bg-white text-slate-800 border-slate-200 hover:bg-slate-50"
                 )}
               >
                 <ArrowRightLeft className="mr-2 h-4 w-4" /> Multi-In/Out {selectedIds.size > 0 && `(${selectedIds.size})`}

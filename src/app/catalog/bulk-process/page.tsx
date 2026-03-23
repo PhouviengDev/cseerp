@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, Suspense, useMemo } from 'react';
+import { useEffect, useState, Suspense, useMemo, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -17,8 +17,11 @@ import {
   AlertTriangle,
   Briefcase,
   Save,
-  Building
+  Building,
+  Search,
+  Package
 } from 'lucide-react';
+import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
 import Link from 'next/link';
 import type { SparePart, Location, Project, Department } from '@/types';
 import { TransactionType } from '@/types';
@@ -64,6 +67,13 @@ function BulkProcessContent() {
 
     const [dateOpen, setDateOpen] = useState(false);
 
+    // Dynamic Search State
+    const [searchQuery, setSearchQuery] = useState('');
+    const [searchResults, setSearchResults] = useState<SparePart[]>([]);
+    const [isSearching, setIsSearching] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false);
+    const searchTimeoutRef = useRef<NodeJS.Timeout>();
+
     const router = useRouter();
     const searchParams = useSearchParams();
     const { toast } = useToast();
@@ -84,53 +94,49 @@ function BulkProcessContent() {
                 setGlobalHandler(currentSession.user.email);
             }
 
-            if (ids.length === 0) {
-                setLoading(false);
-                return;
-            }
-
             try {
-                const [locRes, projRes, depRes, partsRes] = await Promise.all([
+                const [locRes, projRes, depRes] = await Promise.all([
                     supabase.from('locations').select('*').order('name'),
                     supabase.from('projects').select('*').order('name'),
-                    supabase.from('departments').select('*').order('name'),
-                    supabase.from('spare_parts').select('*, locations(name), uom(name)').in('id', ids)
+                    supabase.from('departments').select('*').order('name')
                 ]);
 
-                if (partsRes.data) {
-                    const itemCodes = partsRes.data.map(p => p.item_code).filter(Boolean);
-                    
-                    // Fetch transactions to calculate real-time remaining quantity
-                    const { data: transData } = await supabase
-                        .from('transactions')
-                        .select('item_code, transaction_type, received_quantity, issued_quantity')
-                        .eq('part_type', 'spare_parts')
-                        .in('item_code', itemCodes);
-
-                    const transMap = new Map<string, { received: number, issued: number }>();
-                    (transData || []).forEach(t => {
-                        if (!t.item_code) return;
-                        const code = String(t.item_code).trim();
-                        const current = transMap.get(code) || { received: 0, issued: 0 };
-                        if (t.transaction_type === 'Receive') current.received += (t.received_quantity || 0);
-                        else if (t.transaction_type === 'Issue') current.issued += (t.issued_quantity || 0);
-                        transMap.set(code, current);
-                    });
-
-                    setItems(partsRes.data.map(p => {
-                        const code = String(p.item_code).trim();
-                        const aggs = transMap.get(code) || { received: 0, issued: 0 };
-                        const remaining = (p.opening_balance_quantity || 0) + aggs.received - aggs.issued;
+                if (ids.length > 0) {
+                    const partsRes = await supabase.from('spare_parts').select('*, locations(name), uom(name)').in('id', ids);
+                    if (partsRes.data) {
+                        const itemCodes = partsRes.data.map(p => p.item_code).filter(Boolean);
                         
-                        return {
-                            ...p,
-                            remaining_quantity: remaining,
-                            newQty: 1,
-                            newPrice: p.unit_price_usd || 0,
-                            newRemarks: '',
-                            newDeptId: p.department_id || ''
-                        };
-                    }));
+                        const { data: transData } = await supabase
+                            .from('transactions')
+                            .select('item_code, transaction_type, received_quantity, issued_quantity')
+                            .eq('part_type', 'spare_parts')
+                            .in('item_code', itemCodes);
+
+                        const transMap = new Map<string, { received: number, issued: number }>();
+                        (transData || []).forEach(t => {
+                            if (!t.item_code) return;
+                            const code = String(t.item_code).trim();
+                            const current = transMap.get(code) || { received: 0, issued: 0 };
+                            if (t.transaction_type === 'Receive') current.received += (t.received_quantity || 0);
+                            else if (t.transaction_type === 'Issue') current.issued += (t.issued_quantity || 0);
+                            transMap.set(code, current);
+                        });
+
+                        setItems(partsRes.data.map((p: any) => {
+                            const code = String(p.item_code).trim();
+                            const aggs = transMap.get(code) || { received: 0, issued: 0 };
+                            const remaining = (p.opening_balance_quantity || 0) + aggs.received - aggs.issued;
+                            
+                            return {
+                                ...p,
+                                remaining_quantity: remaining,
+                                newQty: 1,
+                                newPrice: p.unit_price_usd || 0,
+                                newRemarks: '',
+                                newDeptId: p.department_id || ''
+                            };
+                        }));
+                    }
                 }
 
                 setLocations(locRes.data || []);
@@ -146,6 +152,81 @@ function BulkProcessContent() {
         };
         getSessionAndData();
     }, [router, ids, toast]);
+
+    const handleSearchInput = (value: string) => {
+        setSearchQuery(value);
+        if (value.length < 2) {
+            setSearchResults([]);
+            setSearchOpen(false);
+            return;
+        }
+
+        setIsSearching(true);
+        setSearchOpen(true);
+
+        if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+
+        searchTimeoutRef.current = setTimeout(async () => {
+            try {
+                const { data, error } = await supabase
+                    .from('spare_parts')
+                    .select('*, locations(name), uom(name)')
+                    .or(`item_code.ilike.%${value}%,item_name.ilike.%${value}%`)
+                    .limit(10);
+
+                if (error) throw error;
+                setSearchResults(data || []);
+            } catch (err) {
+                console.error('Search error:', err);
+            } finally {
+                setIsSearching(false);
+            }
+        }, 400);
+    };
+
+    const handleSelectPart = async (part: SparePart) => {
+        if (items.some(i => i.id === part.id)) {
+            toast({ title: 'Already in Queue', description: `${part.item_name} is already in the list.` });
+            setSearchQuery('');
+            setSearchOpen(false);
+            return;
+        }
+
+        try {
+            const { data: transData } = await supabase
+                .from('transactions')
+                .select('transaction_type, received_quantity, issued_quantity')
+                .eq('part_type', 'spare_parts')
+                .eq('item_code', part.item_code);
+
+            let received = 0;
+            let issued = 0;
+            (transData || []).forEach(t => {
+                if (t.transaction_type === 'Receive') received += (t.received_quantity || 0);
+                else if (t.transaction_type === 'Issue') issued += (t.issued_quantity || 0);
+            });
+
+            const remaining = (part.opening_balance_quantity || 0) + received - issued;
+
+            const newItem: ProcessItem = {
+                ...part,
+                remaining_quantity: remaining,
+                newQty: 1,
+                newPrice: part.unit_price_usd || 0,
+                newRemarks: '',
+                newDeptId: part.department_id || ''
+            } as ProcessItem;
+
+            setItems(prev => [...prev, newItem]);
+            toast({ title: 'Item Added', description: `Added ${part.item_name} to queue.`, variant: 'default' });
+        } catch (error) {
+            console.error(error);
+            toast({ title: 'Error', variant: 'destructive', description: 'Failed to add item.' });
+        } finally {
+            setSearchQuery('');
+            setSearchOpen(false);
+        }
+    };
 
     const handleUpdateItem = (id: string, field: 'newQty' | 'newPrice' | 'newRemarks' | 'newDeptId', value: any) => {
         setItems(prev => prev.map(item => {
@@ -255,20 +336,96 @@ function BulkProcessContent() {
                 <div className="space-y-4">
                     {/* Mode Selector & Global Controls */}
                     <Card className="rounded-[1.5rem] border-none shadow-xl bg-white overflow-hidden border-l-4 border-l-primary">
-                        <CardHeader className="bg-slate-50/50 p-4 border-b border-slate-100 flex flex-row items-center justify-between">
-                            <Tabs value={processMode} onValueChange={(v: any) => setProcessMode(v)} className="w-[240px]">
-                                <TabsList className="bg-slate-200/50 p-1 rounded-xl h-9">
-                                    <TabsTrigger value="Receive" className="h-full gap-2 px-4 rounded-lg text-[9px] font-bold uppercase tracking-widest data-[state=active]:bg-success data-[state=active]:text-white">
-                                        <ArrowDownLeft className="h-3.5 w-3.5" /> Stock-In
-                                    </TabsTrigger>
-                                    <TabsTrigger value="Issue" className="h-full gap-2 px-4 rounded-lg text-[9px] font-bold uppercase tracking-widest data-[state=active]:bg-destructive data-[state=active]:text-white">
-                                        <ArrowUpRight className="h-3.5 w-3.5" /> Stock-Out
-                                    </TabsTrigger>
-                                </TabsList>
-                            </Tabs>
-                            <Badge variant="outline" className="hidden sm:flex font-mono text-[9px] bg-white border-slate-200 py-1.5 px-3 rounded-lg shadow-sm">
-                                BATCH_ID: {crypto.randomUUID().substring(0,8).toUpperCase()}
-                            </Badge>
+                        <CardHeader className="bg-slate-50/50 p-4 border-b border-slate-100 flex flex-col md:flex-row items-center gap-4">
+                            <div className="flex items-center justify-between w-full h-9 gap-4">
+                                <Tabs value={processMode} onValueChange={(v: any) => setProcessMode(v)} className="w-full sm:w-[240px] shrink-0">
+                                    <TabsList className="bg-slate-200/50 p-1 rounded-xl h-9 w-full">
+                                        <TabsTrigger value="Receive" className="h-full flex-1 gap-2 px-2 sm:px-4 rounded-lg text-[9px] font-bold uppercase tracking-widest data-[state=active]:bg-success data-[state=active]:text-white">
+                                            <ArrowDownLeft className="h-3.5 w-3.5" /> Stock-In
+                                        </TabsTrigger>
+                                        <TabsTrigger value="Issue" className="h-full flex-1 gap-2 px-2 sm:px-4 rounded-lg text-[9px] font-bold uppercase tracking-widest data-[state=active]:bg-destructive data-[state=active]:text-white">
+                                            <ArrowUpRight className="h-3.5 w-3.5" /> Stock-Out
+                                        </TabsTrigger>
+                                    </TabsList>
+                                </Tabs>
+
+                                <div className="hidden sm:flex flex-1 max-w-md ml-auto relative">
+                                    <Popover open={searchOpen} onOpenChange={setSearchOpen}>
+                                        <PopoverTrigger asChild>
+                                            <div className="relative w-full">
+                                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                                                <Input 
+                                                    placeholder="Search to add part (Code, Name)..." 
+                                                    value={searchQuery}
+                                                    onChange={(e) => handleSearchInput(e.target.value)}
+                                                    onFocus={(e) => handleSearchInput(e.target.value)}
+                                                    className="pl-9 h-9 border-none shadow-sm rounded-xl text-xs bg-slate-100 font-bold placeholder:text-slate-400 focus-visible:ring-primary/20 w-full"
+                                                />
+                                            </div>
+                                        </PopoverTrigger>
+                                        <PopoverContent 
+                                            className="w-[var(--radix-popover-trigger-width)] p-0 border-none shadow-2xl rounded-2xl overflow-hidden z-[100]" 
+                                            align="center"
+                                            sideOffset={8}
+                                            onOpenAutoFocus={(e) => e.preventDefault()}
+                                        >
+                                            <Command className="bg-white" shouldFilter={false}>
+                                                <CommandList>
+                                                    {isSearching ? (
+                                                        <div className="p-4 flex items-center justify-center text-xs text-slate-500 font-medium whitespace-pre-wrap"><Loader2 className="h-4 w-4 animate-spin mr-2" /> Searching database...</div>
+                                                    ) : searchResults.length === 0 && searchQuery.length >= 2 ? (
+                                                        <CommandEmpty className="py-6 text-center text-xs text-slate-500 font-medium">No identical records found.</CommandEmpty>
+                                                    ) : (
+                                                        <CommandGroup heading="Matching Results">
+                                                            {searchResults.map((result) => (
+                                                                <CommandItem 
+                                                                    key={result.id} 
+                                                                    value={result.id} 
+                                                                    onSelect={() => handleSelectPart(result)}
+                                                                    className="flex items-center gap-3 p-2 cursor-pointer hover:bg-slate-50 rounded-lg group"
+                                                                >
+                                                                    <div className="h-8 w-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0 border shadow-sm">
+                                                                        {result.image_url ? <img src={result.image_url} alt="" className="h-full w-full object-cover rounded-lg" /> : <Package className="h-3 w-3 text-slate-400" />}
+                                                                    </div>
+                                                                    <div className="flex flex-col flex-1 min-w-0">
+                                                                        <span className="text-xs font-bold text-slate-900 group-hover:text-primary transition-colors line-clamp-1">{result.item_name}</span>
+                                                                        <span className="text-[9px] font-mono font-bold text-slate-400 uppercase">TAG: {result.item_code} • {result.locations?.name || 'N/A'}</span>
+                                                                    </div>
+                                                                </CommandItem>
+                                                            ))}
+                                                        </CommandGroup>
+                                                    )}
+                                                </CommandList>
+                                            </Command>
+                                        </PopoverContent>
+                                    </Popover>
+                                </div>
+
+                                <Badge variant="outline" className="hidden lg:flex font-mono text-[9px] bg-white border-slate-200 py-1.5 px-3 rounded-lg shadow-sm shrink-0">
+                                    BATCH_ID: {crypto.randomUUID().substring(0,8).toUpperCase()}
+                                </Badge>
+                            </div>
+
+                            {/* Mobile Search - Rendered only on sm screens to save space usually */}
+                            <div className="flex sm:hidden w-full relative">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                                <Input 
+                                    placeholder="Search to add part..." 
+                                    value={searchQuery}
+                                    onChange={(e) => handleSearchInput(e.target.value)}
+                                    className="pl-9 h-9 border-none shadow-sm rounded-xl text-xs bg-slate-100 font-bold placeholder:text-slate-400 focus-visible:ring-primary/20 w-full"
+                                />
+                                {searchOpen && searchResults.length > 0 && (
+                                    <div className="absolute top-10 left-0 w-full bg-white shadow-xl rounded-xl z-[100] border p-2">
+                                        {searchResults.map(result => (
+                                            <div key={result.id} onClick={() => handleSelectPart(result)} className="p-2 hover:bg-slate-50 rounded-lg flex gap-2 items-center text-xs">
+                                                <Package className="h-3 w-3" />
+                                                <span className="font-bold">{result.item_name}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
                         </CardHeader>
                         <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                             <div className="space-y-1.5">
