@@ -316,7 +316,7 @@ function CatalogPageContent() {
         supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'spare_parts'),
         supabase.from('projects').select('id, name'),
         supabase.from('categories').select('id, name').eq('module', 'spare_parts').order('name'),
-        supabase.from('groups').select('id, name')
+        supabase.from('groups').select('id, name, category_id').order('name')
       ]);
       
       if (partsRes.error) throw partsRes.error;
@@ -614,6 +614,11 @@ function CatalogPageContent() {
         if (col.id === 'status') val = getPartStatus(part);
         if (col.id === 'unit_of_measure') val = part.uom?.name || (part as any).unit_of_measure;
         
+        const lowerId = col.id.toLowerCase();
+        if (val && (lowerId.includes('date') || lowerId === 'created_at' || lowerId === 'updated_at')) {
+          try { val = format(new Date(val), 'dd/MM/yyyy'); } catch (e) {}
+        }
+
         obj[col.label] = val ?? '';
       });
       return obj;
@@ -766,7 +771,7 @@ function CatalogPageContent() {
                     </div>
                     <div className="space-y-2">
                       <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Technical Group</Label>
-                      <Select value={selectedGroups[0] || 'all'} onValueChange={(v) => setSelectedGroups(v === 'all' ? [] : [v])}><SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="All Groups" /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl"><SelectItem value="all" className="text-xs">All Groups</SelectItem>{allGroups.map(g => <SelectItem key={g.id} value={g.id} className="text-xs">{g.name}</SelectItem>)}</SelectContent></Select>
+                      <Select value={selectedGroups[0] || 'all'} onValueChange={(v) => setSelectedGroups(v === 'all' ? [] : [v])}><SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="All Groups" /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl"><SelectItem value="all" className="text-xs">All Groups</SelectItem>{allGroups.filter(g => selectedCategories.length === 0 || selectedCategories.includes(g.category_id!)).map(g => <SelectItem key={g.id} value={g.id} className="text-xs">{g.name}</SelectItem>)}</SelectContent></Select>
                     </div>
                   </div>
                 </PopoverContent>

@@ -520,6 +520,12 @@ function AssetPageContent() {
     return filtered;
   }, [parts, searchQuery, selectedProjects, selectedCategories, selectedGroups, sortColumn, sortDirection]);
 
+  const currentStats = useMemo(() => ({
+    total: filteredAndSortedParts.length,
+    available: filteredAndSortedParts.filter(p => !p.owner && p.status !== 'Disposed').length,
+    deployed: filteredAndSortedParts.filter(p => !!p.owner && p.status !== 'Disposed').length
+  }), [filteredAndSortedParts]);
+
   const paginatedParts = useMemo(() => {
     const start = (page - 1) * rowsPerPage;
     return filteredAndSortedParts.slice(start, start + rowsPerPage);
@@ -603,7 +609,7 @@ function AssetPageContent() {
           supabase.from('asset_parts').select(`*, image_url, groups (id, name, useful_life, category_id, categories (id, name, code)), locations (name), types (name), departments (name), colors (name), projects(name), floors(name)`).order('created_at', { ascending: false }).limit(50),
           supabase.from('locations').select('*').order('name'),
           supabase.from('projects').select('*').order('name'),
-          supabase.from('categories').select('*').order('name'),
+          supabase.from('categories').select('*').eq('module', 'asset_parts').order('name'),
           supabase.from('groups').select('*').order('name'),
         ]);
 
@@ -753,6 +759,11 @@ function AssetPageContent() {
         if (col.id === 'color_name') val = (part as any).colors?.name;
         if (col.id === 'status') val = part.owner ? 'Deployed' : (part.status || 'Ready to Deploy');
         
+        const lowerId = col.id.toLowerCase();
+        if (val && (lowerId.includes('date') || lowerId.includes('expiry') || lowerId === 'created_at' || lowerId === 'updated_at')) {
+          try { val = format(new Date(val), 'dd/MM/yyyy'); } catch (e) {}
+        }
+
         obj[col.label] = val ?? '';
       });
       return obj;
@@ -813,15 +824,15 @@ function AssetPageContent() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-1">
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5">
             <div className="size-6 bg-primary/5 rounded-lg flex items-center justify-center"><Archive className="h-3.5 w-3.5 text-primary" /></div>
-            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Total Assets</p><h3 className="text-sm font-bold text-slate-900">{dashboardStats.total}</h3></div>
+            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Total Assets</p><h3 className="text-sm font-bold text-slate-900">{currentStats.total}</h3></div>
           </Card>
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5">
             <div className="size-6 bg-success/5 rounded-lg flex items-center justify-center"><CheckCircle2 className="h-3.5 w-3.5 text-success" /></div>
-            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Available</p><h3 className="text-sm font-bold text-success">{dashboardStats.available}</h3></div>
+            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Available</p><h3 className="text-sm font-bold text-success">{currentStats.available}</h3></div>
           </Card>
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5">
             <div className="size-6 bg-primary/5 rounded-lg flex items-center justify-center"><User className="h-3.5 w-3.5 text-primary" /></div>
-            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Deployments</p><h3 className="text-sm font-bold text-primary">{dashboardStats.deployed}</h3></div>
+            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Deployments</p><h3 className="text-sm font-bold text-primary">{currentStats.deployed}</h3></div>
           </Card>
         </div>
 
@@ -965,7 +976,7 @@ function AssetPageContent() {
                         </SelectTrigger>
                         <SelectContent className="rounded-xl border-none shadow-2xl">
                           <SelectItem value="all" className="text-xs">All Groups</SelectItem>
-                          {allGroups.map(g => <SelectItem key={g.id} value={g.id} className="text-xs">{g.name}</SelectItem>)}
+                          {allGroups.filter(g => selectedCategories.length === 0 || selectedCategories.includes(g.category_id!)).map(g => <SelectItem key={g.id} value={g.id} className="text-xs">{g.name}</SelectItem>)}
                         </SelectContent>
                       </Select>
                     </div>

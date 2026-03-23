@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { format, startOfMonth, isAfter, differenceInDays, getDaysInMonth, isValid } from 'date-fns';
-import type { SparePart, Category } from '@/types';
+import type { SparePart, Project } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -135,11 +135,11 @@ export default function DepreciationReportPage() {
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [assets, setAssets] = useState<SparePart[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [selectedDay, setSelectedDay] = useState<string>('');
   const [selectedMonth, setSelectedMonth] = useState<string>('');
   const [selectedYear, setSelectedYear] = useState<string>('');
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
+  const [selectedProjectId, setSelectedProjectId] = useState<string>('all');
   const [years, setYears] = useState<string[]>([]);
 
   const [groupSortColumn, setGroupSortColumn] = useState<string>('name');
@@ -177,8 +177,8 @@ export default function DepreciationReportPage() {
     const startOfSelectedMonth = startOfMonth(referenceDate);
 
     let filteredAssets = assets;
-    if (selectedCategoryId !== 'all') {
-      filteredAssets = assets.filter(a => a.groups?.categories?.id === selectedCategoryId);
+    if (selectedProjectId !== 'all') {
+      filteredAssets = assets.filter(a => a.project_id === selectedProjectId);
     }
 
     const processed = filteredAssets.map(asset => {
@@ -239,7 +239,7 @@ export default function DepreciationReportPage() {
     }
 
     return processed;
-  }, [assets, selectedDay, selectedMonth, selectedYear, selectedCategoryId, mounted, detailSortColumn, detailSortDirection]);
+  }, [assets, selectedDay, selectedMonth, selectedYear, selectedProjectId, mounted, detailSortColumn, detailSortDirection]);
 
   const totals = useMemo(() => {
     return assetSummaries.reduce((acc, curr) => {
@@ -351,18 +351,18 @@ export default function DepreciationReportPage() {
 
       setLoading(true);
       try {
-        const [assetsRes, categoriesRes] = await Promise.all([
+        const [assetsRes, projectsRes] = await Promise.all([
           supabase.from('asset_parts')
-            .select('*, groups (useful_life, category_id, categories (id, name, code, description))')
+            .select('*, projects(id, name), groups (useful_life, category_id, categories (id, name, code, description))')
             .not('purchase_value', 'is', null)
-            .neq('status', 'Disposed')
+            .or('status.neq.Disposed,status.is.null')
             .order('item_code'),
-          supabase.from('categories').select('*').order('name', { ascending: true })
+          supabase.from('projects').select('*').order('name', { ascending: true })
         ]);
         if (assetsRes.error) throw assetsRes.error;
-        if (categoriesRes.error) throw categoriesRes.error;
+        if (projectsRes.error) throw projectsRes.error;
         setAssets(assetsRes.data as any[] || []);
-        setCategories(categoriesRes.data || []);
+        setProjects(projectsRes.data || []);
       } catch (error) {
         console.error(error);
       } finally {
@@ -631,13 +631,13 @@ export default function DepreciationReportPage() {
           <div className="flex flex-wrap items-center gap-2 flex-1 w-full px-1">
             <div className="flex items-center bg-white rounded-xl px-3 h-10 border-none shadow-sm gap-2 min-w-[160px] flex-1 sm:flex-none">
               <Tag className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-              <Select value={selectedCategoryId} onValueChange={setSelectedCategoryId}>
+              <Select value={selectedProjectId} onValueChange={setSelectedProjectId}>
                 <SelectTrigger className="border-none shadow-none focus:ring-0 p-0 h-auto w-full text-[10px] font-bold uppercase tracking-widest text-slate-600">
-                  <SelectValue placeholder="All Categories" />
+                  <SelectValue placeholder="All Projects" />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">
-                  <SelectItem value="all" className="text-xs">All Categories</SelectItem>
-                  {categories.map(c => <SelectItem key={c.id} value={c.id} className="text-xs">{c.name}</SelectItem>)}
+                  <SelectItem value="all" className="text-xs">All Projects</SelectItem>
+                  {projects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs">{p.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

@@ -760,6 +760,24 @@ function InspectionsContent() {
                                         </Table>
                                     </div>
                                 </Card>
+                                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
+                                    <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                                        Showing {filteredAssets.length === 0 ? 0 : (page - 1) * rowsPerPage + 1} to {Math.min(page * rowsPerPage, filteredAssets.length)} of <span className="text-slate-900">{filteredAssets.length}</span> Records
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
+                                            <SelectTrigger className="h-10 w-[110px] bg-white border-none shadow-sm rounded-xl font-bold text-[10px] uppercase tracking-widest text-slate-600">
+                                                <SelectValue placeholder="Rows" />
+                                            </SelectTrigger>
+                                            <SelectContent className="border-none shadow-2xl rounded-xl">
+                                                {[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)} className="text-xs">{v} / page</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-4 sm:px-5 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Previous</Button>
+                                        <div className="h-10 px-3 sm:px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] uppercase tracking-widest shadow-inner">Page {page} of {totalPages || 1}</div>
+                                        <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages || totalPages === 0} className="h-10 px-4 sm:px-5 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Next</Button>
+                                    </div>
+                                </div>
                             </TabsContent>
 
                             <TabsContent value="scanner">

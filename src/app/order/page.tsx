@@ -17,7 +17,11 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Search, Package, Eye, XCircle, Trash2 } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import {
+  PlusCircle, Search, Package, Eye, XCircle, Trash2,
+  ShoppingCart, ChevronRight, ChevronLeft, Clock, CheckCircle2, DollarSign, MapPin
+} from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,35 +47,19 @@ import { ReceiveOrderDialog } from '@/components/ReceiveOrderDialog';
 import { ViewOrderDialog } from '@/components/ViewOrderDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import Link from 'next/link';
 
 function OrderPageSkeleton() {
   return (
-    <div className="p-4 sm:p-8">
-      <Skeleton className="h-8 w-48 mb-4" />
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {[...Array(8)].map((_, i) => (
-                <TableHead key={i}>
-                  <Skeleton className="h-5 w-24" />
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {[...Array(5)].map((_, i) => (
-              <TableRow key={i}>
-                {[...Array(8)].map((_, j) => (
-                  <TableCell key={j}>
-                    <Skeleton className="h-5 w-full" />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
+      <Skeleton className="h-4 w-48 rounded-md" />
+      <Skeleton className="h-10 w-64 rounded-md" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
       </div>
+      <Skeleton className="h-14 w-full rounded-[1.5rem]" />
+      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
     </div>
   );
 }
@@ -100,7 +88,6 @@ export default function OrdersPage() {
   const router = useRouter();
   const { toast } = useToast();
   
-  // Search and Pagination state
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -195,11 +182,10 @@ export default function OrdersPage() {
           
           if (orderUpdateError) throw orderUpdateError;
 
-          // Also update related purchase request back to 'Confirmed'
           const relatedPR = await supabase
             .from('purchase_requests')
             .select('id')
-            .eq('id', selectedOrder.purchase_order_items[0]?.purchase_request_id) // This is a bit of a hack
+            .eq('id', selectedOrder.purchase_order_items[0]?.purchase_request_id)
             .single();
 
           if (relatedPR.data) {
@@ -228,7 +214,6 @@ export default function OrdersPage() {
     if (!selectedOrder) return;
     
     try {
-        // First delete all items associated with the order
         const { error: itemsError } = await supabase
             .from('purchase_order_items')
             .delete()
@@ -236,7 +221,6 @@ export default function OrdersPage() {
         
         if (itemsError) throw itemsError;
 
-        // Then delete the order itself
         const { error: orderError } = await supabase
             .from('purchase_orders')
             .delete()
@@ -263,37 +247,46 @@ export default function OrdersPage() {
   }
 
 
-  const getStatusBadgeVariant = (status: OrderStatus): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
+  const getStatusBadgeClasses = (status: OrderStatus) => {
     switch (status) {
       case OrderStatus.Completed:
-        return 'success';
+        return 'bg-success/5 text-success border-success/20';
       case OrderStatus.Confirmed:
       case OrderStatus.Approved:
-        return 'default';
+        return 'bg-primary/5 text-primary border-primary/20';
       case OrderStatus.Cancelled:
-        return 'destructive';
+        return 'bg-destructive/5 text-destructive border-destructive/20';
       case OrderStatus.Submitted:
       case OrderStatus.Updated:
-        return 'warning';
+        return 'bg-warning/5 text-warning border-warning/20';
       default:
-        return 'secondary';
+        return 'bg-slate-50 text-slate-500 border-slate-200';
     }
   };
 
   const filteredOrders = useMemo(() => {
     if (!searchQuery) return orders;
     return orders.filter(order => 
-      order.id.substring(0, 8).toLowerCase().includes(searchQuery.toLowerCase())
+      order.id.substring(0, 8).toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (order.supplier_info || '').toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [orders, searchQuery]);
   
-    // Pagination logic
   const paginatedOrders = useMemo(() => {
     const startIndex = (page - 1) * rowsPerPage;
     return filteredOrders.slice(startIndex, startIndex + rowsPerPage);
   }, [filteredOrders, page, rowsPerPage]);
 
   const totalPages = Math.ceil(filteredOrders.length / rowsPerPage);
+
+  const stats = useMemo(() => {
+    const total = orders.length;
+    const active = orders.filter(o => o.status !== OrderStatus.Completed && o.status !== OrderStatus.Cancelled).length;
+    const totalSpend = orders
+      .filter(o => o.status !== OrderStatus.Cancelled)
+      .reduce((sum, o) => sum + Number(o.total_cost || 0), 0);
+    return { total, active, totalSpend };
+  }, [orders]);
 
   if (loading || !session) {
     return (
@@ -305,54 +298,74 @@ export default function OrdersPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8">
-         <div className="flex flex-wrap justify-between items-center mb-4 gap-4">
-          <h1 className="text-2xl font-bold">Purchase Orders</h1>
-          <div className="flex items-center gap-2 flex-wrap">
-            <Button onClick={() => setCreateDialogOpen(true)}>
-              <PlusCircle className="mr-2" />
-              Create Order
-            </Button>
-            <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-              <DialogContent className="max-w-6xl max-h-[90vh] flex flex-col">
-                <DialogHeader>
-                  <DialogTitle>Create New Purchase Order</DialogTitle>
-                  <DialogDescription>
-                    Select an approved Purchase Request to generate a Purchase Order from.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="flex-grow overflow-hidden">
-                   <CreateOrderDialog onOrderCreated={handleOrderCreated}/>
-                </div>
-              </DialogContent>
-            </Dialog>
-          </div>
-        </div>
-        
-        <div className="mb-4">
-            <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                    placeholder="Search by Order ID..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10 w-full max-w-sm"
-                />
-            </div>
+      <div className="p-4 sm:p-8 space-y-4 bg-[#F5F2ED] min-h-full font-body">
+        {/* Breadcrumb */}
+        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
+          <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
+          <ChevronRight className="h-3 w-3" />
+          <span className="text-primary">Procurement</span>
+          <ChevronRight className="h-3 w-3" />
+          <span className="text-primary opacity-60">Purchase Orders</span>
         </div>
 
-        <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Order ID</TableHead>
-                  <TableHead>Order Date</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Total Items</TableHead>
-                  <TableHead>Total Cost</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Supplier</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+        {/* Header */}
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-3">
+            <ShoppingCart className="h-8 w-8 text-primary" />
+            Purchase Orders
+          </h1>
+          <Button 
+            onClick={() => setCreateDialogOpen(true)}
+            className="h-10 px-5 rounded-xl font-bold text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white transition-all active:scale-95"
+          >
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Create Order
+          </Button>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+          <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4">
+            <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary"><ShoppingCart className="h-5 w-5" /></div>
+            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Orders</p><h3 className="text-xl font-bold">{stats.total}</h3></div>
+          </Card>
+          <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4">
+            <div className="size-10 rounded-xl bg-warning/5 flex items-center justify-center text-warning"><Clock className="h-5 w-5" /></div>
+            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Active Orders</p><h3 className="text-xl font-bold">{stats.active}</h3></div>
+          </Card>
+          <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4">
+            <div className="size-10 rounded-xl bg-success/5 flex items-center justify-center text-success"><DollarSign className="h-5 w-5" /></div>
+            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Spend</p><h3 className="text-xl font-bold">${stats.totalSpend.toLocaleString(undefined, { minimumFractionDigits: 2 })}</h3></div>
+          </Card>
+        </div>
+        
+        {/* Unified Search */}
+        <div className="flex flex-col xl:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+          <div className="relative flex-1 w-full flex items-center px-1">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+            <Input
+              placeholder="Search by Order ID or Supplier..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 h-10 bg-white border-none shadow-sm rounded-2xl text-xs font-medium w-full"
+            />
+          </div>
+        </div>
+
+        {/* Main Table Card */}
+        <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+          <div className="overflow-x-auto">
+            <Table className="font-body w-full">
+              <TableHeader className="bg-slate-50/50">
+                <TableRow className="h-12 border-b border-slate-100 bg-slate-50/50">
+                  <TableHead className="px-6 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[110px]">Order ID</TableHead>
+                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[130px]">Date</TableHead>
+                  <TableHead className="text-center text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[120px]">Status</TableHead>
+                  <TableHead className="text-center text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[80px]">Items</TableHead>
+                  <TableHead className="text-right text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[130px]">Total Cost</TableHead>
+                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Location</TableHead>
+                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Supplier</TableHead>
+                  <TableHead className="text-right pr-6 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[160px]">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -360,113 +373,161 @@ export default function OrdersPage() {
                   paginatedOrders.map((order) => {
                     const currency = order.purchase_order_items?.[0]?.currency;
                     return (
-                        <TableRow key={order.id}>
-                        <TableCell className="font-mono">#{order.id.substring(0, 8)}</TableCell>
-                        <TableCell>{format(new Date(order.order_date), 'PPP')}</TableCell>
-                        <TableCell><Badge variant={getStatusBadgeVariant(order.status)}>{order.status}</Badge></TableCell>
-                        <TableCell>{order.total_items}</TableCell>
-                        <TableCell>{formatCurrency(Number(order.total_cost || 0), currency)}</TableCell>
-                        <TableCell>{order.locations?.name || 'N/A'}</TableCell>
-                        <TableCell>{order.supplier_info || 'N/A'}</TableCell>
-                        <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-1">
-                              <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                onClick={() => openReceiveDialog(order)}
-                                disabled={order.status === OrderStatus.Completed || order.status === OrderStatus.Cancelled}
-                                title="Receive Items"
-                              >
-                                <Package className="h-4 w-4" />
-                              </Button>
-                              <Button variant="ghost" size="icon" onClick={() => openViewDialog(order)} title="View Details">
-                                <Eye className="h-4 w-4" />
-                              </Button>
-                              <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                onClick={() => openCancelDialog(order)}
-                                disabled={order.status === OrderStatus.Completed || order.status === OrderStatus.Cancelled}
-                                title="Cancel Order"
-                              >
-                                <XCircle className="h-4 w-4 text-destructive" />
-                              </Button>
-                              <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                onClick={() => openDeleteDialog(order)}
-                                className="text-destructive hover:text-destructive"
-                                title="Delete"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </div>
+                      <TableRow key={order.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-16">
+                        <TableCell className="px-6 py-3 align-middle border-none">
+                          <span className="font-bold text-foreground font-mono text-[10px]">#{order.id.substring(0, 8)}</span>
                         </TableCell>
-                        </TableRow>
+                        <TableCell className="py-3 align-middle border-none">
+                          <span className="text-[10px] font-bold text-slate-700">{format(new Date(order.order_date), 'dd/MM/yyyy')}</span>
+                        </TableCell>
+                        <TableCell className="py-3 align-middle border-none">
+                          <div className="flex justify-center">
+                            <Badge variant="outline" className={cn("text-[9px] font-bold uppercase rounded-md py-0.5 whitespace-nowrap", getStatusBadgeClasses(order.status))}>
+                              {order.status}
+                            </Badge>
+                          </div>
+                        </TableCell>
+                        <TableCell className="py-3 align-middle border-none text-center">
+                          <span className="text-[10px] font-bold text-slate-600">{order.total_items}</span>
+                        </TableCell>
+                        <TableCell className="py-3 align-middle border-none text-right">
+                          <span className="font-mono text-[10px] font-bold text-foreground">{formatCurrency(Number(order.total_cost || 0), currency)}</span>
+                        </TableCell>
+                        <TableCell className="py-3 align-middle border-none">
+                          <span className="text-[10px] font-medium flex items-center gap-1 text-slate-600">
+                            <MapPin className="h-3 w-3 text-muted-foreground opacity-60" />
+                            {order.locations?.name || '—'}
+                          </span>
+                        </TableCell>
+                        <TableCell className="py-3 align-middle border-none">
+                          <span className="text-[10px] font-medium text-slate-600 truncate block max-w-[150px]">{order.supplier_info || '—'}</span>
+                        </TableCell>
+                        <TableCell className="py-3 align-middle border-none text-right pr-6">
+                          <div className="flex items-center justify-end gap-0.5 opacity-50 group-hover:opacity-100 transition-opacity">
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              onClick={() => openReceiveDialog(order)}
+                              disabled={order.status === OrderStatus.Completed || order.status === OrderStatus.Cancelled}
+                              title="Receive Items"
+                              className="h-8 w-8 rounded-lg hover:bg-success/10 text-success"
+                            >
+                              <Package className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              onClick={() => openViewDialog(order)} 
+                              title="View Details"
+                              className="h-8 w-8 rounded-lg hover:bg-primary/10 text-primary"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              onClick={() => openCancelDialog(order)}
+                              disabled={order.status === OrderStatus.Completed || order.status === OrderStatus.Cancelled}
+                              title="Cancel Order"
+                              className="h-8 w-8 rounded-lg hover:bg-destructive/10 text-destructive"
+                            >
+                              <XCircle className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              onClick={() => openDeleteDialog(order)}
+                              className="h-8 w-8 rounded-lg text-destructive hover:text-destructive hover:bg-destructive/10"
+                              title="Delete"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
                     )
                   })
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={8} className="h-24 text-center">
+                    <TableCell colSpan={8} className="h-64 text-center text-slate-300 font-bold uppercase tracking-widest italic border-none">
                       No purchase orders found.
                     </TableCell>
                   </TableRow>
                 )}
               </TableBody>
             </Table>
-        </div>
-         <div className="flex items-center justify-between mt-4">
-          <div className="text-sm text-muted-foreground">
-            Page {page} of {totalPages}
           </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-                <p className="text-sm text-muted-foreground">Rows per page:</p>
+
+          {/* Pagination Footer */}
+          <div className="flex items-center justify-between px-6 py-4 border-t border-slate-50">
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+              Page {page} of {totalPages || 1} · {filteredOrders.length} results
+            </p>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Rows</span>
                 <Select
-                    value={String(rowsPerPage)}
-                    onValueChange={(value) => {
-                        setRowsPerPage(Number(value));
-                        setPage(1);
-                    }}
+                  value={String(rowsPerPage)}
+                  onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}
                 >
-                    <SelectTrigger className="w-20">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="10">10</SelectItem>
-                        <SelectItem value="25">25</SelectItem>
-                        <SelectItem value="50">50</SelectItem>
-                        <SelectItem value="100">100</SelectItem>
-                    </SelectContent>
+                  <SelectTrigger className="w-16 h-8 bg-slate-50 border-none shadow-sm rounded-lg text-[10px] font-bold">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-xl border-none shadow-2xl">
+                    <SelectItem value="10" className="text-xs">10</SelectItem>
+                    <SelectItem value="25" className="text-xs">25</SelectItem>
+                    <SelectItem value="50" className="text-xs">50</SelectItem>
+                    <SelectItem value="100" className="text-xs">100</SelectItem>
+                  </SelectContent>
                 </Select>
-            </div>
-            <div className="flex items-center gap-2">
+              </div>
+              <div className="flex items-center gap-1">
                 <Button
                   variant="outline"
+                  size="icon"
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                   disabled={page === 1}
+                  className="h-8 w-8 rounded-lg bg-white border-none shadow-sm"
                 >
-                  Previous
+                  <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <Button
                   variant="outline"
+                  size="icon"
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                   disabled={page >= totalPages}
+                  className="h-8 w-8 rounded-lg bg-white border-none shadow-sm"
                 >
-                  Next
+                  <ChevronRight className="h-4 w-4" />
                 </Button>
+              </div>
             </div>
           </div>
-        </div>
+        </Card>
       </div>
       
-       {/* Receive Order Dialog */}
+      {/* Create Order Dialog */}
+      <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
+        <DialogContent className="max-w-6xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">Create New Purchase Order</DialogTitle>
+            <DialogDescription className="text-xs text-slate-400">
+              Select an approved Purchase Request to generate a Purchase Order from.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex-grow overflow-hidden">
+             <CreateOrderDialog onOrderCreated={handleOrderCreated}/>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Receive Order Dialog */}
       {selectedOrder && (
         <Dialog open={isReceiveDialogOpen} onOpenChange={setReceiveDialogOpen}>
-          <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col">
+          <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl">
             <DialogHeader>
-              <DialogTitle>Receive Items for Order #{selectedOrder.id.substring(0, 8)}</DialogTitle>
-              <DialogDescription>
+              <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">Receive Items for Order #{selectedOrder.id.substring(0, 8)}</DialogTitle>
+              <DialogDescription className="text-xs text-slate-400">
                 Record the quantity of items received for this purchase order.
               </DialogDescription>
             </DialogHeader>
@@ -483,10 +544,10 @@ export default function OrdersPage() {
       {/* View Order Dialog */}
       {selectedOrder && (
         <Dialog open={isViewDialogOpen} onOpenChange={setViewDialogOpen}>
-          <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
+          <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl">
             <DialogHeader>
-              <DialogTitle>View Order #{selectedOrder.id.substring(0, 8)}</DialogTitle>
-              <DialogDescription>
+              <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">View Order #{selectedOrder.id.substring(0, 8)}</DialogTitle>
+              <DialogDescription className="text-xs text-slate-400">
                 Review the details of this purchase order.
               </DialogDescription>
             </DialogHeader>
@@ -499,17 +560,17 @@ export default function OrdersPage() {
 
       {/* Cancel Confirmation Dialog */}
       <AlertDialog open={isCancelDialogOpen} onOpenChange={setCancelDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle className="text-xl font-serif font-bold text-slate-900">Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription className="text-xs text-slate-500">
               This action will cancel Purchase Order #{selectedOrder?.id.substring(0, 8)}. 
               This cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Back</AlertDialogCancel>
-            <AlertDialogAction onClick={handleCancelConfirm}>
+          <AlertDialogFooter className="gap-2 sm:gap-0 mt-4">
+            <AlertDialogCancel className="rounded-xl font-bold h-10 hover:bg-slate-100">Back</AlertDialogCancel>
+            <AlertDialogAction onClick={handleCancelConfirm} className="rounded-xl font-bold h-10 bg-destructive hover:bg-destructive/90 text-white shadow-lg">
               Confirm Cancellation
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -518,17 +579,17 @@ export default function OrdersPage() {
       
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle className="text-xl font-serif font-bold text-slate-900">Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription className="text-xs text-slate-500">
               This action will permanently delete Purchase Order #{selectedOrder?.id.substring(0, 8)} and all of its associated items. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm}>
-              Delete
+          <AlertDialogFooter className="gap-2 sm:gap-0 mt-4">
+            <AlertDialogCancel className="rounded-xl font-bold h-10 hover:bg-slate-100">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-xl font-bold h-10 bg-destructive hover:bg-destructive/90 text-white shadow-lg">
+              Delete Order
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

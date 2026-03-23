@@ -309,7 +309,7 @@ function InventoryPageContent() {
         supabase.from('transactions').select('item_code, location_id, transaction_type, received_quantity, issued_quantity').eq('part_type', 'inventory_parts'),
         supabase.from('projects').select('id, name'),
         supabase.from('categories').select('id, name').eq('module', 'inventory_parts').order('name'),
-        supabase.from('groups').select('id, name')
+        supabase.from('groups').select('id, name, category_id').order('name')
       ]);
       
       if (partsRes.error) throw partsRes.error;
@@ -615,6 +615,11 @@ function InventoryPageContent() {
         if (col.id === 'status') val = getPartStatus(part); // Use the derived status
         if (col.id === 'unit_of_measure') val = part.uom?.name || (part as any).unit_of_measure; // Use the derived UoM
 
+        const lowerId = col.id.toLowerCase();
+        if (val && (lowerId.includes('date') || lowerId === 'created_at' || lowerId === 'updated_at')) {
+          try { val = format(new Date(val), 'dd/MM/yyyy'); } catch (e) {}
+        }
+
         obj[col.label] = val ?? '';
       });
       return obj;
@@ -669,19 +674,19 @@ function InventoryPageContent() {
             <div className="size-7 rounded-xl flex items-center justify-center group-hover:bg-primary/10 shadow-inner bg-primary/5 text-primary">
               <Package className="h-4.5 w-4.5 text-primary" />
             </div>
-            <div className="space-y-0 min-w-0 flex-1"><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total SKU Count</p><h3 className="text-lg font-bold text-slate-900 leading-tight">{parts.length}</h3></div>
+            <div className="space-y-0 min-w-0 flex-1"><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total SKU Count</p><h3 className="text-lg font-bold text-slate-900 leading-tight">{filteredAndSortedParts.length}</h3></div>
           </Card>
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
             <div className="size-7 rounded-xl flex items-center justify-center group-hover:bg-primary/10 shadow-inner bg-success/5 text-success">
               <CheckCircle2 className="h-4.5 w-4.5 text-success" />
             </div>
-            <div className="space-y-0 min-w-0 flex-1"><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Available Items</p><h3 className="text-lg font-bold text-slate-900 leading-tight">{parts.reduce((acc, p) => acc + (p.remaining_quantity || 0), 0).toLocaleString()}</h3></div>
+            <div className="space-y-0 min-w-0 flex-1"><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Available Items</p><h3 className="text-lg font-bold text-slate-900 leading-tight">{filteredAndSortedParts.reduce((acc, p) => acc + (p.remaining_quantity || 0), 0).toLocaleString()}</h3></div>
           </Card>
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5 group hover:shadow-md transition-all">
             <div className="size-7 rounded-xl flex items-center justify-center group-hover:bg-primary/10 shadow-inner bg-amber-50 text-amber-600">
               <History className="h-4.5 w-4.5 text-amber-600" />
             </div>
-            <div className="space-y-0 min-w-0 flex-1"><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Low Stock Alert</p><h3 className="text-lg font-bold text-slate-900 leading-tight">{parts.filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0)).length}</h3></div>
+            <div className="space-y-0 min-w-0 flex-1"><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Low Stock Alert</p><h3 className="text-lg font-bold text-slate-900 leading-tight">{filteredAndSortedParts.filter(p => (p.minimum_quantity || 0) > 0 && (p.remaining_quantity || 0) < (p.minimum_quantity || 0)).length}</h3></div>
           </Card>
         </div>
 
@@ -773,7 +778,7 @@ function InventoryPageContent() {
                     </div>
                     <div className="space-y-2">
                       <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Technical Group</Label>
-                      <Select value={selectedGroups[0] || 'all'} onValueChange={(v) => setSelectedGroups(v === 'all' ? [] : [v])}><SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="All Groups" /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl"><SelectItem value="all" className="text-xs">All Groups</SelectItem>{allGroups.map(g => <SelectItem key={g.id} value={g.id} className="text-xs">{g.name}</SelectItem>)}</SelectContent></Select>
+                      <Select value={selectedGroups[0] || 'all'} onValueChange={(v) => setSelectedGroups(v === 'all' ? [] : [v])}><SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="All Groups" /></SelectTrigger><SelectContent className="rounded-xl border-none shadow-2xl"><SelectItem value="all" className="text-xs">All Groups</SelectItem>{allGroups.filter(g => selectedCategories.length === 0 || selectedCategories.includes((g as any).category_id!)).map(g => <SelectItem key={g.id} value={g.id} className="text-xs">{g.name}</SelectItem>)}</SelectContent></Select>
                     </div>
                   </div>
                 </PopoverContent>

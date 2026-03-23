@@ -17,7 +17,11 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Search, Calendar as CalendarIcon, X, FilePlus, Eye, Edit, Trash2 } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import {
+  PlusCircle, Search, Calendar as CalendarIcon, X, FilePlus, Eye, Edit, Trash2,
+  ClipboardList, ChevronRight, Clock, CheckCircle2, FolderKanban, ChevronLeft
+} from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -47,36 +51,20 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { CreateOrderDialog } from '@/components/CreateOrderDialog';
+import Link from 'next/link';
+import type { DateRange } from 'react-day-picker';
 
 
 function RequestSkeleton() {
   return (
-    <div className="p-4 sm:p-8">
-      <Skeleton className="h-8 w-48 mb-4" />
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {[...Array(11)].map((_, i) => (
-                <TableHead key={i}>
-                  <Skeleton className="h-5 w-24" />
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {[...Array(5)].map((_, i) => (
-              <TableRow key={i}>
-                {[...Array(11)].map((_, j) => (
-                  <TableCell key={j}>
-                    <Skeleton className="h-5 w-full" />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
+      <Skeleton className="h-4 w-48 rounded-md" />
+      <Skeleton className="h-10 w-64 rounded-md" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
       </div>
+      <Skeleton className="h-14 w-full rounded-[1.5rem]" />
+      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
     </div>
   );
 }
@@ -93,14 +81,12 @@ export default function RequestsPage() {
   const [selectedRequest, setSelectedRequest] = useState<PurchaseRequest | null>(null);
   const router = useRouter();
   const { toast } = useToast();
-  const [allLocations, setAllLocations] = useState<Location[]>([]);
+  const [allProjects, setAllProjects] = useState<any[]>([]);
   
-  // Filter states
-  const [locationFilter, setLocationFilter] = useState('all');
+  const [projectFilter, setProjectFilter] = useState('all');
   const [requestIdFilter, setRequestIdFilter] = useState('');
-  const [dateFilter, setDateFilter] = useState<Date | null>(null);
+  const [dateFilter, setDateFilter] = useState<DateRange | undefined>();
 
-  // Pagination state
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
@@ -130,13 +116,13 @@ export default function RequestsPage() {
     }
   };
   
-  const fetchLocations = async () => {
+  const fetchProjects = async () => {
     try {
-      const { data, error } = await supabase.from('locations').select('*').order('name', { ascending: true });
+      const { data, error } = await supabase.from('projects').select('*').order('name', { ascending: true });
       if (error) throw error;
-      setAllLocations(data || []);
+      setAllProjects(data || []);
     } catch (error) {
-      toast({ title: 'Error fetching locations', description: (error as Error).message, variant: 'destructive' });
+      toast({ title: 'Error fetching projects', description: (error as Error).message, variant: 'destructive' });
     }
   }
 
@@ -154,7 +140,7 @@ export default function RequestsPage() {
 
       await Promise.all([
         fetchRequests(),
-        fetchLocations()
+        fetchProjects()
       ]);
       setLoading(false);
     };
@@ -193,7 +179,7 @@ export default function RequestsPage() {
   }
   
   const handleOrderCreated = () => {
-    fetchRequests(); // Refetch requests to update their status
+    fetchRequests();
     setCreateOrderDialogOpen(false);
     setSelectedRequest(null);
   }
@@ -222,7 +208,6 @@ export default function RequestsPage() {
     if (!selectedRequest) return;
 
     try {
-      // First, delete all items associated with the request
       const { error: itemsError } = await supabase
         .from('purchase_request_items')
         .delete()
@@ -230,7 +215,6 @@ export default function RequestsPage() {
 
       if (itemsError) throw itemsError;
 
-      // Then, delete the request itself
       const { error: requestError } = await supabase
         .from('purchase_requests')
         .delete()
@@ -255,41 +239,59 @@ export default function RequestsPage() {
     }
   };
 
-  const getStatusBadgeVariant = (status: RequestStatus): 'default' | 'secondary' | 'destructive' | 'outline' | 'success' | 'warning' => {
+  const getStatusBadgeClasses = (status: RequestStatus) => {
     switch (status) {
       case RequestStatus.Completed:
-        return 'success';
+        return 'bg-success/5 text-success border-success/20';
       case RequestStatus.Confirmed:
-        return 'default';
+        return 'bg-primary/5 text-primary border-primary/20';
       case RequestStatus.Cancelled:
       case RequestStatus.Rejected:
-        return 'destructive';
+        return 'bg-destructive/5 text-destructive border-destructive/20';
       case RequestStatus.Processing:
       case RequestStatus.Updated:
-        return 'warning';
+        return 'bg-warning/5 text-warning border-warning/20';
       default:
-        return 'secondary';
+        return 'bg-slate-50 text-slate-500 border-slate-200';
     }
   };
   
   const filteredRequests = useMemo(() => {
+    const selectedProjectName = projectFilter === 'all' ? null : allProjects.find(p => p.id === projectFilter)?.name;
+
     return requests.filter(req => {
       const reqIdMatch = req.id.substring(0, 8).toLowerCase().includes(requestIdFilter.toLowerCase());
-      
-      const locationMatch = locationFilter === 'all' || req.location_id === locationFilter;
+      const projectMatch = projectFilter === 'all' || 
+                           (selectedProjectName && (req as any).remarks?.includes(selectedProjectName)) || 
+                           req.location_id === projectFilter;
+      const reqDate = new Date(req.request_date);
+      const reqDateStr = format(reqDate, 'yyyy-MM-dd');
 
-      const dateMatch = !dateFilter || format(new Date(req.request_date), 'yyyy-MM-dd') === format(dateFilter, 'yyyy-MM-dd');
-      return reqIdMatch && locationMatch && dateMatch;
+      let dateMatch = true;
+      if (dateFilter?.from) {
+        if (dateFilter.to) {
+           dateMatch = reqDateStr >= format(dateFilter.from, 'yyyy-MM-dd') && reqDateStr <= format(dateFilter.to, 'yyyy-MM-dd');
+        } else {
+           dateMatch = reqDateStr === format(dateFilter.from, 'yyyy-MM-dd');
+        }
+      }
+      return reqIdMatch && projectMatch && dateMatch;
     });
-  }, [requests, requestIdFilter, locationFilter, dateFilter]);
+  }, [requests, requestIdFilter, projectFilter, dateFilter, allProjects]);
   
-    // Pagination logic
   const paginatedRequests = useMemo(() => {
     const startIndex = (page - 1) * rowsPerPage;
     return filteredRequests.slice(startIndex, startIndex + rowsPerPage);
   }, [filteredRequests, page, rowsPerPage]);
 
   const totalPages = Math.ceil(filteredRequests.length / rowsPerPage);
+
+  const stats = useMemo(() => {
+    const total = requests.length;
+    const pending = requests.filter(r => r.status === RequestStatus.Processing || r.status === RequestStatus.Updated || r.status === (RequestStatus as any).Pending || r.status === (RequestStatus as any).Draft).length;
+    const completed = requests.filter(r => r.status === RequestStatus.Completed).length;
+    return { total, pending, completed };
+  }, [requests]);
 
   if (loading || !session) {
     return (
@@ -301,135 +303,187 @@ export default function RequestsPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8">
-        <div className="flex flex-wrap justify-between items-center mb-4 gap-4">
-          <h1 className="text-2xl font-bold">Purchase Requests</h1>
-          <div className="flex items-center gap-2 flex-wrap">
-            <Button onClick={() => setCreateDialogOpen(true)}>
-              <PlusCircle className="mr-2" />
-              Create Request
-            </Button>
-            <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-              <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col">
-                <DialogHeader>
-                  <DialogTitle>Create New Purchase Request</DialogTitle>
-                  <DialogDescription>
-                    Add items to your purchase request below.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="flex-grow overflow-hidden">
-                    <CreateRequestDialog onRequestCreated={handleRequestCreated}/>
-                </div>
-              </DialogContent>
-            </Dialog>
+      <div className="p-4 sm:p-8 space-y-4 bg-[#F5F2ED] min-h-full font-body">
+        {/* Breadcrumb */}
+        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
+          <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
+          <ChevronRight className="h-3 w-3" />
+          <span className="text-primary">Procurement</span>
+          <ChevronRight className="h-3 w-3" />
+          <span className="text-primary opacity-60">Purchase Requests</span>
+        </div>
+
+        {/* Header */}
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-3">
+            <ClipboardList className="h-8 w-8 text-primary" />
+            Purchase Requests
+          </h1>
+          <Button 
+            onClick={() => setCreateDialogOpen(true)}
+            className="h-10 px-5 rounded-xl font-bold text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white transition-all active:scale-95"
+          >
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Create Request
+          </Button>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+          <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4">
+            <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary"><ClipboardList className="h-5 w-5" /></div>
+            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Requests</p><h3 className="text-xl font-bold">{stats.total}</h3></div>
+          </Card>
+          <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4">
+            <div className="size-10 rounded-xl bg-warning/5 flex items-center justify-center text-warning"><Clock className="h-5 w-5" /></div>
+            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Pending Review</p><h3 className="text-xl font-bold">{stats.pending}</h3></div>
+          </Card>
+          <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4">
+            <div className="size-10 rounded-xl bg-success/5 flex items-center justify-center text-success"><CheckCircle2 className="h-5 w-5" /></div>
+            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Completed</p><h3 className="text-xl font-bold">{stats.completed}</h3></div>
+          </Card>
+        </div>
+
+        {/* Unified Search & Utility Bar */}
+        <div className="flex flex-col xl:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
+          <div className="relative flex-1 w-full flex items-center px-1">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+            <Input
+              placeholder="Filter by Request ID..."
+              value={requestIdFilter}
+              onChange={(e) => setRequestIdFilter(e.target.value)}
+              className="pl-10 h-10 bg-white border-none shadow-sm rounded-2xl text-xs font-medium w-full"
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 px-1">
+            <Select value={projectFilter} onValueChange={setProjectFilter}>
+              <SelectTrigger className="h-10 w-44 bg-white border-none shadow-sm rounded-xl text-[10px] font-bold uppercase tracking-wider">
+                <SelectValue placeholder="Project" />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl border-none shadow-2xl">
+                <SelectItem value="all" className="text-xs">All Projects</SelectItem>
+                {allProjects.map(proj => (
+                  <SelectItem key={proj.id} value={proj.id} className="text-xs">{proj.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant={'outline'}
+                  className={cn(
+                    'h-10 w-[200px] justify-start text-left font-normal bg-white border-none shadow-sm rounded-xl text-[10px] font-bold uppercase tracking-wider',
+                    !dateFilter && 'text-muted-foreground'
+                  )}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {dateFilter?.from ? (
+                    dateFilter.to ? (
+                      <>
+                        {format(dateFilter.from, 'LLL dd, y')} -{' '}
+                        {format(dateFilter.to, 'LLL dd, y')}
+                      </>
+                    ) : (
+                      format(dateFilter.from, 'LLL dd, y')
+                    )
+                  ) : (
+                    <span>Filter by date</span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0 rounded-[2rem] border-none shadow-2xl overflow-hidden" align="end">
+                <Calendar
+                  mode="range"
+                  defaultMonth={dateFilter?.from}
+                  selected={dateFilter}
+                  onSelect={setDateFilter}
+                  numberOfMonths={2}
+                  initialFocus
+                  className="bg-white"
+                />
+              </PopoverContent>
+            </Popover>
+            {dateFilter?.from && (
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-8 w-8 rounded-full hover:bg-destructive/10 text-slate-400 hover:text-destructive"
+                onClick={() => setDateFilter(undefined)}
+              >
+                <X className="h-3.5 w-3.5" />
+              </Button>
+            )}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-4 mb-4 p-4 bg-muted/50 rounded-lg">
-            <div className="relative flex-1 min-w-[200px]">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                    placeholder="Filter by Request ID..."
-                    value={requestIdFilter}
-                    onChange={(e) => setRequestIdFilter(e.target.value)}
-                    className="pl-10"
-                />
-            </div>
-            <div className="flex-1 min-w-[200px]">
-                <Select value={locationFilter} onValueChange={setLocationFilter}>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Filter by Location..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">All Locations</SelectItem>
-                        {allLocations.map(loc => (
-                            <SelectItem key={loc.id} value={loc.id}>
-                                {loc.name}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </div>
-             <div className="relative flex-1 min-w-[200px]">
-                 <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant={'outline'}
-                        className={cn(
-                          'w-full justify-start text-left font-normal',
-                          !dateFilter && 'text-muted-foreground'
-                        )}
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {dateFilter ? format(dateFilter, 'PPP') : <span>Filter by date...</span>}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0">
-                      <Calendar
-                        mode="single"
-                        selected={dateFilter}
-                        onSelect={setDateFilter}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  {dateFilter && (
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6"
-                        onClick={() => setDateFilter(null)}
-                      >
-                        <X className="h-4 w-4"/>
-                      </Button>
-                  )}
-            </div>
-        </div>
-        <div className="rounded-md border">
-          <div className="relative w-full overflow-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Request ID</TableHead>
-                  <TableHead>Request Date</TableHead>
-                  <TableHead>Total Items</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Submitted By</TableHead>
-                  <TableHead>Updated By</TableHead>
-                  <TableHead>Updated Date</TableHead>
-                  <TableHead>Confirmed By</TableHead>
-                  <TableHead>Confirmed Date</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+
+        {/* Main Table Card */}
+        <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+          <div className="overflow-x-auto">
+            <Table className="font-body w-full">
+              <TableHeader className="bg-slate-50/50">
+                <TableRow className="h-12 border-b border-slate-100 bg-slate-50/50">
+                  <TableHead className="px-6 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[110px]">Request ID</TableHead>
+                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[130px]">Date</TableHead>
+                  <TableHead className="text-center text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[80px]">Items</TableHead>
+                  <TableHead className="text-center text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[120px]">Status</TableHead>
+                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Submitted By</TableHead>
+                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Confirmed By</TableHead>
+                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Project</TableHead>
+                  <TableHead className="text-right pr-6 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[160px]">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={11} className="h-24 text-center">
-                      Loading...
-                    </TableCell>
-                  </TableRow>
-                ) : paginatedRequests.length > 0 ? (
+                {paginatedRequests.length > 0 ? (
                   paginatedRequests.map((request) => (
-                    <TableRow key={request.id}>
-                      <TableCell className="font-mono">#{request.id.substring(0, 8)}</TableCell>
-                      <TableCell>{format(new Date(request.request_date), 'PPP')}</TableCell>
-                      <TableCell>{request.total_items}</TableCell>
-                      <TableCell>
-                        <Badge variant={getStatusBadgeVariant(request.status)}>
-                          {request.status}
-                        </Badge>
+                    <TableRow key={request.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-16">
+                      <TableCell className="px-6 py-3 align-middle border-none">
+                        <span className="font-bold text-foreground font-mono text-[10px]">#{request.id.substring(0, 8)}</span>
                       </TableCell>
-                       <TableCell>{request.submitted_by || 'N/A'}</TableCell>
-                       <TableCell>{request.updated_by || 'N/A'}</TableCell>
-                       <TableCell>{request.updated_date ? format(new Date(request.updated_date), 'Pp') : 'N/A'}</TableCell>
-                       <TableCell>{request.approved_by || 'N/A'}</TableCell>
-                       <TableCell>{request.approved_date ? format(new Date(request.approved_date), 'Pp') : 'N/A'}</TableCell>
-                       <TableCell>{request.locations?.name || 'N/A'}</TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button variant="ghost" size="icon" onClick={() => openViewDialog(request)} title="View & Confirm">
-                            <Eye className="h-4 w-4" />
+                      <TableCell className="py-3 align-middle border-none">
+                        <div className="flex flex-col">
+                          <span className="text-[10px] font-bold text-slate-700">{format(new Date(request.request_date), 'dd/MM/yyyy')}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="py-3 align-middle border-none text-center">
+                        <span className="text-[10px] font-bold text-slate-600">{request.total_items}</span>
+                      </TableCell>
+                      <TableCell className="py-3 align-middle border-none">
+                        <div className="flex justify-center">
+                          <Badge variant="outline" className={cn("text-[9px] font-bold uppercase rounded-md py-0.5 whitespace-nowrap", getStatusBadgeClasses(request.status))}>
+                            {request.status}
+                          </Badge>
+                        </div>
+                      </TableCell>
+                      <TableCell className="py-3 align-middle border-none">
+                        <span className="text-[10px] font-medium text-slate-600">{request.submitted_by || '—'}</span>
+                      </TableCell>
+                      <TableCell className="py-3 align-middle border-none">
+                        <div className="flex flex-col">
+                          <span className="text-[10px] font-medium text-slate-600">{request.approved_by || '—'}</span>
+                          {request.approved_date && (
+                            <span className="text-[9px] text-slate-400">{format(new Date(request.approved_date), 'dd/MM/yy')}</span>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="py-3 align-middle border-none">
+                        <span className="text-[10px] font-medium flex items-center gap-1 text-slate-600">
+                          <FolderKanban className="h-3 w-3 text-muted-foreground opacity-60" />
+                          {((request as any).remarks && String((request as any).remarks).startsWith('Destination Project: ')) 
+                            ? String((request as any).remarks).replace('Destination Project: ', '') 
+                            : request.locations?.name || '—'}
+                        </span>
+                      </TableCell>
+                      <TableCell className="py-3 align-middle border-none text-right pr-6">
+                        <div className="flex items-center justify-end gap-0.5 opacity-50 group-hover:opacity-100 transition-opacity">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => openViewDialog(request)} 
+                            title="View & Confirm"
+                            className="h-8 w-8 rounded-lg hover:bg-primary/10 text-primary"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
                           </Button>
                           <Button 
                             variant="ghost" 
@@ -437,8 +491,9 @@ export default function RequestsPage() {
                             onClick={() => openEditDialog(request)}
                             disabled={[RequestStatus.Confirmed, RequestStatus.Completed, RequestStatus.Cancelled].includes(request.status)}
                             title="Edit"
+                            className="h-8 w-8 rounded-lg hover:bg-slate-100"
                           >
-                            <Edit className="h-4 w-4" />
+                            <Edit className="h-3.5 w-3.5" />
                           </Button>
                           <Button 
                             variant="ghost" 
@@ -446,11 +501,18 @@ export default function RequestsPage() {
                             onClick={() => openCreateOrderDialog(request)}
                             disabled={request.status !== RequestStatus.Confirmed && request.status !== RequestStatus.Processing}
                             title="Create Purchase Order"
+                            className="h-8 w-8 rounded-lg hover:bg-success/10 text-success"
                           >
-                            <FilePlus className="h-4 w-4" />
+                            <FilePlus className="h-3.5 w-3.5" />
                           </Button>
-                          <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(request)} className="text-destructive hover:text-destructive" title="Delete">
-                            <Trash2 className="h-4 w-4" />
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            onClick={() => openDeleteDialog(request)} 
+                            className="h-8 w-8 rounded-lg text-destructive hover:text-destructive hover:bg-destructive/10" 
+                            title="Delete"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </div>
                       </TableCell>
@@ -458,7 +520,7 @@ export default function RequestsPage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={11} className="h-24 text-center">
+                    <TableCell colSpan={8} className="h-64 text-center text-slate-300 font-bold uppercase tracking-widest italic border-none">
                       No requests found matching your criteria.
                     </TableCell>
                   </TableRow>
@@ -466,59 +528,77 @@ export default function RequestsPage() {
               </TableBody>
             </Table>
           </div>
-        </div>
-        <div className="flex items-center justify-between mt-4">
-          <div className="text-sm text-muted-foreground">
-            Page {page} of {totalPages}
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-                <p className="text-sm text-muted-foreground">Rows per page:</p>
+
+          {/* Pagination Footer */}
+          <div className="flex items-center justify-between px-6 py-4 border-t border-slate-50">
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+              Page {page} of {totalPages || 1} · {filteredRequests.length} results
+            </p>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Rows</span>
                 <Select
-                    value={String(rowsPerPage)}
-                    onValueChange={(value) => {
-                        setRowsPerPage(Number(value));
-                        setPage(1);
-                    }}
+                  value={String(rowsPerPage)}
+                  onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}
                 >
-                    <SelectTrigger className="w-20">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="10">10</SelectItem>
-                        <SelectItem value="25">25</SelectItem>
-                        <SelectItem value="50">50</SelectItem>
-                        <SelectItem value="100">100</SelectItem>
-                    </SelectContent>
+                  <SelectTrigger className="w-16 h-8 bg-slate-50 border-none shadow-sm rounded-lg text-[10px] font-bold">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-xl border-none shadow-2xl">
+                    <SelectItem value="10" className="text-xs">10</SelectItem>
+                    <SelectItem value="25" className="text-xs">25</SelectItem>
+                    <SelectItem value="50" className="text-xs">50</SelectItem>
+                    <SelectItem value="100" className="text-xs">100</SelectItem>
+                  </SelectContent>
                 </Select>
-            </div>
-            <div className="flex items-center gap-2">
+              </div>
+              <div className="flex items-center gap-1">
                 <Button
                   variant="outline"
+                  size="icon"
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                   disabled={page === 1}
+                  className="h-8 w-8 rounded-lg bg-white border-none shadow-sm"
                 >
-                  Previous
+                  <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <Button
                   variant="outline"
+                  size="icon"
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                   disabled={page >= totalPages}
+                  className="h-8 w-8 rounded-lg bg-white border-none shadow-sm"
                 >
-                  Next
+                  <ChevronRight className="h-4 w-4" />
                 </Button>
+              </div>
             </div>
           </div>
-        </div>
+        </Card>
       </div>
       
+      {/* Create Request Dialog */}
+      <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
+        <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">Create New Purchase Request</DialogTitle>
+            <DialogDescription className="text-xs text-slate-400">
+              Add items to your purchase request below.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex-grow overflow-hidden">
+              <CreateRequestDialog onRequestCreated={handleRequestCreated}/>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* View Request Dialog */}
       {selectedRequest && (
         <Dialog open={isViewDialogOpen} onOpenChange={setViewDialogOpen}>
-          <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col">
+          <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl">
             <DialogHeader>
-              <DialogTitle>View Purchase Request #{selectedRequest.id.substring(0, 8)}</DialogTitle>
-              <DialogDescription>
+              <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">View Purchase Request #{selectedRequest.id.substring(0, 8)}</DialogTitle>
+              <DialogDescription className="text-xs text-slate-400">
                 Details of the purchase request. Approve or reject below.
               </DialogDescription>
             </DialogHeader>
@@ -535,10 +615,10 @@ export default function RequestsPage() {
       {/* Edit Request Dialog */}
       {selectedRequest && (
         <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
-          <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col">
+          <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl">
             <DialogHeader>
-              <DialogTitle>Update Purchase Request #{selectedRequest.id.substring(0, 8)}</DialogTitle>
-              <DialogDescription>
+              <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">Update Purchase Request #{selectedRequest.id.substring(0, 8)}</DialogTitle>
+              <DialogDescription className="text-xs text-slate-400">
                 Update item quantities and prices below.
               </DialogDescription>
             </DialogHeader>
@@ -555,10 +635,10 @@ export default function RequestsPage() {
       {/* Create Order Dialog */}
       {selectedRequest && (
         <Dialog open={isCreateOrderDialogOpen} onOpenChange={setCreateOrderDialogOpen}>
-          <DialogContent className="max-w-6xl max-h-[90vh] flex flex-col">
+          <DialogContent className="max-w-6xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl">
             <DialogHeader>
-              <DialogTitle>Create New Purchase Order</DialogTitle>
-              <DialogDescription>
+              <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">Create New Purchase Order</DialogTitle>
+              <DialogDescription className="text-xs text-slate-400">
                 Select items from confirmed Purchase Request #{selectedRequest.id.substring(0, 8)} to generate a Purchase Order.
               </DialogDescription>
             </DialogHeader>
@@ -574,18 +654,18 @@ export default function RequestsPage() {
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle className="text-xl font-serif font-bold text-slate-900">Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription className="text-xs text-slate-500">
               This action cannot be undone. This will permanently delete request
               #{selectedRequest?.id.substring(0, 8)} and all its items.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm}>
-              Continue
+          <AlertDialogFooter className="gap-2 sm:gap-0 mt-4">
+            <AlertDialogCancel className="rounded-xl font-bold h-10 hover:bg-slate-100">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-xl font-bold h-10 bg-destructive hover:bg-destructive/90 text-white shadow-lg">
+              Delete Request
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
