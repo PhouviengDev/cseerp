@@ -340,32 +340,66 @@ function AssetPageContent() {
 
   const startScanner = async () => {
     if (!videoRef.current) return;
+    
+    // Stop any existing session
+    if (controlsRef.current) {
+      try {
+        controlsRef.current.stop();
+      } catch (e) {}
+      controlsRef.current = null;
+    }
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { 
+          facingMode: 'environment',
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        } 
+      });
+      
       const controls = await codeReader.current.decodeFromStream(stream, videoRef.current, (result) => {
         if (result) {
           const text = result.getText();
-          setScannedCodes((prev) => new Set(prev).add(text));
+          setScannedCodes((prev) => {
+            if (prev.has(text)) return prev;
+            const next = new Set(prev);
+            next.add(text);
+            return next;
+          });
           toast({ title: "Item Captured", description: text });
         }
       });
       controlsRef.current = controls;
     } catch (err) {
-      console.error(err);
-      toast({ title: "Scanner Error", description: "Failed to initialize camera.", variant: "destructive" });
+      console.error('Scanner error:', err);
+      toast({ 
+        title: "Scanner Error", 
+        description: "Failed to initialize camera. Please check permissions.", 
+        variant: "destructive" 
+      });
     }
   };
 
   const stopScanner = () => {
     if (controlsRef.current) {
-      controlsRef.current.stop();
+      try {
+        controlsRef.current.stop();
+      } catch (e) {}
       controlsRef.current = null;
     }
   };
 
   useEffect(() => {
     if (isScannerOpen) {
-      startScanner();
+      // Small delay to ensure the Dialog has rendered its content and the videoRef is attached
+      const timer = setTimeout(() => {
+        startScanner();
+      }, 250);
+      return () => {
+        clearTimeout(timer);
+        stopScanner();
+      };
     } else {
       stopScanner();
     }
