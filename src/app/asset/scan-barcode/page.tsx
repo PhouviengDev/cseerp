@@ -25,7 +25,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { QRCodeCanvas } from 'qrcode.react';
+import { QRCodeSVG } from 'qrcode.react';
 import type { SparePart } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
@@ -130,18 +130,18 @@ function MultiSelectFilter({ title, options, selectedValues, onChange }: {
 
 function BarcodeSkeleton() {
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pt-4">
-            {[...Array(12)].map((_, i) => (
-                <Card key={i} className="rounded-2xl border-none shadow-sm overflow-hidden">
-                    <CardHeader className="pb-1.5 border-b border-slate-50">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 pt-4">
+            {[...Array(10)].map((_, i) => (
+                <div key={i} className="bg-white border border-slate-200 shadow-sm rounded-2xl h-[180px] p-4 flex items-center justify-between">
+                    <div className="flex-1 space-y-3 pr-4">
                         <Skeleton className="h-4 w-3/4 mb-1" />
                         <Skeleton className="h-3 w-1/2" />
-                    </CardHeader>
-                    <CardContent className="flex flex-col items-center p-6 space-y-4">
-                       <Skeleton className="h-32 w-32 rounded-xl" />
-                       <Skeleton className="h-9 w-full rounded-xl" />
-                    </CardContent>
-                </Card>
+                        <Skeleton className="h-3 w-1/3" />
+                        <Skeleton className="h-3 w-1/2" />
+                        <Skeleton className="h-4 w-2/3" />
+                    </div>
+                    <Skeleton className="size-[100px] rounded-xl shrink-0" />
+                </div>
             ))}
         </div>
     )
@@ -173,15 +173,15 @@ export default function ScanBarcodePage() {
       
       try {
         const [assetsRes, inventoryRes, spareRes] = await Promise.all([
-          supabase.from('asset_parts').select('*').order('created_at', { ascending: false }),
-          supabase.from('inventory_parts').select('*').order('created_at', { ascending: false }),
-          supabase.from('spare_parts').select('*').order('created_at', { ascending: false })
+          supabase.from('asset_parts').select('*, locations(name), projects(name)').order('created_at', { ascending: false }),
+          supabase.from('inventory_parts').select('*, locations(name), projects(name)').order('created_at', { ascending: false }),
+          supabase.from('spare_parts').select('*, locations(name), projects(name)').order('created_at', { ascending: false })
         ]);
 
         const combined = [
-          ...(assetsRes.data || []).map(i => ({ ...i, module: 'asset_parts' })),
-          ...(inventoryRes.data || []).map(i => ({ ...i, module: 'inventory_parts' })),
-          ...(spareRes.data || []).map(i => ({ ...i, module: 'spare_parts' }))
+          ...(assetsRes.data || []).map((i: any) => ({ ...i, module: 'asset_parts' })),
+          ...(inventoryRes.data || []).map((i: any) => ({ ...i, module: 'inventory_parts' })),
+          ...(spareRes.data || []).map((i: any) => ({ ...i, module: 'spare_parts' }))
         ];
         
         setAllAssets(combined as any);
@@ -231,7 +231,7 @@ export default function ScanBarcodePage() {
     autoTable(doc, {
         startY: 20,
         head: [['Module', 'Name', 'Tag ID', 'QR Code']],
-        body: body.map(b => [b.module, b.name, b.item_code, '']),
+        body: body.map(b => [b.module || '', b.name || '', b.item_code || '', ''] as any),
         didDrawCell: (data: any) => {
             if (data.section === 'body' && data.column.index === 3) {
                 const assetId = body[data.row.index].id;
@@ -261,10 +261,24 @@ export default function ScanBarcodePage() {
   };
 
   return (
+    <>
+    <style dangerouslySetInnerHTML={{__html: `
+       @media print {
+        @page { size: 70mm 24mm; margin: 0; }
+        html, body, #__next, main { background:white!important; margin:0!important; padding:0!important; height:auto!important; overflow:visible!important; position:static!important; }
+        div[class*="h-screen"]:not(.label-card), div[class*="max-h-"]:not(.label-card), div[class*="overflow-hidden"]:not(.label-card), div[class*="overflow-auto"]:not(.label-card), div[class*="overflow-y"]:not(.label-card) { height:auto!important; min-height:auto!important; max-height:none!important; overflow:visible!important; position:static!important; transform:none!important; }
+        nav, aside, header, .no-print, .hover-overlay { display:none!important; }
+        .label-card { width:70mm!important; height:24mm!important; page-break-after:always; page-break-inside:avoid; display:flex!important; flex-direction:row!important; align-items:center!important; justify-content:flex-start!important; box-sizing:border-box!important; padding:1mm 2mm!important; margin:0!important; border:none!important; border-radius:0!important; box-shadow:none!important; overflow:hidden!important; background:white!important; gap:1mm!important; position:static!important; }
+        .label-card .label-text { flex:1 1 auto!important; display:flex!important; flex-direction:column!important; justify-content:center!important; gap:0.2mm!important; padding-right:1mm!important; overflow:hidden!important; min-width:0!important; width:auto!important; max-width:none!important; height:auto!important; space-y:0!important; }
+        .label-card .label-text * { color:black!important; overflow:hidden!important; text-overflow:ellipsis!important; white-space:nowrap!important; font-size:9.5pt!important; line-height:1.25!important; padding:0!important; margin:0!important; }
+        .label-card .label-qr { flex:0 0 20mm!important; width:20mm!important; height:20mm!important; max-width:20mm!important; max-height:20mm!important; overflow:hidden!important; border-radius:0!important; }
+        .label-card .label-qr svg { width:20mm!important; height:20mm!important; max-width:20mm!important; max-height:20mm!important; }
+      }
+    `}} />
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-4 bg-[#F5F2ED] min-h-full">
+      <div className="p-4 sm:p-8 space-y-4 bg-[#F5F2ED] min-h-full print:bg-white print:p-0 print:m-0 print:space-y-0">
         {/* Header Section */}
-        <div className="space-y-4">
+        <div className="space-y-4 no-print">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
             <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
             <ChevronRight className="h-3 w-3" />
@@ -311,65 +325,65 @@ export default function ScanBarcodePage() {
                         <Printer className="mr-2 h-4 w-4 text-primary" />
                         Print
                     </Button>
-                    <Button 
-                        variant="outline" 
-                        onClick={handleDownloadPdf} 
-                        className="h-10 px-4 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 flex-1 sm:flex-none"
-                    >
-                        <FileDown className="mr-2 h-4 w-4 text-primary" />
-                        PDF
-                    </Button>
                 </div>
             </div>
         </div>
 
         {/* QR Code Grid */}
-        <div className="pt-2">
+        <div className="pt-2 print:pt-0 print:p-0 print:m-0">
           {loading ? (
             <BarcodeSkeleton />
           ) : paginatedAssets.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-              {paginatedAssets.map(asset => (
-                <Card key={`${asset.module}-${asset.id}`} className="group bg-white border-none shadow-sm rounded-2xl overflow-hidden hover:shadow-xl transition-all duration-500 break-inside-avoid-page">
-                    <CardHeader className="pb-3 border-b border-slate-50">
-                        <div className="flex justify-between items-start">
-                          <div className="space-y-1 min-w-0">
-                            <CardTitle className="text-sm font-bold truncate pr-2">{asset.asset_name || asset.item_name}</CardTitle>
-                            <div className="flex flex-col gap-0.5">
-                              <span className="text-[10px] font-mono font-bold text-slate-400 leading-none">TAG: {asset.item_code}</span>
-                              <CardDescription className="text-[9px] font-bold uppercase tracking-widest text-primary/60">
-                                  {asset.module.replace('_parts', '').replace(/s$/, '').replace('_', ' ')}
-                              </CardDescription>
-                            </div>
-                          </div>
-                          <Badge variant="outline" className="text-[8px] font-bold bg-slate-50 border-slate-100 rounded-md shrink-0">ID: {asset.id.substring(0,6).toUpperCase()}</Badge>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="flex flex-col items-center p-6 space-y-4">
-                      <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-inner group-hover:border-primary/20 transition-colors duration-500">
-                        {asset.item_code ? (
-                          <div id={`qr-container-${asset.id}`}>
-                            <QRCodeCanvas 
-                              value={asset.item_code} 
-                              size={120}
-                              level="H"
-                              includeMargin={false}
-                            />
-                          </div>
-                        ) : (
-                          <div className="size-[120px] flex items-center justify-center bg-slate-50 rounded-xl italic text-[10px] text-muted-foreground text-center px-4 leading-relaxed">
-                            No Item Code<br/>Available
-                          </div>
-                        )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 print:block print:!gap-0">
+              {paginatedAssets.map((asset: any) => (
+                <div 
+                  key={`${asset.module}-${asset.id}`}
+                  className="label-card group relative bg-white border border-slate-200 shadow-sm rounded-2xl overflow-hidden hover:border-primary/50 transition-all duration-300 px-4 py-3 h-[180px] flex items-center justify-between"
+                >
+                  {/* Text Column */}
+                  <div className="label-text flex-1 flex flex-col justify-center space-y-1.5 pr-2 z-10 w-[70%]">
+                    <div className="font-bold text-[13px] text-slate-900 truncate">
+                      Project: {asset.project?.name || asset.projects?.name || asset.project || 'N/A'}
+                    </div>
+                    <div className="text-[13px] text-slate-700 truncate font-medium">
+                      ຊື່ທ່ານ: {asset.owner || asset.asset_name || asset.item_name || 'N/A'}
+                    </div>
+                    <div className="text-[13px] text-slate-700 truncate font-medium">
+                      ທີ່ຢູ່: {asset.location_details || asset.locations?.name || 'F2'}
+                    </div>
+                    <div className="text-[13px] text-slate-700 font-medium">
+                      ຮັບເຂົ້າ: {asset.receive_date ? new Date(asset.receive_date).toLocaleDateString('en-GB') : (asset.created_at ? new Date(asset.created_at).toLocaleDateString('en-GB') : '')}
+                    </div>
+                    <div className="text-[13px] font-bold text-slate-900 truncate pt-0.5">
+                      ລະຫັດ: {asset.item_code}
+                    </div>
+                  </div>
+                  
+                  {/* QR Code */}
+                  <div className="label-qr w-[100px] h-[100px] shrink-0 flex items-center justify-center bg-transparent z-10 rounded-xl overflow-hidden group-hover:scale-105 transition-transform duration-500">
+                    {asset.item_code ? (
+                      <QRCodeSVG 
+                        value={asset.item_code} 
+                        size={100}
+                        level="H"
+                        includeMargin={false}
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-slate-50 flex items-center justify-center text-[9px] text-slate-400 italic text-center p-2">
+                        No Tag
                       </div>
-                      <Button variant="ghost" size="sm" asChild className="no-print w-full rounded-xl group-hover:bg-primary group-hover:text-white transition-all duration-300 font-bold text-[9px] uppercase tracking-[0.2em] h-10 border border-slate-50">
-                        <Link href={asset.module === 'asset_parts' ? `/asset/${asset.id}` : asset.module === 'inventory_parts' ? '/inventory' : '/catalog'}>
-                          <ExternalLink className="mr-2 h-3.5 w-3.5" />
-                          Source Record
-                        </Link>
-                      </Button>
-                    </CardContent>
-                </Card>
+                    )}
+                  </div>
+
+                  {/* Hover Overlay - hidden in print via CSS */}
+                  <div className="hover-overlay absolute inset-0 bg-white/80 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-300 z-20">
+                    <Button variant="default" size="sm" asChild className="rounded-full shadow-lg font-bold text-[10px] uppercase tracking-wider h-10 px-6 bg-primary text-white hover:bg-primary/90 hover:scale-105 transition-transform">
+                      <Link href={asset.module === 'asset_parts' ? `/asset/${asset.id}` : asset.module === 'inventory_parts' ? '/inventory' : '/catalog'}>
+                        <ExternalLink className="mr-2 h-4 w-4" /> Source Record
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
               ))}
             </div>
           ) : (
@@ -416,5 +430,6 @@ export default function ScanBarcodePage() {
         </div>
       </div>
     </AppLayout>
+    </>
   );
 }

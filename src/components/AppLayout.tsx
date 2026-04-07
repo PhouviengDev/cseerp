@@ -141,6 +141,7 @@ const navGroups = [
           { href: '/reports/asset-report', label: 'Asset Report', exact: true },
           { href: '/reports/spare-parts', label: 'Spare Parts Report', exact: true },
           { href: '/reports/depreciation', label: 'Depreciation', exact: true },
+          { href: '/reports/inventory', label: 'Inventory Report', exact: true },
           { href: '/reports/inspections', label: 'Inspection Report', exact: true },
         ],
       },
