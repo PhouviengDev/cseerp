@@ -20,10 +20,15 @@ import {
   Layers,
   Boxes,
   Package,
-  ArrowRight
+  ArrowRight,
+  Scan,
+  X
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+
 import { Badge } from '@/components/ui/badge';
 import { QRCodeSVG } from 'qrcode.react';
 import type { SparePart } from '@/types';
@@ -38,6 +43,11 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
+import { useRef, useCallback } from 'react';
+import { Checkbox } from '@/components/ui/checkbox';
+
+
 
 function MultiSelectFilter({ title, options, selectedValues, onChange }: { 
     title: string; 
@@ -67,7 +77,6 @@ function MultiSelectFilter({ title, options, selectedValues, onChange }: {
                     )}
                 >
                     <Filter className="mr-2 h-3 w-3 opacity-60" />
-                    {title}
                     {selectedValues.length < options.length && (
                         <>
                             <Separator orientation="vertical" className="mx-2 h-4" />
@@ -154,6 +163,11 @@ export default function ScanBarcodePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedModules, setSelectedModules] = useState<string[]>(['asset_parts', 'inventory_parts', 'spare_parts']);
   
+  // Selection State
+  const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set());
+
+
+  
   // Pagination State
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(20);
@@ -197,17 +211,76 @@ export default function ScanBarcodePage() {
   }, [router, toast]);
   
   const filteredAssets = useMemo(() => {
+    const rawTerms = searchQuery.toLowerCase().split(/[,\s]+/).map(t => t.trim()).filter(Boolean);
+    
     return allAssets.filter(asset => {
-      const query = searchQuery.toLowerCase();
-      const matchesSearch = (
-        (asset.asset_name || asset.item_name || '').toLowerCase().includes(query) ||
-        (asset.item_code || '').toLowerCase().includes(query) ||
-        (asset.serial_number || '').toLowerCase().includes(query)
-      );
       const matchesModule = selectedModules.includes(asset.module);
-      return matchesSearch && matchesModule;
+      if (!matchesModule) return false;
+      
+      if (rawTerms.length === 0) return true;
+      
+      // Multi-term logic: an asset matches if it matches ALL space-separated terms, 
+      // OR if it matches any comma-separated term (though we simplified to just split by both)
+      // Actually, for QR codes, if I paste 3 codes, I want to see them. 
+      // Let's use ANY match for multiple terms if they look like codes, or ALL match for words.
+      // Better: if there are commas, it's an OR search. If only spaces, it's an AND search.
+      
+      const containsComma = searchQuery.includes(',');
+      
+      if (containsComma) {
+        // OR Search
+        return rawTerms.some(term => {
+          return (
+            (asset.asset_name || asset.item_name || '').toLowerCase().includes(term) ||
+            (asset.item_code || '').toLowerCase().includes(term) ||
+            (asset.serial_number || '').toLowerCase().includes(term) ||
+            (asset.owner || '').toLowerCase().includes(term) ||
+            (asset.location_details || '').toLowerCase().includes(term) ||
+            ((asset as any).locations?.name || '').toLowerCase().includes(term) ||
+            ((asset as any).projects?.name || '').toLowerCase().includes(term)
+          );
+        });
+      } else {
+        // AND Search
+        return rawTerms.every(term => {
+          return (
+            (asset.asset_name || asset.item_name || '').toLowerCase().includes(term) ||
+            (asset.item_code || '').toLowerCase().includes(term) ||
+            (asset.serial_number || '').toLowerCase().includes(term) ||
+            (asset.owner || '').toLowerCase().includes(term) ||
+            (asset.location_details || '').toLowerCase().includes(term) ||
+            ((asset as any).locations?.name || '').toLowerCase().includes(term) ||
+            ((asset as any).projects?.name || '').toLowerCase().includes(term)
+          );
+        });
+      }
     });
   }, [allAssets, searchQuery, selectedModules]);
+
+
+  const toggleItemSelection = (compositeId: string) => {
+    setSelectedItemIds(prev => {
+      const next = new Set(prev);
+      if (next.has(compositeId)) next.delete(compositeId);
+      else next.add(compositeId);
+      return next;
+    });
+  };
+
+  const handleSelectPage = (checked: boolean) => {
+    if (checked) {
+      const next = new Set(selectedItemIds);
+      paginatedAssets.forEach(a => next.add(`${assetModuleId(a)}-${a.id}`));
+      setSelectedItemIds(next);
+    } else {
+      const next = new Set(selectedItemIds);
+      paginatedAssets.forEach(a => next.delete(`${assetModuleId(a)}-${a.id}`));
+      setSelectedItemIds(next);
+    }
+  };
+
+  const assetModuleId = (asset: any) => asset.module || '';
+
 
   const paginatedAssets = useMemo(() => {
     const startIndex = (page - 1) * rowsPerPage;
@@ -292,17 +365,38 @@ export default function ScanBarcodePage() {
 
         {/* Action & Filter Bar */}
         <div className="flex flex-col md:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm no-print">
-            <div className="relative flex-1 w-full flex items-center px-1">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-                <Input 
-                  placeholder="Filter by name, serial, or code..." 
-                  value={searchQuery} 
-                  onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }} 
-                  className="pl-10 h-10 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px]" 
+            <div className="flex items-center px-3">
+                <Checkbox 
+                  id="select-all" 
+                  checked={paginatedAssets.length > 0 && paginatedAssets.every(a => selectedItemIds.has(`${assetModuleId(a)}-${a.id}`))}
+                  onCheckedChange={handleSelectPage}
+                  className="rounded-md border-slate-300 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                 />
+            </div>
+            <Separator orientation="vertical" className="h-6 bg-slate-200 hidden md:block" />
+            <div className="relative flex-1 w-full flex items-center px-1 gap-2">
+
+                <div className="relative flex-1">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                    <Input 
+                      placeholder="Search name, serial, code, owner, location... (Use comma for multiple targets)" 
+                      value={searchQuery} 
+                      onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }} 
+                      className="pl-10 pr-10 h-11 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px] transition-all" 
+                    />
+                    {searchQuery && (
+                        <button 
+                            onClick={() => setSearchQuery('')} 
+                            className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-300 hover:text-slate-600 transition-colors p-1"
+                        >
+                            <X className="h-3 w-3" />
+                        </button>
+                    )}
+                </div>
             </div>
             
             <div className="flex flex-wrap items-center gap-1.5 px-1 w-full md:w-auto">
+
                 <MultiSelectFilter 
                     title="Source Registry" 
                     options={[
@@ -329,62 +423,97 @@ export default function ScanBarcodePage() {
             </div>
         </div>
 
+        {/* Selection Bar */}
+        {selectedItemIds.size > 0 && (
+          <div className="bg-slate-900 text-white p-4 py-3 rounded-[1.5rem] flex flex-col sm:flex-row items-center justify-between gap-3 no-print animate-in slide-in-from-top-4 duration-300 shadow-2xl">
+             <div className="flex items-center gap-4">
+                <div className="px-3 py-1 bg-white/10 rounded-lg">
+                  <span className="text-xs font-bold text-white tracking-widest">{selectedItemIds.size} SELECTED</span>
+                </div>
+                <Button variant="ghost" size="sm" onClick={() => setSelectedItemIds(new Set())} className="text-white/60 hover:text-white hover:bg-white/5 text-[10px] font-bold uppercase tracking-widest h-8 px-3 rounded-lg">Clear Selection</Button>
+             </div>
+             <div className="flex items-center gap-2 w-full sm:w-auto">
+               <Button onClick={handlePrint} className="flex-1 sm:flex-none h-11 px-8 bg-primary hover:bg-primary/90 text-white font-bold text-[10px] uppercase tracking-widest rounded-xl shadow-lg shadow-primary/20">
+                  <Printer className="mr-2 h-4 w-4" /> Print {selectedItemIds.size} Labels
+               </Button>
+             </div>
+          </div>
+        )}
+
+
         {/* QR Code Grid */}
         <div className="pt-2 print:pt-0 print:p-0 print:m-0">
           {loading ? (
             <BarcodeSkeleton />
           ) : paginatedAssets.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 print:block print:!gap-0">
-              {paginatedAssets.map((asset: any) => (
-                <div 
-                  key={`${asset.module}-${asset.id}`}
-                  className="label-card group relative bg-white border border-slate-200 shadow-sm rounded-2xl overflow-hidden hover:border-primary/50 transition-all duration-300 px-4 py-3 h-[180px] flex items-center justify-between"
-                >
-                  {/* Text Column */}
-                  <div className="label-text flex-1 flex flex-col justify-center space-y-1.5 pr-2 z-10 w-[70%]">
-                    <div className="font-bold text-[13px] text-slate-900 truncate">
-                      Project: {asset.project?.name || asset.projects?.name || asset.project || 'N/A'}
-                    </div>
-                    <div className="text-[13px] text-slate-700 truncate font-medium">
-                      ຊື່ທ່ານ: {asset.owner || asset.asset_name || asset.item_name || 'N/A'}
-                    </div>
-                    <div className="text-[13px] text-slate-700 truncate font-medium">
-                      ທີ່ຢູ່: {asset.location_details || asset.locations?.name || 'F2'}
-                    </div>
-                    <div className="text-[13px] text-slate-700 font-medium">
-                      ຮັບເຂົ້າ: {asset.receive_date ? new Date(asset.receive_date).toLocaleDateString('en-GB') : (asset.created_at ? new Date(asset.created_at).toLocaleDateString('en-GB') : '')}
-                    </div>
-                    <div className="text-[13px] font-bold text-slate-900 truncate pt-0.5">
-                      ລະຫັດ: {asset.item_code}
-                    </div>
-                  </div>
-                  
-                  {/* QR Code */}
-                  <div className="label-qr w-[100px] h-[100px] shrink-0 flex items-center justify-center bg-transparent z-10 rounded-xl overflow-hidden group-hover:scale-105 transition-transform duration-500">
-                    {asset.item_code ? (
-                      <QRCodeSVG 
-                        value={asset.item_code} 
-                        size={100}
-                        level="H"
-                        includeMargin={false}
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-slate-50 flex items-center justify-center text-[9px] text-slate-400 italic text-center p-2">
-                        No Tag
-                      </div>
+              {paginatedAssets.map((asset: any) => {
+                const compositeId = `${assetModuleId(asset)}-${asset.id}`;
+                const isSelected = selectedItemIds.has(compositeId);
+                
+                return (
+                  <div 
+                    key={compositeId}
+                    className={cn(
+                      "label-card group relative bg-white border border-slate-200 shadow-sm rounded-2xl overflow-hidden hover:border-primary/50 transition-all duration-300 px-4 py-3 h-[180px] flex items-center justify-between",
+                      selectedItemIds.size > 0 && !isSelected && "no-print opacity-60 grayscale-[0.5]"
                     )}
-                  </div>
+                  >
+                    {/* Selection Overlay (No Print) */}
+                    <div className="absolute top-4 left-4 z-30 no-print">
+                      <Checkbox 
+                        checked={isSelected} 
+                        onCheckedChange={() => toggleItemSelection(compositeId)}
+                        className="size-5 rounded-md border-slate-300 bg-white data-[state=checked]:bg-primary data-[state=checked]:border-primary shadow-sm"
+                      />
+                    </div>
 
-                  {/* Hover Overlay - hidden in print via CSS */}
-                  <div className="hover-overlay absolute inset-0 bg-white/80 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-300 z-20">
-                    <Button variant="default" size="sm" asChild className="rounded-full shadow-lg font-bold text-[10px] uppercase tracking-wider h-10 px-6 bg-primary text-white hover:bg-primary/90 hover:scale-105 transition-transform">
-                      <Link href={asset.module === 'asset_parts' ? `/asset/${asset.id}` : asset.module === 'inventory_parts' ? '/inventory' : '/catalog'}>
-                        <ExternalLink className="mr-2 h-4 w-4" /> Source Record
-                      </Link>
-                    </Button>
+                    {/* Text Column */}
+                    <div className="label-text flex-1 flex flex-col justify-center space-y-1.5 pr-2 z-10 w-[70%] pl-8 no-print:pl-8 print:pl-0">
+                      <div className="font-bold text-[13px] text-slate-900 truncate">
+                        Project: {asset.project?.name || asset.projects?.name || asset.project || 'N/A'}
+                      </div>
+                      <div className="text-[13px] text-slate-700 truncate font-medium">
+                        ຊື່ທ່ານ: {asset.owner || asset.asset_name || asset.item_name || 'N/A'}
+                      </div>
+                      <div className="text-[13px] text-slate-700 truncate font-medium">
+                        ທີ່ຢູ່: {asset.location_details || asset.locations?.name || 'F2'}
+                      </div>
+                      <div className="text-[13px] text-slate-700 font-medium">
+                        ຮັບເຂົ້າ: {asset.receive_date ? new Date(asset.receive_date).toLocaleDateString('en-GB') : (asset.created_at ? new Date(asset.created_at).toLocaleDateString('en-GB') : '')}
+                      </div>
+                      <div className="text-[13px] font-bold text-slate-900 truncate pt-0.5">
+                        ລະຫັດ: {asset.item_code}
+                      </div>
+                    </div>
+                    
+                    {/* QR Code */}
+                    <div className="label-qr w-[100px] h-[100px] shrink-0 flex items-center justify-center bg-transparent z-10 rounded-xl overflow-hidden group-hover:scale-105 transition-transform duration-500">
+                      {asset.item_code ? (
+                        <QRCodeSVG 
+                          value={asset.item_code} 
+                          size={100}
+                          level="H"
+                          includeMargin={false}
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-slate-50 flex items-center justify-center text-[9px] text-slate-400 italic text-center p-2">
+                          No Tag
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Hover Overlay - hidden in print via CSS */}
+                    <div className="hover-overlay absolute inset-0 bg-white/80 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-300 z-20">
+                      <Button variant="default" size="sm" asChild className="rounded-full shadow-lg font-bold text-[10px] uppercase tracking-wider h-10 px-6 bg-primary text-white hover:bg-primary/90 hover:scale-105 transition-transform">
+                        <Link href={asset.module === 'asset_parts' ? `/asset/${asset.id}` : asset.module === 'inventory_parts' ? '/inventory' : '/catalog'}>
+                          <ExternalLink className="mr-2 h-4 w-4" /> Source Record
+                        </Link>
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           ) : (
             <div className="py-32 text-center space-y-4 bg-white/40 rounded-[2.5rem] border border-dashed border-slate-300">
@@ -430,6 +559,7 @@ export default function ScanBarcodePage() {
         </div>
       </div>
     </AppLayout>
+
     </>
   );
 }
