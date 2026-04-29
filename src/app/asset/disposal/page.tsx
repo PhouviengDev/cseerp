@@ -380,7 +380,7 @@ export default function DisposalPage() {
     }
   };
 
-  if (loading || !session) return <AssetSkeleton />;
+  if (loading || !session) return <AppLayout session={session}><AssetSkeleton /></AppLayout>;
 
   return (
     <AppLayout session={session}>

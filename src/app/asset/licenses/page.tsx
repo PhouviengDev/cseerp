@@ -617,7 +617,7 @@ function LicensesPageContent() {
     toast({ title: 'Export Successful' });
   };
 
-  if (loading || !session) return <LicensesSkeleton />;
+  if (loading || !session) return <AppLayout session={session}><LicensesSkeleton /></AppLayout>;
 
   return (
     <AppLayout session={session}>
