@@ -65,6 +65,14 @@ import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { CheckoutForm } from '@/components/CheckoutForm';
 import { CheckinForm } from '@/components/CheckinForm';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuCheckboxItem,
+  DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
 
 
 const formatCurrency = (amount: number | null | undefined, currency?: string | null) => {

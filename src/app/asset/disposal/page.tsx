@@ -512,7 +512,7 @@ export default function DisposalPage() {
                         ))}
                         <TableCell className="text-right pr-10 py-5">
                           <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                            <Button variant="ghost" size="icon" onClick={() => openEditDialog(part)} className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Edit className="h-4 w-4 text-slate-600" /></Button>
+                            <Button asChild variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-white hover:shadow-md transition-all"><Link href={`/asset/hardware/${part.id}/edit`}><Edit className="h-4 w-4 text-slate-600" /></Link></Button>
                           </div>
                         </TableCell>
                       </TableRow>

@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
+import { format } from 'date-fns';
 import { 
   Download, 
   Save, 
@@ -39,7 +40,8 @@ import {
   Car,
   Hash,
   XCircle,
-  MousePointer2
+  MousePointer2,
+  Clock
 } from 'lucide-react';
 import type { Location, Department, Supplier, Category, Status } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';

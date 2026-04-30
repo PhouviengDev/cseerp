@@ -12,7 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Search, Edit, Trash2, Download, ChevronRight, Activity, Save, Loader2, Info, MessageSquare } from 'lucide-react';
+import { PlusCircle, Search, Edit, Trash2, Download, ChevronRight, Activity, Save, Loader2, Info, MessageSquare, LayoutGrid } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {

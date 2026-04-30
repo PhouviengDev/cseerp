@@ -916,7 +916,7 @@ export default function LocationDetailPage() {
             </DialogContent>
         </Dialog>
         
-        <Dialog open={isCheckoutOpen} onOpenChange={setCheckoutOpen}>
+        <Dialog open={isCheckoutOpen} onOpenChange={setIsCheckoutOpen}>
             <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader><DialogTitle>Checkout: {selectedAssetForAction?.item_name}</DialogTitle><DialogDescription>Fill out the form below to checkout this asset.</DialogDescription></DialogHeader>
                 {selectedAssetForAction && <CheckoutForm part={selectedAssetForAction} onCheckout={handleActionComplete} tableName="asset_parts"/>}

@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Edit, Trash2, Copy, Download } from 'lucide-react';
+import { ArrowLeft, Edit, Trash2, Copy, Download, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -485,7 +485,7 @@ export default function AccessoryDetailPage() {
                                     &lt; Prev
                                 </Button>
                                 <span>{checkoutLogPage} of {totalCheckoutLogPages}</span>
-                                <Button variant="outline" size="sm" disabled={checkoutLogPage >= totalCheckoutLogPages} onClick={() => setCheckoutLogPage(p + 1)}>
+                                <Button variant="outline" size="sm" disabled={checkoutLogPage >= totalCheckoutLogPages} onClick={() => setCheckoutLogPage(p => p + 1)}>
                                     Next &gt;
                                 </Button>
                             </div>
@@ -558,7 +558,7 @@ export default function AccessoryDetailPage() {
                                 &lt; Prev
                             </Button>
                             <span>Page {changelogPage} of {totalChangelogPages || 1}</span>
-                            <Button variant="outline" size="sm" disabled={changelogPage >= totalChangelogPages} onClick={() => setChangelogPage(p + 1)}>
+                            <Button variant="outline" size="sm" disabled={changelogPage >= totalChangelogPages} onClick={() => setChangelogPage(p => p + 1)}>
                                 Next &gt;
                             </Button>
                         </div>

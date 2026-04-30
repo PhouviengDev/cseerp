@@ -438,7 +438,6 @@ function LicensesPageContent() {
         const newIndex = currentColumns.findIndex((col) => col.id === over.id);
         return arrayMove(currentColumns, oldIndex, newIndex);
       });
-      setSelectedViewId('custom');
     }
   };
 
