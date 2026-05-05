@@ -302,6 +302,8 @@ function AssetPageContent() {
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
+  const [receiveDateStart, setReceiveDateStart] = useState<string>('');
+  const [receiveDateEnd, setReceiveDateEnd] = useState<string>('');
 
   const [isUploadingImages, setIsUploadingImages] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -606,7 +608,27 @@ function AssetPageContent() {
       const actualCategoryId = part.category_id || part.groups?.category_id || '';
       const categoryMatch = selectedCategories.length === 0 || selectedCategories.includes(actualCategoryId);
       const groupMatch = selectedGroups.length === 0 || selectedGroups.includes(part.group_id || '');
-      return searchMatch && projectMatch && categoryMatch && groupMatch;
+      
+      let receiveDateMatch = true;
+      if (receiveDateStart || receiveDateEnd) {
+        const pDate = part.receive_date ? new Date(part.receive_date) : null;
+        if (!pDate) {
+          receiveDateMatch = false;
+        } else {
+          if (receiveDateStart) {
+            const start = new Date(receiveDateStart);
+            start.setHours(0, 0, 0, 0);
+            if (pDate < start) receiveDateMatch = false;
+          }
+          if (receiveDateEnd) {
+            const end = new Date(receiveDateEnd);
+            end.setHours(23, 59, 59, 999);
+            if (pDate > end) receiveDateMatch = false;
+          }
+        }
+      }
+
+      return searchMatch && projectMatch && categoryMatch && groupMatch && receiveDateMatch;
     });
 
     if (sortColumn) {
@@ -636,7 +658,7 @@ function AssetPageContent() {
       });
     }
     return filtered;
-  }, [parts, searchQuery, selectedProjects, selectedCategories, selectedGroups, sortColumn, sortDirection]);
+  }, [parts, searchQuery, selectedProjects, selectedCategories, selectedGroups, receiveDateStart, receiveDateEnd, sortColumn, sortDirection]);
 
   const currentStats = useMemo(() => ({
     total: filteredAndSortedParts.length,
@@ -1057,6 +1079,26 @@ function AssetPageContent() {
             </div>
             
             <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto px-1">
+              <div className={cn(
+                "flex items-center bg-white rounded-xl shadow-sm px-2 border-none h-8",
+                (receiveDateStart || receiveDateEnd) && "ring-1 ring-primary/20 bg-primary/5"
+              )}>
+                <Input 
+                  type="date"
+                  value={receiveDateStart}
+                  onChange={(e) => setReceiveDateStart(e.target.value)}
+                  className="h-6 px-1 border-none bg-transparent shadow-none text-[10px] font-medium text-slate-600 focus-visible:ring-0 p-0 w-[95px]"
+                  title="Start Receive Date"
+                />
+                <span className="text-slate-300 text-[10px] px-1 font-bold">-</span>
+                <Input 
+                  type="date"
+                  value={receiveDateEnd}
+                  onChange={(e) => setReceiveDateEnd(e.target.value)}
+                  className="h-6 px-1 border-none bg-transparent shadow-none text-[10px] font-medium text-slate-600 focus-visible:ring-0 p-0 w-[95px]"
+                  title="End Receive Date"
+                />
+              </div>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className={cn(
@@ -1072,7 +1114,7 @@ function AssetPageContent() {
                     <Button 
                       variant="ghost" 
                       size="sm" 
-                      onClick={() => { setSelectedCategories([]); setSelectedGroups([]); setSelectedProjects([]); }}
+                      onClick={() => { setSelectedCategories([]); setSelectedGroups([]); setSelectedProjects([]); setReceiveDateStart(''); setReceiveDateEnd(''); }}
                       className="h-7 px-2 text-[10px] font-bold text-primary hover:bg-primary/5 rounded-lg"
                     >
                       <FilterX className="h-3 w-3 mr-1.5" /> Reset
