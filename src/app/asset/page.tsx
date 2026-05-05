@@ -56,7 +56,8 @@ import {
   Columns,
   ArrowRight,
   Package,
-  ArrowRightLeft
+  ArrowRightLeft,
+  ImagePlus
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -302,6 +303,9 @@ function AssetPageContent() {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
 
+  const [isUploadingImages, setIsUploadingImages] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(25);
@@ -424,6 +428,86 @@ function AssetPageContent() {
     const selectedItems = parts.filter(p => selectedIds.has(p.id));
     const codes = selectedItems.map(p => p.item_code).filter(Boolean).join(',');
     router.push(`/asset/bulk-process?codes=${codes}`);
+  };
+
+  const handleBulkImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    setIsUploadingImages(true);
+    let successCount = 0;
+    let failCount = 0;
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      
+      if (file.size > 1 * 1024 * 1024) {
+        toast({ title: "Upload Skipped", description: `${file.name} exceeds the 1MB limit.`, variant: "destructive" });
+        failCount++;
+        continue;
+      }
+
+      const lastDotIndex = file.name.lastIndexOf('.');
+      if (lastDotIndex === -1) {
+         failCount++;
+         continue;
+      }
+      const itemCode = file.name.substring(0, lastDotIndex);
+
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) throw new Error('Not authenticated');
+
+        // Check if item_code exists before uploading image
+        const { data: existingAsset, error: checkError } = await supabase
+          .from('asset_parts')
+          .select('id')
+          .eq('item_code', itemCode)
+          .maybeSingle();
+
+        if (checkError || !existingAsset) {
+          toast({ title: "Upload Skipped", description: `Item code "${itemCode}" not found.`, variant: "destructive" });
+          failCount++;
+          continue;
+        }
+
+        const fileName = `${user.id}-${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.\-_]/g, '')}`;
+        const filePath = `assets/${fileName}`;
+        
+        const { error: uploadError } = await supabase.storage.from('images').upload(filePath, file);
+        if (uploadError) throw uploadError;
+
+        const { data: publicUrlData } = supabase.storage.from('images').getPublicUrl(filePath);
+
+        // Map to asset_parts
+        const { data, error: updateError } = await supabase
+          .from('asset_parts')
+          .update({ image_url: publicUrlData.publicUrl })
+          .eq('item_code', itemCode)
+          .select();
+
+        if (updateError) throw updateError;
+        
+        if (data && data.length > 0) {
+           successCount++;
+        } else {
+           failCount++;
+        }
+      } catch (err) {
+        console.error('Image mapping error for ' + file.name, err);
+        failCount++;
+      }
+    }
+
+    setIsUploadingImages(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    
+    toast({ 
+       title: "Bulk Image Upload Complete", 
+       description: `Successfully mapped ${successCount} images. ${failCount} failed or item code not found.`
+    });
+    
+    fetchParts(); // Refresh data
   };
 
   const sensors = useSensors(
@@ -848,6 +932,23 @@ function AssetPageContent() {
               </Button>
               <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none h-8 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] uppercase tracking-widest">
                 <PlusCircle className="mr-2 h-4 w-4" /> New
+              </Button>
+              <input 
+                type="file" 
+                multiple 
+                accept="image/*" 
+                ref={fileInputRef} 
+                onChange={handleBulkImageUpload} 
+                className="hidden" 
+              />
+              <Button 
+                variant="outline" 
+                disabled={isUploadingImages}
+                onClick={() => fileInputRef.current?.click()} 
+                className="bg-white h-8 px-3 rounded-xl border-slate-200" 
+                title="Bulk Map Images by Item Code"
+              >
+                {isUploadingImages ? <Loader2 className="h-3.5 w-3.5 text-slate-400 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5 text-slate-400" />}
               </Button>
               <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-8 px-3 rounded-xl border-slate-200" title="Import CSV"><Upload className="h-3.5 w-3.5 text-slate-400" /></Button>
               <Button onClick={handleExportCSV} variant="outline" className="bg-white h-8 px-3 rounded-xl border-slate-200" title="Export CSV"><Download className="h-3.5 w-3.5 text-slate-400" /></Button>
