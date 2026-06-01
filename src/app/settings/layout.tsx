@@ -12,6 +12,7 @@ import { Card } from '@/components/ui/card';
 function SettingsSidebar() {
   const pathname = usePathname();
   const navItems = [
+    { href: '/settings/branding', label: 'Branding' },
     { href: '/settings/email-notifications', label: 'Email Notifications' },
   ];
 

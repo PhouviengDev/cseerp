@@ -42,6 +42,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useAppSettings } from '@/contexts/AppSettingsContext';
  
 interface AppLayoutProps {
   session: AuthSession | null;
@@ -152,6 +153,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
   const [openSections, setOpenSections] = useState<Set<string>>(new Set());
   const [mounted, setMounted] = useState(false);
   const { t } = useLanguage();
+  const { settings: appSettings } = useAppSettings();
   
   useEffect(() => {
     setMounted(true);
@@ -233,15 +235,21 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
     <div className="flex min-h-screen w-full bg-white" suppressHydrationWarning>
       <Sidebar collapsible="icon" className="border-none bg-slate-50/50" suppressHydrationWarning>
         <SidebarHeader className="h-24 flex items-center justify-center border-b border-slate-50 mb-2">
-          <Link href="/" className="flex items-center gap-3 group">
-            <div className="size-10 rounded-2xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
-              <Cpu className="h-6 w-6 text-white animate-in zoom-in duration-700" />
-            </div>
-            <div className="flex flex-col group-data-[collapsible=icon]:hidden">
-              <span className="text-sm font-black text-slate-900 tracking-tighter leading-none">ISA SYSTEM</span>
-              <span className="text-[10px] font-bold text-primary uppercase tracking-[0.2em] mt-1">Enterprise</span>
-            </div>
-          </Link>
+            <Link href="/" className="flex items-center gap-3 group">
+              {appSettings?.logo_url ? (
+                <div className="size-10 rounded-2xl overflow-hidden shadow-lg group-hover:scale-110 transition-transform duration-500 flex-shrink-0">
+                  <img src={appSettings.logo_url} alt="Logo" className="h-full w-full object-cover" />
+                </div>
+              ) : (
+                <div className="size-10 rounded-2xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
+                  <Cpu className="h-6 w-6 text-white animate-in zoom-in duration-700" />
+                </div>
+              )}
+              <div className="flex flex-col group-data-[collapsible=icon]:hidden">
+                <span className="text-sm font-black text-slate-900 tracking-tighter leading-none">{appSettings?.app_name || 'ISA SYSTEM'}</span>
+                <span className="text-[10px] font-bold text-primary uppercase tracking-[0.2em] mt-1">{appSettings?.app_subtitle || 'Enterprise'}</span>
+              </div>
+            </Link>
         </SidebarHeader>
         <SidebarContent className="px-3 pb-4">
           {navGroups.map((group) => (

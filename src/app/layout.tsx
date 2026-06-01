@@ -4,6 +4,8 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { LanguageProvider } from '@/contexts/LanguageContext';
+import { AppSettingsProvider } from '@/contexts/AppSettingsContext';
+import { FaviconUpdater } from '@/components/FaviconUpdater';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const notoSansLao = Noto_Sans_Lao({
@@ -31,7 +33,10 @@ export default function RootLayout({
       <body className="font-body antialiased bg-background" suppressHydrationWarning>
         <SidebarProvider>
           <LanguageProvider>
-            {children}
+            <AppSettingsProvider>
+              <FaviconUpdater />
+              {children}
+            </AppSettingsProvider>
           </LanguageProvider>
         </SidebarProvider>
         <Toaster />
