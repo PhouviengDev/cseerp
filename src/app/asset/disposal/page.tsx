@@ -94,6 +94,7 @@ import Link from 'next/link';
 import { format, isPast, isAfter, subDays } from 'date-fns';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 function AssetSkeleton() {
   return (
@@ -109,6 +110,7 @@ function AssetSkeleton() {
 
 const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: string, onSort: (id: string) => void, sortable: boolean }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const { t } = useLanguage();
 
   const style: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
@@ -129,11 +131,11 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
                   onClick={() => onSort(id)} 
                   className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
                 >
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{t(label)}</span>
                   <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
                 </button>
             ) : (
-                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 text-center">{label}</span>
+                <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400 text-center">{t(label)}</span>
             )}
         </div>
     </TableHead>
@@ -174,6 +176,7 @@ const initialColumns = [
 const COLUMN_STORAGE_KEY = 'disposalColumnsOrder_v3';
 
 export default function DisposalPage() {
+  const { t } = useLanguage();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [parts, setParts] = useState<SparePart[]>([]);
@@ -354,7 +357,7 @@ export default function DisposalPage() {
         <div className="flex justify-center">
           <Badge variant="outline" className="border-destructive/20 bg-destructive/5 text-destructive text-[10px] font-bold uppercase rounded-md py-0.5 w-fit">
             <Trash2 className="mr-1 h-2.5 w-2.5" />
-            Disposed
+            {t('Disposed')}
           </Badge>
         </div>
       );
@@ -388,15 +391,15 @@ export default function DisposalPage() {
         {/* Header Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
-            <span>Assets</span>
+            <span>{t('Assets')}</span>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-primary">Disposal</span>
+            <span className="text-primary">{t('Disposal')}</span>
           </div>
           
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <div className="space-y-1">
               <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-4">
-                Asset Disposal
+                {t('Asset Disposal')}
               </h1>
             </div>
           </div>
@@ -410,7 +413,7 @@ export default function DisposalPage() {
                 <Trash2 className="h-4 w-4 text-destructive" />
               </div>
               <div className="space-y-0 min-w-0 flex-1">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Retired Assets</p>
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{t('Retired Assets')}</p>
                 <h3 className="text-base font-bold text-slate-900">{totalRetired}</h3>
               </div>
             </CardContent>
@@ -421,7 +424,7 @@ export default function DisposalPage() {
                 <Banknote className="h-4 w-4 text-amber-600" />
               </div>
               <div className="space-y-0 min-w-0 flex-1">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Total Value</p>
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{t('Total Value')}</p>
                 <h3 className="text-base font-bold text-slate-900">{formatCurrency(totalValueRetired, 'USD')}</h3>
               </div>
             </CardContent>
@@ -432,7 +435,7 @@ export default function DisposalPage() {
                 <CalendarIcon className="h-4 w-4 text-primary" />
               </div>
               <div className="space-y-0 min-w-0 flex-1">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Last 30 Days</p>
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{t('Last 30 Days')}</p>
                 <h3 className="text-base font-bold text-primary">{recentRetired}</h3>
               </div>
             </CardContent>
@@ -444,7 +447,7 @@ export default function DisposalPage() {
             <div className="relative flex-1 w-full lg:w-auto px-1 flex items-center">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input 
-                  placeholder="Search by tag ID, name, or serial..." 
+                  placeholder={t('Search by tag ID, name, or serial...')} 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
                   className="pl-10 pr-48 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-[10px] w-full placeholder:text-[10px]" 
@@ -456,18 +459,18 @@ export default function DisposalPage() {
                     className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600"
                   >
                     <Download className="mr-1.5 h-3 w-3 text-primary" />
-                    Export
+                    {t('Export')}
                   </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 flex-1 lg:flex-none">
                         <Columns className="mr-1 h-3 w-3 text-primary" />
-                        Layout
+                        {t('Layout')}
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none">
                       <ScrollArea className="h-full">
-                        <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>
+                        <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">{t('Visible Columns')}</div>
                         {columns.map(col => (
                           <DropdownMenuCheckboxItem 
                             key={col.id} 
@@ -476,7 +479,7 @@ export default function DisposalPage() {
                             onSelect={(e) => e.preventDefault()}
                             className="rounded-xl text-xs font-medium py-2.5"
                           >
-                            {col.label}
+                            {t(col.label)}
                           </DropdownMenuCheckboxItem>
                         ))}
                       </ScrollArea>
@@ -498,7 +501,7 @@ export default function DisposalPage() {
                         <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
                       ))}
                     </SortableContext>
-                    <TableHead className="text-right pr-10 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Actions</TableHead>
+                    <TableHead className="text-right pr-10 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">{t('Actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -518,7 +521,7 @@ export default function DisposalPage() {
                       </TableRow>
                     ))
                   ) : (
-                    <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center text-muted-foreground italic">No disposed assets found in the archive.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={visibleColumns.length + 1} className="h-64 text-center text-muted-foreground italic">{t('No disposed assets found in the archive.')}</TableCell></TableRow>
                   )}
                 </TableBody>
               </Table>
@@ -530,12 +533,12 @@ export default function DisposalPage() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2 px-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Archive Scope</span>
-              <span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Archive Scope')}</span>
+              <span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} {t('Records')}</span>
             </div>
             <div className="h-4 w-px bg-slate-300 hidden sm:block" />
             <div className="flex items-center gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Rows:')}</span>
                 <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
                     <SelectTrigger className="w-[70px] h-8 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]"><SelectValue /></SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -545,11 +548,11 @@ export default function DisposalPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Previous</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">{t('Previous')}</Button>
             <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-tighter shadow-inner">
-              Page {page} of {totalPages || 1}
+              {t('Page')} {page} {t('of')} {totalPages || 1}
             </div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Next</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">{t('Next')}</Button>
           </div>
         </div>
       </div>
@@ -565,8 +568,8 @@ export default function DisposalPage() {
           <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
             <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
               <DialogHeader>
-                <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Review Retired Asset</DialogTitle>
-                <DialogDescription className="text-slate-500 font-medium pl-1">Reviewing meta-data for: <span className="text-primary font-bold">{selectedPart.item_name}</span></DialogDescription>
+                <DialogTitle className="text-3xl font-serif font-bold text-slate-900">{t('Review Retired Asset')}</DialogTitle>
+                <DialogDescription className="text-slate-500 font-medium pl-1">{t('Reviewing meta-data for:')} <span className="text-primary font-bold">{selectedPart.item_name}</span></DialogDescription>
               </DialogHeader>
             </div>
             <div className="p-8 overflow-y-auto flex-1">

@@ -53,6 +53,7 @@ import type { Project, SparePart, AssetInspection, Location, Department, Floor, 
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
 import { format } from 'date-fns';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const generateBatches = () => {
     const batches = [];
@@ -78,6 +79,7 @@ interface MultiSelectFilterProps {
 
 function MultiSelectFilter({ title, options, selectedValues, onChange }: MultiSelectFilterProps) {
     const [open, setOpen] = useState(false);
+    const { t } = useLanguage();
 
     const toggleValue = (value: string) => {
         if (selectedValues.includes(value)) {
@@ -140,7 +142,7 @@ function MultiSelectFilter({ title, options, selectedValues, onChange }: MultiSe
                 <Command>
                     <CommandInput placeholder={title} className="h-10" />
                     <CommandList>
-                        <CommandEmpty>No results found.</CommandEmpty>
+                        <CommandEmpty>{t('No results found.')}</CommandEmpty>
                         <CommandGroup>
                             {options.map((option) => {
                                 const isSelected = selectedValues.includes(option);
@@ -173,7 +175,7 @@ function MultiSelectFilter({ title, options, selectedValues, onChange }: MultiSe
                                         onSelect={() => onChange([])}
                                         className="justify-center text-center py-3 text-[10px] font-bold uppercase tracking-widest text-primary hover:bg-primary/5 cursor-pointer"
                                     >
-                                        Clear filters
+                                        {t('Clear filters')}
                                     </CommandItem>
                                 </CommandGroup>
                             </>
@@ -191,6 +193,7 @@ function InspectionsContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { toast } = useToast();
+    const { t } = useLanguage();
 
     const [loading, setLoading] = useState(true);
     const [mounted, setMounted] = useState(false);
@@ -531,13 +534,13 @@ function InspectionsContent() {
         if (!projectId) return null;
         if (projects.length === 0) return 'Loading scope...';
         const found = projects.find(p => p.id === projectId);
-        return found ? found.name : 'Unknown Project';
+        return found ? found.name : t('Unknown Project');
     }, [projectId, projects]);
 
     const activeBatchName = useMemo(() => {
         if (!batchId) return null;
         const found = inspectionBatches.find(b => b.id === batchId);
-        return found ? found.name : 'Unknown Campaign';
+        return found ? found.name : t('Unknown Campaign');
     }, [batchId]);
 
     const handleStartAudit = () => {
@@ -553,17 +556,17 @@ function InspectionsContent() {
             <div className="p-4 sm:p-6 space-y-3 bg-[#F5F2ED] min-h-full" suppressHydrationWarning>
                 <div className="space-y-2">
                     <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1">
-                        <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
+                        <Link href="/" className="hover:text-primary transition-colors">{t('Dashboard')}</Link>
                         <ChevronRight className="h-3 w-3" />
                         <span className={cn("text-primary", (batchId && projectId) ? "opacity-60" : "")}>
                             {(batchId && projectId) ? (
-                                <Link href="/inspections" className="hover:text-primary transition-colors">Inspections</Link>
-                            ) : "Inspections"}
+                                <Link href="/inspections" className="hover:text-primary transition-colors">{t('Inspections')}</Link>
+                            ) : t('Inspections')}
                         </span>
                         {(batchId && projectId) && (
                             <>
                                 <ChevronRight className="h-3 w-3" />
-                                <span className="text-primary font-bold">Audit Register</span>
+                                <span className="text-primary font-bold">{t('Audit Register')}</span>
                             </>
                         )}
                     </div>
@@ -571,17 +574,17 @@ function InspectionsContent() {
                     <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
                         <div className="space-y-0.5">
                             <h1 className="text-2xl font-serif font-bold text-slate-900 tracking-tight">
-                                {projectId && batchId ? activeBatchName : "Asset Physical Inspection"}
+                                {projectId && batchId ? activeBatchName : t('Asset Physical Inspection')}
                             </h1>
                             {projectId && batchId && (
                                 <p className="text-slate-500 text-xs font-medium">
-                                    Project Scope: <span className="text-primary font-bold">{activeProjectName}</span>
+                                    {t('Project Scope:')} <span className="text-primary font-bold">{activeProjectName}</span>
                                 </p>
                             )}
                         </div>
                         {(batchId && projectId) && (
                             <Button variant="outline" className="rounded-xl h-10 bg-white shadow-sm font-bold text-xs uppercase tracking-widest text-slate-600 border-slate-200" onClick={() => router.push('/inspections')}>
-                                Change Scope
+                                {t('Change Scope')}
                             </Button>
                         )}
                     </div>
@@ -596,7 +599,7 @@ function InspectionsContent() {
                                         <ClipboardCheck className="h-5 w-5" />
                                     </div>
                                     <div>
-                                        <CardTitle className="text-xl font-serif font-bold text-slate-900">Initiate Inspection</CardTitle>
+                                        <CardTitle className="text-xl font-serif font-bold text-slate-900">{t('Initiate Inspection')}</CardTitle>
                                     </div>
                                 </div>
                             </CardHeader>
@@ -604,11 +607,11 @@ function InspectionsContent() {
                                 <div className="space-y-4">
                                     <div className="space-y-2">
                                         <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2">
-                                            <PlusCircle className="h-3.5 w-3.5" /> Step 1: Campaign Selection
+                                            <PlusCircle className="h-3.5 w-3.5" /> {t('Step 1: Campaign Selection')}
                                         </Label>
                                         <Select value={selectedBatch} onValueChange={setSelectedBatch}>
                                             <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-2xl font-bold px-4 text-sm focus:ring-primary/20 transition-all">
-                                                <SelectValue placeholder="Select an audit batch (e.g. 2026, 2027...)" />
+                                                <SelectValue placeholder={t('Select an audit batch (e.g. 2026, 2027...)')} />
                                             </SelectTrigger>
                                             <SelectContent className="rounded-xl border-none shadow-2xl">
                                                 {inspectionBatches.map(batch => <SelectItem key={batch.id} value={batch.id} className="text-sm py-3">{batch.name}</SelectItem>)}
@@ -617,11 +620,11 @@ function InspectionsContent() {
                                     </div>
                                     <div className="space-y-2">
                                         <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2">
-                                            <Settings2 className="h-3.5 w-3.5" /> Step 2: Project Scope
+                                            <Settings2 className="h-3.5 w-3.5" /> {t('Step 2: Project Scope')}
                                         </Label>
                                         <Select value={selectedProject} onValueChange={setSelectedProject}>
                                             <SelectTrigger className="h-12 bg-slate-50/50 border-slate-200 rounded-2xl font-bold px-4 text-sm focus:ring-primary/20 transition-all">
-                                                <SelectValue placeholder="Select target project..." />
+                                                <SelectValue placeholder={t('Select target project...')} />
                                             </SelectTrigger>
                                             <SelectContent className="rounded-xl border-none shadow-2xl">
                                                 {projects.map(p => <SelectItem key={p.id} value={p.id} className="text-sm py-3">{p.name}</SelectItem>)}
@@ -638,7 +641,7 @@ function InspectionsContent() {
                                     )}
                                     disabled={!selectedBatch || !selectedProject}
                                 >
-                                    Proceed to Register <ArrowRight className="ml-3 h-5 w-5" />
+                                    {t('Proceed to Register')} <ArrowRight className="ml-3 h-5 w-5" />
                                 </Button>
                             </CardContent>
                         </Card>
@@ -648,15 +651,15 @@ function InspectionsContent() {
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5">
                             <Card className="rounded-[1.25rem] border-none shadow-sm bg-white p-2 flex items-center gap-3">
                                 <div className="size-8 rounded-lg bg-primary/5 text-primary flex items-center justify-center shadow-inner"><Package className="h-4 w-4" /></div>
-                                <div><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-tight">Scope Range</p><h3 className="text-lg font-bold leading-tight">{projectAssets.length} Assets</h3></div>
+                                <div><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-tight">{t('Scope Range')}</p><h3 className="text-lg font-bold leading-tight">{projectAssets.length} {t('Assets')}</h3></div>
                             </Card>
                             <Card className="rounded-[1.25rem] border-none shadow-sm bg-white p-2 flex items-center gap-3">
                                 <div className="size-8 rounded-lg bg-success/5 text-success flex items-center justify-center shadow-inner"><CheckCircle2 className="h-4 w-4" /></div>
-                                <div><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-tight">Inspected</p><h3 className="text-lg font-bold text-success leading-tight">{inspectedIds.size} <span className="text-[9px] font-bold text-slate-300">/ {progressPercent.toFixed(0)}%</span></h3></div>
+                                <div><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-tight">{t('Inspected')}</p><h3 className="text-lg font-bold text-success leading-tight">{inspectedIds.size} <span className="text-[9px] font-bold text-slate-300">/ {progressPercent.toFixed(0)}%</span></h3></div>
                             </Card>
                             <Card className="rounded-[1.25rem] border-none shadow-sm bg-white p-2 flex items-center gap-3">
                                 <div className="size-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shadow-inner"><Clock className="h-4 w-4" /></div>
-                                <div><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-tight">Pending</p><h3 className="text-lg font-bold text-amber-600 leading-tight">{projectAssets.length - inspectedIds.size}</h3></div>
+                                <div><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-tight">{t('Pending')}</p><h3 className="text-lg font-bold text-amber-600 leading-tight">{projectAssets.length - inspectedIds.size}</h3></div>
                             </Card>
                         </div>
 
@@ -664,7 +667,7 @@ function InspectionsContent() {
                             <div className="relative flex-1 w-full px-1 flex items-center">
                                 <Search className="absolute left-5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                                 <Input
-                                    placeholder="Search tag ID, name, or serial..."
+                                    placeholder={t('Search tag ID, name, or serial...')}
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     className="pl-11 h-10 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-xs w-full"
@@ -672,9 +675,9 @@ function InspectionsContent() {
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto px-1">
-                                <MultiSelectFilter title="Group" options={filterOptions.groups} selectedValues={selectedGroups} onChange={setSelectedGroups} />
-                                <MultiSelectFilter title="Dept" options={filterOptions.departments} selectedValues={selectedDepartments} onChange={setSelectedDepartments} />
-                                <MultiSelectFilter title="Site" options={filterOptions.locations} selectedValues={selectedLocations} onChange={setSelectedLocations} />
+                                <MultiSelectFilter title={t('Group')} options={filterOptions.groups} selectedValues={selectedGroups} onChange={setSelectedGroups} />
+                                <MultiSelectFilter title={t('Dept')} options={filterOptions.departments} selectedValues={selectedDepartments} onChange={setSelectedDepartments} />
+                                <MultiSelectFilter title={t('Site')} options={filterOptions.locations} selectedValues={selectedLocations} onChange={setSelectedLocations} />
                                 <Button
                                     variant="outline"
                                     size="sm"
@@ -682,15 +685,15 @@ function InspectionsContent() {
                                     className="h-10 w-full lg:w-auto border-none bg-white shadow-sm rounded-xl font-bold text-[10px] uppercase tracking-widest text-slate-600 hover:bg-slate-50 hover:text-primary transition-all shadow-sm flex-1 lg:flex-none"
                                 >
                                     <Download className="mr-2 h-4 w-4 opacity-60" />
-                                    Export
+                                    {t('Export')}
                                 </Button>
                             </div>
                         </div>
 
                         <Tabs defaultValue="list" value={activeTab} onValueChange={setActiveTab} className="w-full">
                             <TabsList className="bg-slate-200/50 p-1.5 w-full grid grid-cols-2 gap-1 rounded-2xl mb-2 h-auto sm:h-12">
-                                <TabsTrigger value="list" className="gap-2 px-6 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all h-full"><ClipboardList className="h-3.5 w-3.5" /> Asset Register</TabsTrigger>
-                                <TabsTrigger value="scanner" className="gap-2 px-6 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all h-full"><ScanLine className="h-3.5 w-3.5" /> Multiple Scan</TabsTrigger>
+                                <TabsTrigger value="list" className="gap-2 px-6 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all h-full"><ClipboardList className="h-3.5 w-3.5" /> {t('Asset Register')}</TabsTrigger>
+                                <TabsTrigger value="scanner" className="gap-2 px-6 rounded-xl text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all h-full"><ScanLine className="h-3.5 w-3.5" /> {t('Multiple Scan')}</TabsTrigger>
                             </TabsList>
 
                             <TabsContent value="list" className="space-y-3">
@@ -699,10 +702,10 @@ function InspectionsContent() {
                                         <Table>
                                             <TableHeader className="bg-slate-50/50 h-12">
                                                 <TableRow className="hover:bg-transparent border-b border-slate-100">
-                                                    <TableHead className="px-4 sm:px-8 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Inspection Status</TableHead>
-                                                    <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Identity</TableHead>
-                                                    <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Placement Context</TableHead>
-                                                    <TableHead className="text-right pr-4 sm:pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Execution</TableHead>
+                                                    <TableHead className="px-4 sm:px-8 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">{t('Inspection Status')}</TableHead>
+                                                    <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">{t('Identity')}</TableHead>
+                                                    <TableHead className="text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">{t('Placement Context')}</TableHead>
+                                                    <TableHead className="text-right pr-4 sm:pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">{t('Execution')}</TableHead>
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
@@ -713,7 +716,7 @@ function InspectionsContent() {
                                                             <TableCell className="px-4 sm:px-8">
                                                                 <div className="flex justify-center">
                                                                     <Badge variant={isDone ? "success" : "outline"} className="text-[9px] uppercase font-bold tracking-widest px-3 py-1 rounded-md border-none shadow-sm">
-                                                                        {isDone ? <Check className="h-3 w-3 mr-1.5" /> : null}{isDone ? "Inspected" : "Pending"}
+                                                                        {isDone ? <Check className="h-3 w-3 mr-1.5" /> : null}{isDone ? t('Inspected') : t('Pending')}
                                                                     </Badge>
                                                                 </div>
                                                             </TableCell>
@@ -730,12 +733,12 @@ function InspectionsContent() {
                                                             <TableCell>
                                                                 <div className="space-y-1 text-center">
                                                                     <div className="flex items-center gap-2.5 text-xs font-bold text-slate-600 justify-center">
-                                                                        <MapPin className="h-3.5 w-3.5 text-primary/40" /> {asset.locations?.name || 'Unassigned Site'}
+                                                                        <MapPin className="h-3.5 w-3.5 text-primary/40" /> {asset.locations?.name || t('Unassigned Site')}
                                                                     </div>
                                                                     <div className="hidden sm:flex items-center gap-2 text-[10px] text-slate-400 font-medium justify-center">
-                                                                        <Building className="h-3.5 w-3.5 opacity-50" /> {asset.departments?.name || 'N/A'}
+                                                                        <Building className="h-3.5 w-3.5 opacity-50" /> {asset.departments?.name || t('N/A')}
                                                                         <span className="mx-1">•</span>
-                                                                        <Layers className="h-3.5 w-3.5 opacity-50" /> {asset.floors?.name || 'N/A'}
+                                                                        <Layers className="h-3.5 w-3.5 opacity-50" /> {asset.floors?.name || t('N/A')}
                                                                     </div>
                                                                 </div>
                                                             </TableCell>
@@ -743,7 +746,7 @@ function InspectionsContent() {
                                                                 <div className="flex items-center justify-center gap-2">
                                                                     <Button asChild variant={isDone ? "outline" : "default"} size="sm" className="rounded-xl h-9 px-4 sm:px-5 font-bold text-[10px] uppercase tracking-widest shadow-lg">
                                                                         <Link href={`/inspections/asset/${asset.id}?batchId=${batchId}&projectId=${projectId}`}>
-                                                                            <span className="hidden sm:inline">{isDone ? "Review" : "Inspect"} </span><ArrowRight className="ml-0 sm:ml-2 h-3 w-3" />
+                                                                            <span className="hidden sm:inline">{isDone ? t('Review') : t('Inspect')} </span><ArrowRight className="ml-0 sm:ml-2 h-3 w-3" />
                                                                         </Link>
                                                                     </Button>
                                                                     {isDone && (
@@ -754,7 +757,7 @@ function InspectionsContent() {
                                                         </TableRow>
                                                     )
                                                 }) : (
-                                                    <TableRow><TableCell colSpan={4} className="h-64 text-center text-muted-foreground italic">No assets found in scope.</TableCell></TableRow>
+                                                    <TableRow><TableCell colSpan={4} className="h-64 text-center text-muted-foreground italic">{t('No assets found in scope.')}</TableCell></TableRow>
                                                 )}
                                             </TableBody>
                                         </Table>
@@ -762,7 +765,7 @@ function InspectionsContent() {
                                 </Card>
                                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
                                     <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                                        Showing {filteredAssets.length === 0 ? 0 : (page - 1) * rowsPerPage + 1} to {Math.min(page * rowsPerPage, filteredAssets.length)} of <span className="text-slate-900">{filteredAssets.length}</span> Records
+                                        {t('Showing')} {filteredAssets.length === 0 ? 0 : (page - 1) * rowsPerPage + 1} {t('to')} {Math.min(page * rowsPerPage, filteredAssets.length)} {t('of')} <span className="text-slate-900">{filteredAssets.length}</span> {t('Records')}
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
@@ -773,9 +776,9 @@ function InspectionsContent() {
                                                 {[10, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)} className="text-xs">{v} / page</SelectItem>)}
                                             </SelectContent>
                                         </Select>
-                                        <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-4 sm:px-5 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Previous</Button>
-                                        <div className="h-10 px-3 sm:px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] uppercase tracking-widest shadow-inner">Page {page} of {totalPages || 1}</div>
-                                        <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages || totalPages === 0} className="h-10 px-4 sm:px-5 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Next</Button>
+                                        <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-4 sm:px-5 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>{t('Previous')}</Button>
+                                        <div className="h-10 px-3 sm:px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] uppercase tracking-widest shadow-inner">{t('Page')} {page} {t('of')} {totalPages || 1}</div>
+                                        <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages || totalPages === 0} className="h-10 px-4 sm:px-5 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>{t('Next')}</Button>
                                     </div>
                                 </div>
                             </TabsContent>
@@ -784,8 +787,8 @@ function InspectionsContent() {
                                 <Card className="max-w-3xl mx-auto rounded-[1.5rem] sm:rounded-[2.5rem] border-none shadow-2xl bg-white overflow-hidden p-4 sm:p-8 space-y-6 sm:space-y-8 relative">
                                     <div className="text-center space-y-2">
                                         <div className="size-16 rounded-[2rem] bg-primary/10 flex items-center justify-center mx-auto mb-4 text-primary animate-pulse"><ScanLine className="h-8 w-8" /></div>
-                                        <CardTitle className="text-2xl font-serif font-bold text-slate-900">High-Precision Scanner</CardTitle>
-                                        <CardDescription className="max-w-xs mx-auto text-xs sm:text-sm">Position an asset barcode or serial within the frame.</CardDescription>
+                                        <CardTitle className="text-2xl font-serif font-bold text-slate-900">{t('High-Precision Scanner')}</CardTitle>
+                                        <CardDescription className="max-w-xs mx-auto text-xs sm:text-sm">{t('Position an asset barcode or serial within the frame.')}</CardDescription>
                                     </div>
                                     <div className="relative aspect-video rounded-[1.5rem] sm:rounded-[2.5rem] overflow-hidden bg-slate-900 border-4 sm:border-8 border-slate-50 shadow-2xl">
                                         <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted />
@@ -802,7 +805,7 @@ function InspectionsContent() {
                                                 size="lg" 
                                                 className="rounded-2xl px-8 shadow-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest active:scale-95 transition-all h-14"
                                             >
-                                                Done
+                                                {t('Done')}
                                             </Button>
                                         </div>
                                         
@@ -816,7 +819,7 @@ function InspectionsContent() {
                                         </div>
                                     </div>
                                     <div className="flex justify-center pt-2 sm:pt-4">
-                                        <Button variant="outline" size="lg" onClick={startScanner} className="rounded-2xl h-12 sm:h-14 px-6 sm:px-10 border-slate-200 font-bold text-xs uppercase tracking-widest shadow-lg"><RotateCcw className="mr-3 h-4 w-4" /> Re-Initialize Lens</Button>
+                                        <Button variant="outline" size="lg" onClick={startScanner} className="rounded-2xl h-12 sm:h-14 px-6 sm:px-10 border-slate-200 font-bold text-xs uppercase tracking-widest shadow-lg"><RotateCcw className="mr-3 h-4 w-4" /> {t('Re-Initialize Lens')}</Button>
                                     </div>
                                 </Card>
                             </TabsContent>

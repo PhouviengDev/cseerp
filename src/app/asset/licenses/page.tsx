@@ -80,6 +80,7 @@ import { LicenseForm } from '@/components/LicenseForm';
 import { AssignLicenseDialog } from '@/components/AssignLicenseDialog';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   DndContext,
@@ -131,6 +132,7 @@ type ColumnTemplate = {
 };
 
 const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: string, onSort: (id: string) => void, sortable: boolean }) => {
+  const { t } = useLanguage();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
 
   const style: React.CSSProperties = {
@@ -152,11 +154,11 @@ const SortableHeader = ({ id, label, onSort, sortable }: { id: string, label: st
                   onClick={() => onSort(id)} 
                   className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
                 >
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center line-clamp-1">{t(label)}</span>
                   <ArrowUpDown className="absolute right-2 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
                 </button>
             ) : (
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-2 mx-auto text-center">{label}</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-2 mx-auto text-center">{t(label)}</span>
             )}
         </div>
     </TableHead>
@@ -179,6 +181,7 @@ function LicensesSkeleton() {
 }
 
 function LicensesPageContent() {
+  const { t } = useLanguage();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [licenses, setLicenses] = useState<LicenseWithRelations[]>([]);
@@ -624,19 +627,19 @@ function LicensesPageContent() {
         {/* Header Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
-            <span>Assets</span>
+            <span>{t('Assets')}</span>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-primary">Licenses</span>
+            <span className="text-primary">{t('Licenses')}</span>
           </div>
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <div className="space-y-1">
               <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-4">
-                Software Licenses
+                {t('Software Licenses')}
               </h1>
             </div>
             <div className="flex items-center gap-3 w-full lg:w-auto">
               <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none shadow-md rounded-xl h-8 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] uppercase tracking-widest">
-                <PlusCircle className="mr-2 h-4 w-4" /> New
+                <PlusCircle className="mr-2 h-4 w-4" /> {t('New')}
               </Button>
             </div>
           </div>
@@ -650,7 +653,7 @@ function LicensesPageContent() {
                 <Ticket className="h-4.5 w-4.5 text-primary" />
               </div>
               <div className="space-y-0.5">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Licenses</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('Total Licenses')}</p>
                 <h3 className="text-xl font-bold text-slate-900 leading-tight">{totalAssetsCount}</h3>
               </div>
             </CardContent>
@@ -661,7 +664,7 @@ function LicensesPageContent() {
                 <Users className="h-4.5 w-4.5 text-success" />
               </div>
               <div className="space-y-0.5">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Active Seats</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('Active Seats')}</p>
                 <h3 className="text-xl font-bold text-success leading-tight">{assignedSeatsTotal} <span className="text-sm font-bold text-slate-300">/ {totalSeatsCount}</span></h3>
               </div>
             </CardContent>
@@ -675,7 +678,7 @@ function LicensesPageContent() {
                 <ShieldAlert className={cn("h-4.5 w-4.5", alertCount > 0 ? "text-destructive" : "text-slate-200")} />
               </div>
               <div className="space-y-0.5">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Expiry Alerts</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('Expiry Alerts')}</p>
                 <h3 className={cn("text-xl font-bold leading-tight", alertCount > 0 ? "text-destructive" : "text-slate-900")}>{alertCount}</h3>
               </div>
             </CardContent>
@@ -687,7 +690,7 @@ function LicensesPageContent() {
             <div className="relative flex-1 w-full flex items-center px-1">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input 
-                  placeholder="Search license name, vendor or ID..." 
+                  placeholder={t("Search license name, vendor or ID...")} 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
                   className="pl-10 pr-64 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px]" 
@@ -700,18 +703,18 @@ function LicensesPageContent() {
                     className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600"
                   >
                     <Download className="mr-1.5 h-3 w-3 text-primary" />
-                    Export
+                    {t('Export')}
                   </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="outline" className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600">
                         <Columns className="mr-1 h-3 w-3 text-primary" />
-                        Layout
+                        {t('Layout')}
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none">
                       <ScrollArea className="h-full">
-                        <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>
+                        <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">{t('Visible Columns')}</div>
                         {columns.map(col => (
                           <DropdownMenuCheckboxItem 
                             key={col.id} 
@@ -720,7 +723,7 @@ function LicensesPageContent() {
                             onSelect={(e) => e.preventDefault()}
                             className="rounded-xl text-xs font-medium py-2.5"
                           >
-                            {col.label}
+                            {t(col.label)}
                           </DropdownMenuCheckboxItem>
                         ))}
                       </ScrollArea>
@@ -733,8 +736,8 @@ function LicensesPageContent() {
                         <div className="flex items-center">
                           <List className="h-3 w-3 mr-1 text-primary" />
                           <span className="truncate">
-                            {selectedTemplateId === 'default' ? 'D-View' : 
-                             selectedTemplateId === 'custom' ? 'Custom' : 
+                            {selectedTemplateId === 'default' ? t('Default View') : 
+                             selectedTemplateId === 'custom' ? t('Custom View') : 
                              savedTemplates.find(t => t.id === selectedTemplateId)?.name || 'View'}
                           </span>
                         </div>
@@ -743,11 +746,11 @@ function LicensesPageContent() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="w-[240px] p-2 rounded-2xl shadow-xl border-none">
                       <DropdownMenuItem onClick={() => handleApplyTemplate('default')} className="rounded-xl text-xs py-2.5 font-semibold">
-                        Default View
+                        {t('Default View')}
                       </DropdownMenuItem>
                       {selectedTemplateId === 'custom' && (
                         <DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">
-                          Unsaved Custom Layout
+                          {t('Unsaved Custom View')}
                         </DropdownMenuItem>
                       )}
                       {savedTemplates.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
@@ -771,7 +774,7 @@ function LicensesPageContent() {
                       ))}
                       <DropdownMenuSeparator className="bg-slate-50" />
                       <DropdownMenuItem onClick={() => setSaveTemplateDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold">
-                        <Save className="h-4 w-4 mr-2" /> Save Current View
+                        <Save className="h-4 w-4 mr-2" /> {t('Save Current View')}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -782,10 +785,10 @@ function LicensesPageContent() {
               <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-auto">
                 <TabsList className="bg-transparent h-7 p-0 gap-1">
                   <TabsTrigger value="list" className="rounded-lg h-6 px-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
-                    <List className="h-3 w-3 mr-1.5" /> List
+                    <List className="h-3 w-3 mr-1.5" /> {t('List')}
                   </TabsTrigger>
                   <TabsTrigger value="grid" className="rounded-lg h-6 px-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
-                    <LayoutGrid className="h-3 w-3 mr-1.5" /> Grid
+                    <LayoutGrid className="h-3 w-3 mr-1.5" /> {t('Grid')}
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
@@ -805,7 +808,7 @@ function LicensesPageContent() {
                           <SortableHeader key={column.id} id={column.id} label={column.label} onSort={handleSort} sortable={column.sortable} />
                         ))}
                       </SortableContext>
-                      <TableHead className="text-right pr-10 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Actions</TableHead>
+                      <TableHead className="text-right pr-10 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">{t('Actions')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -833,8 +836,8 @@ function LicensesPageContent() {
                               <Ticket className="h-8 w-8 text-slate-200" />
                             </div>
                             <div className="space-y-1">
-                              <p className="font-bold text-slate-900">No licenses found</p>
-                              <p className="text-xs text-slate-400 max-w-[240px] mx-auto">Try adjusting your filters or adding a new software license to the system.</p>
+                              <p className="font-bold text-slate-900">{t('No licenses found')}</p>
+                              <p className="text-xs text-slate-400 max-w-[240px] mx-auto">{t('Try adjusting your filters or adding a new software license to the system.')}</p>
                             </div>
                           </div>
                         </TableCell>
@@ -868,7 +871,7 @@ function LicensesPageContent() {
                       </div>
                       <div className="flex flex-col items-end gap-1.5">
                         <Badge variant={expired ? 'destructive' : 'success'} className="text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 border-none shadow-sm">
-                          {expired ? 'Expired' : 'Active'}
+                          {expired ? t('Expired') : t('Active')}
                         </Badge>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -877,10 +880,10 @@ function LicensesPageContent() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl w-40 p-1.5">
-                            <DropdownMenuItem onClick={() => openEditDialog(license)} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />Edit Record</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => openAssignDialog(license)} className="rounded-lg text-xs py-2"><ArrowUpRight className="h-3.5 w-3.5 mr-2" />Manage Seats</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openEditDialog(license)} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />{t('Edit Record')}</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openAssignDialog(license)} className="rounded-lg text-xs py-2"><ArrowUpRight className="h-3.5 w-3.5 mr-2" />{t('Manage Seats')}</DropdownMenuItem>
                             <DropdownMenuSeparator className="bg-slate-50" />
-                            <DropdownMenuItem onClick={() => openDeleteDialog(license)} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />Delete License</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => openDeleteDialog(license)} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />{t('Delete License')}</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
@@ -889,28 +892,28 @@ function LicensesPageContent() {
                     <CardContent className="p-4 space-y-4 flex-1 flex flex-col">
                       <div className="space-y-1">
                         <h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1 text-sm text-center">{license.name}</h3>
-                        <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider text-center">{license.manufacturer || 'Unknown Vendor'}</p>
+                        <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider text-center">{license.manufacturer || t('Unknown Vendor')}</p>
                       </div>
 
                       <div className="space-y-2 bg-slate-50/50 p-3 rounded-xl border border-slate-100/50">
                         <div className="flex justify-between items-end text-[9px] font-bold uppercase tracking-widest text-slate-400">
-                          <span>Utilization</span>
+                          <span>{t('Utilization')}</span>
                           <span className="text-primary">{util.toFixed(0)}%</span>
                         </div>
                         <Progress value={util} className="h-1 bg-slate-200/50" />
                         <div className="flex justify-between text-[8px] font-bold text-slate-500 uppercase tracking-tighter">
-                          <span className="flex items-center gap-1"><Users className="h-2.5 w-2.5" /> {assigned} Assigned</span>
-                          <span>{available} Free</span>
+                          <span className="flex items-center gap-1"><Users className="h-2.5 w-2.5" /> {assigned} {t('Assigned')}</span>
+                          <span>{available} {t('Free')}</span>
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-3 text-[9px] font-bold text-slate-400 uppercase tracking-widest">
                         <div className="space-y-0.5 text-center">
-                          <p className="flex items-center gap-1 justify-center"><CalendarIcon className="h-2.5 w-2.5 opacity-60" /> Expiry</p>
-                          <p className="text-slate-900 truncate">{expDate ? format(expDate, 'MMM d, yyyy') : 'Indefinite'}</p>
+                          <p className="flex items-center gap-1 justify-center"><CalendarIcon className="h-2.5 w-2.5 opacity-60" /> {t('Expiry')}</p>
+                          <p className="text-slate-900 truncate">{expDate ? format(expDate, 'MMM d, yyyy') : t('Indefinite')}</p>
                         </div>
                         <div className="space-y-0.5 text-center">
-                          <p className="flex items-center gap-1 justify-center"><ShieldCheck className="h-2.5 w-2.5 opacity-60" /> Cost</p>
+                          <p className="flex items-center gap-1 justify-center"><ShieldCheck className="h-2.5 w-2.5 opacity-60" /> {t('Cost')}</p>
                           <p className="text-slate-900 truncate">{license.purchase_cost ? `$${license.purchase_cost.toLocaleString()}` : '-'}</p>
                         </div>
                       </div>
@@ -921,7 +924,7 @@ function LicensesPageContent() {
                           onClick={() => openAssignDialog(license)}
                           disabled={available <= 0}
                         >
-                          <Users className="h-3.5 w-3.5 mr-1.5" /> Assign Seat
+                          <Users className="h-3.5 w-3.5 mr-1.5" /> {t('Assign Seat')}
                         </Button>
                       </div>
                     </CardContent>
@@ -931,7 +934,7 @@ function LicensesPageContent() {
             ) : (
               <div className="col-span-full h-64 flex flex-col items-center justify-center bg-white/50 rounded-[2.5rem] border border-dashed border-slate-200">
                 <Ticket className="h-10 w-10 text-slate-200 mb-2" />
-                <p className="text-sm font-medium text-slate-400">No licenses matching current filters.</p>
+                <p className="text-sm font-medium text-slate-400">{t('No licenses matching current filters.')}</p>
               </div>
             )}
           </div>
@@ -941,12 +944,12 @@ function LicensesPageContent() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Inventory</span>
-              <span className="font-bold text-slate-900">{filteredAndSortedLicenses.length} Records</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Inventory')}</span>
+              <span className="font-bold text-slate-900">{filteredAndSortedLicenses.length} {t('Records')}</span>
             </div>
             <div className="h-4 w-px bg-slate-300 hidden sm:block" />
             <div className="flex items-center gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Rows:')}</span>
                 <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
                     <SelectTrigger className="w-[60px] h-8 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]"><SelectValue /></SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -956,11 +959,11 @@ function LicensesPageContent() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Previous</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>{t('Previous')}</Button>
             <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-widest shadow-inner">
-              Page {page} of {totalPages || 1}
+              {t('Page')} {page} {t('of')} {totalPages || 1}
             </div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>Next</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest" suppressHydrationWarning>{t('Next')}</Button>
           </div>
         </div>
       </div>
@@ -969,11 +972,11 @@ function LicensesPageContent() {
       <Dialog open={isSaveTemplateDialogOpen} onOpenChange={setSaveTemplateDialogOpen}>
         <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Column Template</DialogTitle>
-            <DialogDescription className="font-medium text-slate-500">Save the current column visibility and order as a reusable preset view.</DialogDescription>
+            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{t('Save Current View')}</DialogTitle>
+            <DialogDescription className="font-medium text-slate-500">{t('Preserve your current column selection and scaling as a reusable template.')}</DialogDescription>
           </DialogHeader>
           <div className="py-6 space-y-2">
-            <Label htmlFor="templateName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Template Name</Label>
+            <Label htmlFor="templateName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">{t('Save View Layout')}</Label>
             <Input 
               id="templateName" 
               placeholder="e.g. IT Audit View" 
@@ -983,8 +986,8 @@ function LicensesPageContent() {
             />
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="ghost" onClick={() => setSaveTemplateDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest">Cancel</Button>
-            <Button onClick={handleSaveTemplate} disabled={!newTemplateName.trim()} className="rounded-xl px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest">Save View</Button>
+            <Button variant="ghost" onClick={() => setSaveTemplateDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest">{t('Reset')}</Button>
+            <Button onClick={handleSaveTemplate} disabled={!newTemplateName.trim()} className="rounded-xl px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest">{t('Save View')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -993,8 +996,8 @@ function LicensesPageContent() {
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
           <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
             <DialogHeader>
-              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">New License</DialogTitle>
-              <DialogDescription className="text-slate-500 font-medium">Add a new software entitlement to the organization inventory.</DialogDescription>
+              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">{t('New Asset')}</DialogTitle>
+              <DialogDescription className="text-slate-500 font-medium">{t('Add a new software entitlement to the organization inventory.')}</DialogDescription>
             </DialogHeader>
           </div>
           <div className="p-8 overflow-y-auto flex-1">
@@ -1009,11 +1012,11 @@ function LicensesPageContent() {
             <DialogContent className="max-w-3xl rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
               <div className="bg-slate-50 p-8 border-b border-slate-100">
                 <DialogHeader>
-                  <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Manage Seats: {selectedLicense.name}</DialogTitle>
+                  <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{t('Manage')} {t('Seat Inventory')}: {selectedLicense.name}</DialogTitle>
                   <DialogDescription className="mt-2">
                     <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
                       <Users className="h-3.5 w-3.5" />
-                      {selectedLicense.total_seats - (selectedLicense.assignments?.length || 0)} seats remaining
+                      {selectedLicense.total_seats - (selectedLicense.assignments?.length || 0)} {t('Free')}
                     </span>
                   </DialogDescription>
                 </DialogHeader>
@@ -1028,8 +1031,8 @@ function LicensesPageContent() {
             <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
               <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
                 <DialogHeader>
-                  <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit License Record</DialogTitle>
-                  <DialogDescription className="font-medium text-slate-500">Updating metadata for: <span className="text-primary font-bold">{selectedLicense.name}</span></DialogDescription>
+                  <DialogTitle className="text-3xl font-serif font-bold text-slate-900">{t('Edit Asset')}</DialogTitle>
+                  <DialogDescription className="font-medium text-slate-500">{t('Update technical metadata for')}: <span className="text-primary font-bold">{selectedLicense.name}</span></DialogDescription>
                 </DialogHeader>
               </div>
               <div className="p-8 overflow-y-auto flex-1">
@@ -1045,15 +1048,15 @@ function LicensesPageContent() {
                       <Trash2 className="h-8 w-8 text-destructive" />
                     </div>
                     <div className="space-y-2">
-                      <AlertDialogTitle className="text-2xl font-bold text-slate-900">Permanently delete license?</AlertDialogTitle>
+                      <AlertDialogTitle className="text-2xl font-bold text-slate-900">{t('Delete Asset?')}</AlertDialogTitle>
                       <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
-                        This will remove <strong>"{selectedLicense.name}"</strong> and all its associated seat assignment records. This action is final and cannot be reversed.
+                        {t('This will permanently remove')} <strong>"{selectedLicense.name}"</strong> {t('and all its associated seat assignment records. This action is final and cannot be reversed.')}
                       </AlertDialogDescription>
                     </div>
                   </AlertDialogHeader>
                   <AlertDialogFooter className="mt-10 gap-3">
-                    <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">Keep License</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Delete Permanently</AlertDialogAction>
+                    <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">{t('Keep Record')}</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">{t('Delete Permanently')}</AlertDialogAction>
                   </AlertDialogFooter>
               </AlertDialogContent>
           </AlertDialog>

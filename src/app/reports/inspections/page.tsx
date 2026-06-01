@@ -41,6 +41,7 @@ import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 // Dynamic Campaign Generator helper (matches inspections/page.tsx)
 const generateBatches = () => {
@@ -59,6 +60,7 @@ const generateBatches = () => {
 const inspectionBatches = generateBatches();
 
 export default function InspectionReportPage() {
+  const { t } = useLanguage();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
@@ -133,7 +135,7 @@ export default function InspectionReportPage() {
 
   const handleExport = () => {
     if (filteredInspections.length === 0) {
-      toast({ title: 'No data to export' });
+      toast({ title: t('No data to export') });
       return;
     }
 
@@ -161,7 +163,7 @@ export default function InspectionReportPage() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast({ title: 'Report Exported Successfully' });
+    toast({ title: t('Report Exported Successfully') });
   };
 
   const getRatingColor = (rating?: string) => {
@@ -200,10 +202,10 @@ export default function InspectionReportPage() {
           <Icon className="h-4 w-4" />
         </div>
         <div className="space-y-0.5">
-          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
+          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{t(label)}</p>
           <div className="flex items-baseline gap-2">
             <h3 className="text-xl font-bold text-slate-900 leading-tight">{value}</h3>
-            {sublabel && <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{sublabel}</span>}
+            {sublabel && <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter">{t(sublabel)}</span>}
           </div>
         </div>
       </CardContent>
@@ -216,11 +218,11 @@ export default function InspectionReportPage() {
         {/* Header Section */}
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1">
-            <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
+            <Link href="/" className="hover:text-primary transition-colors">{t('Dashboard')}</Link>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-primary">Reports</span>
+            <span className="text-primary">{t('Reports')}</span>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-primary opacity-60">Inspection Log</span>
+            <span className="text-primary opacity-60">{t('Inspection Log')}</span>
           </div>
           
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
@@ -228,7 +230,7 @@ export default function InspectionReportPage() {
               <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
                 <ClipboardCheck className="h-6 w-6 text-primary" />
               </div>
-              Inspection Report
+              {t('Inspection Report')}
             </h1>
           </div>
         </div>
@@ -264,7 +266,7 @@ export default function InspectionReportPage() {
             <div className="relative flex-1 min-w-[240px]">
               <Search className="absolute left-5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <Input 
-                placeholder="Search by asset name, tag ID, or inspector..." 
+                placeholder={t('Search by asset name, tag ID, or inspector...')} 
                 value={searchQuery} 
                 onChange={(e) => setSearchQuery(e.target.value)} 
                 className="pl-11 h-10 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-xs font-medium placeholder:text-[10px]" 
@@ -275,10 +277,10 @@ export default function InspectionReportPage() {
               <CalendarIcon className="h-3.5 w-3.5 text-slate-400 shrink-0" />
               <Select value={selectedBatchId} onValueChange={setSelectedBatchId}>
                 <SelectTrigger className="h-9 border-none shadow-none bg-transparent font-bold text-[10px] uppercase tracking-widest text-slate-600 min-w-[120px] focus:ring-0 p-0">
-                  <SelectValue placeholder="Audit Campaign" />
+                  <SelectValue placeholder={t('Audit Campaign')} />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">
-                  <SelectItem value="all" className="text-xs">All Campaigns</SelectItem>
+                  <SelectItem value="all" className="text-xs">{t('All Campaigns')}</SelectItem>
                   {inspectionBatches.map(batch => (
                     <SelectItem key={batch.id} value={batch.id} className="text-xs">{batch.name}</SelectItem>
                   ))}
@@ -292,7 +294,7 @@ export default function InspectionReportPage() {
               className="rounded-xl h-10 px-5 bg-white border-slate-200 shadow-sm hover:bg-slate-50 hover:text-primary font-bold text-xs uppercase tracking-widest active:scale-95 transition-all ml-auto sm:ml-0"
             >
               <Download className="mr-2 h-4 w-4 text-slate-600" /> 
-              <span className="hidden sm:inline">Export</span>
+              <span className="hidden sm:inline">{t('Export')}</span>
             </Button>
           </div>
         </div>
@@ -304,13 +306,13 @@ export default function InspectionReportPage() {
               <Table>
                 <TableHeader className="bg-slate-50/50 h-12">
                   <TableRow className="hover:bg-transparent border-b border-slate-100 h-14">
-                    <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Date & Time</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Asset Identity</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inspection Status</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Condition Rating</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Site Verification</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inspector</TableHead>
-                    <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Evidence</TableHead>
+                    <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Date & Time')}</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Asset Identity')}</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Inspection Status')}</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Condition Rating')}</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Site Verification')}</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Inspector')}</TableHead>
+                    <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">{t('Evidence')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -329,13 +331,13 @@ export default function InspectionReportPage() {
                                 href={`/asset/${item.asset_id}`} 
                                 className="font-bold text-sm text-slate-900 hover:text-primary transition-colors flex items-center gap-1 group/link"
                             >
-                                {item.asset_parts?.item_name || 'Generic Asset'}
+                                {item.asset_parts?.item_name || t('Generic Asset')}
                                 <ExternalLink className="h-3 w-3 opacity-0 group-hover/link:opacity-100 transition-opacity" />
                             </Link>
                             <div className="flex items-center gap-2">
-                              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-tighter">TAG: {item.asset_parts?.item_code}</span>
+                              <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-tighter">{t('TAG:')} {item.asset_parts?.item_code}</span>
                               <span className="text-[10px] text-slate-200">|</span>
-                              <span className="text-[10px] text-slate-400 font-medium italic">{item.projects?.name || 'Internal'}</span>
+                              <span className="text-[10px] text-slate-400 font-medium italic">{item.projects?.name ? item.projects.name : t('Internal')}</span>
                             </div>
                           </div>
                         </TableCell>
@@ -343,7 +345,7 @@ export default function InspectionReportPage() {
                           <div className="flex justify-center">
                             <Badge variant={item.status === 'Found' ? 'success' : 'destructive'} className="text-[9px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-md border-none shadow-sm">
                               {item.status === 'Found' ? <CheckCircle2 className="h-3 w-3 mr-1.5" /> : <XCircle className="h-3 w-3 mr-1.5" />}
-                              {item.status}
+                              {t(item.status)}
                             </Badge>
                           </div>
                         </TableCell>
@@ -351,9 +353,9 @@ export default function InspectionReportPage() {
                           <div className="flex justify-center">
                             {item.status === 'Found' ? (
                               <div className="flex flex-col gap-1.5 items-center">
-                                  <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">{item.condition}</span>
+                                  <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">{t(item.condition)}</span>
                                   <Badge variant="outline" className={cn("text-[8px] h-5 font-bold tracking-tighter border-none shadow-inner", getRatingColor(item.condition_rating))}>
-                                      {item.condition_rating?.toUpperCase()}
+                                      {t(item.condition_rating)?.toUpperCase()}
                                   </Badge>
                               </div>
                             ) : <span className="text-slate-200">—</span>}
@@ -368,7 +370,7 @@ export default function InspectionReportPage() {
                                     <AlertTriangle className="h-3.5 w-3.5 text-amber-50" />
                                 )}
                                 <span className={cn("text-[10px] font-bold uppercase tracking-wider", item.location_correct ? "text-slate-400" : "text-amber-600")}>
-                                    {item.location_correct ? 'Verified' : 'Relocated'}
+                                    {item.location_correct ? t('Verified') : t('Relocated')}
                                 </span>
                             </div>
                             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
@@ -390,13 +392,13 @@ export default function InspectionReportPage() {
                         <TableCell className="text-right pr-10">
                           <div className="flex items-center justify-center gap-2">
                             {item.photo_url ? (
-                              <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-primary/5 hover:text-primary transition-all shadow-sm group/btn" asChild title="View Evidence">
+                              <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-primary/5 hover:text-primary transition-all shadow-sm group/btn" asChild title={t('View Evidence')}>
                                   <a href={item.photo_url} target="_blank" rel="noopener noreferrer">
                                       <ImageIcon className="h-4 w-4 transition-transform group-hover/btn:scale-110" />
                                   </a>
                               </Button>
                             ) : (
-                              <span className="text-[10px] font-bold text-slate-200 uppercase tracking-widest italic">No Data</span>
+                              <span className="text-[10px] font-bold text-slate-200 uppercase tracking-widest italic">{t('No Data')}</span>
                             )}
                           </div>
                         </TableCell>
@@ -410,8 +412,8 @@ export default function InspectionReportPage() {
                             <ClipboardCheck className="h-8 w-8 text-slate-200" />
                           </div>
                           <div className="space-y-1">
-                            <p className="font-bold text-slate-900">No inspection records found</p>
-                            <p className="text-xs text-slate-400 max-w-[240px] mx-auto">Complete an asset audit or adjust your campaign filter to populate this report log.</p>
+                            <p className="font-bold text-slate-900">{t('No inspection records found')}</p>
+                            <p className="text-xs text-slate-400 max-w-[240px] mx-auto">{t('Complete an asset audit or adjust your campaign filter to populate this report log.')}</p>
                           </div>
                         </div>
                       </TableCell>
@@ -427,12 +429,12 @@ export default function InspectionReportPage() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Report Scope</span>
-              <span className="font-bold text-slate-900 text-center">{filteredInspections.length} Total Logs</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Report Scope')}</span>
+              <span className="font-bold text-slate-900 text-center">{filteredInspections.length} {t('Total Logs')}</span>
             </div>
             <div className="h-4 w-px bg-slate-300 hidden sm:block" />
             <div className="flex items-center gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Critical Issues:</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Critical Issues:')}</span>
                 <span className={cn("font-bold text-center", summaryStats.critical > 0 ? "text-destructive" : "text-slate-900")}>
                   {summaryStats.critical}
                 </span>
@@ -440,7 +442,7 @@ export default function InspectionReportPage() {
           </div>
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="rounded-xl font-bold text-[10px] bg-white border-slate-200 text-slate-400 h-9 px-4">
-              Inspection System V1.0
+              {t('Inspection System V1.0')}
             </Badge>
           </div>
         </div>

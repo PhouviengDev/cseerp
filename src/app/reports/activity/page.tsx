@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import { AppLayout } from '@/components/AppLayout';
+import { useLanguage } from '@/contexts/LanguageContext';
 import {
   Table,
   TableBody,
@@ -83,6 +84,7 @@ function ActivityReportSkeleton() {
 }
 
 export default function ActivityReportPage() {
+  const { t } = useLanguage();
   const [session, setSession] = useState<AuthSession | null>(null);
   const sessionRef = useRef<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
@@ -286,17 +288,17 @@ export default function ActivityReportPage() {
         {/* Header Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
-            <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
+            <Link href="/" className="hover:text-primary transition-colors">{t('Dashboard')}</Link>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-primary">Reports</span>
+            <span className="text-primary">{t('Reports')}</span>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-primary opacity-60">Activity Log</span>
+            <span className="text-primary opacity-60">{t('Activity Log')}</span>
           </div>
           
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <div className="space-y-1">
               <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-4">
-                Activity Log
+                {t('Activity Log')}
               </h1>
             </div>
           </div>
@@ -310,7 +312,7 @@ export default function ActivityReportPage() {
                 <History className="h-4 w-4 text-primary" />
               </div>
               <div className="space-y-0 min-w-0 flex-1">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Total Events</p>
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{t('Total Events')}</p>
                 <h3 className="text-base font-bold text-slate-900 leading-tight">{stats.total}</h3>
               </div>
             </CardContent>
@@ -321,7 +323,7 @@ export default function ActivityReportPage() {
                 <Activity className="h-4 w-4 text-success" />
               </div>
               <div className="space-y-0 min-w-0 flex-1">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Today's Volume</p>
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{t("Today's Volume")}</p>
                 <h3 className="text-base font-bold text-success leading-tight">{stats.todayCount}</h3>
               </div>
             </CardContent>
@@ -332,7 +334,7 @@ export default function ActivityReportPage() {
                 <ArrowUpRight className="h-4 w-4 text-amber-600" />
               </div>
               <div className="space-y-0 min-w-0 flex-1">
-                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Issuance events</p>
+                <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{t('Issuance events')}</p>
                 <h3 className="text-base font-bold text-amber-600 leading-tight">{stats.issuances}</h3>
               </div>
             </CardContent>
@@ -344,7 +346,7 @@ export default function ActivityReportPage() {
             <div className="relative flex-1 w-full lg:w-auto px-1 flex items-center">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input 
-                  placeholder="Search by user, employee, or item context..." 
+                  placeholder={t('Search by user, employee, or item context...')} 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
                   className="pl-10 pr-48 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px]" 
@@ -357,7 +359,7 @@ export default function ActivityReportPage() {
                     className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600"
                   >
                     <Download className="mr-1.5 h-3 w-3 text-primary" />
-                    Export
+                    {t('Export')}
                   </Button>
                   
                   <Popover>
@@ -367,12 +369,12 @@ export default function ActivityReportPage() {
                         (dateRange || typeFilter !== 'all' || eventFilter !== 'all' || userFilter || employeeFilter || assetFilter) && "text-primary bg-primary/5"
                       )}>
                         <Filter className="mr-1 h-3 w-3 text-primary" />
-                        Narrow Results
+                        {t('Narrow Results')}
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" align="end" sideOffset={8}>
                       <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                        <h3 className="font-bold text-sm text-slate-900">Advanced Filters</h3>
+                        <h3 className="font-bold text-sm text-slate-900">{t('Advanced Filters')}</h3>
                         <Button 
                           variant="ghost" 
                           size="sm" 
@@ -380,20 +382,20 @@ export default function ActivityReportPage() {
                           className="h-7 px-2 text-[10px] font-bold text-primary hover:bg-primary/5 rounded-lg"
                         >
                           <FilterX className="h-3 w-3 mr-1.5" />
-                          Reset
+                          {t('Reset')}
                         </Button>
                       </div>
                       
                       <ScrollArea className="h-[450px]">
                         <div className="p-6 space-y-6">
                           <div className="space-y-2">
-                            <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Reporting Period</Label>
+                            <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t('Reporting Period')}</Label>
                             <div className="grid grid-cols-2 gap-2">
                                 <Popover>
                                     <PopoverTrigger asChild>
                                         <Button variant="outline" className="h-10 text-[11px] font-bold border-slate-100 rounded-xl justify-start">
                                             <CalendarIcon className="mr-2 h-3.5 w-3.5 opacity-40" />
-                                            {dateRange?.from ? format(dateRange.from, 'dd MMM') : 'From'}
+                                            {dateRange?.from ? format(dateRange.from, 'dd MMM') : t('From')}
                                         </Button>
                                     </PopoverTrigger>
                                     <PopoverContent className="w-auto p-0" align="start">
@@ -404,7 +406,7 @@ export default function ActivityReportPage() {
                                     <PopoverTrigger asChild>
                                         <Button variant="outline" className="h-10 text-[11px] font-bold border-slate-100 rounded-xl justify-start">
                                             <CalendarIcon className="mr-2 h-3.5 w-3.5 opacity-40" />
-                                            {dateRange?.to ? format(dateRange.to, 'dd MMM') : 'To'}
+                                            {dateRange?.to ? format(dateRange.to, 'dd MMM') : t('To')}
                                         </Button>
                                     </PopoverTrigger>
                                     <PopoverContent className="w-auto p-0" align="start">
@@ -416,33 +418,33 @@ export default function ActivityReportPage() {
 
                           <div className="space-y-4">
                             <div className="space-y-2">
-                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Entity Classification</Label>
+                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t('Entity Classification')}</Label>
                                 <Select value={typeFilter} onValueChange={setTypeFilter}>
                                     <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl text-xs font-bold">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent className="rounded-xl border-none shadow-2xl">
-                                        <SelectItem value="all" className="text-xs">All Classifications</SelectItem>
-                                        <SelectItem value="asset_parts" className="text-xs">Physical Assets</SelectItem>
-                                        <SelectItem value="accessories" className="text-xs">Peripheral Accessories</SelectItem>
-                                        <SelectItem value="components" className="text-xs">Internal Components</SelectItem>
-                                        <SelectItem value="licenses" className="text-xs">Software Licenses</SelectItem>
+                                        <SelectItem value="all" className="text-xs">{t('All Classifications')}</SelectItem>
+                                        <SelectItem value="asset_parts" className="text-xs">{t('Physical Assets')}</SelectItem>
+                                        <SelectItem value="accessories" className="text-xs">{t('Peripheral Accessories')}</SelectItem>
+                                        <SelectItem value="components" className="text-xs">{t('Internal Components')}</SelectItem>
+                                        <SelectItem value="licenses" className="text-xs">{t('Software Licenses')}</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
 
                             <div className="space-y-2">
-                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Operation Type</Label>
+                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t('Operation Type')}</Label>
                                 <Select value={eventFilter} onValueChange={setEventFilter}>
                                     <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl text-xs font-bold">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent className="rounded-xl border-none shadow-2xl">
-                                        <SelectItem value="all" className="text-xs">All Operations</SelectItem>
-                                        <SelectItem value="receive" className="text-xs">Inventory Receipt</SelectItem>
-                                        <SelectItem value="issue" className="text-xs">Field Issuance</SelectItem>
-                                        <SelectItem value="transfer" className="text-xs">Site Transfer</SelectItem>
-                                        <SelectItem value="update" className="text-xs">Record Modification</SelectItem>
+                                        <SelectItem value="all" className="text-xs">{t('All Operations')}</SelectItem>
+                                        <SelectItem value="receive" className="text-xs">{t('Inventory Receipt')}</SelectItem>
+                                        <SelectItem value="issue" className="text-xs">{t('Field Issuance')}</SelectItem>
+                                        <SelectItem value="transfer" className="text-xs">{t('Site Transfer')}</SelectItem>
+                                        <SelectItem value="update" className="text-xs">{t('Record Modification')}</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -450,18 +452,18 @@ export default function ActivityReportPage() {
 
                           <div className="space-y-4 pt-4 border-t border-slate-50">
                             <div className="space-y-2">
-                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Administrative Filter</Label>
+                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t('Administrative Filter')}</Label>
                                 <Input 
-                                    placeholder="By User Email..." 
+                                    placeholder={t('By User Email...')} 
                                     value={userFilter} 
                                     onChange={(e) => setUserFilter(e.target.value)} 
                                     className="h-10 bg-slate-50 border-none rounded-xl text-xs font-medium"
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Field Recipient</Label>
+                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t('Field Recipient')}</Label>
                                 <Input 
-                                    placeholder="By Employee Name..." 
+                                    placeholder={t('By Employee Name...')} 
                                     value={employeeFilter} 
                                     onChange={(e) => setEmployeeFilter(e.target.value)} 
                                     className="h-10 bg-slate-50 border-none rounded-xl text-xs font-medium"
@@ -483,12 +485,12 @@ export default function ActivityReportPage() {
               <Table>
                 <TableHeader className="bg-slate-50/50 h-12">
                   <TableRow className="hover:bg-transparent border-b border-slate-100">
-                    <TableHead className="px-8 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase text-center">Timestamp</TableHead>
-                    <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase text-center">Identity Context</TableHead>
-                    <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase text-center">Operation</TableHead>
-                    <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase text-center">Asset / Entitlement</TableHead>
-                    <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase text-center">Target Participant</TableHead>
-                    <TableHead className="px-8 text-right text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase text-center">Administrative Trace</TableHead>
+                    <TableHead className="px-8 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase text-center">{t('Timestamp')}</TableHead>
+                    <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase text-center">{t('Identity Context')}</TableHead>
+                    <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase text-center">{t('Operation')}</TableHead>
+                    <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase text-center">{t('Asset / Entitlement')}</TableHead>
+                    <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase text-center">{t('Target Participant')}</TableHead>
+                    <TableHead className="px-8 text-right text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase text-center">{t('Administrative Trace')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -506,7 +508,7 @@ export default function ActivityReportPage() {
                             <div className="size-8 rounded-xl bg-slate-50 flex items-center justify-center shadow-inner group-hover:bg-white transition-colors">
                               <log.typeIcon className="h-4 w-4 text-slate-400 group-hover:text-primary transition-colors" />
                             </div>
-                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{log.type}</span>
+                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{t(log.type)}</span>
                           </div>
                         </TableCell>
                         <TableCell>
@@ -519,7 +521,7 @@ export default function ActivityReportPage() {
                             )}>
                                 {log.event === 'Issue' ? <ArrowUpRight className="h-3 w-3 mr-1" /> : 
                                  log.event === 'Receive' ? <ArrowDownLeft className="h-3 w-3 mr-1" /> : null}
-                                {log.event}
+                                {t(log.event)}
                             </Badge>
                           </div>
                         </TableCell>
@@ -558,7 +560,7 @@ export default function ActivityReportPage() {
                       </TableRow>
                     ))
                   ) : (
-                    <TableRow><TableCell colSpan={6} className="h-64 text-center text-muted-foreground italic">No activities recorded within the current scope.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={6} className="h-64 text-center text-muted-foreground italic">{t('No activities recorded within the current scope.')}</TableCell></TableRow>
                   )}
                 </TableBody>
               </Table>
@@ -570,12 +572,12 @@ export default function ActivityReportPage() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2 px-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Archive Scope</span>
-              <span className="font-bold text-slate-900 text-center">{filteredActivityLog.length} Audit Trails</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Archive Scope')}</span>
+              <span className="font-bold text-slate-900 text-center">{filteredActivityLog.length} {t('Audit Trails')}</span>
             </div>
             <div className="h-4 w-px bg-slate-300 hidden sm:block" />
             <div className="flex items-center gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Rows:')}</span>
                 <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
                     <SelectTrigger className="w-[70px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs"><SelectValue /></SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -585,11 +587,11 @@ export default function ActivityReportPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Previous</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">{t('Previous')}</Button>
             <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">
-              Page {page} of {totalPages || 1}
+              {t('Page')} {page} {t('of')} {totalPages || 1}
             </div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Next</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">{t('Next')}</Button>
           </div>
         </div>
       </div>

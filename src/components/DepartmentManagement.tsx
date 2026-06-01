@@ -39,8 +39,10 @@ import { Skeleton } from './ui/skeleton';
 import Link from 'next/link';
 import { Card, CardContent } from './ui/card';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export function DepartmentManagement() {
+  const { t } = useLanguage();
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFormOpen, setFormOpen] = useState(false);
@@ -67,7 +69,7 @@ export function DepartmentManagement() {
       setDepartments(data || []);
     } catch (error) {
       toast({
-        title: 'Error fetching departments',
+        title: t('Error fetching departments'),
         description: (error as Error).message,
         variant: 'destructive',
       });
@@ -139,7 +141,7 @@ export function DepartmentManagement() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!code || !name) {
-      toast({ title: 'Validation Error', description: 'Code and Name are required.', variant: 'destructive' });
+      toast({ title: t('Validation Error'), description: t('Code and Name are required.'), variant: 'destructive' });
       return;
     }
     const { data: { user } } = await supabase.auth.getUser();
@@ -148,16 +150,16 @@ export function DepartmentManagement() {
       if (selectedDepartment) {
         const { error } = await supabase.from('departments').update({ code, name }).eq('id', selectedDepartment.id);
         if (error) throw error;
-        toast({ title: 'Department Updated' });
+        toast({ title: t('Department Updated') });
       } else {
         const { error } = await supabase.from('departments').insert({ code, name, user_id: user.id });
         if (error) throw error;
-        toast({ title: 'Department Created' });
+        toast({ title: t('Department Created') });
       }
       setFormOpen(false);
       fetchDepartments();
     } catch (error) {
-      toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
+      toast({ title: t('Error'), description: (error as Error).message, variant: 'destructive' });
     }
   };
   
@@ -166,26 +168,26 @@ export function DepartmentManagement() {
     try {
       const { error } = await supabase.from('departments').delete().eq('id', selectedDepartment.id);
       if (error) throw error;
-      toast({ title: 'Department Deleted' });
+      toast({ title: t('Department Deleted') });
       setDeleteDialogOpen(false);
       fetchDepartments();
     } catch(error) {
-      toast({ title: 'Error Deleting', description: (error as Error).message, variant: 'destructive' });
+      toast({ title: t('Error Deleting'), description: (error as Error).message, variant: 'destructive' });
     }
   }
 
   return (
-    <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
+    <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full font-body">
       <div className="space-y-4">
         <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
-          <Link href="/data-manage" className="hover:text-primary transition-colors">Data Manage</Link>
+          <Link href="/data-manage" className="hover:text-primary transition-colors">{t('Data Manage')}</Link>
           <ChevronRight className="h-3 w-3" />
-          <span className="text-primary">Departments</span>
+          <span className="text-primary">{t('Departments')}</span>
         </div>
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Organization Departments</h1>
+          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">{t('Organization Departments')}</h1>
           <Button onClick={() => openFormDialog(null)} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
-            <PlusCircle className="mr-2 h-4 w-4" /> Create Department
+            <PlusCircle className="mr-2 h-4 w-4" /> {t('Create Department')}
           </Button>
         </div>
       </div>
@@ -194,7 +196,7 @@ export function DepartmentManagement() {
         <div className="relative flex-1 w-full">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input 
-            placeholder="Search by code or name..." 
+            placeholder={t('Search by code or name...')} 
             value={searchQuery} 
             onChange={(e) => setSearchQuery(e.target.value)} 
             className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
@@ -210,15 +212,15 @@ export function DepartmentManagement() {
                 <TableRow className="hover:bg-transparent border-b border-slate-100">
                   <TableHead className="h-14 px-6">
                     <Button variant="ghost" onClick={() => handleSort('code')} className="h-8 px-2 -ml-2 text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900">
-                      Code <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
+                      {t('Code')} <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
                     </Button>
                   </TableHead>
                   <TableHead className="h-14">
                     <Button variant="ghost" onClick={() => handleSort('name')} className="h-8 px-2 -ml-2 text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900">
-                      Name <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
+                      {t('Name')} <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
                     </Button>
                   </TableHead>
-                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Actions</TableHead>
+                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">{t('Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -244,7 +246,7 @@ export function DepartmentManagement() {
                     </TableRow>
                   ))
                 ) : (
-                  <TableRow><TableCell colSpan={3} className="h-64 text-center text-muted-foreground italic">No departments found.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={3} className="h-64 text-center text-muted-foreground italic">{t('No departments found.')}</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
@@ -260,26 +262,26 @@ export function DepartmentManagement() {
                 <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
                   <Building className="h-5 w-5 text-primary" />
                 </div>
-                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedDepartment ? 'Edit Department' : 'Register Department'}</DialogTitle>
+                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedDepartment ? t('Edit Department') : t('Register Department')}</DialogTitle>
               </div>
-              <DialogDescription className="font-medium text-slate-500 pl-1">Modify organizational unit metadata and identifiers.</DialogDescription>
+              <DialogDescription className="font-medium text-slate-500 pl-1">{t('Modify organizational unit metadata and identifiers.')}</DialogDescription>
             </DialogHeader>
           </div>
           <form onSubmit={handleSubmit} className="p-8 space-y-6">
             <div className="grid grid-cols-1 gap-6">
               <div className="space-y-2">
-                <Label htmlFor="code" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Hash className="h-3.5 w-3.5" /> Department ID/Code</Label>
+                <Label htmlFor="code" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Hash className="h-3.5 w-3.5" /> {t('Department ID/Code')}</Label>
                 <Input id="code" value={code} onChange={(e) => setCode(e.target.value)} className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-mono font-bold focus:bg-white transition-all" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="name" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Info className="h-3.5 w-3.5" /> Official Name</Label>
+                <Label htmlFor="name" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Info className="h-3.5 w-3.5" /> {t('Official Name')}</Label>
                 <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-bold focus:bg-white transition-all" />
               </div>
             </div>
             <DialogFooter className="gap-2 pt-4">
-              <DialogClose asChild><Button type="button" variant="ghost" className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">Cancel</Button></DialogClose>
+              <DialogClose asChild><Button type="button" variant="ghost" className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">{t('Cancel')}</Button></DialogClose>
               <Button type="submit" className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 transition-all font-bold text-xs uppercase tracking-widest shadow-lg">
-                <Save className="mr-2 h-4 w-4" /> {selectedDepartment ? 'Save Changes' : 'Create Department'}
+                <Save className="mr-2 h-4 w-4" /> {selectedDepartment ? t('Save Changes') : t('Create Department')}
               </Button>
             </DialogFooter>
           </form>
@@ -293,15 +295,15 @@ export function DepartmentManagement() {
               <Trash2 className="h-8 w-8 text-destructive" />
             </div>
             <div className="space-y-2">
-              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Department?</AlertDialogTitle>
+              <AlertDialogTitle className="text-2xl font-bold text-slate-900">{t('Delete Department?')}</AlertDialogTitle>
               <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
-                Deleting <strong>"{selectedDepartment?.name}"</strong> is permanent. Ensure no employees or assets are currently linked to this unit.
+                {t('Deleting')} <strong>"{selectedDepartment?.name}"</strong> {t('is permanent. Ensure no employees or assets are currently linked to this unit.')}
               </AlertDialogDescription>
             </div>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-10 gap-3">
-            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">Keep Department</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg">Delete Permanently</AlertDialogAction>
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">{t('Keep Department')}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg">{t('Confirm Delete')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

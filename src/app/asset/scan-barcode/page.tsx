@@ -46,6 +46,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
 import { useRef, useCallback } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 
 
@@ -56,6 +57,7 @@ function MultiSelectFilter({ title, options, selectedValues, onChange }: {
     onChange: (values: string[]) => void;
 }) {
     const [open, setOpen] = useState(false);
+    const { t } = useLanguage();
 
     const toggleValue = (value: string) => {
         if (selectedValues.includes(value)) {
@@ -77,6 +79,7 @@ function MultiSelectFilter({ title, options, selectedValues, onChange }: {
                     )}
                 >
                     <Filter className="mr-2 h-3 w-3 opacity-60" />
+                    {t(title)}
                     {selectedValues.length < options.length && (
                         <>
                             <Separator orientation="vertical" className="mx-2 h-4" />
@@ -90,9 +93,9 @@ function MultiSelectFilter({ title, options, selectedValues, onChange }: {
             </PopoverTrigger>
             <PopoverContent className="w-[200px] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start">
                 <Command>
-                    <CommandInput placeholder={title} className="h-10" />
+                    <CommandInput placeholder={t(title)} className="h-10" />
                     <CommandList>
-                        <CommandEmpty>No results found.</CommandEmpty>
+                        <CommandEmpty>{t('No results found.')}</CommandEmpty>
                         <CommandGroup>
                             {options.map((option) => {
                                 const isSelected = selectedValues.includes(option.value);
@@ -112,7 +115,7 @@ function MultiSelectFilter({ title, options, selectedValues, onChange }: {
                                         >
                                             <Check className={cn("h-3 w-3")} />
                                         </div>
-                                        <span>{option.label}</span>
+                                        <span>{t(option.label)}</span>
                                     </CommandItem>
                                 );
                             })}
@@ -125,7 +128,7 @@ function MultiSelectFilter({ title, options, selectedValues, onChange }: {
                                         onSelect={() => onChange(options.map(o => o.value))}
                                         className="justify-center text-center py-3 text-[10px] font-bold uppercase tracking-widest text-primary hover:bg-primary/5 cursor-pointer"
                                     >
-                                        Reset to all
+                                        {t('Reset to all')}
                                     </CommandItem>
                                 </CommandGroup>
                             </>
@@ -157,6 +160,7 @@ function BarcodeSkeleton() {
 }
 
 export default function ScanBarcodePage() {
+  const { t } = useLanguage();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [allAssets, setAllAssets] = useState<(SparePart & { module: string })[]>([]);
@@ -353,13 +357,13 @@ export default function ScanBarcodePage() {
         {/* Header Section */}
         <div className="space-y-4 no-print">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
-            <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
+            <Link href="/" className="hover:text-primary transition-colors">{t('Dashboard')}</Link>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-primary">Labeling Hub (QR)</span>
+            <span className="text-primary">{t('Labeling Hub (QR)')}</span>
           </div>
           
           <div className="no-print flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-            <h1 className="text-2xl font-serif font-bold text-slate-900 tracking-tight">Labeling Hub (QR)</h1>
+            <h1 className="text-2xl font-serif font-bold text-slate-900 tracking-tight">{t('Labeling Hub (QR)')}</h1>
           </div>
         </div>
 
@@ -379,7 +383,7 @@ export default function ScanBarcodePage() {
                 <div className="relative flex-1">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                     <Input 
-                      placeholder="Search name, serial, code, owner, location... (Use comma for multiple targets)" 
+                      placeholder={t('Search name, serial, code, owner, location... (Use comma for multiple targets)')} 
                       value={searchQuery} 
                       onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }} 
                       className="pl-10 pr-10 h-11 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px] transition-all" 
@@ -400,7 +404,7 @@ export default function ScanBarcodePage() {
                 <MultiSelectFilter 
                     title="Source Registry" 
                     options={[
-                        { label: 'Fixed Assets', value: 'asset_parts' },
+                        { label: 'Assets', value: 'asset_parts' },
                         { label: 'Bulk Inventory', value: 'inventory_parts' },
                         { label: 'Spare Parts', value: 'spare_parts' }
                     ]} 
@@ -410,14 +414,14 @@ export default function ScanBarcodePage() {
                 
                 <Separator orientation="vertical" className="h-6 mx-1 bg-slate-200 hidden lg:block" />
 
-                <div className="flex items-center gap-1 flex-1 sm:flex-none">
+                 <div className="flex items-center gap-1 flex-1 sm:flex-none">
                     <Button 
                         variant="outline" 
                         onClick={handlePrint} 
                         className="h-10 px-4 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 flex-1 sm:flex-none"
                     >
                         <Printer className="mr-2 h-4 w-4 text-primary" />
-                        Print
+                        {t('Print')}
                     </Button>
                 </div>
             </div>
@@ -428,13 +432,13 @@ export default function ScanBarcodePage() {
           <div className="bg-slate-900 text-white p-4 py-3 rounded-[1.5rem] flex flex-col sm:flex-row items-center justify-between gap-3 no-print animate-in slide-in-from-top-4 duration-300 shadow-2xl">
              <div className="flex items-center gap-4">
                 <div className="px-3 py-1 bg-white/10 rounded-lg">
-                  <span className="text-xs font-bold text-white tracking-widest">{selectedItemIds.size} SELECTED</span>
+                  <span className="text-xs font-bold text-white tracking-widest">{selectedItemIds.size} {t('Selected').toUpperCase()}</span>
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => setSelectedItemIds(new Set())} className="text-white/60 hover:text-white hover:bg-white/5 text-[10px] font-bold uppercase tracking-widest h-8 px-3 rounded-lg">Clear Selection</Button>
+                <Button variant="ghost" size="sm" onClick={() => setSelectedItemIds(new Set())} className="text-white/60 hover:text-white hover:bg-white/5 text-[10px] font-bold uppercase tracking-widest h-8 px-3 rounded-lg">{t('Clear Selection')}</Button>
              </div>
              <div className="flex items-center gap-2 w-full sm:w-auto">
                <Button onClick={handlePrint} className="flex-1 sm:flex-none h-11 px-8 bg-primary hover:bg-primary/90 text-white font-bold text-[10px] uppercase tracking-widest rounded-xl shadow-lg shadow-primary/20">
-                  <Printer className="mr-2 h-4 w-4" /> Print {selectedItemIds.size} Labels
+                  <Printer className="mr-2 h-4 w-4" /> {t('Print {count} Labels').replace('{count}', String(selectedItemIds.size))}
                </Button>
              </div>
           </div>
@@ -471,19 +475,19 @@ export default function ScanBarcodePage() {
                     {/* Text Column */}
                     <div className="label-text flex-1 flex flex-col justify-center space-y-1.5 pr-2 z-10 w-[70%] pl-8 no-print:pl-8 print:pl-0">
                       <div className="font-bold text-[13px] text-slate-900 truncate">
-                        Project: {asset.project?.name || asset.projects?.name || asset.project || 'N/A'}
+                        {t('Project')}: {asset.project?.name || asset.projects?.name || asset.project || 'N/A'}
                       </div>
                       <div className="text-[13px] text-slate-700 truncate font-medium">
-                        ຊື່ທ່ານ: {asset.owner || asset.asset_name || asset.item_name || 'N/A'}
+                        {t('Owner')}: {asset.owner || asset.asset_name || asset.item_name || 'N/A'}
                       </div>
                       <div className="text-[13px] text-slate-700 truncate font-medium">
-                        ທີ່ຢູ່: {asset.location_details || asset.locations?.name || 'F2'}
+                        {t('Location')}: {asset.location_details || asset.locations?.name || 'F2'}
                       </div>
                       <div className="text-[13px] text-slate-700 font-medium">
-                        ຮັບເຂົ້າ: {asset.receive_date ? new Date(asset.receive_date).toLocaleDateString('en-GB') : (asset.created_at ? new Date(asset.created_at).toLocaleDateString('en-GB') : '')}
+                        {t('Received')}: {asset.receive_date ? new Date(asset.receive_date).toLocaleDateString('en-GB') : (asset.created_at ? new Date(asset.created_at).toLocaleDateString('en-GB') : '')}
                       </div>
                       <div className="text-[13px] font-bold text-slate-900 truncate pt-0.5">
-                        ລະຫັດ: {asset.item_code}
+                        {t('Tag')}: {asset.item_code}
                       </div>
                     </div>
                     
@@ -498,7 +502,7 @@ export default function ScanBarcodePage() {
                         />
                       ) : (
                         <div className="w-full h-full bg-slate-50 flex items-center justify-center text-[9px] text-slate-400 italic text-center p-2">
-                          No Tag
+                          {t('No Tag')}
                         </div>
                       )}
                     </div>
@@ -507,7 +511,7 @@ export default function ScanBarcodePage() {
                     <div className="hover-overlay absolute inset-0 bg-white/80 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 flex items-center justify-center transition-all duration-300 z-20">
                       <Button variant="default" size="sm" asChild className="rounded-full shadow-lg font-bold text-[10px] uppercase tracking-wider h-10 px-6 bg-primary text-white hover:bg-primary/90 hover:scale-105 transition-transform">
                         <Link href={asset.module === 'asset_parts' ? `/asset/${asset.id}` : asset.module === 'inventory_parts' ? '/inventory' : '/catalog'}>
-                          <ExternalLink className="mr-2 h-4 w-4" /> Source Record
+                          <ExternalLink className="mr-2 h-4 w-4" /> {t('Source Record')}
                         </Link>
                       </Button>
                     </div>
@@ -521,10 +525,10 @@ export default function ScanBarcodePage() {
                 <Search className="h-10 w-10 text-slate-200" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-xl font-serif font-bold text-slate-900">No registry matches</h3>
-                <p className="text-sm text-slate-500 font-medium">Try adjusting your filters or search criteria.</p>
+                <h3 className="text-xl font-serif font-bold text-slate-900">{t('No registry matches')}</h3>
+                <p className="text-sm text-slate-500 font-medium">{t('Try adjusting your filters or search criteria.')}</p>
               </div>
-              <Button variant="ghost" onClick={() => { setSearchQuery(''); setSelectedModules(['asset_parts', 'inventory_parts', 'spare_parts']); setPage(1); }} className="text-primary font-bold text-[10px] uppercase tracking-widest hover:bg-primary/5 px-6 rounded-xl">Clear global filters</Button>
+              <Button variant="ghost" onClick={() => { setSearchQuery(''); setSelectedModules(['asset_parts', 'inventory_parts', 'spare_parts']); setPage(1); }} className="text-primary font-bold text-[10px] uppercase tracking-widest hover:bg-primary/5 px-6 rounded-xl">{t('Clear global filters')}</Button>
             </div>
           )}
         </div>
@@ -533,12 +537,12 @@ export default function ScanBarcodePage() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm no-print mt-4">
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2 px-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Registry Scope</span>
-              <span className="font-bold text-slate-900">{filteredAssets.length} Total Labels</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Registry Scope')}</span>
+              <span className="font-bold text-slate-900">{filteredAssets.length} {t('Total Labels')}</span>
             </div>
             <div className="h-4 w-px bg-slate-300 hidden sm:block" />
             <div className="flex items-center gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Batch Size:</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Batch Size:')}</span>
                 <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
                     <SelectTrigger className="w-[70px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-[10px] focus:ring-0">
                         <SelectValue />
@@ -550,11 +554,11 @@ export default function ScanBarcodePage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest transition-all active:scale-95 disabled:opacity-30" suppressHydrationWarning>Previous</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest transition-all active:scale-95 disabled:opacity-30" suppressHydrationWarning>{t('Previous')}</Button>
             <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-widest shadow-inner min-w-[100px]">
-              Page {page} of {totalPages || 1}
+              {t('Page')} {page} {t('of')} {totalPages || 1}
             </div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest transition-all active:scale-95 disabled:opacity-30" suppressHydrationWarning>Next</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest transition-all active:scale-95 disabled:opacity-30" suppressHydrationWarning>{t('Next')}</Button>
           </div>
         </div>
       </div>

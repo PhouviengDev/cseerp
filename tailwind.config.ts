@@ -12,6 +12,7 @@ export default {
       fontFamily: {
         body: ['var(--font-inter)', 'var(--font-noto-sans-lao)', 'sans-serif'],
         headline: ['var(--font-inter)', 'var(--font-noto-sans-lao)', 'sans-serif'],
+        serif: ['ui-serif', 'Georgia', 'Cambria', '"Times New Roman"', 'Times', 'var(--font-noto-sans-lao)', 'serif'],
         code: ['monospace'],
       },
       colors: {

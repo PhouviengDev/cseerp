@@ -1,8 +1,8 @@
 'use client';
-
+ 
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
-import { LogOut, Settings, User, Bell, Trash2, ArrowLeft, Loader2 } from 'lucide-react';
+import { LogOut, Settings, User, Bell, Trash2, ArrowLeft, Loader2, Check } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Button } from './ui/button';
 import {
@@ -20,11 +20,12 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { formatDistanceToNow, isPast, addDays, startOfToday } from 'date-fns';
 import { cn } from '@/lib/utils';
-
+import { useLanguage } from '@/contexts/LanguageContext';
+ 
 interface HeaderProps {
   session: AuthSession | null;
 }
-
+ 
 interface Notification {
   id: string;
   title: string;
@@ -32,48 +33,49 @@ interface Notification {
   time: string;
   type: 'alert' | 'info' | 'warning';
 }
-
+ 
 export function Header({ session }: HeaderProps) {
   const router = useRouter();
   const [notificationList, setNotificationList] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(false);
-
+  const { language, setLanguage, t } = useLanguage();
+ 
   const fetchNotifications = async () => {
     if (!session) return;
     setLoading(true);
     try {
       const today = startOfToday();
       const thirtyDaysFromNow = addDays(today, 30);
-
+ 
       // 1. Fetch assets due back or overdue
       const { data: assetsDue } = await supabase
         .from('asset_parts')
         .select('id, item_name, owner, expected_return_date')
         .not('owner', 'is', null)
         .not('expected_return_date', 'is', null);
-
+ 
       // 2. Fetch accessories due back or overdue
       const { data: accessoriesDue } = await supabase
         .from('accessories')
         .select('id, item_name, owner, expected_return_date')
         .not('owner', 'is', null)
         .not('expected_return_date', 'is', null);
-
+ 
       // 3. Fetch expiring licenses
       const { data: licensesExpiring } = await supabase
         .from('licenses')
         .select('id, name, expiration_date')
         .not('expiration_date', 'is', null);
-
+ 
       // 4. Low stock check
       const [spareRes, invRes, assetRes] = await Promise.all([
         supabase.from('spare_parts').select('item_name, remaining_quantity, minimum_quantity'),
         supabase.from('inventory_parts').select('item_name, remaining_quantity, minimum_quantity'),
         supabase.from('asset_parts').select('item_name, remaining_quantity, minimum_quantity'),
       ]);
-
+ 
       const newNotifications: Notification[] = [];
-
+ 
       // Process Assets
       assetsDue?.forEach(asset => {
         const dueDate = new Date(asset.expected_return_date);
@@ -87,7 +89,7 @@ export function Header({ session }: HeaderProps) {
           });
         }
       });
-
+ 
       // Process Accessories
       accessoriesDue?.forEach(acc => {
         const dueDate = new Date(acc.expected_return_date);
@@ -101,7 +103,7 @@ export function Header({ session }: HeaderProps) {
           });
         }
       });
-
+ 
       // Process Licenses
       licensesExpiring?.forEach(lic => {
         const expDate = new Date(lic.expiration_date);
@@ -115,7 +117,7 @@ export function Header({ session }: HeaderProps) {
           });
         }
       });
-
+ 
       // Process Low Stock
       const processLowStock = (data: any[] | null) => {
         data?.forEach(item => {
@@ -130,11 +132,11 @@ export function Header({ session }: HeaderProps) {
           }
         });
       };
-
+ 
       processLowStock(spareRes.data);
       processLowStock(invRes.data);
       processLowStock(assetRes.data);
-
+ 
       setNotificationList(newNotifications.sort((a, b) => b.id.localeCompare(a.id)));
     } catch (error) {
       console.error('Error fetching notifications:', error);
@@ -142,14 +144,14 @@ export function Header({ session }: HeaderProps) {
       setLoading(false);
     }
   };
-
+ 
   useEffect(() => {
     fetchNotifications();
     // Refresh every 5 minutes
     const interval = setInterval(fetchNotifications, 5 * 60 * 1000);
     return () => clearInterval(interval);
   }, [session]);
-
+ 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     router.push('/login');
@@ -160,23 +162,76 @@ export function Header({ session }: HeaderProps) {
     if (!email) return 'U';
     return email.substring(0, 2).toUpperCase();
   }
-
+ 
   const clearAllNotifications = () => {
     setNotificationList([]);
   };
-
+ 
   const deleteNotification = (id: string) => {
     setNotificationList(notificationList.filter(n => n.id !== id));
   };
-
+ 
   return (
     <header className="flex h-14 items-center justify-between gap-4 bg-transparent px-4 lg:px-6">
       <div className="flex items-center gap-2">
         <SidebarTrigger className="md:hidden" />
       </div>
-
+ 
       {session && (
         <div className="flex items-center gap-2">
+          {/* Country Flag Selector Dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-6 w-6 rounded-full p-0 overflow-hidden ring-1.5 ring-border/50 hover:ring-primary/50 transition-all duration-200">
+                <img
+                  src={language === 'en' ? 'https://flagcdn.com/w40/gb.png' : 'https://flagcdn.com/w40/la.png'}
+                  alt={language === 'en' ? 'English' : 'Lao'}
+                  className="h-full w-full object-cover"
+                  width={40}
+                  height={40}
+                />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-44 border-none shadow-2xl rounded-xl" align="end">
+              <DropdownMenuLabel className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground px-3 py-1.5">
+                {t('Select Language')}
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="flex items-center justify-between cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold focus:bg-accent"
+                onClick={() => setLanguage('en')}
+              >
+                <div className="flex items-center gap-2.5">
+                  <img
+                    src="https://flagcdn.com/w40/gb.png"
+                    alt="UK Flag"
+                    className="h-5 w-7 rounded-sm object-cover ring-1 ring-border/30"
+                    width={40}
+                    height={28}
+                  />
+                  <span>{t('English')}</span>
+                </div>
+                {language === 'en' && <Check className="h-4 w-4 text-primary shrink-0" />}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="flex items-center justify-between cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold focus:bg-accent"
+                onClick={() => setLanguage('lo')}
+              >
+                <div className="flex items-center gap-2.5">
+                  <img
+                    src="https://flagcdn.com/w40/la.png"
+                    alt="Laos Flag"
+                    className="h-5 w-7 rounded-sm object-cover ring-1 ring-border/30"
+                    width={40}
+                    height={28}
+                  />
+                  <span>{t('Lao')}</span>
+                </div>
+                {language === 'lo' && <Check className="h-4 w-4 text-primary shrink-0" />}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
                <Button variant="ghost" size="icon" className="relative h-8 w-8 rounded-full text-muted-foreground transition-colors hover:text-foreground">
@@ -190,14 +245,14 @@ export function Header({ session }: HeaderProps) {
                 <span className="sr-only">Notifications</span>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-80 md:w-96 p-0" align="end">
+            <DropdownMenuContent className="w-80 md:w-96 p-0 border-none shadow-2xl rounded-xl overflow-hidden" align="end">
                <div className="flex items-center justify-between p-4 border-b">
                  <div className="flex items-center gap-2">
-                    <h3 className="font-semibold">Notifications</h3>
+                    <h3 className="font-semibold">{t('Notifications')}</h3>
                     {loading && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
                  </div>
-                 <Button variant="outline" size="sm" onClick={clearAllNotifications} disabled={notificationList.length === 0}>
-                   Clear All
+                 <Button variant="outline" size="sm" className="rounded-lg text-xs" onClick={clearAllNotifications} disabled={notificationList.length === 0}>
+                   {t('Clear All')}
                  </Button>
                </div>
                <ScrollArea className="h-[300px]">
@@ -213,14 +268,14 @@ export function Header({ session }: HeaderProps) {
                            </span>
                         </div>
                         <div className="flex-1 space-y-1">
-                          <p className="text-sm font-medium">{notification.title}</p>
-                          <p className="text-sm text-muted-foreground leading-snug">{notification.description}</p>
-                          <p className="text-xs text-muted-foreground">{notification.time}</p>
+                           <p className="text-sm font-medium">{t(notification.title)}</p>
+                           <p className="text-sm text-muted-foreground leading-snug">{notification.description}</p>
+                           <p className="text-xs text-muted-foreground">{notification.time}</p>
                         </div>
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          className="h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive rounded-lg"
                           onClick={() => deleteNotification(notification.id)}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -228,14 +283,14 @@ export function Header({ session }: HeaderProps) {
                       </div>
                     ))
                  ) : (
-                   <div className="flex items-center justify-center h-full text-sm text-muted-foreground">
-                     No new notifications
-                   </div>
+                    <div className="flex items-center justify-center h-full text-sm text-muted-foreground">
+                      {t('No new notifications')}
+                    </div>
                  )}
                </ScrollArea>
             </DropdownMenuContent>
           </DropdownMenu>
-
+ 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-8 w-8 rounded-full">
@@ -244,32 +299,32 @@ export function Header({ session }: HeaderProps) {
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56" align="end" forceMount>
+            <DropdownMenuContent className="w-56 border-none shadow-2xl rounded-xl" align="end" forceMount>
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
                   <p className="text-sm font-medium leading-none">
                     {session.user.email}
                   </p>
-                  <p className="text-xs leading-none text-muted-foreground">
-                    Admin
+                  <p className="text-xs leading-none text-muted-foreground mt-1">
+                    {t('Admin')}
                   </p>
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>
+              <DropdownMenuItem className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold focus:bg-accent">
                 <User className="mr-2 h-4 w-4" />
-                <span>Profile</span>
+                <span>{t('Profile')}</span>
               </DropdownMenuItem>
-              <DropdownMenuItem asChild>
+              <DropdownMenuItem asChild className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold focus:bg-accent">
                 <Link href="/settings">
                   <Settings className="mr-2 h-4 w-4" />
-                  <span>Settings</span>
+                  <span>{t('Settings')}</span>
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleSignOut}>
+              <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-destructive focus:bg-destructive/10 focus:text-destructive">
                 <LogOut className="mr-2 h-4 w-4" />
-                <span>Sign Out</span>
+                <span>{t('Sign Out')}</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

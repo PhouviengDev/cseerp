@@ -46,6 +46,7 @@ import {
 import type { Location, Department, Supplier, Category, Status } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScheduleReportDialog } from '@/components/ScheduleReportDialog';
+import { useLanguage } from '@/contexts/LanguageContext';
 import {
   Table,
   TableBody,
@@ -146,6 +147,7 @@ function AssetReportSkeleton() {
 }
 
 export default function AssetReportPage() {
+  const { t } = useLanguage();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
@@ -560,11 +562,11 @@ export default function AssetReportPage() {
         {/* Header Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
-            <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
+            <Link href="/" className="hover:text-primary transition-colors">{t('Dashboard')}</Link>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-primary">Reports</span>
+            <span className="text-primary">{t('Reports')}</span>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-primary opacity-60">Custom Asset Report</span>
+            <span className="text-primary opacity-60">{t('Asset Report')}</span>
           </div>
           
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
@@ -573,9 +575,9 @@ export default function AssetReportPage() {
                 <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
                   <FileText className="h-6 w-6 text-primary" />
                 </div>
-                Report Builder
+                {t('Report Builder')}
               </h1>
-              <p className="text-slate-500 text-sm font-medium pl-1">Construct sophisticated datasets for analysis and audits.</p>
+              <p className="text-slate-500 text-sm font-medium pl-1">{t('Construct sophisticated datasets for analysis and audits.')}</p>
             </div>
           </div>
         </div>
@@ -584,23 +586,23 @@ export default function AssetReportPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5">
           <StatCard 
             icon={History} 
-            label="Saved Templates" 
+            label={t("Saved Templates")} 
             value={savedReports.length} 
-            sublabel="Ready" 
+            sublabel={t("Ready")} 
             color="bg-primary/5 text-primary" 
           />
           <StatCard 
             icon={Settings2} 
-            label="Active Criteria" 
-            value="Dynamic" 
-            sublabel="Configurable" 
+            label={t("Active Criteria")} 
+            value={t("Dynamic")} 
+            sublabel={t("Configurable")} 
             color="bg-amber-50 text-amber-600" 
           />
           <StatCard 
             icon={CheckCircle2} 
-            label="Compliance ready" 
-            value="Audit-Ready" 
-            sublabel="Exportable" 
+            label={t("Compliance ready")} 
+            value={t("Audit-Ready")} 
+            sublabel={t("Exportable")} 
             color="bg-success/5 text-success" 
           />
         </div>
@@ -608,16 +610,16 @@ export default function AssetReportPage() {
         {/* Saved Reports Section */}
         <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
           <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-4 px-8 flex flex-row items-center justify-between">
-            <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500">My Reports Library</CardTitle>
+            <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('My Reports Library')}</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <Table>
               <TableHeader className="bg-slate-50/50">
                 <TableRow className="hover:bg-transparent border-b border-slate-100 h-14">
-                  <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Report identity</TableHead>
-                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Status</TableHead>
-                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Direct Action</TableHead>
-                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Management</TableHead>
+                  <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Report identity')}</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Status')}</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Direct Action')}</TableHead>
+                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">{t('Management')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -628,15 +630,15 @@ export default function AssetReportPage() {
                       <TableCell className="text-center">
                         {report.schedule_enabled ? (
                           <Badge className="bg-success/10 text-success border-none text-[9px] uppercase tracking-widest px-2.5 py-0.5">
-                            <Clock className="h-3 w-3 mr-1.5" /> Scheduled
+                            <Clock className="h-3 w-3 mr-1.5" /> {t('Scheduled')}
                           </Badge>
                         ) : (
-                          <Badge variant="outline" className="text-[9px] uppercase tracking-widest text-slate-300 border-slate-100">Manual</Badge>
+                          <Badge variant="outline" className="text-[9px] uppercase tracking-widest text-slate-300 border-slate-100">{t('Manual')}</Badge>
                         )}
                       </TableCell>
                       <TableCell className="text-center">
                         <Button variant="outline" size="sm" onClick={() => handleDownloadReport(report)} className="rounded-xl h-9 border-slate-200 bg-white font-bold text-[10px] uppercase tracking-widest px-5 hover:bg-primary hover:text-white transition-all shadow-sm">
-                          <Download className="mr-2 h-3.5 w-3.5" /> Export Now
+                          <Download className="mr-2 h-3.5 w-3.5" /> {t('Export Now')}
                         </Button>
                       </TableCell>
                       <TableCell className="text-right pr-10">
@@ -653,7 +655,7 @@ export default function AssetReportPage() {
                     <TableCell colSpan={4} className="h-32 text-center">
                       <div className="flex flex-col items-center justify-center gap-2">
                         <FileText className="h-8 w-8 text-slate-200" />
-                        <p className="text-xs text-slate-400 font-medium italic">No personal reports saved in your library.</p>
+                        <p className="text-xs text-slate-400 font-medium italic">{t('No personal reports saved in your library.')}</p>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -669,14 +671,14 @@ export default function AssetReportPage() {
           <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden flex flex-col h-fit">
             <CardHeader className="bg-slate-900 py-6 px-8 relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -mr-16 -mt-16" />
-              <CardTitle className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary-foreground/60 relative z-10">Logic Filters</CardTitle>
+              <CardTitle className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary-foreground/60 relative z-10">{t('Logic Filters')}</CardTitle>
               <div className="mt-4 flex items-center gap-3 relative z-10">
                 <div className="size-10 rounded-xl bg-white/5 backdrop-blur-md flex items-center justify-center border border-white/10 shadow-inner">
                   <Filter className="h-5 w-5 text-primary" />
                 </div>
                 <div className="space-y-0.5">
-                  <p className="text-xl font-bold text-white tracking-tight">Scope Criteria</p>
-                  <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest">Narrow your dataset</p>
+                  <p className="text-xl font-bold text-white tracking-tight">{t('Scope Criteria')}</p>
+                  <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest">{t('Narrow your dataset')}</p>
                 </div>
               </div>
             </CardHeader>
@@ -691,13 +693,13 @@ export default function AssetReportPage() {
                 { label: 'Asset Status', value: selectedStatus, setter: setSelectedStatus, options: statuses, key: 'name', display: 'name' },
               ].map((filter) => (
                 <div key={filter.label} className="space-y-1.5">
-                  <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{filter.label}</Label>
+                  <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t(filter.label)}</Label>
                   <Select value={filter.value} onValueChange={filter.setter}>
                     <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs transition-all hover:bg-white hover:shadow-sm">
-                      <SelectValue placeholder={`All ${filter.label}s`} />
+                      <SelectValue placeholder={t('All Options')} />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl max-h-[300px]">
-                      <SelectItem value="all" className="text-xs">All {filter.label}s</SelectItem>
+                      <SelectItem value="all" className="text-xs">{t('All Options')}</SelectItem>
                       {filter.options.map((opt: any) => (
                         <SelectItem key={opt[filter.key]} value={opt[filter.key]} className="text-xs py-2.5">{opt[filter.display]}</SelectItem>
                       ))}
@@ -716,16 +718,16 @@ export default function AssetReportPage() {
                   <LayoutGrid className="h-5 w-5 text-primary" />
                 </div>
                 <div className="space-y-0.5">
-                  <CardTitle className="text-xl font-serif font-bold text-slate-900 tracking-tight">Column Architect</CardTitle>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Construct your dataset structure</p>
+                  <CardTitle className="text-xl font-serif font-bold text-slate-900 tracking-tight">{t('Column Architect')}</CardTitle>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('Construct your dataset structure')}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <Button variant="ghost" size="sm" onClick={() => toggleAll(true)} className="h-8 px-3 rounded-xl font-bold text-[9px] uppercase tracking-widest text-primary hover:bg-primary/5">
-                  Select All
+                  {t('Select All')}
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => toggleAll(false)} className="h-8 px-3 rounded-xl font-bold text-[9px] uppercase tracking-widest text-slate-400 hover:bg-slate-50">
-                  Clear All
+                  {t('Clear All')}
                 </Button>
               </div>
             </CardHeader>
@@ -741,7 +743,7 @@ export default function AssetReportPage() {
                         <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                           <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary flex items-center gap-2">
                             <group.icon className="h-3.5 w-3.5" />
-                            {group.title}
+                            {t(group.title)}
                           </h4>
                           <Button 
                             variant="ghost" 
@@ -749,14 +751,14 @@ export default function AssetReportPage() {
                             className="h-6 px-2 text-[8px] uppercase font-bold text-slate-400 hover:text-primary transition-colors"
                             onClick={() => toggleGroup(groupKeys)}
                           >
-                            {isAllSelected ? 'Uncheck All' : 'Select Group'}
+                            {isAllSelected ? t('Uncheck All') : t('Select Group')}
                           </Button>
                         </div>
                         <div className="space-y-1.5">
                           {group.columns.map(col => (
                             <div key={col.key} className="flex items-center justify-between p-3 rounded-2xl bg-slate-50/50 border border-slate-100 hover:border-primary/20 hover:bg-white transition-all group/item">
                               <Label htmlFor={col.key} className="text-xs font-bold text-slate-600 group-hover/item:text-slate-900 cursor-pointer flex-1">
-                                {col.label}
+                                {t(col.label)}
                               </Label>
                               <Checkbox 
                                 id={col.key} 
@@ -775,10 +777,10 @@ export default function AssetReportPage() {
 
               <div className="mt-8 pt-8 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Button onClick={() => handleDownloadReport()} size="lg" className="h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 transition-all font-bold text-xs uppercase tracking-[0.2em] shadow-xl shadow-slate-900/20 active:scale-[0.98]">
-                  <Download className="mr-3 h-5 w-5" /> Download Snapshot
+                  <Download className="mr-3 h-5 w-5" /> {t('Download Snapshot')}
                 </Button>
                 <Button variant="secondary" onClick={() => { setReportToEdit(null); setIsScheduleDialogOpen(true) }} size="lg" className="h-14 rounded-2xl bg-white border border-slate-200 font-bold text-xs uppercase tracking-[0.2em] shadow-sm hover:bg-slate-50 active:scale-[0.98]">
-                  <Save className="mr-3 h-5 w-5" /> Save Template
+                  <Save className="mr-3 h-5 w-5" /> {t('Save Template')}
                 </Button>
               </div>
             </CardContent>
@@ -800,15 +802,15 @@ export default function AssetReportPage() {
               <Trash2 className="h-8 w-8 text-destructive" />
             </div>
             <div className="space-y-2">
-              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Purge Report Blueprint?</AlertDialogTitle>
+              <AlertDialogTitle className="text-2xl font-bold text-slate-900">{t('Purge Report Blueprint?')}</AlertDialogTitle>
               <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
                 This will delete the configuration for <strong>"{reportToDelete?.report_name}"</strong>. Any automated schedules associated with this report will be terminated.
               </AlertDialogDescription>
             </div>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-10 gap-3">
-            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">Keep Blueprint</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Purge Template</AlertDialogAction>
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">{t('Keep Blueprint')}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">{t('Purge Template')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

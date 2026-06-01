@@ -39,6 +39,7 @@ import {
   Briefcase
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useLanguage } from '@/contexts/LanguageContext';
 import {
   Table,
   TableBody,
@@ -120,6 +121,7 @@ const SortableHeader = ({
   width: number,
   onResize: (id: string, newWidth: number) => void
 }) => {
+  const { t } = useLanguage();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
 
   const style: React.CSSProperties = {
@@ -170,13 +172,13 @@ const SortableHeader = ({
                   className="flex items-center justify-center w-full h-full px-4 transition-colors focus:outline-none group/btn"
                 >
                   <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 group-hover/btn:text-slate-900 text-center whitespace-normal break-words leading-tight">
-                    {label}
+                    {t(label)}
                   </span>
                   <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-0 group-hover/btn:opacity-100 transition-opacity text-slate-400" />
                 </button>
             ) : (
                 <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 text-center px-4 whitespace-normal break-words leading-tight flex items-center justify-center w-full h-full">
-                  {label}
+                  {t(label)}
                 </span>
             )}
             
@@ -327,6 +329,7 @@ function useTableConfiguration(prefix: string, defaultColumns: any[]) {
 }
 
 export default function InventoryReportPage() {
+  const { t } = useLanguage();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [parts, setParts] = useState<any[]>([]);
@@ -732,33 +735,33 @@ export default function InventoryReportPage() {
       <div className="p-4 sm:p-8 space-y-4 bg-[#F5F2ED] min-h-full font-body print:bg-white print:p-0">
         <div className="space-y-4">
           <div className="no-print flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
-            <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
+            <Link href="/" className="hover:text-primary transition-colors">{t('Dashboard')}</Link>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-primary">Reports</span>
+            <span className="text-primary">{t('Reports')}</span>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-primary opacity-60">Inventory Analysis</span>
+            <span className="text-primary opacity-60">{t('Inventory Analysis')}</span>
           </div>
           <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-3 print:text-2xl">
             <Boxes className="h-8 w-8 text-primary print:h-6 print:w-6" />
-            Inventory Report
+            {t('Inventory Report')}
           </h1>
           <p className="hidden print:block text-xs text-slate-500 font-bold uppercase tracking-widest">
-            Audit Snapshot: {format(new Date(), 'PPP p')}
+            {t('Audit Snapshot:')} {format(new Date(), 'PPP p')}
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
           <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4 print:border print:shadow-none">
             <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary print:bg-slate-50"><Boxes className="h-5 w-5" /></div>
-            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Inventory SKUs</p><h3 className="text-xl font-bold">{stats.total}</h3></div>
+            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('Inventory SKUs')}</p><h3 className="text-xl font-bold">{stats.total}</h3></div>
           </Card>
           <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4 print:border print:shadow-none">
             <div className="size-10 rounded-xl bg-success/5 flex items-center justify-center text-success print:bg-slate-50"><Banknote className="h-5 w-5" /></div>
-            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Inventory Valuation</p><h3 className="text-xl font-bold">${stats.totalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</h3></div>
+            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('Inventory Valuation')}</p><h3 className="text-xl font-bold">${stats.totalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</h3></div>
           </Card>
           <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4 print:border print:shadow-none">
             <div className="size-10 rounded-xl bg-destructive/5 flex items-center justify-center text-destructive print:bg-slate-50"><History className="h-5 w-5" /></div>
-            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Low Stock Alerts</p><h3 className="text-xl font-bold text-destructive">{stats.lowStock}</h3></div>
+            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('Low Stock Alerts')}</p><h3 className="text-xl font-bold text-destructive">{stats.lowStock}</h3></div>
           </Card>
         </div>
 
@@ -766,7 +769,7 @@ export default function InventoryReportPage() {
           <div className="relative flex-1 w-full flex items-center px-1">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
             <Input 
-              placeholder="Filter by item name or code..." 
+              placeholder={t('Filter by item name or code...')} 
               value={searchQuery} 
               onChange={(e) => setSearchQuery(e.target.value)} 
               className="pl-10 h-10 bg-white border-none shadow-sm rounded-2xl text-xs font-medium w-full" 
@@ -777,7 +780,7 @@ export default function InventoryReportPage() {
               <PopoverTrigger asChild>
                 <Button variant={"outline"} className={cn("h-10 w-full sm:w-[240px] justify-start text-left font-normal bg-white border-none shadow-sm rounded-xl text-[10px] font-bold uppercase tracking-wider", !date && "text-muted-foreground")}>
                   <CalendarIcon className="mr-2 h-4 w-4" />
-                  {date?.from ? (date.to ? <>{format(date.from, "LLL dd, y")} - {format(date.to, "LLL dd, y")}</> : format(date.from, "LLL dd, y")) : <span>Filter transactions by Date</span>}
+                  {date?.from ? (date.to ? <>{format(date.from, "LLL dd, y")} - {format(date.to, "LLL dd, y")}</> : format(date.from, "LLL dd, y")) : <span>{t('Filter transactions by Date')}</span>}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0 rounded-[2rem] border-none shadow-2xl overflow-hidden" align="end">
@@ -786,28 +789,28 @@ export default function InventoryReportPage() {
             </Popover>
             <Select value={selectedCategory} onValueChange={setSelectedCategory}>
               <SelectTrigger className="h-10 w-32 bg-white border-none shadow-sm rounded-xl text-[10px] font-bold uppercase tracking-wider">
-                <SelectValue placeholder="Category" />
+                <SelectValue placeholder={t('Category')} />
               </SelectTrigger>
               <SelectContent className="rounded-xl border-none shadow-2xl">
-                <SelectItem value="all" className="text-xs">All Categories</SelectItem>
+                <SelectItem value="all" className="text-xs">{t('All Categories')}</SelectItem>
                 {categories.map(c => <SelectItem key={c.id} value={c.id} className="text-xs">{c.name}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={selectedProject} onValueChange={setSelectedProject}>
               <SelectTrigger className="h-10 w-32 bg-white border-none shadow-sm rounded-xl text-[10px] font-bold uppercase tracking-wider">
-                <SelectValue placeholder="Project" />
+                <SelectValue placeholder={t('Project')} />
               </SelectTrigger>
               <SelectContent className="rounded-xl border-none shadow-2xl">
-                <SelectItem value="all" className="text-xs">All Projects</SelectItem>
+                <SelectItem value="all" className="text-xs">{t('All Projects')}</SelectItem>
                 {projects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs">{p.name}</SelectItem>)}
               </SelectContent>
             </Select>
             <div className="flex items-center gap-1">
               <Button type="button" variant="outline" onClick={handleExportCSV} className="h-10 px-3 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 hover:bg-primary hover:text-white transition-all">
-                <Download className="mr-1.5 h-4 w-4 text-primary" /> <span className="hidden sm:inline">Export CSV</span>
+                <Download className="mr-1.5 h-4 w-4 text-primary" /> <span className="hidden sm:inline">{t('Export CSV')}</span>
               </Button>
               <Button type="button" variant="outline" onClick={handleExportPDF} className="h-10 px-3 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 hover:bg-primary hover:text-white transition-all">
-                <FileDown className="mr-1.5 h-4 w-4 text-primary" /> <span className="hidden sm:inline">Export PDF</span>
+                <FileDown className="mr-1.5 h-4 w-4 text-primary" /> <span className="hidden sm:inline">{t('Export PDF')}</span>
               </Button>
             </div>
             
@@ -817,12 +820,12 @@ export default function InventoryReportPage() {
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                     <Button variant="outline" className="h-10 px-3 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary min-w-[32px] justify-center">
-                        <Columns className="h-4 w-4 sm:mr-1.5 text-primary" /> <span className="hidden sm:inline">Layout</span>
+                        <Columns className="h-4 w-4 sm:mr-1.5 text-primary" /> <span className="hidden sm:inline">{t('Layout')}</span>
                     </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none" align="end">
                     <ScrollArea className="h-full">
-                        <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>
+                        <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">{t('Visible Columns')}</div>
                         {activeCfg.columns.map(col => (
                         <DropdownMenuCheckboxItem 
                             key={col.id} 
@@ -831,7 +834,7 @@ export default function InventoryReportPage() {
                             onSelect={(e) => e.preventDefault()}
                             className="rounded-xl text-xs font-medium py-2.5"
                         >
-                            {col.label}
+                            {t(col.label)}
                         </DropdownMenuCheckboxItem>
                         ))}
                     </ScrollArea>
@@ -844,9 +847,9 @@ export default function InventoryReportPage() {
                         <div className="flex items-center">
                         <List className="h-4 w-4 mr-1.5 text-primary" />
                         <span className="truncate hidden sm:inline">
-                            {activeCfg.selectedViewId === 'default' ? 'Default View' : 
-                            activeCfg.selectedViewId === 'custom' ? 'Custom View' : 
-                            activeCfg.savedViews.find(v => v.id === activeCfg.selectedViewId)?.name || 'View'}
+                            {activeCfg.selectedViewId === 'default' ? t('Default View') : 
+                            activeCfg.selectedViewId === 'custom' ? t('Custom View') : 
+                            activeCfg.savedViews.find(v => v.id === activeCfg.selectedViewId)?.name || t('View')}
                         </span>
                         </div>
                         <ChevronDown className="h-3 w-3 opacity-50 ml-1 hidden sm:block" />
@@ -854,11 +857,11 @@ export default function InventoryReportPage() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-[240px] p-2 rounded-2xl shadow-xl border-none">
                     <DropdownMenuItem onClick={() => activeCfg.handleApplyView('default')} className="rounded-xl text-xs py-2.5 font-semibold">
-                        Restore Default View
+                        {t('Restore Default View')}
                     </DropdownMenuItem>
                     {activeCfg.selectedViewId === 'custom' && (
                         <DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">
-                        Unsaved Custom View
+                        {t('Unsaved Custom View')}
                         </DropdownMenuItem>
                     )}
                     {activeCfg.savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
@@ -869,7 +872,7 @@ export default function InventoryReportPage() {
                         </div>
                     ))}
                     <DropdownMenuSeparator className="bg-slate-50" />
-                    <DropdownMenuItem onClick={() => activeCfg.setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold"><Save className="h-4 w-4 mr-2" /> Save Current View</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => activeCfg.setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold"><Save className="h-4 w-4 mr-2" /> {t('Save Current View')}</DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
@@ -879,10 +882,10 @@ export default function InventoryReportPage() {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <TabsList className="bg-white/60 border border-white/60 shadow-sm rounded-xl h-12 p-1 overflow-x-auto flex-nowrap w-full sm:w-auto justify-start">
-              <TabsTrigger value="stock" className="rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white whitespace-nowrap">Stock Balance</TabsTrigger>
-              <TabsTrigger value="receive" className="rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white whitespace-nowrap">Inventory Receive</TabsTrigger>
-              <TabsTrigger value="issue" className="rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white whitespace-nowrap">Inventory Issue</TabsTrigger>
-              <TabsTrigger value="all" className="rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white whitespace-nowrap">Inventory Receive & Issue</TabsTrigger>
+              <TabsTrigger value="stock" className="rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white whitespace-nowrap">{t('Stock Balance')}</TabsTrigger>
+              <TabsTrigger value="receive" className="rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white whitespace-nowrap">{t('Inventory Receive')}</TabsTrigger>
+              <TabsTrigger value="issue" className="rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white whitespace-nowrap">{t('Inventory Issue')}</TabsTrigger>
+              <TabsTrigger value="all" className="rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white whitespace-nowrap">{t('Inventory Receive & Issue')}</TabsTrigger>
             </TabsList>
           </div>
 
@@ -918,7 +921,7 @@ export default function InventoryReportPage() {
                             ))}
                             </TableRow>
                         )) : (
-                            <TableRow><TableCell colSpan={stockCfg.visibleColumns.length} className="h-64 text-center text-slate-300 font-bold uppercase tracking-widest italic border-none">No data found in registry scope.</TableCell></TableRow>
+                            <TableRow><TableCell colSpan={stockCfg.visibleColumns.length} className="h-64 text-center text-slate-300 font-bold uppercase tracking-widest italic border-none">{t('No data found in registry scope.')}</TableCell></TableRow>
                         )}
                         </TableBody>
                     </Table>
@@ -962,7 +965,7 @@ export default function InventoryReportPage() {
                                     ))}
                                     </TableRow>
                                 )) : (
-                                    <TableRow><TableCell colSpan={txCfg.visibleColumns.length} className="h-64 text-center text-slate-300 font-bold uppercase tracking-widest italic border-none">No transactions found in selected period.</TableCell></TableRow>
+                                    <TableRow><TableCell colSpan={txCfg.visibleColumns.length} className="h-64 text-center text-slate-300 font-bold uppercase tracking-widest italic border-none">{t('No transactions found in selected period.')}</TableCell></TableRow>
                                 )}
                                 </TableBody>
                             </Table>
@@ -977,14 +980,14 @@ export default function InventoryReportPage() {
         <Dialog open={activeCfg.saveViewDialogOpen} onOpenChange={activeCfg.setSaveViewDialogOpen}>
           <DialogContent className="rounded-[2.5rem] border-none shadow-2xl p-8 max-w-sm">
             <DialogHeader className="space-y-3">
-              <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">Save View Layout</DialogTitle>
-              <DialogDescription className="text-xs font-bold uppercase tracking-widest text-slate-400">Template your visible columns and widths for quick access.</DialogDescription>
+              <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">{t('Save View Layout')}</DialogTitle>
+              <DialogDescription className="text-xs font-bold uppercase tracking-widest text-slate-400">{t('Template your visible columns and widths for quick access.')}</DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-500 ml-1">View Name</Label>
+                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-500 ml-1">{t('View Name')}</Label>
                 <Input 
-                  placeholder="e.g. Audit Ready Layout..." 
+                  placeholder={t('e.g. Audit Ready Layout...')} 
                   value={activeCfg.newViewName} 
                   onChange={(e) => activeCfg.setNewViewName(e.target.value)}
                   className="h-12 bg-slate-50 border-none shadow-sm rounded-2xl text-sm font-semibold px-4 focus-visible:ring-primary/20"
@@ -992,8 +995,8 @@ export default function InventoryReportPage() {
               </div>
             </div>
             <DialogFooter className="gap-2 sm:gap-0 mt-4">
-              <Button type="button" variant="ghost" onClick={() => activeCfg.setSaveViewDialogOpen(false)} className="rounded-xl font-bold h-12 hover:bg-slate-100">Cancel</Button>
-              <Button type="button" onClick={activeCfg.handleSaveView} className="rounded-xl font-bold px-8 h-12 shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white">Save View</Button>
+              <Button type="button" variant="ghost" onClick={() => activeCfg.setSaveViewDialogOpen(false)} className="rounded-xl font-bold h-12 hover:bg-slate-100">{t('Cancel')}</Button>
+              <Button type="button" onClick={activeCfg.handleSaveView} className="rounded-xl font-bold px-8 h-12 shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white">{t('Save View')}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

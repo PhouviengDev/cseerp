@@ -49,6 +49,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 function OrderPageSkeleton() {
   return (
@@ -76,6 +77,7 @@ const formatCurrency = (amount: number, currency?: string) => {
 }
 
 export default function OrdersPage() {
+  const { t } = useLanguage();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
@@ -301,25 +303,25 @@ export default function OrdersPage() {
       <div className="p-4 sm:p-8 space-y-4 bg-[#F5F2ED] min-h-full font-body">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
-          <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
+          <Link href="/" className="hover:text-primary transition-colors">{t('Dashboard')}</Link>
           <ChevronRight className="h-3 w-3" />
-          <span className="text-primary">Procurement</span>
+          <span className="text-primary">{t('Procurement')}</span>
           <ChevronRight className="h-3 w-3" />
-          <span className="text-primary opacity-60">Purchase Orders</span>
+          <span className="text-primary opacity-60">{t('Purchase Orders')}</span>
         </div>
 
         {/* Header */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
           <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-3">
             <ShoppingCart className="h-8 w-8 text-primary" />
-            Purchase Orders
+            {t('Purchase Orders')}
           </h1>
           <Button 
             onClick={() => setCreateDialogOpen(true)}
             className="h-10 px-5 rounded-xl font-bold text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white transition-all active:scale-95"
           >
             <PlusCircle className="mr-2 h-4 w-4" />
-            Create Order
+            {t('Create Order')}
           </Button>
         </div>
 
@@ -327,15 +329,15 @@ export default function OrdersPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
           <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4">
             <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary"><ShoppingCart className="h-5 w-5" /></div>
-            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Orders</p><h3 className="text-xl font-bold">{stats.total}</h3></div>
+            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('Total Orders')}</p><h3 className="text-xl font-bold">{stats.total}</h3></div>
           </Card>
           <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4">
             <div className="size-10 rounded-xl bg-warning/5 flex items-center justify-center text-warning"><Clock className="h-5 w-5" /></div>
-            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Active Orders</p><h3 className="text-xl font-bold">{stats.active}</h3></div>
+            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('Active Orders')}</p><h3 className="text-xl font-bold">{stats.active}</h3></div>
           </Card>
           <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4">
             <div className="size-10 rounded-xl bg-success/5 flex items-center justify-center text-success"><DollarSign className="h-5 w-5" /></div>
-            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Spend</p><h3 className="text-xl font-bold">${stats.totalSpend.toLocaleString(undefined, { minimumFractionDigits: 2 })}</h3></div>
+            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('Total Spend')}</p><h3 className="text-xl font-bold">${stats.totalSpend.toLocaleString(undefined, { minimumFractionDigits: 2 })}</h3></div>
           </Card>
         </div>
         
@@ -344,7 +346,7 @@ export default function OrdersPage() {
           <div className="relative flex-1 w-full flex items-center px-1">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
             <Input
-              placeholder="Search by Order ID or Supplier..."
+              placeholder={t('Search by Order ID or Supplier...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10 h-10 bg-white border-none shadow-sm rounded-2xl text-xs font-medium w-full"
@@ -358,14 +360,14 @@ export default function OrdersPage() {
             <Table className="font-body w-full">
               <TableHeader className="bg-slate-50/50">
                 <TableRow className="h-12 border-b border-slate-100 bg-slate-50/50">
-                  <TableHead className="px-6 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[110px]">Order ID</TableHead>
-                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[130px]">Date</TableHead>
-                  <TableHead className="text-center text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[120px]">Status</TableHead>
-                  <TableHead className="text-center text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[80px]">Items</TableHead>
-                  <TableHead className="text-right text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[130px]">Total Cost</TableHead>
-                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Location</TableHead>
-                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Supplier</TableHead>
-                  <TableHead className="text-right pr-6 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[160px]">Actions</TableHead>
+                  <TableHead className="px-6 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[110px]">{t('Order ID')}</TableHead>
+                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[130px]">{t('Date')}</TableHead>
+                  <TableHead className="text-center text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[120px]">{t('Status')}</TableHead>
+                  <TableHead className="text-center text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[80px]">{t('Items')}</TableHead>
+                  <TableHead className="text-right text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[130px]">{t('Total Cost')}</TableHead>
+                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">{t('Location')}</TableHead>
+                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">{t('Supplier')}</TableHead>
+                  <TableHead className="text-right pr-6 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[160px]">{t('Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -450,7 +452,7 @@ export default function OrdersPage() {
                 ) : (
                   <TableRow>
                     <TableCell colSpan={8} className="h-64 text-center text-slate-300 font-bold uppercase tracking-widest italic border-none">
-                      No purchase orders found.
+                      {t('No purchase orders found.')}
                     </TableCell>
                   </TableRow>
                 )}
@@ -461,11 +463,11 @@ export default function OrdersPage() {
           {/* Pagination Footer */}
           <div className="flex items-center justify-between px-6 py-4 border-t border-slate-50">
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-              Page {page} of {totalPages || 1} · {filteredOrders.length} results
+              {t('Page')} {page} {t('of')} {totalPages || 1} · {filteredOrders.length} {t('results')}
             </p>
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Rows</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('Rows')}</span>
                 <Select
                   value={String(rowsPerPage)}
                   onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}
@@ -510,9 +512,9 @@ export default function OrdersPage() {
       <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
         <DialogContent className="max-w-6xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">Create New Purchase Order</DialogTitle>
+            <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">{t('Create New Purchase Order')}</DialogTitle>
             <DialogDescription className="text-xs text-slate-400">
-              Select an approved Purchase Request to generate a Purchase Order from.
+              {t('Select an approved Purchase Request to generate a Purchase Order from.')}
             </DialogDescription>
           </DialogHeader>
           <div className="flex-grow overflow-hidden">
@@ -526,9 +528,9 @@ export default function OrdersPage() {
         <Dialog open={isReceiveDialogOpen} onOpenChange={setReceiveDialogOpen}>
           <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl">
             <DialogHeader>
-              <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">Receive Items for Order #{selectedOrder.id.substring(0, 8)}</DialogTitle>
+              <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">{t('Receive Items for Order')} #{selectedOrder.id.substring(0, 8)}</DialogTitle>
               <DialogDescription className="text-xs text-slate-400">
-                Record the quantity of items received for this purchase order.
+                {t('Record the quantity of items received for this purchase order.')}
               </DialogDescription>
             </DialogHeader>
             <div className="flex-grow overflow-hidden">
@@ -546,9 +548,9 @@ export default function OrdersPage() {
         <Dialog open={isViewDialogOpen} onOpenChange={setViewDialogOpen}>
           <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl">
             <DialogHeader>
-              <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">View Order #{selectedOrder.id.substring(0, 8)}</DialogTitle>
+              <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">{t('View Order')} #{selectedOrder.id.substring(0, 8)}</DialogTitle>
               <DialogDescription className="text-xs text-slate-400">
-                Review the details of this purchase order.
+                {t('Review the details of this purchase order.')}
               </DialogDescription>
             </DialogHeader>
             <div className="flex-grow overflow-hidden">
@@ -562,16 +564,16 @@ export default function OrdersPage() {
       <AlertDialog open={isCancelDialogOpen} onOpenChange={setCancelDialogOpen}>
         <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-xl font-serif font-bold text-slate-900">Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogTitle className="text-xl font-serif font-bold text-slate-900">{t('Are you absolutely sure?')}</AlertDialogTitle>
             <AlertDialogDescription className="text-xs text-slate-500">
-              This action will cancel Purchase Order #{selectedOrder?.id.substring(0, 8)}. 
-              This cannot be undone.
+              {t('This action will cancel Purchase Order')} #{selectedOrder?.id.substring(0, 8)}. 
+              {t('This cannot be undone.')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:gap-0 mt-4">
-            <AlertDialogCancel className="rounded-xl font-bold h-10 hover:bg-slate-100">Back</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-xl font-bold h-10 hover:bg-slate-100">{t('Back')}</AlertDialogCancel>
             <AlertDialogAction onClick={handleCancelConfirm} className="rounded-xl font-bold h-10 bg-destructive hover:bg-destructive/90 text-white shadow-lg">
-              Confirm Cancellation
+              {t('Confirm Cancellation')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -581,15 +583,15 @@ export default function OrdersPage() {
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-xl font-serif font-bold text-slate-900">Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogTitle className="text-xl font-serif font-bold text-slate-900">{t('Are you absolutely sure?')}</AlertDialogTitle>
             <AlertDialogDescription className="text-xs text-slate-500">
-              This action will permanently delete Purchase Order #{selectedOrder?.id.substring(0, 8)} and all of its associated items. This action cannot be undone.
+              {t('This action will permanently delete Purchase Order')} #{selectedOrder?.id.substring(0, 8)} {t('and all of its associated items. This action cannot be undone.')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:gap-0 mt-4">
-            <AlertDialogCancel className="rounded-xl font-bold h-10 hover:bg-slate-100">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-xl font-bold h-10 hover:bg-slate-100">{t('Cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-xl font-bold h-10 bg-destructive hover:bg-destructive/90 text-white shadow-lg">
-              Delete Order
+              {t('Delete Order')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

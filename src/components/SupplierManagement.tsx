@@ -40,8 +40,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import Papa from 'papaparse';
 import { Card, CardContent } from './ui/card';
 import Link from 'next/link';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export function SupplierManagement() {
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [isFormOpen, setFormOpen] = useState(false);
@@ -67,7 +69,7 @@ export function SupplierManagement() {
       setSuppliers(data || []);
     } catch (error) {
       toast({
-        title: 'Error fetching suppliers',
+        title: t('Error fetching suppliers'),
         description: (error as Error).message,
         variant: 'destructive',
       });
@@ -111,10 +113,10 @@ export function SupplierManagement() {
     try {
       const { error } = await supabase.from('suppliers').delete().eq('id', selectedSupplier.id);
       if (error) throw error;
-      toast({ title: 'Success!', description: 'Supplier has been deleted.' });
+      toast({ title: t('Success!'), description: t('Supplier has been deleted.') });
       fetchSuppliers();
     } catch (error) {
-      toast({ title: 'Error deleting supplier', description: (error as Error).message, variant: 'destructive' });
+      toast({ title: t('Error deleting supplier'), description: (error as Error).message, variant: 'destructive' });
     } finally {
       setDeleteDialogOpen(false);
       setSelectedSupplier(null);
@@ -122,7 +124,7 @@ export function SupplierManagement() {
   };
   
   const handleExport = () => {
-    if (suppliers.length === 0) { toast({ title: 'No data to export' }); return; }
+    if (suppliers.length === 0) { toast({ title: t('No data to export') }); return; }
     const dataToExport = searchQuery ? filteredSuppliers : suppliers;
     const csv = Papa.unparse(dataToExport);
     const bom = '\uFEFF';
@@ -133,7 +135,7 @@ export function SupplierManagement() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast({ title: 'Export Successful' });
+    toast({ title: t('Export Successful') });
   };
 
   const filteredSuppliers = useMemo(() => {
@@ -168,15 +170,15 @@ export function SupplierManagement() {
     <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
       <div className="space-y-4">
         <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
-          <Link href="/data-manage" className="hover:text-primary transition-colors">Data Manage</Link>
+          <Link href="/data-manage" className="hover:text-primary transition-colors">{t('Data Manage')}</Link>
           <ChevronRight className="h-3 w-3" />
-          <span className="text-primary">Suppliers</span>
+          <span className="text-primary">{t('Suppliers')}</span>
         </div>
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Active Suppliers</h1>
+          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">{t('Active Suppliers')}</h1>
           <div className="flex items-center gap-3 w-full lg:w-auto">
             <Button onClick={openCreateDialog} className="flex-1 lg:flex-none rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
-              <PlusCircle className="mr-2 h-4 w-4" /> Create Supplier
+              <PlusCircle className="mr-2 h-4 w-4" /> {t('Create Supplier')}
             </Button>
             <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white lg:flex-none shadow-sm rounded-xl h-12 px-5 border-slate-200">
               <Upload className="h-4 w-4" />
@@ -189,14 +191,14 @@ export function SupplierManagement() {
         <div className="relative flex-1 w-full">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input 
-            placeholder="Search by company, email, or contact person..." 
+            placeholder={t('Search by company, email, or contact person...')} 
             value={searchQuery} 
             onChange={(e) => setSearchQuery(e.target.value)} 
             className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
           />
         </div>
         <Button variant="outline" onClick={handleExport} className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600">
-          <Download className="mr-2 h-4 w-4 text-primary" /> Export CSV
+          <Download className="mr-2 h-4 w-4 text-primary" /> {t('Export CSV')}
         </Button>
       </div>
 
@@ -207,11 +209,11 @@ export function SupplierManagement() {
               <TableHeader className="bg-slate-50/50">
                 <TableRow className="hover:bg-transparent border-b border-slate-100 h-14">
                   <TableHead className="px-6 w-[50px]"><Checkbox onCheckedChange={handleSelectAll} checked={selectedRows.size > 0 && selectedRows.size === paginatedSuppliers.length} /></TableHead>
-                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Corporate Identity</TableHead>
-                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Headquarters</TableHead>
-                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Point of Contact</TableHead>
-                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Digital presence</TableHead>
-                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Actions</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Corporate Identity')}</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Headquarters')}</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Point of Contact')}</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Digital presence')}</TableHead>
+                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">{t('Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -254,7 +256,7 @@ export function SupplierManagement() {
                     </TableRow>
                   ))
                 ) : (
-                  <TableRow><TableCell colSpan={6} className="h-64 text-center text-muted-foreground italic">No suppliers found matching your criteria.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={6} className="h-64 text-center text-muted-foreground italic">{t('No suppliers found matching your criteria.')}</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
@@ -264,13 +266,13 @@ export function SupplierManagement() {
 
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Strategic Partners</span>
-          <span className="font-bold text-slate-900">{filteredSuppliers.length} Records</span>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Strategic Partners')}</span>
+          <span className="font-bold text-slate-900">{filteredSuppliers.length} {t('Records')}</span>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Previous</Button>
-          <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">Page {page} of {totalPages || 1}</div>
-          <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Next</Button>
+          <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">{t('Previous')}</Button>
+          <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">{t('Page')} {page} {t('of')} {totalPages || 1}</div>
+          <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">{t('Next')}</Button>
         </div>
       </div>
       
@@ -282,9 +284,9 @@ export function SupplierManagement() {
                 <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
                   <Building className="h-5 w-5 text-primary" />
                 </div>
-                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedSupplier ? 'Edit Partner Details' : 'Register New Partner'}</DialogTitle>
+                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedSupplier ? t('Edit Partner Details') : t('Register New Partner')}</DialogTitle>
               </div>
-              <DialogDescription className="font-medium text-slate-500 pl-1">Modify organizational data for this logistics partner.</DialogDescription>
+              <DialogDescription className="font-medium text-slate-500 pl-1">{t('Modify organizational data for this logistics partner.')}</DialogDescription>
             </DialogHeader>
           </div>
           <div className="flex-1 overflow-y-auto">
@@ -307,15 +309,15 @@ export function SupplierManagement() {
               <Trash2 className="h-8 w-8 text-destructive" />
             </div>
             <div className="space-y-2">
-              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Purge Partner Record?</AlertDialogTitle>
+              <AlertDialogTitle className="text-2xl font-bold text-slate-900">{t('Purge Partner Record?')}</AlertDialogTitle>
               <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
-                Deleting <strong>"{selectedSupplier?.supplier_company_name}"</strong> is permanent and will remove historical procurement context.
+                {t('Deleting')} <strong>"{selectedSupplier?.supplier_company_name}"</strong> {t('is permanent and will remove historical procurement context.')}
               </AlertDialogDescription>
             </div>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-10 gap-3">
-            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">Keep Partner</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg">Confirm Delete</AlertDialogAction>
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">{t('Keep Partner')}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg">{t('Confirm Delete')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -24,6 +24,7 @@ import { arrayMove, SortableContext, sortableKeyboardCoordinates, horizontalList
 import { CSS } from '@dnd-kit/utilities';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const formatUSD = (amount: number | null | undefined) => {
   const val = amount || 0;
@@ -60,6 +61,7 @@ const SortableReportHeader = ({
   onSort?: (id: string) => void,
   sortable?: boolean
 }) => {
+  const { t } = useLanguage();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
 
   const style: React.CSSProperties = {
@@ -81,11 +83,11 @@ const SortableReportHeader = ({
             onClick={() => onSort?.(id)}
             className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
           >
-            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 group-hover/btn:text-slate-900 text-center line-clamp-1">{label}</span>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 group-hover/btn:text-slate-900 text-center line-clamp-1">{t(label)}</span>
             <ArrowUpDown className="absolute right-0 h-3 w-3 opacity-30 group-hover/btn:opacity-100 transition-opacity" />
           </button>
         ) : (
-          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{label}</span>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t(label)}</span>
         )}
       </div>
     </TableHead>
@@ -130,6 +132,7 @@ const detailColumnDefs = [
 ];
 
 export default function DepreciationReportPage() {
+  const { t } = useLanguage();
   const [session, setSession] = useState<AuthSession | null>(null);
   const sessionRef = useRef<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
@@ -526,7 +529,7 @@ export default function DepreciationReportPage() {
 
   const renderGroupFooterCell = (columnId: string) => {
     switch (columnId) {
-      case 'name': return <TableCell key={columnId} className="px-4 h-12 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">GRAND TOTAL</TableCell>;
+      case 'name': return <TableCell key={columnId} className="px-4 h-12 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('GRAND TOTAL')}</TableCell>;
       case 'lakTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-bold text-center">{formatLAK(totals.lakTotal)}</TableCell>;
       case 'thbTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-bold text-center">{formatTHB(totals.thbTotal)}</TableCell>;
       case 'usdOrigTotal': return <TableCell key={columnId} className="px-4 text-right text-[11px] font-bold text-center">{formatUSD(totals.usdOrigTotal)}</TableCell>;
@@ -545,7 +548,7 @@ export default function DepreciationReportPage() {
 
   const renderDetailFooterCell = (columnId: string) => {
     switch (columnId) {
-      case 'item_code': return <TableCell key={columnId} className="px-4 h-12 text-[10px] font-bold uppercase tracking-widest text-slate-400 whitespace-nowrap text-center">GRAND TOTAL (ALL PAGES)</TableCell>;
+      case 'item_code': return <TableCell key={columnId} className="px-4 h-12 text-[10px] font-bold uppercase tracking-widest text-slate-400 whitespace-nowrap text-center">{t('GRAND TOTAL (ALL PAGES)')}</TableCell>;
       case 'usdCost': return <TableCell key={columnId} className="px-4 text-right text-xs font-bold text-center">{formatUSD(totals.usdCost)}</TableCell>;
       case 'prevAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold text-center">{formatUSD(totals.prevAccum)}</TableCell>;
       case 'cyAccum': return <TableCell key={columnId} className="px-4 text-right text-xs text-amber-600 font-bold text-center">{formatUSD(totals.cyAccum)}</TableCell>;
@@ -581,11 +584,11 @@ export default function DepreciationReportPage() {
         {/* Header Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
-            <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
+            <Link href="/" className="hover:text-primary transition-colors">{t('Dashboard')}</Link>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-primary">Reports</span>
+            <span className="text-primary">{t('Reports')}</span>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-primary opacity-60">Depreciation</span>
+            <span className="text-primary opacity-60">{t('Depreciation')}</span>
           </div>
           
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
@@ -594,9 +597,9 @@ export default function DepreciationReportPage() {
                 <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
                   <Banknote className="h-6 w-6 text-primary" />
                 </div>
-                Depreciation Report
+                {t('Depreciation Report')}
               </h1>
-              <p className="text-slate-500 text-sm font-medium pl-1">Snapshot context: <span className="text-primary font-bold">{selectedDay} {MONTHS.find(m => m.value === selectedMonth)?.label} {selectedYear}</span></p>
+              <p className="text-slate-500 text-sm font-medium pl-1">{t('Snapshot context')}: <span className="text-primary font-bold">{selectedDay} {t(MONTHS.find(m => m.value === selectedMonth)?.label || '')} {selectedYear}</span></p>
             </div>
           </div>
         </div>
@@ -605,23 +608,23 @@ export default function DepreciationReportPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
           <StatCard 
             icon={Calculator} 
-            label="Total Acquisition" 
+            label={t("Total Acquisition")} 
             value={formatUSD(totals.usdCost)} 
-            sublabel="Cost Basis" 
+            sublabel={t("Cost Basis")} 
             color="bg-primary/5 text-primary" 
           />
           <StatCard 
             icon={ShieldCheck} 
-            label="Accumulated Depr." 
+            label={t("Accumulated Depr.")} 
             value={formatUSD(totals.accumulated)} 
-            sublabel="Recognition to date" 
+            sublabel={t("Recognition to date")} 
             color="bg-amber-50 text-amber-600" 
           />
           <StatCard 
             icon={CheckCircle2} 
-            label="Net Book Value" 
+            label={t("Net Book Value")} 
             value={formatUSD(totals.nbv)} 
-            sublabel="Current Valuation" 
+            sublabel={t("Current Valuation")} 
             color="bg-success/5 text-success" 
           />
         </div>
@@ -633,10 +636,10 @@ export default function DepreciationReportPage() {
               <Tag className="h-3.5 w-3.5 text-slate-400 shrink-0" />
               <Select value={selectedProjectId} onValueChange={setSelectedProjectId}>
                 <SelectTrigger className="border-none shadow-none focus:ring-0 p-0 h-auto w-full text-[10px] font-bold uppercase tracking-widest text-slate-600">
-                  <SelectValue placeholder="All Projects" />
+                  <SelectValue placeholder={t("All Projects")} />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">
-                  <SelectItem value="all" className="text-xs">All Projects</SelectItem>
+                  <SelectItem value="all" className="text-xs">{t("All Projects")}</SelectItem>
                   {projects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs">{p.name}</SelectItem>)}
                 </SelectContent>
               </Select>
@@ -654,7 +657,7 @@ export default function DepreciationReportPage() {
                 <SelectTrigger className="w-[90px] sm:w-[100px] border-none shadow-none focus:ring-0 h-8 text-[10px] font-bold uppercase tracking-widest p-0 text-center justify-center gap-1">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="rounded-xl border-none shadow-2xl">{MONTHS.map(m => <SelectItem key={m.value} value={m.value} className="text-xs">{m.label}</SelectItem>)}</SelectContent>
+                <SelectContent className="rounded-xl border-none shadow-2xl">{MONTHS.map(m => <SelectItem key={m.value} value={m.value} className="text-xs">{t(m.label)}</SelectItem>)}</SelectContent>
               </Select>
               <Separator orientation="vertical" className="h-4 mx-0.5" />
               <Select value={selectedYear} onValueChange={setSelectedYear}>
@@ -669,15 +672,15 @@ export default function DepreciationReportPage() {
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="h-10 px-4 rounded-xl bg-white border-slate-200 shadow-sm hover:bg-slate-50 hover:text-primary transition-all ml-auto">
                   <Download className="h-4 w-4 text-slate-600" />
-                  <span className="hidden sm:inline ml-2 text-[10px] font-bold uppercase tracking-widest">Export</span>
+                  <span className="hidden sm:inline ml-2 text-[10px] font-bold uppercase tracking-widest">{t('Export')}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl p-1.5 min-w-[200px]">
                 <DropdownMenuItem onClick={handleExportGroups} className="rounded-lg text-xs py-2.5 font-medium cursor-pointer">
-                  Category Groups Summary
+                  {t('Category Groups Summary')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleExportDetails} className="rounded-lg text-xs py-2.5 font-medium cursor-pointer">
-                  All Depreciation Detail
+                  {t('All Depreciation Detail')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -687,10 +690,10 @@ export default function DepreciationReportPage() {
         <Tabs defaultValue="groups" className="w-full">
           <TabsList className="bg-slate-200/50 p-1 w-full rounded-xl mb-2">
             <TabsTrigger value="groups" className="flex-1 gap-2 px-4 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
-              <Layers className="h-3.5 w-3.5" /> Logical Groups
+              <Layers className="h-3.5 w-3.5" /> {t('Logical Groups')}
             </TabsTrigger>
             <TabsTrigger value="details" className="flex-1 gap-2 px-4 rounded-lg text-xs font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
-              <List className="h-3.5 w-3.5" /> Dep. Details ({assets.length})
+              <List className="h-3.5 w-3.5" /> {t('Dep. Details')} ({assets.length})
             </TabsTrigger>
           </TabsList>
 
@@ -773,12 +776,12 @@ export default function DepreciationReportPage() {
 
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
               <div className="flex items-center gap-2 px-2">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inventory Range</span>
-                <span className="font-bold text-slate-900 text-center">{assetSummaries.length} Records</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Inventory Range')}</span>
+                <span className="font-bold text-slate-900 text-center">{assetSummaries.length} {t('Records')}</span>
               </div>
               <div className="flex flex-wrap items-center gap-6">
                 <div className="flex items-center gap-3">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Page Size:</span>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Rows:')}</span>
                   <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
                     <SelectTrigger className="w-[70px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs"><SelectValue /></SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -787,11 +790,11 @@ export default function DepreciationReportPage() {
                   </Select>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Button variant="outline" size="sm" className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>Previous</Button>
+                  <Button variant="outline" size="sm" className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>{t('Previous')}</Button>
                   <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">
-                    Page {page} of {totalPages || 1}
+                    {t('Page')} {page} {t('of')} {totalPages || 1}
                   </div>
-                  <Button variant="outline" size="sm" className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>Next</Button>
+                  <Button variant="outline" size="sm" className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>{t('Next')}</Button>
                 </div>
               </div>
             </div>

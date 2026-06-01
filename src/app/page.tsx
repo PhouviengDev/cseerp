@@ -48,6 +48,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface MonthlySummaryData {
     name: string;
@@ -56,6 +57,7 @@ interface MonthlySummaryData {
 }
 
 export default function Home() {
+  const { t } = useLanguage();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [dashboardLoading, setDashboardLoading] = useState(true);
@@ -264,7 +266,7 @@ export default function Home() {
         </div>
         <div className="space-y-0.5 min-w-0 flex-1">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate">{label}</p>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate">{t(label)}</p>
             {trend !== undefined && (
               <span className={cn("text-[8px] font-bold px-1.5 py-0.5 rounded-full", trend >= 0 ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive")}>
                 {trend > 0 ? '+' : ''}{trend}%
@@ -273,7 +275,7 @@ export default function Home() {
           </div>
           <div className="flex items-baseline gap-2">
             <h3 className="text-lg font-bold text-slate-900 leading-tight">{value}</h3>
-            <span className="text-[8px] font-bold text-slate-300 uppercase tracking-tighter truncate">{sublabel}</span>
+            <span className="text-[8px] font-bold text-slate-300 uppercase tracking-tighter truncate">{t(sublabel)}</span>
           </div>
         </div>
       </CardContent>
@@ -298,11 +300,11 @@ export default function Home() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
           <div className="space-y-0.5">
             <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1">
-              <span>Analytics</span>
+              <span>{t('Intelligence')}</span>
               <ChevronRight className="h-3 w-3" />
-              <span className="text-primary">Inventory Hub</span>
+              <span className="text-primary">{t('Inventory (D-I)')}</span>
             </div>
-            <h1 className="text-2xl font-serif font-bold text-slate-900 tracking-tight">System Overview</h1>
+            <h1 className="text-2xl font-serif font-bold text-slate-900 tracking-tight">{t('Dashboard')}</h1>
           </div>
         </div>
 
@@ -349,10 +351,10 @@ export default function Home() {
                     <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                     <Select value={locationFilter} onValueChange={setLocationFilter}>
                         <SelectTrigger className="border-none shadow-none focus:ring-0 p-0 h-auto w-full text-[10px] font-bold uppercase tracking-widest text-slate-600">
-                            <SelectValue placeholder="All Sites" />
+                            <SelectValue placeholder={t('All Sites')} />
                         </SelectTrigger>
                         <SelectContent className="rounded-xl border-none shadow-2xl">
-                            <SelectItem value="all" className="text-xs">Global Inventory</SelectItem>
+                            <SelectItem value="all" className="text-xs">{t('Global Inventory')}</SelectItem>
                             {allLocations.map(loc => <SelectItem key={loc.id} value={loc.id}> {loc.name}</SelectItem>)}
                         </SelectContent>
                     </Select>
@@ -364,7 +366,7 @@ export default function Home() {
                             <CalendarIcon className="h-3.5 w-3.5 text-primary" />
                             {dateRange?.from ? (
                                 dateRange.to ? `${format(dateRange.from, "MMM d")} - ${format(dateRange.to, "MMM d, y")}` : format(dateRange.from, "MMM d, y")
-                            ) : "Reporting Period"}
+                            ) : t('Reporting Period')}
                         </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" align="start">
@@ -373,7 +375,7 @@ export default function Home() {
                 </Popover>
 
                 <Button variant="ghost" size="sm" onClick={() => router.push('/inventory')} className="h-10 px-4 rounded-xl text-[10px] font-bold uppercase tracking-widest text-primary hover:bg-primary/5 ml-auto">
-                    Inventory <ArrowRight className="ml-2 h-3.5 w-3.5" />
+                    {t('Inventory')} <ArrowRight className="ml-2 h-3.5 w-3.5" />
                 </Button>
             </div>
         </div>
@@ -382,12 +384,12 @@ export default function Home() {
           <Card className="lg:col-span-2 rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden flex flex-col">
             <CardHeader className="bg-slate-50/50 p-8 border-b border-slate-100 flex flex-row items-center justify-between">
               <div className="space-y-1">
-                <CardTitle className="text-xl font-bold text-slate-900 tracking-tight">Stock Movement Analytics</CardTitle>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Inventory Velocity • {locationFilter === 'all' ? 'Global' : 'Site-specific'}</p>
+                <CardTitle className="text-xl font-bold text-slate-900 tracking-tight">{t('Stock Movement Analytics')}</CardTitle>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('Inventory Velocity')} • {locationFilter === 'all' ? t('Global') : 'Site-specific'}</p>
               </div>
               <div className="flex gap-2">
-                <Badge variant="outline" className="bg-success/5 text-success border-none text-[9px] font-bold uppercase tracking-widest px-2.5 py-1">Stock In</Badge>
-                <Badge variant="outline" className="bg-destructive/5 text-destructive border-none text-[9px] font-bold uppercase tracking-widest px-2.5 py-1">Stock Out</Badge>
+                <Badge variant="outline" className="bg-success/5 text-success border-none text-[9px] font-bold uppercase tracking-widest px-2.5 py-1">{t('Stock In')}</Badge>
+                <Badge variant="outline" className="bg-destructive/5 text-destructive border-none text-[9px] font-bold uppercase tracking-widest px-2.5 py-1">{t('Stock Out')}</Badge>
               </div>
             </CardHeader>
             <CardContent className="p-8 flex-1">
@@ -414,8 +416,8 @@ export default function Home() {
                         cursor={{ fill: '#F8FAFC' }}
                         contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                       />
-                      <RechartsBar dataKey="received" name="Stock In" fill="#10B981" radius={[4, 4, 0, 0]} barSize={8} />
-                      <RechartsBar dataKey="issued" name="Stock Out" fill="#EF4444" radius={[4, 4, 0, 0]} barSize={8} />
+                      <RechartsBar dataKey="received" name={t('Stock In')} fill="#10B981" radius={[4, 4, 0, 0]} barSize={8} />
+                      <RechartsBar dataKey="issued" name={t('Stock Out')} fill="#EF4444" radius={[4, 4, 0, 0]} barSize={8} />
                     </BarChart>
                   </ResponsiveContainer>
                 )}
@@ -430,8 +432,8 @@ export default function Home() {
                 <div className="relative z-10 flex items-center gap-3">
                   <Activity className="h-5 w-5 text-primary" />
                   <div className="space-y-0.5">
-                    <CardTitle className="text-lg font-bold text-white tracking-tight">Live Activity</CardTitle>
-                    <p className="text-[9px] font-bold text-white/40 uppercase tracking-widest">Latest transactions</p>
+                    <CardTitle className="text-lg font-bold text-white tracking-tight">{t('Live Activity')}</CardTitle>
+                    <p className="text-[9px] font-bold text-white/40 uppercase tracking-widest">{t('Latest transactions')}</p>
                   </div>
                 </div>
               </CardHeader>
@@ -449,7 +451,7 @@ export default function Home() {
                           </div>
                           <div className="space-y-0.5">
                             <p className="text-xs font-bold text-slate-900 group-hover:text-primary transition-colors truncate max-w-[120px]">{tx.item_name}</p>
-                            <p className="text-[10px] text-slate-400 font-medium">Qty: {tx.received_quantity || tx.issued_quantity}</p>
+                            <p className="text-[10px] text-slate-400 font-medium">{t('Qty')}: {tx.received_quantity || tx.issued_quantity}</p>
                           </div>
                         </div>
                         <div className="text-right">
@@ -461,7 +463,7 @@ export default function Home() {
                   ) : (
                     <div className="flex flex-col items-center justify-center h-full p-8 text-center space-y-3">
                       <div className="size-16 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-200"><History className="h-8 w-8" /></div>
-                      <p className="text-xs text-slate-400 font-medium italic">System normalized. No recent activity.</p>
+                      <p className="text-xs text-slate-400 font-medium italic">{t('System normalized. No recent activity.')}</p>
                     </div>
                   )}
                 </ScrollArea>
@@ -475,10 +477,10 @@ export default function Home() {
             <CardHeader className="p-8 pb-4 flex flex-row items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="size-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shadow-inner"><ShieldAlert className="h-4 w-4" /></div>
-                <CardTitle className="text-base font-bold text-slate-900">Critical Stock Thresholds</CardTitle>
+                <CardTitle className="text-base font-bold text-slate-900">{t('Critical Stock Thresholds')}</CardTitle>
               </div>
               <Link href="/inventory" className="text-[10px] font-bold text-primary uppercase tracking-widest hover:bg-primary/5 px-3 py-1 rounded-lg transition-colors">
-                View All
+                {t('View All')}
               </Link>
             </CardHeader>
             <CardContent className="p-0">
@@ -486,9 +488,9 @@ export default function Home() {
                 <Table>
                   <TableHeader className="bg-transparent">
                     <TableRow className="hover:bg-transparent border-none">
-                      <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 h-12">Identity</TableHead>
-                      <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Remaining</TableHead>
-                      <TableHead className="text-right pr-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Context</TableHead>
+                      <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 h-12">{t('Identity')}</TableHead>
+                      <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Remaining')}</TableHead>
+                      <TableHead className="text-right pr-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Context')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -520,7 +522,7 @@ export default function Home() {
                     ) : (
                       <TableRow className="border-none">
                         <TableCell colSpan={3} className="h-32 text-center text-xs text-slate-400 italic">
-                          All technical stock levels within normalized range.
+                          {t('All technical stock levels within normalized range.')}
                         </TableCell>
                       </TableRow>
                     )}
@@ -534,10 +536,10 @@ export default function Home() {
             <CardHeader className="p-8 pb-4 flex flex-row items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="size-8 rounded-lg bg-primary/5 text-primary flex items-center justify-center shadow-inner"><Activity className="h-4 w-4" /></div>
-                <CardTitle className="text-base font-bold text-slate-900">Recent Deployments</CardTitle>
+                <CardTitle className="text-base font-bold text-slate-900">{t('Recent Deployments')}</CardTitle>
               </div>
               <Link href="/issue" className="text-[10px] font-bold text-primary uppercase tracking-widest hover:bg-primary/5 px-3 py-1 rounded-lg transition-colors">
-                History
+                {t('History')}
               </Link>
             </CardHeader>
             <CardContent className="p-0">
@@ -545,9 +547,9 @@ export default function Home() {
                 <Table>
                   <TableHeader className="bg-transparent">
                     <TableRow className="hover:bg-transparent border-none">
-                      <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 h-12">Resource</TableHead>
-                      <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Recipient</TableHead>
-                      <TableHead className="text-right pr-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Date</TableHead>
+                      <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 h-12">{t('Resource')}</TableHead>
+                      <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Recipient')}</TableHead>
+                      <TableHead className="text-right pr-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Date')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -569,7 +571,7 @@ export default function Home() {
                     ) : (
                       <TableRow className="border-none">
                         <TableCell colSpan={3} className="h-32 text-center text-xs text-slate-400 italic">
-                          No recent field issuances recorded.
+                          {t('No recent field issuances recorded.')}
                         </TableCell>
                       </TableRow>
                     )}

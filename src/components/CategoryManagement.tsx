@@ -41,8 +41,10 @@ import { Card, CardContent } from './ui/card';
 import Link from 'next/link';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Badge } from './ui/badge';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export function CategoryManagement() {
+  const { t } = useLanguage();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFormOpen, setFormOpen] = useState(false);
@@ -195,10 +197,10 @@ export function CategoryManagement() {
 
   const getModuleBadge = (mod?: string | null) => {
     switch(mod) {
-        case 'spare_parts': return <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10">Spare Parts</Badge>;
-        case 'inventory_parts': return <Badge variant="outline" className="bg-success/5 text-success border-success/10">Inventory</Badge>;
-        case 'asset_parts': return <Badge variant="outline" className="bg-amber-500/5 text-amber-600 border-amber-500/10">Assets</Badge>;
-        default: return <Badge variant="outline" className="text-slate-300">Unset</Badge>;
+        case 'spare_parts': return <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10">{t('Spare Parts')}</Badge>;
+        case 'inventory_parts': return <Badge variant="outline" className="bg-success/5 text-success border-success/10">{t('Inventory')}</Badge>;
+        case 'asset_parts': return <Badge variant="outline" className="bg-amber-500/5 text-amber-600 border-amber-500/10">{t('Assets')}</Badge>;
+        default: return <Badge variant="outline" className="text-slate-300">{t('Unset')}</Badge>;
     }
   }
 
@@ -206,14 +208,14 @@ export function CategoryManagement() {
     <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
       <div className="space-y-4">
         <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
-          <Link href="/data-manage" className="hover:text-primary transition-colors">Data Manage</Link>
+          <Link href="/data-manage" className="hover:text-primary transition-colors">{t('Data Manage')}</Link>
           <ChevronRight className="h-3 w-3" />
-          <span className="text-primary">Categories</span>
+          <span className="text-primary">{t('Categories')}</span>
         </div>
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Management Categories</h1>
+          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">{t('Management Categories')}</h1>
           <Button onClick={() => openFormDialog(null)} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
-            <PlusCircle className="mr-2 h-4 w-4" /> Create Category
+            <PlusCircle className="mr-2 h-4 w-4" /> {t('Create Category')}
           </Button>
         </div>
       </div>
@@ -222,7 +224,7 @@ export function CategoryManagement() {
         <div className="relative flex-1 w-full">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input 
-            placeholder="Search by code, name or description..." 
+            placeholder={t('Search by code, name or description...')} 
             value={searchQuery} 
             onChange={(e) => setSearchQuery(e.target.value)} 
             className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
@@ -232,13 +234,13 @@ export function CategoryManagement() {
             <Database className="h-4 w-4 text-slate-400" />
             <Select value={moduleFilter} onValueChange={setModuleFilter}>
                 <SelectTrigger className="border-none shadow-none focus:ring-0 h-10 min-w-[160px] text-[10px] font-bold uppercase tracking-widest text-slate-600">
-                    <SelectValue placeholder="All Modules" />
+                    <SelectValue placeholder={t('All Modules')} />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">
-                    <SelectItem value="all" className="text-xs">All Modules</SelectItem>
-                    <SelectItem value="spare_parts" className="text-xs">Spare Parts</SelectItem>
-                    <SelectItem value="inventory_parts" className="text-xs">Inventory</SelectItem>
-                    <SelectItem value="asset_parts" className="text-xs">Assets</SelectItem>
+                    <SelectItem value="all" className="text-xs">{t('All Modules')}</SelectItem>
+                    <SelectItem value="spare_parts" className="text-xs">{t('Spare Parts')}</SelectItem>
+                    <SelectItem value="inventory_parts" className="text-xs">{t('Inventory')}</SelectItem>
+                    <SelectItem value="asset_parts" className="text-xs">{t('Assets')}</SelectItem>
                 </SelectContent>
             </Select>
         </div>
@@ -252,21 +254,21 @@ export function CategoryManagement() {
                 <TableRow className="hover:bg-transparent border-b border-slate-100 h-14">
                   <TableHead className="h-14 px-6 text-center">
                     <Button variant="ghost" onClick={() => handleSort('module')} className="h-8 px-2 mx-auto text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900">
-                      Source Registry <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
+                      {t('Source Registry')} <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
                     </Button>
                   </TableHead>
                   <TableHead className="h-14">
                     <Button variant="ghost" onClick={() => handleSort('code')} className="h-8 px-2 -ml-2 text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900">
-                      Code <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
+                      {t('Code')} <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
                     </Button>
                   </TableHead>
                   <TableHead className="h-14">
                     <Button variant="ghost" onClick={() => handleSort('name')} className="h-8 px-2 -ml-2 text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900">
-                      Name <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
+                      {t('Name')} <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
                     </Button>
                   </TableHead>
-                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Description</TableHead>
-                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Actions</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Description')}</TableHead>
+                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">{t('Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -292,7 +294,7 @@ export function CategoryManagement() {
                     </TableRow>
                   ))
                 ) : (
-                  <TableRow><TableCell colSpan={5} className="h-64 text-center text-muted-foreground italic">No categories found matching your search.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={5} className="h-64 text-center text-muted-foreground italic">{t('No categories found matching your search.')}</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
@@ -308,43 +310,43 @@ export function CategoryManagement() {
                 <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
                   <LayoutGrid className="h-5 w-5 text-primary" />
                 </div>
-                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedCategory ? 'Edit Category' : 'Create Category'}</DialogTitle>
+                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedCategory ? t('Edit Category') : t('Create Category')}</DialogTitle>
               </div>
-              <DialogDescription className="font-medium text-slate-500 pl-1">Define structural classification for inventory assets.</DialogDescription>
+              <DialogDescription className="font-medium text-slate-500 pl-1">{t('Define structural classification for inventory assets.')}</DialogDescription>
             </DialogHeader>
           </div>
           <form onSubmit={handleSubmit} className="p-8 space-y-6">
             <div className="grid grid-cols-1 gap-6">
               <div className="space-y-2">
-                <Label htmlFor="module" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Database className="h-3.5 w-3.5" /> System Module *</Label>
+                <Label htmlFor="module" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Database className="h-3.5 w-3.5" /> {t('System Module *')}</Label>
                 <Select value={module} onValueChange={setModule}>
                     <SelectTrigger className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-bold focus:bg-white transition-all">
-                        <SelectValue placeholder="Assign to module" />
+                        <SelectValue placeholder={t('Assign to module')} />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl">
-                        <SelectItem value="spare_parts" className="text-xs py-2.5">Spare Parts Registry</SelectItem>
-                        <SelectItem value="inventory_parts" className="text-xs py-2.5">Bulk Inventory</SelectItem>
-                        <SelectItem value="asset_parts" className="text-xs py-2.5">Hardware Asset Registry</SelectItem>
+                        <SelectItem value="spare_parts" className="text-xs py-2.5">{t('Spare Parts Registry')}</SelectItem>
+                        <SelectItem value="inventory_parts" className="text-xs py-2.5">{t('Bulk Inventory')}</SelectItem>
+                        <SelectItem value="asset_parts" className="text-xs py-2.5">{t('Hardware Asset Registry')}</SelectItem>
                     </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="code" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Hash className="h-3.5 w-3.5" /> Classification Code *</Label>
+                <Label htmlFor="code" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Hash className="h-3.5 w-3.5" /> {t('Classification Code *')}</Label>
                 <Input id="code" value={code} onChange={(e) => setCode(e.target.value)} className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-mono font-bold focus:bg-white transition-all" placeholder="e.g. 01" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="name" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Info className="h-3.5 w-3.5" /> Category Name *</Label>
+                <Label htmlFor="name" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Info className="h-3.5 w-3.5" /> {t('Category Name *')}</Label>
                 <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-bold focus:bg-white transition-all" placeholder="e.g. IT Equipment" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="description" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><MessageSquare className="h-3.5 w-3.5" /> Extended Description</Label>
-                <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} className="min-h-[120px] rounded-2xl bg-slate-50 border-slate-100 font-medium focus:bg-white transition-all py-3" placeholder="Optional context about this category..." />
+                <Label htmlFor="description" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><MessageSquare className="h-3.5 w-3.5" /> {t('Extended Description')}</Label>
+                <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} className="min-h-[120px] rounded-2xl bg-slate-50 border-slate-100 font-medium focus:bg-white transition-all py-3" placeholder={t('Optional context about this category...')} />
               </div>
             </div>
             <DialogFooter className="gap-2 pt-4">
-              <DialogClose asChild><Button type="button" variant="ghost" className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">Cancel</Button></DialogClose>
+              <DialogClose asChild><Button type="button" variant="ghost" className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">{t('Cancel')}</Button></DialogClose>
               <Button type="submit" className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 transition-all font-bold text-xs uppercase tracking-widest shadow-lg">
-                <Save className="mr-2 h-4 w-4" /> {selectedCategory ? 'Save Changes' : 'Create Category'}
+                <Save className="mr-2 h-4 w-4" /> {selectedCategory ? t('Save Changes') : t('Create Category')}
               </Button>
             </DialogFooter>
           </form>
@@ -358,15 +360,15 @@ export function CategoryManagement() {
               <Trash2 className="h-8 w-8 text-destructive" />
             </div>
             <div className="space-y-2">
-              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Category?</AlertDialogTitle>
+              <AlertDialogTitle className="text-2xl font-bold text-slate-900">{t('Delete Category?')}</AlertDialogTitle>
               <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
-                This will permanently remove <strong>"{selectedCategory?.name}"</strong>. Existing assets using this category may become orphaned.
+                {t('This will permanently remove')} <strong>"{selectedCategory?.name}"</strong>. {t('Existing assets using this category may become orphaned.')}
               </AlertDialogDescription>
             </div>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-10 gap-3">
-            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg">Confirm Delete</AlertDialogAction>
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">{t('Cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg">{t('Confirm Delete')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -77,6 +77,7 @@ import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import placeholderImages from '@/app/lib/placeholder-images.json';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const CHART_COLORS = [
   '#3B82F6', // Blue
@@ -90,6 +91,7 @@ const CHART_COLORS = [
 ];
 
 export default function AssetDashboardPage() {
+  const { t } = useLanguage();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [dashboardData, setDashboardData] = useState<any>(null);
@@ -220,7 +222,7 @@ export default function AssetDashboardPage() {
             >
               {formattedValue}
             </h3>
-            <p className="text-[7px] font-bold text-slate-400 uppercase tracking-widest truncate">{sublabel}</p>
+            <p className="text-[7px] font-bold text-slate-400 uppercase tracking-widest truncate">{t(sublabel)}</p>
           </div>
         </CardContent>
       </Card>
@@ -236,11 +238,11 @@ export default function AssetDashboardPage() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
           <div className="space-y-0.5">
             <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1">
-              <span>Analytics</span>
+              <span>{t('Intelligence')}</span>
               <ChevronRight className="h-3 w-3" />
-              <span className="text-primary">Intelligence Hub</span>
+              <span className="text-primary">{t('Assets (D-A)')}</span>
             </div>
-            <h1 className="text-2xl font-serif font-bold text-slate-900 tracking-tight">Dashboard</h1>
+            <h1 className="text-2xl font-serif font-bold text-slate-900 tracking-tight">{t('Dashboard')}</h1>
           </div>
         </div>
 
@@ -284,7 +286,7 @@ export default function AssetDashboardPage() {
                 <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center">
                   <LayersIcon className="h-5 w-5 text-primary" />
                 </div>
-                <h3 className="text-lg font-bold text-slate-900">Category Distribution</h3>
+                <h3 className="text-lg font-bold text-slate-900">{t('Category Distribution')}</h3>
               </div>
               <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
                 <Select value={distributionType} onValueChange={(v) => setDistributionType(v as 'value' | 'count')}>
@@ -292,8 +294,8 @@ export default function AssetDashboardPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border-none shadow-2xl">
-                    <SelectItem value="value" className="text-xs">By Value</SelectItem>
-                    <SelectItem value="count" className="text-xs">By Count</SelectItem>
+                    <SelectItem value="value" className="text-xs">{t('By Value')}</SelectItem>
+                    <SelectItem value="count" className="text-xs">{t('By Count')}</SelectItem>
                   </SelectContent>
                 </Select>
                 
@@ -415,9 +417,9 @@ export default function AssetDashboardPage() {
           <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden p-8 space-y-6">
             <div className="flex justify-between items-start">
               <div className="space-y-1">
-                <p className="text-[10px] font-bold text-amber-500 uppercase tracking-[0.2em]">Total Assets</p>
+                <p className="text-[10px] font-bold text-amber-500 uppercase tracking-[0.2em]">{t('Total Assets')}</p>
                 <h3 className="text-3xl font-serif font-bold text-slate-900 tracking-tight">
-                  {dashboardData?.totalAssets || 0} assets
+                  {dashboardData?.totalAssets || 0} {t('assets')}
                 </h3>
               </div>
               <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-300 hover:text-slate-400">
@@ -471,9 +473,9 @@ export default function AssetDashboardPage() {
         <div className="grid grid-cols-1 gap-8">
           <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden p-8 space-y-8">
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-              <h3 className="text-lg font-bold text-slate-900">Asset projects</h3>
+              <h3 className="text-lg font-bold text-slate-900">{t('Asset projects')}</h3>
               <Button variant="ghost" asChild className="text-xs font-bold text-slate-400 uppercase tracking-widest hover:text-primary transition-colors">
-                <Link href="/data-manage/projects">See all</Link>
+                <Link href="/data-manage/projects">{t('See all')}</Link>
               </Button>
             </div>
             
@@ -507,19 +509,19 @@ export default function AssetDashboardPage() {
                 <div className="absolute top-6 right-6 z-20 flex flex-col items-end gap-3">
                   <Badge className="bg-slate-900 text-white border-none px-4 py-2 rounded-full text-[9px] font-bold uppercase tracking-[0.2em] flex items-center gap-2 shadow-2xl">
                     <Target className="h-3 w-3 text-primary animate-pulse" />
-                    Project Scope Distribution
+                    {t('Project Scope Distribution')}
                   </Badge>
                 </div>
-
+ 
                 <div className="flex flex-col items-center justify-center z-10 pointer-events-none">
                   <Briefcase className="h-10 w-10 text-slate-200 mb-2" />
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Active Portfolios</p>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">{t('Active Portfolios')}</p>
                 </div>
               </div>
-
+ 
               <div className="space-y-2">
                 <div className="px-6 py-2">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">Budget Allocation & Scope</p>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">{t('Budget Allocation & Scope')}</p>
                 </div>
                 <ScrollArea className="h-[400px] pr-4">
                   <div className="space-y-1">
@@ -532,7 +534,7 @@ export default function AssetDashboardPage() {
                           <div className="size-2.5 rounded-full transition-all group-hover:scale-125" style={{ backgroundColor: CHART_COLORS[index % CHART_COLORS.length] }} />
                           <div className="space-y-0.5">
                             <span className="text-sm font-bold text-slate-600 group-hover:text-slate-900 transition-colors">{proj.name}</span>
-                            <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity">View Portfolio</p>
+                            <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity">{t('View Portfolio')}</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-3">
@@ -553,10 +555,10 @@ export default function AssetDashboardPage() {
           <Card className="xl:col-span-2 rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden flex flex-col">
             <CardHeader className="p-8 pb-4">
               <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-                <CardTitle className="text-xl font-bold text-slate-900">Live Feeds</CardTitle>
+                <CardTitle className="text-xl font-bold text-slate-900">{t('Live Feeds')}</CardTitle>
                 <div className="flex flex-wrap gap-2 w-full lg:w-auto">
-                  <Badge className="bg-primary text-white hover:bg-primary border-none px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-lg shadow-primary/20 cursor-pointer">Deployments</Badge>
-                  <Badge variant="outline" className="text-slate-400 border-slate-100 hover:bg-slate-50 px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest cursor-pointer transition-all">Maintenance</Badge>
+                  <Badge className="bg-primary text-white hover:bg-primary border-none px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-lg shadow-primary/20 cursor-pointer">{t('Deployments')}</Badge>
+                  <Badge variant="outline" className="text-slate-400 border-slate-100 hover:bg-slate-50 px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest cursor-pointer transition-all">{t('Maintenance')}</Badge>
                 </div>
               </div>
             </CardHeader>
@@ -564,9 +566,9 @@ export default function AssetDashboardPage() {
               <Table>
                 <TableHeader className="bg-transparent">
                   <TableRow className="hover:bg-transparent border-none">
-                    <TableHead className="px-8 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 h-14">Identity</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Activity</TableHead>
-                    <TableHead className="text-right pr-8 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Timestamp</TableHead>
+                    <TableHead className="px-8 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 h-14">{t('Identity')}</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">{t('Activity')}</TableHead>
+                    <TableHead className="text-right pr-8 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">{t('Timestamp')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -581,7 +583,7 @@ export default function AssetDashboardPage() {
                           {log.item_code || 'A014'}
                         </TableCell>
                         <TableCell className="text-sm font-semibold text-slate-600">
-                          {log.item_name || 'Generic Asset'}
+                          {t(log.item_name) || t('Generic Asset')}
                         </TableCell>
                         <TableCell className="text-right pr-8">
                           <span className="text-xs font-bold text-slate-300 italic">
@@ -591,7 +593,7 @@ export default function AssetDashboardPage() {
                       </TableRow>
                     ))
                   ) : (
-                    <TableRow className="border-none"><TableCell colSpan={3} className="h-40 text-center text-muted-foreground italic font-medium">System operational. No recent logs.</TableCell></TableRow>
+                    <TableRow className="border-none"><TableCell colSpan={3} className="h-40 text-center text-muted-foreground italic font-medium">{t('System operational. No recent logs.')}</TableCell></TableRow>
                   )}
                 </TableBody>
               </Table>
@@ -601,7 +603,7 @@ export default function AssetDashboardPage() {
           <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden flex flex-col">
             <CardHeader className="p-8 pb-4">
               <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-                <CardTitle className="text-xl font-bold text-slate-900">Alert Center</CardTitle>
+                <CardTitle className="text-xl font-bold text-slate-900">{t('Alert Center')}</CardTitle>
                 <div className="flex items-center gap-2 w-full lg:w-auto">
                   <Select defaultValue="month">
                     <SelectTrigger className="h-8 border-none bg-slate-50 font-bold text-[10px] uppercase tracking-widest w-[100px] rounded-lg">
@@ -628,7 +630,7 @@ export default function AssetDashboardPage() {
                     if (day === 11 || day === 26) alertType = 'bg-green-500 text-white shadow-md shadow-green-500/20';
                     if (day === 31) alertType = 'bg-orange-500 text-white shadow-md shadow-orange-500/20';
                     if (day === 4) alertType = 'bg-primary text-white shadow-md shadow-primary/20';
-
+ 
                     return (
                       <div key={day} className={cn(
                         "aspect-square flex items-center justify-center text-[10px] font-bold rounded-lg transition-all",
@@ -640,7 +642,7 @@ export default function AssetDashboardPage() {
                   })}
                 </div>
               </div>
-
+ 
               <div className="grid grid-cols-2 gap-x-4 gap-y-3">
                 {[
                   { color: 'bg-primary', label: 'Overdue Returns' },
@@ -650,7 +652,7 @@ export default function AssetDashboardPage() {
                 ].map(item => (
                   <div key={item.label} className="flex items-center gap-2">
                     <div className={cn("size-2 rounded-full", item.color)} />
-                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">{item.label}</span>
+                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">{t(item.label)}</span>
                   </div>
                 ))}
               </div>

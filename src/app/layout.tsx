@@ -3,6 +3,7 @@ import { Inter, Noto_Sans_Lao } from 'next/font/google';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { SidebarProvider } from '@/components/ui/sidebar';
+import { LanguageProvider } from '@/contexts/LanguageContext';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const notoSansLao = Noto_Sans_Lao({
@@ -29,7 +30,9 @@ export default function RootLayout({
     >
       <body className="font-body antialiased bg-background" suppressHydrationWarning>
         <SidebarProvider>
-          {children}
+          <LanguageProvider>
+            {children}
+          </LanguageProvider>
         </SidebarProvider>
         <Toaster />
       </body>

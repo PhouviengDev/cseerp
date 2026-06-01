@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils';
 import { Textarea } from './ui/textarea';
 import React, { useEffect, useState, useMemo } from 'react';
 import type { SparePart, Location, PartType } from '@/types';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { TransactionType } from '@/types';
 import {
   Command,
@@ -52,6 +53,7 @@ const formSchema = z.object({
 type TransferFormValues = z.infer<typeof formSchema>;
 
 export function TransferForm() {
+  const { t } = useLanguage();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [allParts, setAllParts] = useState<SparePart[]>([]);
@@ -109,7 +111,7 @@ export function TransferForm() {
       setLocations(locationsData || []);
     } catch (error) {
       toast({
-        title: 'Error fetching data',
+        title: t('Error fetching data'),
         description: (error as Error).message,
         variant: 'destructive',
       });
@@ -160,8 +162,8 @@ export function TransferForm() {
     const quantityToTransfer = values.quantity;
     if (quantityToTransfer > (selectedPart.remaining_quantity || 0)) {
       toast({
-        title: 'Insufficient Quantity',
-        description: `Cannot transfer ${quantityToTransfer} items. Only ${selectedPart.remaining_quantity} available at source.`,
+        title: t('Insufficient Quantity'),
+        description: `${t('Cannot transfer')} ${quantityToTransfer} ${t('items')}. ${t('Only')} ${selectedPart.remaining_quantity} ${t('available at source.')}`,
         variant: 'destructive',
       });
       return;
@@ -301,8 +303,8 @@ export function TransferForm() {
         throw new Error(`Failed to log transfer: ${transactionError.message}`);
 
       toast({
-        title: 'Transfer Successful!',
-        description: `Moved ${quantityToTransfer} of ${selectedPart.item_name} to ${destLocation.name}.`,
+        title: t('Transfer Successful!'),
+        description: `${t('Moved')} ${quantityToTransfer} ${t('of')} ${selectedPart.item_name} ${t('to')} ${destLocation.name}.`,
       });
 
       form.reset();
@@ -310,7 +312,7 @@ export function TransferForm() {
       await fetchAllData();
     } catch (error) {
       toast({
-        title: 'Error during transfer',
+        title: t('Error during transfer'),
         description: (error as Error).message,
         variant: 'destructive',
       });
@@ -341,7 +343,7 @@ export function TransferForm() {
             name="part_type"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Part Type</FormLabel>
+                <FormLabel>{t('Part Type')}</FormLabel>
                 <Select
                   onValueChange={(value) => {
                     field.onChange(value);
@@ -362,9 +364,9 @@ export function TransferForm() {
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="spare_parts">Spare Part</SelectItem>
-                    <SelectItem value="inventory_parts">Inventory</SelectItem>
-                    <SelectItem value="asset_parts">Asset</SelectItem>
+                    <SelectItem value="spare_parts">{t('Spare Part')}</SelectItem>
+                    <SelectItem value="inventory_parts">{t('Inventory')}</SelectItem>
+                    <SelectItem value="asset_parts">{t('Asset')}</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -378,7 +380,7 @@ export function TransferForm() {
             name="part_id"
             render={({ field }) => (
               <FormItem className="flex flex-col">
-                <FormLabel>Select Part to Transfer</FormLabel>
+                <FormLabel>{t('Select Part to Transfer')}</FormLabel>
                 <Popover
                   open={isItemSelectorOpen}
                   onOpenChange={setItemSelectorOpen}
@@ -395,17 +397,17 @@ export function TransferForm() {
                       >
                         {selectedPart
                           ? `${selectedPart.item_name} (${selectedPart.item_code})`
-                          : 'Select item'}
+                          : t('Select item')}
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </FormControl>
                   </PopoverTrigger>
                   <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
                     <Command>
-                      <CommandInput placeholder="Search item..." />
+                      <CommandInput placeholder={t('Search item...')} />
                       <CommandList>
                         <CommandEmpty>
-                          No parts found for this type.
+                          {t('No parts found for this type.')}
                         </CommandEmpty>
                         <CommandGroup>
                           {filteredParts.map((part) => (
@@ -441,11 +443,11 @@ export function TransferForm() {
         {selectedPart && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <FormItem>
-              <FormLabel>From Location</FormLabel>
+              <FormLabel>{t('From Location')}</FormLabel>
               <Input readOnly value={selectedPart.locations?.name || 'N/A'} />
             </FormItem>
             <FormItem>
-              <FormLabel>Available Quantity</FormLabel>
+              <FormLabel>{t('Available Quantity')}</FormLabel>
               <Input
                 readOnly
                 type="number"
@@ -459,7 +461,7 @@ export function TransferForm() {
               name="quantity"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Quantity to Transfer</FormLabel>
+                  <FormLabel>{t('Quantity to Transfer')}</FormLabel>
                   <FormControl>
                     <Input
                       type="number"
@@ -479,11 +481,11 @@ export function TransferForm() {
               name="destination_location_id"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>To Location</FormLabel>
+                  <FormLabel>{t('To Location')}</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select a destination" />
+                        <SelectValue placeholder={t('Select a destination')} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -505,10 +507,10 @@ export function TransferForm() {
               name="remarks"
               render={({ field }) => (
                 <FormItem className="md:col-span-2">
-                  <FormLabel>Remarks</FormLabel>
+                  <FormLabel>{t('Remarks')}</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Reason for transfer..."
+                      placeholder={t('Reason for transfer...')}
                       {...field}
                     />
                   </FormControl>
@@ -531,8 +533,8 @@ export function TransferForm() {
           >
             <Replace className="mr-2 h-4 w-4" />
             {form.formState.isSubmitting
-              ? 'Transferring...'
-              : 'Confirm Transfer'}
+              ? t('Transferring...')
+              : t('Confirm Transfer')}
           </Button>
         </div>
       </form>

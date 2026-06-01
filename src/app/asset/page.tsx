@@ -121,6 +121,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
 import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const initialColumnsList = [
     { id: 'image_url', label: 'Image', visible: true, sortable: false },
@@ -200,6 +201,7 @@ const SortableHeader = ({
   width: number,
   onResize: (id: string, newWidth: number) => void
 }) => {
+  const { t } = useLanguage();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
 
   const style: React.CSSProperties = {
@@ -250,13 +252,13 @@ const SortableHeader = ({
                   className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
                 >
                   <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 group-hover/btn:text-slate-900 text-center whitespace-normal break-words leading-tight">
-                    {label}
+                    {t(label)}
                   </span>
                   <ArrowUpDown className="absolute right-2 h-3 w-3 opacity-0 group-hover/btn:opacity-100 transition-opacity" />
                 </button>
             ) : (
                 <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center px-4 whitespace-normal break-words leading-tight">
-                  {label}
+                  {t(label)}
                 </span>
             )}
             
@@ -281,6 +283,7 @@ const formatCurrency = (amount: number | null | undefined, currency?: string | n
 }
 
 function AssetPageContent() {
+  const { t } = useLanguage();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
@@ -812,18 +815,18 @@ function AssetPageContent() {
         return <span className="text-[10px] block text-center whitespace-nowrap">{dateVal ? format(new Date(dateVal), 'dd/MM/yyyy') : '—'}</span>;
       case 'status': {
         const { owner, status } = part;
-        if (owner) return <div className="flex justify-center"><Badge variant="outline" className="border-primary/20 bg-primary/5 text-primary text-[9px] font-bold uppercase rounded-md py-0.5">Deployed</Badge></div>;
-        if (status === 'Disposed') return <div className="flex justify-center"><Badge variant="outline" className="text-[9px] font-bold uppercase rounded-md py-0.5 bg-destructive/5 text-destructive border-destructive/20">Disposed</Badge></div>;
-        return <div className="flex justify-center"><Badge variant="outline" className="text-[9px] font-bold uppercase rounded-md py-0.5 bg-success/5 text-success border-success/20">{status || 'Ready to Deploy'}</Badge></div>;
+        if (owner) return <div className="flex justify-center"><Badge variant="outline" className="border-primary/20 bg-primary/5 text-primary text-[9px] font-bold uppercase rounded-md py-0.5">{t('Deployed')}</Badge></div>;
+        if (status === 'Disposed') return <div className="flex justify-center"><Badge variant="outline" className="text-[9px] font-bold uppercase rounded-md py-0.5 bg-destructive/5 text-destructive border-destructive/20">{t('Disposed')}</Badge></div>;
+        return <div className="flex justify-center"><Badge variant="outline" className="text-[9px] font-bold uppercase rounded-md py-0.5 bg-success/5 text-success border-success/20">{t(status || 'Ready to Deploy')}</Badge></div>;
       }
       case 'checkout_in': {
-        if (part.status === 'Disposed') return <div className="flex justify-center"><span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter italic">Retired</span></div>;
+        if (part.status === 'Disposed') return <div className="flex justify-center"><span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter italic">{t('Retired')}</span></div>;
         return (
           <div className="flex justify-center gap-1">
             {part.owner ? (
-              <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckinOpen(true); }} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter">In</Button>
+              <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckinOpen(true); }} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter">{t('In')}</Button>
             ) : (
-              <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter">Out</Button>
+              <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter">{t('Out')}</Button>
             )}
           </div>
         );
@@ -914,11 +917,11 @@ function AssetPageContent() {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
-    link.setAttribute('download', `FixedAssets_Export_${timestamp}.csv`);
+    link.setAttribute('download', `Assets_Export_${timestamp}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast({ title: 'Export Successful', description: 'Fixed Assets data exported to CSV.' });
+    toast({ title: 'Export Successful', description: 'Assets data exported to CSV.' });
   };
 
   if (!mounted || loading || !session) return <AppLayout session={null}><AssetSkeleton /></AppLayout>;
@@ -928,19 +931,19 @@ function AssetPageContent() {
       <div className="p-4 sm:p-8 space-y-1.5 bg-[#F5F2ED] min-h-full">
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
-            <span>Assets</span>
+            <span>{t('Assets')}</span>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-primary">Inventory</span>
+            <span className="text-primary">{t('Inventory')}</span>
           </div>
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-            <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Physical Assets</h1>
+            <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">{t('Physical Assets')}</h1>
             <div className="flex items-center gap-2 w-full lg:w-auto">
               <Button 
                 variant="outline" 
                 onClick={() => setScannerOpen(true)}
                 className="flex-1 lg:flex-none h-8 px-4 rounded-xl border-slate-200 bg-white text-slate-600 font-bold text-[10px] uppercase tracking-widest transition-all active:scale-95"
               >
-                <ScanLine className="mr-2 h-3.5 w-3.5 text-primary" /> Scan
+                <ScanLine className="mr-2 h-3.5 w-3.5 text-primary" /> {t('Scan')}
               </Button>
               <Button 
                 onClick={handleBulkProcessManual}
@@ -950,10 +953,10 @@ function AssetPageContent() {
                     selectedIds.size > 0 ? "bg-primary text-white border-primary" : "bg-white text-slate-800 border-slate-200 hover:bg-slate-50"
                 )}
               >
-                <ArrowRightLeft className="mr-2 h-3.5 w-3.5" /> Multi-Action {selectedIds.size > 0 && `(${selectedIds.size})`}
+                <ArrowRightLeft className="mr-2 h-3.5 w-3.5" /> {t('Multi-Action')} {selectedIds.size > 0 && `(${selectedIds.size})`}
               </Button>
               <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none h-8 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] uppercase tracking-widest">
-                <PlusCircle className="mr-2 h-4 w-4" /> New
+                <PlusCircle className="mr-2 h-4 w-4" /> {t('New')}
               </Button>
               <input 
                 type="file" 
@@ -981,15 +984,15 @@ function AssetPageContent() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-1">
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5">
             <div className="size-6 bg-primary/5 rounded-lg flex items-center justify-center"><Archive className="h-3.5 w-3.5 text-primary" /></div>
-            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Total Assets</p><h3 className="text-sm font-bold text-slate-900">{currentStats.total}</h3></div>
+            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">{t('Total Assets')}</p><h3 className="text-sm font-bold text-slate-900">{currentStats.total}</h3></div>
           </Card>
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5">
             <div className="size-6 bg-success/5 rounded-lg flex items-center justify-center"><CheckCircle2 className="h-3.5 w-3.5 text-success" /></div>
-            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Available</p><h3 className="text-sm font-bold text-success">{currentStats.available}</h3></div>
+            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">{t('Available')}</p><h3 className="text-sm font-bold text-success">{currentStats.available}</h3></div>
           </Card>
           <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5">
             <div className="size-6 bg-primary/5 rounded-lg flex items-center justify-center"><User className="h-3.5 w-3.5 text-primary" /></div>
-            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Deployments</p><h3 className="text-sm font-bold text-primary">{currentStats.deployed}</h3></div>
+            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">{t('Deployments')}</p><h3 className="text-sm font-bold text-primary">{currentStats.deployed}</h3></div>
           </Card>
         </div>
 
@@ -997,7 +1000,7 @@ function AssetPageContent() {
             <div className="relative flex-1 w-full flex items-center px-1">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input 
-                  placeholder="Search by tag, name, serial or locations..." 
+                  placeholder={t("Search by tag, name, serial or locations...")} 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
                   className="pl-10 pr-24 h-8 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-[10px] w-full" 
@@ -1006,12 +1009,12 @@ function AssetPageContent() {
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary">
-                        <Columns className="mr-1 h-3 w-3 text-primary" /> Layout
+                        <Columns className="mr-1 h-3 w-3 text-primary" /> {t('Layout')}
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none">
                       <ScrollArea className="h-full">
-                        <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">Visible Columns</div>
+                        <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">{t('Visible Columns')}</div>
                         {columns.map(col => (
                           <DropdownMenuCheckboxItem 
                             key={col.id} 
@@ -1020,7 +1023,7 @@ function AssetPageContent() {
                             onSelect={(e) => e.preventDefault()}
                             className="rounded-xl text-xs font-medium py-2.5"
                           >
-                            {col.label}
+                            {t(col.label)}
                           </DropdownMenuCheckboxItem>
                         ))}
                       </ScrollArea>
@@ -1033,8 +1036,8 @@ function AssetPageContent() {
                         <div className="flex items-center">
                           <List className="h-3 w-3 mr-1 text-primary" />
                           <span className="truncate">
-                            {selectedViewId === 'default' ? 'Default View' : 
-                             selectedViewId === 'custom' ? 'Custom View' : 
+                            {selectedViewId === 'default' ? t('Default View') : 
+                             selectedViewId === 'custom' ? t('Custom View') : 
                              savedViews.find(v => v.id === selectedViewId)?.name || 'View'}
                           </span>
                         </div>
@@ -1043,11 +1046,11 @@ function AssetPageContent() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-[240px] p-2 rounded-2xl shadow-xl border-none">
                       <DropdownMenuItem onClick={() => handleApplyView('default')} className="rounded-xl text-xs py-2.5 font-semibold">
-                        Restore Default View
+                        {t('Restore Default View')}
                       </DropdownMenuItem>
                       {selectedViewId === 'custom' && (
                         <DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">
-                          Unsaved Custom View
+                          {t('Unsaved Custom View')}
                         </DropdownMenuItem>
                       )}
                       {savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
@@ -1071,7 +1074,7 @@ function AssetPageContent() {
                       ))}
                       <DropdownMenuSeparator className="bg-slate-50" />
                       <DropdownMenuItem onClick={() => setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold">
-                        <Save className="h-4 w-4 mr-2" /> Save Current View
+                        <Save className="h-4 w-4 mr-2" /> {t('Save Current View')}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -1105,54 +1108,54 @@ function AssetPageContent() {
                     "h-8 px-3 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 flex-1 lg:flex-none",
                     (selectedCategories.length > 0 || selectedGroups.length > 0 || selectedProjects.length > 0) && "text-primary bg-primary/5"
                   )}>
-                    <FilterIcon className="mr-1.5 h-3.5 w-3.5 text-primary" /> Filter
+                    <FilterIcon className="mr-1.5 h-3.5 w-3.5 text-primary" /> {t('Filter')}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" align="end">
                   <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                    <h3 className="font-bold text-sm text-slate-900">Refine Results</h3>
+                    <h3 className="font-bold text-sm text-slate-900">{t('Refine Results')}</h3>
                     <Button 
                       variant="ghost" 
                       size="sm" 
                       onClick={() => { setSelectedCategories([]); setSelectedGroups([]); setSelectedProjects([]); setReceiveDateStart(''); setReceiveDateEnd(''); }}
                       className="h-7 px-2 text-[10px] font-bold text-primary hover:bg-primary/5 rounded-lg"
                     >
-                      <FilterX className="h-3 w-3 mr-1.5" /> Reset
+                      <FilterX className="h-3 w-3 mr-1.5" /> {t('Reset')}
                     </Button>
                   </div>
                   <div className="p-6 space-y-6">
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Allocated Project</Label>
+                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t('Allocated Project')}</Label>
                       <Select value={selectedProjects[0] || 'all'} onValueChange={(v) => setSelectedProjects(v === 'all' ? [] : [v])}>
                         <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs">
-                          <SelectValue placeholder="All Projects" />
+                          <SelectValue placeholder={t("All Projects")} />
                         </SelectTrigger>
                         <SelectContent className="rounded-xl border-none shadow-2xl">
-                          <SelectItem value="all" className="text-xs">All Projects</SelectItem>
+                          <SelectItem value="all" className="text-xs">{t('All Projects')}</SelectItem>
                           {allProjects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs">{p.name}</SelectItem>)}
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Category</Label>
+                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t('Category')}</Label>
                       <Select value={selectedCategories[0] || 'all'} onValueChange={(v) => setSelectedCategories(v === 'all' ? [] : [v])}>
                         <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs">
-                          <SelectValue placeholder="All Categories" />
+                          <SelectValue placeholder={t("All Categories")} />
                         </SelectTrigger>
                         <SelectContent className="rounded-xl border-none shadow-2xl">
-                          <SelectItem value="all" className="text-xs">All Categories</SelectItem>
+                          <SelectItem value="all" className="text-xs">{t('All Categories')}</SelectItem>
                           {allCategories.map(c => <SelectItem key={c.id} value={c.id} className="text-xs">{c.name}</SelectItem>)}
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Hardware Group</Label>
+                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t('Hardware Group')}</Label>
                       <Select value={selectedGroups[0] || 'all'} onValueChange={(v) => setSelectedGroups(v === 'all' ? [] : [v])}>
                         <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs">
-                          <SelectValue placeholder="All Groups" />
+                          <SelectValue placeholder={t("All Groups")} />
                         </SelectTrigger>
                         <SelectContent className="rounded-xl border-none shadow-2xl">
-                          <SelectItem value="all" className="text-xs">All Groups</SelectItem>
+                          <SelectItem value="all" className="text-xs">{t('All Groups')}</SelectItem>
                           {allGroups.filter(g => selectedCategories.length === 0 || selectedCategories.includes(g.category_id!)).map(g => <SelectItem key={g.id} value={g.id} className="text-xs">{g.name}</SelectItem>)}
                         </SelectContent>
                       </Select>
@@ -1160,15 +1163,15 @@ function AssetPageContent() {
                   </div>
                 </PopoverContent>
               </Popover>
-
+ 
               <div className="flex items-center gap-1.5 bg-white/50 p-1 rounded-xl border border-slate-200/50 flex-1 lg:flex-none">
                 <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-full">
                   <TabsList className="bg-transparent h-8 p-0 gap-1 w-full">
                     <TabsTrigger value="list" className="rounded-lg h-7 px-2.5 flex-1 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
-                      <List className="h-3 w-3 mr-1.5" /> List
+                      <List className="h-3 w-3 mr-1.5" /> {t('List')}
                     </TabsTrigger>
                     <TabsTrigger value="grid" className="rounded-lg h-7 px-2.5 flex-1 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
-                      <LayoutGrid className="h-3 w-3 mr-1.5" /> Grid
+                      <LayoutGrid className="h-3 w-3 mr-1.5" /> {t('Grid')}
                     </TabsTrigger>
                   </TabsList>
                 </Tabs>
@@ -1283,16 +1286,16 @@ function AssetPageContent() {
                       <h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1 text-sm text-center">
                         <Link href={`/asset/${part.id}`}>{part.item_name}</Link>
                       </h3>
-                      <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider text-center">{part.groups?.name || 'General Asset'}</p>
+                      <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider text-center">{part.groups?.name || t('Generic Asset')}</p>
                     </div>
 
                     <div className="space-y-2 bg-slate-50/50 p-3 rounded-xl border border-slate-100/50">
                       <div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400">
-                        <span className="flex items-center gap-1"><Hash className="h-2.5 w-2.5" /> Tag</span>
+                        <span className="flex items-center gap-1"><Hash className="h-2.5 w-2.5" /> {t('Tag')}</span>
                         <span className="text-slate-900 font-mono">{part.item_code}</span>
                       </div>
                       <div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400">
-                        <span className="flex items-center gap-1"><User className="h-2.5 w-2.5" /> Owner</span>
+                        <span className="flex items-center gap-1"><User className="h-2.5 w-2.5" /> {t('Owner')}</span>
                         <span className="text-slate-900 truncate max-w-[100px]">{part.owner || '—'}</span>
                       </div>
                     </div>
@@ -1304,7 +1307,7 @@ function AssetPageContent() {
                           variant="outline"
                           className="w-full h-9 rounded-xl border-slate-100 bg-slate-50 text-slate-300 font-bold text-[9px] uppercase tracking-widest shadow-none"
                         >
-                          <Trash2 className="h-3.5 w-3.5 mr-1.5 opacity-40" /> Asset Retired
+                          <Trash2 className="h-3.5 w-3.5 mr-1.5 opacity-40" /> {t('Retired')}
                         </Button>
                       ) : part.owner ? (
                         <Button 
@@ -1312,14 +1315,14 @@ function AssetPageContent() {
                           className="w-full h-9 rounded-xl border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-bold text-[9px] uppercase tracking-widest shadow-sm active:scale-95 transition-all"
                           onClick={() => { setSelectedPart(part); setCheckinOpen(true); }}
                         >
-                          <ArrowDownLeft className="h-3.5 w-3.5 mr-1.5" /> Return Asset
+                          <ArrowDownLeft className="h-3.5 w-3.5 mr-1.5" /> {t('Return Asset')}
                         </Button>
                       ) : (
                         <Button 
                           className="w-full h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[9px] uppercase tracking-widest shadow-lg active:scale-95 transition-all"
                           onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }}
                         >
-                          <ArrowUpRight className="h-3.5 w-3.5 mr-1.5" /> Deploy Asset
+                          <ArrowUpRight className="h-3.5 w-3.5 mr-1.5" /> {t('Deploy Asset')}
                         </Button>
                       )}
                     </div>
@@ -1329,7 +1332,7 @@ function AssetPageContent() {
             ) : (
               <div className="col-span-full h-64 flex flex-col items-center justify-center bg-white/50 rounded-[2.5rem] border border-dashed border-slate-200">
                 <Package className="h-10 w-10 text-slate-200 mb-2" />
-                <p className="text-sm font-medium text-slate-400">No assets matching current filters.</p>
+                <p className="text-sm font-medium text-slate-400">{t('No assets matching current filters.')}</p>
               </div>
             )}
           </div>
@@ -1338,12 +1341,12 @@ function AssetPageContent() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2 px-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Inventory Scope</span>
-              <span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} Records</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Inventory Scope')}</span>
+              <span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} {t('Records')}</span>
             </div>
             <div className="h-4 w-px bg-slate-300 hidden sm:block" />
             <div className="flex items-center gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Rows:')}</span>
                 <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
                     <SelectTrigger className="w-[60px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]"><SelectValue /></SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -1353,11 +1356,11 @@ function AssetPageContent() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Previous</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">{t('Previous')}</Button>
             <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-widest shadow-inner">
-              Page {page} of {totalPages || 1}
+              {t('Page')} {page} {t('of')} {totalPages || 1}
             </div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">Next &gt;</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">{t('Next')} &gt;</Button>
           </div>
         </div>
       </div>
@@ -1370,9 +1373,9 @@ function AssetPageContent() {
                 <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
                   <ScanLine className="h-5 w-5 text-primary" />
                 </div>
-                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Multi-Asset Scanner</DialogTitle>
+                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{t('Multi-Asset Scanner')}</DialogTitle>
               </div>
-              <DialogDescription className="font-medium text-slate-500 pl-1">Capture multiple hardware tags to populate the batch queue.</DialogDescription>
+              <DialogDescription className="font-medium text-slate-500 pl-1">{t('Capture multiple hardware tags to populate the batch queue.')}</DialogDescription>
             </DialogHeader>
           </div>
           <div className="flex-1 overflow-y-auto p-8 space-y-8">
@@ -1396,7 +1399,7 @@ function AssetPageContent() {
 
             {scannedCodes.size > 0 && (
               <div className="space-y-3">
-                <h4 className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Captured Tags ({scannedCodes.size})</h4>
+                <h4 className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t('Captured Tags')} ({scannedCodes.size})</h4>
                 <div className="flex flex-wrap gap-2">
                   {Array.from(scannedCodes).map(code => (
                     <Badge key={code} className="bg-white border-slate-200 text-slate-600 font-mono text-[10px] py-1.5 px-3 rounded-lg shadow-sm flex items-center gap-2 group">
@@ -1409,9 +1412,9 @@ function AssetPageContent() {
             )}
           </div>
           <div className="bg-slate-50 p-6 border-t border-slate-100 flex items-center justify-between">
-            <Button variant="ghost" onClick={() => { stopScanner(); setScannerOpen(false); setScannedCodes(new Set()); }} className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">Cancel Session</Button>
+            <Button variant="ghost" onClick={() => { stopScanner(); setScannerOpen(false); setScannedCodes(new Set()); }} className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">{t('Cancel Session')}</Button>
             <Button onClick={handleDoneScanning} disabled={scannedCodes.size === 0} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg">
-              Finalize Batch ({scannedCodes.size}) <ArrowRight className="ml-2 h-4 w-4" />
+              {t('Finalize Batch')} ({scannedCodes.size}) <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </div>
         </DialogContent>
@@ -1420,13 +1423,13 @@ function AssetPageContent() {
       <Dialog open={isSaveViewDialogOpen} onOpenChange={setSaveViewDialogOpen}>
         <DialogContent className="rounded-[2rem] border-none shadow-2xl p-8">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">Save Current View</DialogTitle>
+            <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{t('Save Current View')}</DialogTitle>
             <DialogDescription className="font-medium text-slate-500">
-              Preserve your current column selection and scaling as a reusable template.
+              {t('Preserve your current column selection and scaling as a reusable template.')}
             </DialogDescription>
           </DialogHeader>
           <div className="py-6 space-y-2">
-            <Label htmlFor="viewName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">View Label</Label>
+            <Label htmlFor="viewName" className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">{t('Save View Layout')}</Label>
             <Input 
               id="viewName" 
               placeholder="e.g. IT Audit Workspace" 
@@ -1436,8 +1439,8 @@ function AssetPageContent() {
             />
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="ghost" onClick={() => setSaveViewDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest">Cancel</Button>
-            <Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase h-12 shadow-lg">Save View</Button>
+            <Button variant="ghost" onClick={() => setSaveViewDialogOpen(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest">{t('Reset')}</Button>
+            <Button onClick={handleSaveView} disabled={!newViewName.trim()} className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase h-12 shadow-lg">{t('Save View')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1445,7 +1448,7 @@ function AssetPageContent() {
       <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
           <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
             <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-              <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">New Asset</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">{t('New Asset')}</DialogTitle></DialogHeader>
             </div>
             <div className="p-8 overflow-y-auto flex-1">
               <CreatePartForm onPartCreated={handleActionComplete} tableName="asset_parts" />
@@ -1460,7 +1463,7 @@ function AssetPageContent() {
           <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
             <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
               <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Asset</DialogTitle></DialogHeader>
+                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">{t('Edit Asset')}</DialogTitle></DialogHeader>
               </div>
               <div className="p-8 overflow-y-auto flex-1">
                 <EditPartForm part={selectedPart} onPartUpdated={handleActionComplete} tableName="asset_parts" />
@@ -1471,7 +1474,7 @@ function AssetPageContent() {
           <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
             <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
               <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">Deploy Asset</DialogTitle></DialogHeader>
+                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">{t('Deploy Asset')}</DialogTitle></DialogHeader>
               </div>
               <div className="p-8 overflow-y-auto flex-1">
                 <CheckoutForm part={selectedPart} onCheckout={handleActionComplete} tableName="asset_parts" />
@@ -1482,7 +1485,7 @@ function AssetPageContent() {
           <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinOpen}>
             <DialogContent className="max-w-3xl max-h-[90vh] rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
               <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-                <DialogHeader><DialogTitle className="text-2xl font-serif font-bold text-slate-900">Return Asset</DialogTitle></DialogHeader>
+                <DialogHeader><DialogTitle className="text-2xl font-serif font-bold text-slate-900">{t('Return Asset')}</DialogTitle></DialogHeader>
               </div>
               <div className="p-8 overflow-y-auto flex-1">
                 <CheckinForm part={selectedPart} onCheckin={handleActionComplete} tableName="asset_parts" />
@@ -1495,21 +1498,21 @@ function AssetPageContent() {
               <AlertDialogHeader className="space-y-4">
                 <div className="size-16 bg-destructive/10 rounded-3xl flex items-center justify-center mx-auto sm:mx-0"><Trash2 className="h-8 w-8 text-destructive" /></div>
                 <div className="space-y-2">
-                  <AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Asset?</AlertDialogTitle>
-                  <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">This will remove <strong>"{selectedPart.item_name}"</strong> from the database. This action is final.</AlertDialogDescription>
+                  <AlertDialogTitle className="text-2xl font-bold text-slate-900">{t('Delete Asset?')}</AlertDialogTitle>
+                  <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">{t('This will remove')} <strong>"{selectedPart.item_name}"</strong> {t('from the database. This action is final.')}</AlertDialogDescription>
                 </div>
               </AlertDialogHeader>
               <AlertDialogFooter className="mt-10 gap-3">
-                <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Cancel</AlertDialogCancel>
+                <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">{t('Reset')}</AlertDialogCancel>
                 <AlertDialogAction onClick={() => {
                     if (selectedPart) {
                         supabase.from('asset_parts').delete().eq('id', selectedPart.id).then(({error}) => {
-                            if (error) toast({title: "Error", variant: "destructive"});
+                            if (error) toast({title: t("Error"), variant: "destructive"});
                             else handleActionComplete();
                         });
                     }
                     setDeleteDialogOpen(false);
-                }} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Confirm Delete</AlertDialogAction>
+                }} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">{t('Delete Permanently')}</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>

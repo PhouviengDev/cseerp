@@ -60,6 +60,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import Link from 'next/link';
 import { Card, CardContent } from './ui/card';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 function EmployeesSkeleton() {
   return (
@@ -86,6 +87,7 @@ type EmployeeWithRelations = Employee & {
 }
 
 export function EmployeeManagement() {
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [employees, setEmployees] = useState<EmployeeWithRelations[]>([]);
   const [isFormOpen, setFormOpen] = useState(false);
@@ -161,7 +163,7 @@ export function EmployeeManagement() {
 
     } catch (error) {
       toast({
-        title: 'Error fetching employees',
+        title: t('Error fetching employees'),
         description: (error as Error).message,
         variant: 'destructive',
       });
@@ -207,13 +209,13 @@ export function EmployeeManagement() {
       if (error) throw error;
 
       toast({
-        title: 'Success!',
-        description: `Employee "${selectedEmployee.name}" has been deleted.`,
+        title: t('Success!'),
+        description: `${t('Employee')} "${selectedEmployee.name}" ${t('has been deleted.')}`,
       });
       fetchEmployees();
     } catch (error) {
       toast({
-        title: 'Error deleting employee',
+        title: t('Error deleting employee'),
         description: (error as Error).message,
         variant: 'destructive',
       });
@@ -269,14 +271,14 @@ export function EmployeeManagement() {
     <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
       <div className="space-y-4">
         <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
-          <Link href="/data-manage" className="hover:text-primary transition-colors">Data Manage</Link>
+          <Link href="/data-manage" className="hover:text-primary transition-colors">{t('Data Manage')}</Link>
           <ChevronRight className="h-3 w-3" />
-          <span className="text-primary">Employees</span>
+          <span className="text-primary">{t('Employees')}</span>
         </div>
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Staff Directory</h1>
+          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">{t('Staff Directory')}</h1>
           <Button onClick={openCreateDialog} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
-            <PlusCircle className="mr-2 h-4 w-4" /> New
+            <PlusCircle className="mr-2 h-4 w-4" /> {t('New')}
           </Button>
         </div>
       </div>
@@ -285,7 +287,7 @@ export function EmployeeManagement() {
         <div className="relative flex-1 w-full">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input 
-            placeholder="Search by name, email or badge ID..." 
+            placeholder={t('Search by name, email or badge ID...')} 
             value={searchQuery} 
             onChange={(e) => setSearchQuery(e.target.value)} 
             className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
@@ -293,10 +295,10 @@ export function EmployeeManagement() {
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" disabled className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600">
-            <Filter className="mr-2 h-4 w-4 text-primary" /> Filter
+            <Filter className="mr-2 h-4 w-4 text-primary" /> {t('Filter')}
           </Button>
           <Button variant="outline" disabled className="h-12 px-5 rounded-2xl bg-white border-none shadow-sm text-xs font-bold uppercase tracking-widest text-slate-600">
-            <Download className="mr-2 h-4 w-4 text-primary" /> Export
+            <Download className="mr-2 h-4 w-4 text-primary" /> {t('Export')}
           </Button>
         </div>
       </div>
@@ -313,14 +315,14 @@ export function EmployeeManagement() {
                       checked={selectedRows.size > 0 && selectedRows.size === paginatedEmployees.length}
                     />
                   </TableHead>
-                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Identify</TableHead>
-                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Position & Org</TableHead>
-                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Reference</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Identify')}</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Position & Org')}</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Reference')}</TableHead>
                   <TableHead className="text-center text-[10px] font-bold uppercase tracking-widest text-slate-400"><Tag className="h-3.5 w-3.5 mx-auto" /></TableHead>
                   <TableHead className="text-center text-[10px] font-bold uppercase tracking-widest text-slate-400"><Keyboard className="h-3.5 w-3.5 mx-auto" /></TableHead>
                   <TableHead className="text-center text-[10px] font-bold uppercase tracking-widest text-slate-400"><Droplet className="h-3.5 w-3.5 mx-auto" /></TableHead>
                   <TableHead className="text-center text-[10px] font-bold uppercase tracking-widest text-slate-400"><Barcode className="h-3.5 w-3.5 mx-auto" /></TableHead>
-                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Actions</TableHead>
+                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">{t('Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -337,7 +339,7 @@ export function EmployeeManagement() {
                         <div className="flex flex-col gap-1">
                           <Link href={`/data-manage/employees/${employee.id}`} className="font-bold text-slate-900 text-sm hover:text-primary hover:underline transition-colors flex items-center gap-2">
                             {employee.name}
-                            {employee.archived && <Badge variant="secondary" className="text-[8px] h-4">Archived</Badge>}
+                            {employee.archived && <Badge variant="secondary" className="text-[8px] h-4">{t('Archived')}</Badge>}
                           </Link>
                           <span className="text-[11px] text-slate-400 flex items-center gap-1.5"><Mail className="h-3 w-3" /> {employee.email}</span>
                         </div>
@@ -346,16 +348,16 @@ export function EmployeeManagement() {
                         <div className="flex flex-col gap-1">
                           <span className="text-xs font-bold text-slate-700">{employee.title || '—'}</span>
                           <div className="flex items-center gap-2">
-                            <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{employee.departments?.name || 'Unassigned'}</span>
+                            <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{employee.departments?.name ? t(employee.departments.name) : t('Unassigned')}</span>
                             <span className="text-slate-200">|</span>
-                            <span className="text-[10px] text-primary font-bold uppercase tracking-wider">{employee.projects?.name || 'General'}</span>
+                            <span className="text-[10px] text-primary font-bold uppercase tracking-wider">{employee.projects?.name ? t(employee.projects.name) : t('General')}</span>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col gap-1">
-                          <span className="text-xs font-medium text-slate-500">Badge: <span className="font-mono font-bold text-slate-900">{employee.badge_number || '—'}</span></span>
-                          <span className="text-[10px] text-slate-400 italic truncate max-w-[150px]">{employee.notes || 'No remarks'}</span>
+                          <span className="text-xs font-medium text-slate-500">{t('Badge:')} <span className="font-mono font-bold text-slate-900">{employee.badge_number || '—'}</span></span>
+                          <span className="text-[10px] text-slate-400 italic truncate max-w-[150px]">{employee.notes || t('No remarks')}</span>
                         </div>
                       </TableCell>
                       <TableCell className="text-center font-bold text-slate-900 text-xs">{employee.assets_count}</TableCell>
@@ -373,7 +375,7 @@ export function EmployeeManagement() {
                 ) : (
                   <TableRow>
                     <TableCell colSpan={9} className="h-64 text-center text-muted-foreground italic">
-                      No employees found matching your search.
+                      {t('No employees found matching your search.')}
                     </TableCell>
                   </TableRow>
                 )}
@@ -385,12 +387,12 @@ export function EmployeeManagement() {
 
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Workforce Database</span>
-          <span className="font-bold text-slate-900">{filteredEmployees.length} Records</span>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Workforce Database')}</span>
+          <span className="font-bold text-slate-900">{filteredEmployees.length} {t('Records')}</span>
         </div>
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Rows:')}</span>
             <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
               <SelectTrigger className="w-20 h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs"><SelectValue /></SelectTrigger>
               <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -399,9 +401,9 @@ export function EmployeeManagement() {
             </Select>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Previous</Button>
-            <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">Page {page} of {totalPages || 1}</div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Next</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">{t('Previous')}</Button>
+            <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">{t('Page')} {page} {t('of')} {totalPages || 1}</div>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">{t('Next')}</Button>
           </div>
         </div>
       </div>
@@ -414,9 +416,9 @@ export function EmployeeManagement() {
                 <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
                   <LayoutGrid className="h-5 w-5 text-primary" />
                 </div>
-                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedEmployee ? 'Edit Employee Profile' : 'New Employee'}</DialogTitle>
+                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedEmployee ? t('Edit Employee Profile') : t('New Employee')}</DialogTitle>
               </div>
-              <DialogDescription className="font-medium text-slate-500 pl-1">Update organizational details and identification for this member.</DialogDescription>
+              <DialogDescription className="font-medium text-slate-500 pl-1">{t('Update organizational details and identification for this member.')}</DialogDescription>
             </DialogHeader>
           </div>
           <div className="flex-grow overflow-y-auto">
@@ -437,15 +439,15 @@ export function EmployeeManagement() {
               <Trash2 className="h-8 w-8 text-destructive" />
             </div>
             <div className="space-y-2">
-              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Employee Profile?</AlertDialogTitle>
+              <AlertDialogTitle className="text-2xl font-bold text-slate-900">{t('Delete Employee Profile?')}</AlertDialogTitle>
               <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
-                This will permanently remove <strong>"{selectedEmployee?.name}"</strong> from the directory. Any assets currently in their possession will be orphaned.
+                {t('This will permanently remove')} <strong>"{selectedEmployee?.name}"</strong> {t('from the directory. Any assets currently in their possession will be orphaned.')}
               </AlertDialogDescription>
             </div>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-10 gap-3">
-            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep profile</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg">Confirm Delete</AlertDialogAction>
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">{t('Keep profile')}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg">{t('Confirm Delete')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

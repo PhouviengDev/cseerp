@@ -66,6 +66,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { format, isToday } from 'date-fns';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 function ReceiveSkeleton() {
   return (
@@ -107,6 +108,7 @@ export default function ReceivePage() {
   const [rowsPerPage, setRowsPerPage] = useState(20);
   const router = useRouter();
   const { toast } = useToast();
+  const { t } = useLanguage();
 
   const fetchTransactions = async () => {
     try {
@@ -264,9 +266,9 @@ export default function ReceivePage() {
         {/* Header Section */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
-            <Link href="/" className="hover:text-primary transition-colors">Transactions</Link>
+            <Link href="/" className="hover:text-primary transition-colors">{t('Transactions')}</Link>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-primary">Receive / Returns</span>
+            <span className="text-primary">{t('Receive / Returns')}</span>
           </div>
           
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
@@ -275,11 +277,11 @@ export default function ReceivePage() {
                 <div className="size-10 bg-success/10 rounded-xl flex items-center justify-center">
                   <ArrowDownCircle className="h-6 w-6 text-success" />
                 </div>
-                Receiving & Staff Returns
+                {t('Receiving & Staff Returns')}
               </h1>
             </div>
             <Button onClick={() => setCreateDialogOpen(true)} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
-              <PlusCircle className="mr-2 h-4 w-4" /> Log Handover
+              <PlusCircle className="mr-2 h-4 w-4" /> {t('Log Handover')}
             </Button>
           </div>
         </div>
@@ -288,23 +290,23 @@ export default function ReceivePage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5">
           <StatCard 
             icon={History} 
-            label="Total Entries" 
+            label={t('Total Entries')} 
             value={stats.total} 
-            sublabel="Archive" 
+            sublabel={t('Archive')} 
             color="bg-primary/5 text-primary" 
           />
           <StatCard 
             icon={Package} 
-            label="Onboarded Today" 
+            label={t('Onboarded Today')} 
             value={stats.todayCount} 
-            sublabel="Volume" 
+            sublabel={t('Volume')} 
             color="bg-success/5 text-success" 
           />
           <StatCard 
             icon={Banknote} 
-            label="Valuation" 
+            label={t('Valuation')} 
             value={formatCurrency(stats.totalValue, 'USD')} 
-            sublabel="Total Cost" 
+            sublabel={t('Total Cost')} 
             color="bg-amber-50 text-amber-600" 
           />
         </div>
@@ -314,7 +316,7 @@ export default function ReceivePage() {
             <div className="relative flex-1 w-full lg:w-auto px-1 flex items-center">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <Input 
-                  placeholder="Search by code, name, source, or handler..." 
+                  placeholder={t('Search by code, name, source, or handler...')} 
                   value={searchQuery} 
                   onChange={(e) => setSearchQuery(e.target.value)} 
                   className="pl-10 pr-48 h-8 bg-white border-none shadow-sm rounded-xl focus-visible:ring-primary/20 text-xs font-medium w-full placeholder:text-[10px]" 
@@ -326,7 +328,7 @@ export default function ReceivePage() {
                     className="h-6 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[9px] font-bold uppercase tracking-widest text-slate-600"
                   >
                     <Download className="mr-1.5 h-3 w-3 text-primary" />
-                    Export
+                    {t('Export')}
                   </Button>
                 </div>
             </div>
@@ -339,15 +341,15 @@ export default function ReceivePage() {
               <Table>
                 <TableHeader className="bg-slate-50/50 h-12">
                   <TableRow className="hover:bg-transparent border-b border-slate-100 h-14">
-                    <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Onboarded Item</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Receipt Logic</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Volume</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">From (Custodian/Site)</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Location</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Department</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Floor</TableHead>
-                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Condition</TableHead>
-                    <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Actions</TableHead>
+                    <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Onboarded Item')}</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Receipt Logic')}</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Volume')}</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('From (Custodian/Site)')}</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Location')}</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Department')}</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Floor')}</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Condition')}</TableHead>
+                    <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">{t('Actions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -393,7 +395,7 @@ export default function ReceivePage() {
                                 <span className="text-xs font-bold text-slate-900 truncate max-w-[120px]">{tx.requested_by}</span>
                               </>
                             ) : (
-                              <span className="text-[10px] text-slate-300 italic uppercase">Procurement Arrival</span>
+                              <span className="text-[10px] text-slate-300 italic uppercase">{t('Procurement Arrival')}</span>
                             )}
                           </div>
                         </TableCell>
@@ -433,7 +435,7 @@ export default function ReceivePage() {
                               className="h-9 px-3 rounded-xl hover:bg-white hover:shadow-sm transition-all text-[10px] font-bold uppercase tracking-widest text-slate-600 gap-2"
                             >
                               <Edit className="h-3.5 w-3.5" />
-                              Review
+                              {t('Review')}
                             </Button>
                             <Button variant="ghost" size="icon" onClick={() => openDeleteDialog(tx)} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
                           </div>
@@ -442,7 +444,7 @@ export default function ReceivePage() {
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={9} className="h-64 text-center text-muted-foreground italic">No receipt or return records found.</TableCell>
+                      <TableCell colSpan={9} className="h-64 text-center text-muted-foreground italic">{t('No receipt or return records found.')}</TableCell>
                     </TableRow>
                   )}
                 </TableBody>
@@ -455,12 +457,12 @@ export default function ReceivePage() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2 px-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Archive Scope</span>
-              <span className="font-bold text-slate-900 text-center">{filteredTransactions.length} Records</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Archive Scope')}</span>
+              <span className="font-bold text-slate-900 text-center">{filteredTransactions.length} {t('Records')}</span>
             </div>
             <div className="h-4 w-px bg-slate-300 hidden sm:block" />
             <div className="flex items-center gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Rows:</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Rows:')}</span>
                 <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
                     <SelectTrigger className="w-[70px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-xs"><SelectValue /></SelectTrigger>
                     <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -470,11 +472,11 @@ export default function ReceivePage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Previous</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">{t('Previous')}</Button>
             <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">
-              Page {page} of {totalPages || 1}
+              {t('Page')} {page} {t('of')} {totalPages || 1}
             </div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Next</Button>
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">{t('Next')}</Button>
           </div>
         </div>
       </div>
@@ -483,8 +485,8 @@ export default function ReceivePage() {
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
           <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
             <DialogHeader>
-              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Log Receipt / Return</DialogTitle>
-              <DialogDescription className="text-slate-500 font-medium">Document incoming hardware or staff equipment returns.</DialogDescription>
+              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">{t('Log Receipt / Return')}</DialogTitle>
+              <DialogDescription className="text-slate-500 font-medium">{t('Document incoming hardware or staff equipment returns.')}</DialogDescription>
             </DialogHeader>
           </div>
           <div className="p-8 overflow-y-auto flex-1">
@@ -501,8 +503,8 @@ export default function ReceivePage() {
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden flex flex-col">
             <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
               <DialogHeader>
-                <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Edit Log Entry</DialogTitle>
-                <DialogDescription className="text-slate-500 font-medium">Modify administrative metadata for this receipt record.</DialogDescription>
+                <DialogTitle className="text-3xl font-serif font-bold text-slate-900">{t('Edit Log Entry')}</DialogTitle>
+                <DialogDescription className="text-slate-500 font-medium">{t('Modify administrative metadata for this receipt record.')}</DialogDescription>
               </DialogHeader>
             </div>
             <div className="p-8 overflow-y-auto flex-1">
@@ -522,15 +524,15 @@ export default function ReceivePage() {
               <Trash2 className="h-8 w-8 text-destructive" />
             </div>
             <div className="space-y-2">
-              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Revert this receipt?</AlertDialogTitle>
+              <AlertDialogTitle className="text-2xl font-bold text-slate-900">{t('Revert this receipt?')}</AlertDialogTitle>
               <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
-                This will delete the record for <strong>"{selectedTransaction?.item_name}"</strong> and subtract the quantities from your primary catalog. This action cannot be undone.
+                {t('This will delete the record for')} <strong>"{selectedTransaction?.item_name}"</strong> {t('and subtract the quantities from your primary catalog. This action cannot be undone.')}
               </AlertDialogDescription>
             </div>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-10 gap-3">
-            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">Keep Record</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">Revert Receipt</AlertDialogAction>
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200 transition-colors">{t('Keep Record')}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg shadow-destructive/20">{t('Revert Receipt')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

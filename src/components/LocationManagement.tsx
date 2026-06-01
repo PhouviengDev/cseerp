@@ -45,6 +45,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import Link from 'next/link';
 import { Card, CardContent } from './ui/card';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const formSchema = z.object({
   name: z.string().min(1, 'Name is required.'),
@@ -56,6 +57,7 @@ const formSchema = z.object({
 type LocationFormValues = z.infer<typeof formSchema>;
 
 function LocationForm({ location, onFormSubmitted, nextCode }: { location: Location | null, onFormSubmitted: (loc: Location) => void, nextCode?: string }) {
+    const { t } = useLanguage();
     const { toast } = useToast();
     const [isUploading, setIsUploading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -81,14 +83,14 @@ function LocationForm({ location, onFormSubmitted, nextCode }: { location: Locat
             if (!user) throw new Error('User not authenticated.');
             const fileExt = file.name.split('.').pop();
             const fileName = `${user.id}-${Date.now()}.${fileExt}`;
-            const filePath = `locations/${fileName}`;
+            constfilePath = `locations/${fileName}`;
             const { error: uploadError } = await supabase.storage.from('images').upload(filePath, file);
             if (uploadError) throw uploadError;
             const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(filePath);
             form.setValue('image_url', publicUrl, { shouldValidate: true });
-            toast({ title: 'Image uploaded!' });
+            toast({ title: t('Image uploaded!') });
         } catch (error) {
-            toast({ title: 'Upload Error', description: (error as Error).message, variant: 'destructive' });
+            toast({ title: t('Upload Error'), description: (error as Error).message, variant: 'destructive' });
         } finally {
             setIsUploading(false);
             if (fileInputRef.current) fileInputRef.current.value = '';
@@ -110,7 +112,7 @@ function LocationForm({ location, onFormSubmitted, nextCode }: { location: Locat
                 onFormSubmitted(newLocation);
             }
         } catch (error) {
-            toast({ title: 'Error saving location', description: (error as Error).message, variant: 'destructive' });
+            toast({ title: t('Error saving location'), description: (error as Error).message, variant: 'destructive' });
         }
     }
 
@@ -120,11 +122,11 @@ function LocationForm({ location, onFormSubmitted, nextCode }: { location: Locat
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="p-8 space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <FormField control={form.control} name="code" render={({ field }) => <FormItem><FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Location Code</FormLabel><FormControl><Input {...field} value={field.value || ''} className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-mono font-bold focus:bg-white transition-all" /></FormControl><FormMessage /></FormItem>} />
-                    <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Info className="h-3.5 w-3.5" />Site Name</FormLabel><FormControl><Input {...field} className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-bold focus:bg-white transition-all" /></FormControl><FormMessage /></FormItem>} />
+                    <FormField control={form.control} name="code" render={({ field }) => <FormItem><FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />{t('Location Code')}</FormLabel><FormControl><Input {...field} value={field.value || ''} className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-mono font-bold focus:bg-white transition-all" /></FormControl><FormMessage /></FormItem>} />
+                    <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Info className="h-3.5 w-3.5" />{t('Site Name')}</FormLabel><FormControl><Input {...field} className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-bold focus:bg-white transition-all" /></FormControl><FormMessage /></FormItem>} />
                     <FormField control={form.control} name="image_url" render={({ field }) => (
                         <FormItem className="md:col-span-2">
-                            <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><ImageIcon className="h-3.5 w-3.5" />Site Thumbnail</FormLabel>
+                            <FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><ImageIcon className="h-3.5 w-3.5" />{t('Site Thumbnail')}</FormLabel>
                             <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
                             <div className="flex items-center gap-6 mt-2">
                                 <div className="size-24 rounded-2xl border-2 border-dashed bg-slate-50 flex items-center justify-center overflow-hidden shrink-0 transition-all hover:bg-slate-100">
@@ -133,20 +135,20 @@ function LocationForm({ location, onFormSubmitted, nextCode }: { location: Locat
                                 <div className="flex flex-col gap-2">
                                     <Button type="button" variant="outline" size="sm" onClick={handleUploadClick} disabled={isUploading} className="rounded-xl h-9 border-slate-200 font-bold text-[10px] uppercase tracking-widest px-4">
                                         {isUploading ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <Upload className="mr-2 h-3.5 w-3.5" />}
-                                        {imageUrl ? 'Replace' : 'Upload Image'}
+                                        {imageUrl ? t('Replace') : t('Upload Image')}
                                     </Button>
-                                    {imageUrl && <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-destructive/5 rounded-xl h-9 font-bold text-[10px] uppercase tracking-widest px-4" onClick={() => field.onChange('')}><Trash2 className="mr-2 h-3.5 w-3.5" />Remove</Button>}
+                                    {imageUrl && <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-destructive/5 rounded-xl h-9 font-bold text-[10px] uppercase tracking-widest px-4" onClick={() => field.onChange('')}><Trash2 className="mr-2 h-3.5 w-3.5" />{t('Remove')}</Button>}
                                 </div>
                             </div>
                             <FormMessage />
                         </FormItem>
                     )} />
-                    <FormField control={form.control} name="address" render={({ field }) => <FormItem className="md:col-span-2"><FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Physical Address</FormLabel><FormControl><Input {...field} value={field.value || ''} className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-medium focus:bg-white transition-all" /></FormControl><FormMessage /></FormItem>} />
+                    <FormField control={form.control} name="address" render={({ field }) => <FormItem className="md:col-span-2"><FormLabel className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />{t('Physical Address')}</FormLabel><FormControl><Input {...field} value={field.value || ''} className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-medium focus:bg-white transition-all" /></FormControl><FormMessage /></FormItem>} />
                 </div>
                 <DialogFooter className="gap-2 pt-4">
-                    <DialogClose asChild><Button type="button" variant="ghost" className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">Cancel</Button></DialogClose>
+                    <DialogClose asChild><Button type="button" variant="ghost" className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">{t('Cancel')}</Button></DialogClose>
                     <Button type="submit" disabled={form.formState.isSubmitting} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 transition-all font-bold text-xs uppercase tracking-widest shadow-lg">
-                        <Save className="mr-2 h-4 w-4" /> Save Location
+                        <Save className="mr-2 h-4 w-4" /> {t('Save Location')}
                     </Button>
                 </DialogFooter>
             </form>
@@ -155,6 +157,7 @@ function LocationForm({ location, onFormSubmitted, nextCode }: { location: Locat
 }
 
 export function LocationManagement() {
+  const { t } = useLanguage();
   const [locations, setLocations] = useState<Location[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFormOpen, setFormOpen] = useState(false);
@@ -178,7 +181,7 @@ export function LocationManagement() {
       setLocations(data || []);
     } catch (error) {
       toast({
-        title: 'Error fetching locations',
+        title: t('Error fetching locations'),
         description: (error as Error).message,
         variant: 'destructive',
       });
@@ -211,11 +214,11 @@ export function LocationManagement() {
     try {
       const { error } = await supabase.from('locations').delete().eq('id', selectedLocation.id);
       if (error) throw error;
-      toast({ title: 'Location Deleted' });
+      toast({ title: t('Location Deleted') });
       setDeleteDialogOpen(false);
       fetchLocations();
     } catch(error) {
-      toast({ title: 'Error Deleting', description: (error as Error).message, variant: 'destructive' });
+      toast({ title: t('Error Deleting'), description: (error as Error).message, variant: 'destructive' });
     }
   }
   
@@ -243,17 +246,17 @@ export function LocationManagement() {
   }, [locations]);
 
   return (
-    <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
+    <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full font-body">
       <div className="space-y-4">
         <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
-          <Link href="/data-manage" className="hover:text-primary transition-colors">Data Manage</Link>
+          <Link href="/data-manage" className="hover:text-primary transition-colors">{t('Data Manage')}</Link>
           <ChevronRight className="h-3 w-3" />
-          <span className="text-primary">Locations</span>
+          <span className="text-primary">{t('Locations')}</span>
         </div>
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">Geographic Sites</h1>
+          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">{t('Geographic Sites')}</h1>
           <Button onClick={() => openFormDialog(null)} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
-            <PlusCircle className="mr-2 h-4 w-4" /> Create Location
+            <PlusCircle className="mr-2 h-4 w-4" /> {t('Create Location')}
           </Button>
         </div>
       </div>
@@ -262,7 +265,7 @@ export function LocationManagement() {
         <div className="relative flex-1 w-full">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input 
-            placeholder="Search by site code or name..." 
+            placeholder={t('Search by site code or name...')} 
             value={searchQuery} 
             onChange={(e) => setSearchQuery(e.target.value)} 
             className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
@@ -276,11 +279,11 @@ export function LocationManagement() {
             <Table>
               <TableHeader className="bg-slate-50/50">
                 <TableRow className="hover:bg-transparent border-b border-slate-100">
-                  <TableHead className="h-14 px-6 w-[80px] text-[10px] font-bold uppercase tracking-widest text-slate-400">Site</TableHead>
-                  <TableHead className="h-14 text-[10px] font-bold uppercase tracking-widest text-slate-400">Code</TableHead>
-                  <TableHead className="h-14 text-[10px] font-bold uppercase tracking-widest text-slate-400">Location Name</TableHead>
-                  <TableHead className="h-14 text-[10px] font-bold uppercase tracking-widest text-slate-400">Address</TableHead>
-                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Actions</TableHead>
+                  <TableHead className="h-14 px-6 w-[80px] text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Site')}</TableHead>
+                  <TableHead className="h-14 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Code')}</TableHead>
+                  <TableHead className="h-14 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Location Name')}</TableHead>
+                  <TableHead className="h-14 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Address')}</TableHead>
+                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">{t('Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -318,7 +321,7 @@ export function LocationManagement() {
                     </TableRow>
                   ))
                 ) : (
-                  <TableRow><TableCell colSpan={5} className="h-64 text-center text-muted-foreground italic">No locations found.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={5} className="h-64 text-center text-muted-foreground italic">{t('No locations found.')}</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
@@ -328,13 +331,13 @@ export function LocationManagement() {
 
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Total Sites</span>
-          <span className="font-bold text-slate-900">{filteredLocations.length} Records</span>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Total Sites')}</span>
+          <span className="font-bold text-slate-900">{filteredLocations.length} {t('Records')}</span>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Previous</Button>
-          <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">Page {page} of {totalPages || 1}</div>
-          <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">Next</Button>
+          <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">{t('Previous')}</Button>
+          <div className="h-10 px-5 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-xs tracking-tighter shadow-inner">{t('Page')} {page} {t('of')} {totalPages || 1}</div>
+          <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-10 px-5 rounded-xl bg-white border-none shadow-sm font-bold text-xs">{t('Next')}</Button>
         </div>
       </div>
       
@@ -346,9 +349,9 @@ export function LocationManagement() {
                 <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
                   <MapPin className="h-5 w-5 text-primary" />
                 </div>
-                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedLocation ? 'Edit Site Details' : 'Register New Site'}</DialogTitle>
+                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedLocation ? t('Edit Site Details') : t('Register New Site')}</DialogTitle>
               </div>
-              <DialogDescription className="font-medium text-slate-500 pl-1">Modify geographic operational parameters and metadata.</DialogDescription>
+              <DialogDescription className="font-medium text-slate-500 pl-1">{t('Modify geographic operational parameters and metadata.')}</DialogDescription>
             </DialogHeader>
           </div>
           <LocationForm location={selectedLocation} onFormSubmitted={handleFormSubmitted} nextCode={nextCode} />
@@ -362,15 +365,15 @@ export function LocationManagement() {
               <Trash2 className="h-8 w-8 text-destructive" />
             </div>
             <div className="space-y-2">
-              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Purge Location?</AlertDialogTitle>
+              <AlertDialogTitle className="text-2xl font-bold text-slate-900">{t('Purge Location?')}</AlertDialogTitle>
               <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
-                Permanently removing <strong>"{selectedLocation?.name}"</strong> will orphan all assets and employees assigned to this site.
+                {t('Permanently removing')} <strong>"{selectedLocation?.name}"</strong> {t('will orphan all assets and employees assigned to this site.')}
               </AlertDialogDescription>
             </div>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-10 gap-3">
-            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg">Confirm Purge</AlertDialogAction>
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">{t('Cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg">{t('Confirm Purge')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

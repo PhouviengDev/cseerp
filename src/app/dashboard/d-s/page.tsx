@@ -40,10 +40,12 @@ import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const CHART_COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#EF4444', '#EC4899'];
 
 export default function DashboardSPage() {
+  const { t } = useLanguage();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [dashboardLoading, setDashboardLoading] = useState(true);
@@ -137,10 +139,10 @@ export default function DashboardSPage() {
             <Icon className="h-4 w-4" />
           </div>
           <div className="space-y-0.5 min-w-0 flex-1">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate">{label}</p>
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate">{t(label)}</p>
             <div className="flex items-baseline gap-2">
               <h3 className="text-xl font-bold text-slate-900 leading-tight">{value}</h3>
-              <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter truncate">{sublabel}</span>
+              <span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter truncate">{t(sublabel)}</span>
             </div>
           </div>
         </CardContent>
@@ -156,11 +158,11 @@ export default function DashboardSPage() {
         {/* Header */}
         <div className="space-y-0.5">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1">
-            <span>Intelligence</span>
+            <span>{t('Intelligence')}</span>
             <ChevronRight className="h-3 w-3" />
-            <span className="text-primary">Spares Analysis (D-S)</span>
+            <span className="text-primary">{t('Spares (D-S)')}</span>
           </div>
-          <h1 className="text-2xl font-serif font-bold text-slate-900 tracking-tight text-center md:text-left">Spare Parts Intelligence</h1>
+          <h1 className="text-2xl font-serif font-bold text-slate-900 tracking-tight text-center md:text-left">{t('Dashboard')}</h1>
         </div>
 
         {/* KPI Grid */}
@@ -204,12 +206,12 @@ export default function DashboardSPage() {
           <Card className="lg:col-span-2 rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden flex flex-col">
             <CardHeader className="bg-slate-50/50 p-8 border-b border-slate-100 flex flex-row items-center justify-between">
               <div className="space-y-1">
-                <CardTitle className="text-xl font-bold text-slate-900 tracking-tight text-center md:text-left">Flow Dynamics</CardTitle>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center md:text-left">Daily Spare Parts Movement • Current Month</p>
+                <CardTitle className="text-xl font-bold text-slate-900 tracking-tight text-center md:text-left">{t('Flow Dynamics')}</CardTitle>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center md:text-left">{t('Daily Spare Parts Movement • Current Month')}</p>
               </div>
               <div className="hidden sm:flex gap-2">
-                <Badge variant="outline" className="bg-success/5 text-success border-none text-[9px] font-bold uppercase tracking-widest px-2.5 py-1">Inflow</Badge>
-                <Badge variant="outline" className="bg-destructive/5 text-destructive border-none text-[9px] font-bold uppercase tracking-widest px-2.5 py-1">Outflow</Badge>
+                <Badge variant="outline" className="bg-success/5 text-success border-none text-[9px] font-bold uppercase tracking-widest px-2.5 py-1">{t('Inflow')}</Badge>
+                <Badge variant="outline" className="bg-destructive/5 text-destructive border-none text-[9px] font-bold uppercase tracking-widest px-2.5 py-1">{t('Outflow')}</Badge>
               </div>
             </CardHeader>
             <CardContent className="p-8 flex-1">
@@ -236,8 +238,8 @@ export default function DashboardSPage() {
                         cursor={{ fill: '#F8FAFC' }}
                         contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                       />
-                      <Bar dataKey="received" name="Received" fill="#10B981" radius={[4, 4, 0, 0]} barSize={8} />
-                      <Bar dataKey="issued" name="Issued" fill="#EF4444" radius={[4, 4, 0, 0]} barSize={8} />
+                      <Bar dataKey="received" name={t('Received')} fill="#10B981" radius={[4, 4, 0, 0]} barSize={8} />
+                      <Bar dataKey="issued" name={t('Issued')} fill="#EF4444" radius={[4, 4, 0, 0]} barSize={8} />
                     </BarChart>
                   </ResponsiveContainer>
                 )}
@@ -254,8 +256,8 @@ export default function DashboardSPage() {
                   <History className="h-5 w-5 text-primary" />
                 </div>
                 <div className="space-y-0.5">
-                  <CardTitle className="text-lg font-bold text-white tracking-tight">Trace Log</CardTitle>
-                  <p className="text-[9px] font-bold text-white/40 uppercase tracking-widest">Recent Spares Activity</p>
+                  <CardTitle className="text-lg font-bold text-white tracking-tight">{t('Trace Log')}</CardTitle>
+                  <p className="text-[9px] font-bold text-white/40 uppercase tracking-widest">{t('Recent Spares Activity')}</p>
                 </div>
               </div>
             </CardHeader>
@@ -273,7 +275,7 @@ export default function DashboardSPage() {
                         </div>
                         <div className="min-w-0">
                           <p className="text-xs font-bold text-slate-900 group-hover:text-primary transition-colors truncate">{tx.item_name}</p>
-                          <p className="text-[9px] text-slate-400 font-bold uppercase tracking-tighter">Qty: {tx.received_quantity || tx.issued_quantity}</p>
+                          <p className="text-[9px] text-slate-400 font-bold uppercase tracking-tighter">{t('Qty')}: {tx.received_quantity || tx.issued_quantity}</p>
                         </div>
                       </div>
                       <div className="text-right shrink-0">
@@ -285,14 +287,13 @@ export default function DashboardSPage() {
                 ) : (
                   <div className="flex flex-col items-center justify-center h-64 text-center p-8 space-y-3 opacity-20">
                     <History className="h-12 w-12" />
-                    <p className="text-xs font-bold uppercase tracking-widest">No Recent Activity</p>
+                    <p className="text-xs font-bold uppercase tracking-widest">{t('No Recent Activity')}</p>
                   </div>
                 )}
               </ScrollArea>
             </CardContent>
           </Card>
         </div>
-
         {/* Category Breakdown */}
         <div className="pt-3">
           <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden p-8 space-y-8">
@@ -301,11 +302,11 @@ export default function DashboardSPage() {
                 <Layers className="h-5 w-5 text-primary" />
               </div>
               <div>
-                <h3 className="text-xl font-bold text-slate-900 tracking-tight text-center md:text-left">Registry Distribution</h3>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center md:text-left">Breakdown by technical classification</p>
+                <h3 className="text-xl font-bold text-slate-900 tracking-tight text-center md:text-left">{t('Registry Distribution')}</h3>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center md:text-left">{t('Breakdown by technical classification')}</p>
               </div>
             </div>
-
+ 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
               <div className="h-[300px] w-full relative">
                 <ResponsiveContainer width="100%" height="100%">
@@ -332,7 +333,7 @@ export default function DashboardSPage() {
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                   <div className="text-center">
                     <p className="text-2xl font-bold text-slate-900">{stats?.skuCount}</p>
-                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-[0.2em]">Total SKUs</p>
+                    <p className="text-[8px] font-bold text-slate-400 uppercase tracking-[0.2em]">{t('Total SKUs')}</p>
                   </div>
                 </div>
               </div>

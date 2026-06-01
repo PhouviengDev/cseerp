@@ -39,6 +39,7 @@ import { Skeleton } from './ui/skeleton';
 import { Card, CardContent } from './ui/card';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface TypeManagementProps {
   title: string;
@@ -46,6 +47,7 @@ interface TypeManagementProps {
 }
 
 export function TypeManagement({ title, category }: TypeManagementProps) {
+  const { t } = useLanguage();
   const [types, setTypes] = useState<Type[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFormOpen, setFormOpen] = useState(false);
@@ -185,16 +187,16 @@ export function TypeManagement({ title, category }: TypeManagementProps) {
     <div className="p-4 sm:p-8 space-y-6 bg-[#F5F2ED] min-h-full">
       <div className="space-y-4">
         <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-2">
-          <Link href="/data-manage" className="hover:text-primary transition-colors">Data Manage</Link>
+          <Link href="/data-manage" className="hover:text-primary transition-colors">{t('Data Manage')}</Link>
           <ChevronRight className="h-3 w-3" />
-          <span className="text-primary">Types</span>
+          <span className="text-primary">{t('Types')}</span>
           <ChevronRight className="h-3 w-3" />
           <span className="text-primary opacity-60">{category}</span>
         </div>
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">{title}</h1>
+          <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">{t(title)}</h1>
           <Button onClick={() => openFormDialog(null)} className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest shadow-lg active:scale-95 transition-all">
-            <PlusCircle className="mr-2 h-4 w-4" /> Create Type
+            <PlusCircle className="mr-2 h-4 w-4" /> {t('Create Type')}
           </Button>
         </div>
       </div>
@@ -203,7 +205,7 @@ export function TypeManagement({ title, category }: TypeManagementProps) {
         <div className="relative flex-1 w-full">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input 
-            placeholder="Search by code or name..." 
+            placeholder={t('Search by code or name...')} 
             value={searchQuery} 
             onChange={(e) => setSearchQuery(e.target.value)} 
             className="pl-11 h-12 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-sm font-medium" 
@@ -219,15 +221,15 @@ export function TypeManagement({ title, category }: TypeManagementProps) {
                 <TableRow className="hover:bg-transparent border-b border-slate-100">
                   <TableHead className="h-14 px-6">
                     <Button variant="ghost" onClick={() => handleSort('code')} className="h-8 px-2 -ml-2 text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900">
-                      Code <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
+                      {t('Code')} <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
                     </Button>
                   </TableHead>
                   <TableHead className="h-14">
                     <Button variant="ghost" onClick={() => handleSort('name')} className="h-8 px-2 -ml-2 text-[10px] uppercase font-bold tracking-widest text-slate-500 hover:bg-transparent hover:text-slate-900">
-                      Type Name <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
+                      {t('Type Name')} <ArrowUpDown className="ml-2 h-3 w-3 opacity-50" />
                     </Button>
                   </TableHead>
-                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Actions</TableHead>
+                  <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">{t('Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -249,7 +251,7 @@ export function TypeManagement({ title, category }: TypeManagementProps) {
                     </TableRow>
                   ))
                 ) : (
-                  <TableRow><TableCell colSpan={3} className="h-64 text-center text-muted-foreground italic">No types found.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={3} className="h-64 text-center text-muted-foreground italic">{t('No types found.')}</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
@@ -265,26 +267,28 @@ export function TypeManagement({ title, category }: TypeManagementProps) {
                 <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
                   <Tag className="h-5 w-5 text-primary" />
                 </div>
-                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedType ? 'Edit Type' : 'Register Type'}</DialogTitle>
+                <DialogTitle className="text-2xl font-serif font-bold text-slate-900">{selectedType ? t('Edit Type') : t('Register Type')}</DialogTitle>
               </div>
-              <DialogDescription className="font-medium text-slate-500 pl-1">Modify structural identifiers for the {category} classification.</DialogDescription>
+              <DialogDescription className="font-medium text-slate-500 pl-1">
+                {t('Modify structural identifiers for the')} {category} {t('classification.')}
+              </DialogDescription>
             </DialogHeader>
           </div>
           <form onSubmit={handleSubmit} className="p-8 space-y-6">
             <div className="grid grid-cols-1 gap-6">
               <div className="space-y-2">
-                <Label htmlFor="code" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Hash className="h-3.5 w-3.5" /> Type Code</Label>
+                <Label htmlFor="code" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Hash className="h-3.5 w-3.5" /> {t('Type Code')}</Label>
                 <Input id="code" value={code} onChange={(e) => setCode(e.target.value)} className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-mono font-bold focus:bg-white transition-all" placeholder="AUTO-GENERATED" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="name" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Info className="h-3.5 w-3.5" /> Display Name</Label>
+                <Label htmlFor="name" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1 flex items-center gap-2"><Info className="h-3.5 w-3.5" /> {t('Display Name')}</Label>
                 <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="h-12 rounded-2xl bg-slate-50 border-slate-100 font-bold focus:bg-white transition-all" placeholder="e.g. Laptop" />
               </div>
             </div>
             <DialogFooter className="gap-2 pt-4">
-              <DialogClose asChild><Button type="button" variant="ghost" className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">Cancel</Button></DialogClose>
+              <DialogClose asChild><Button type="button" variant="ghost" className="rounded-xl font-bold text-xs uppercase tracking-widest h-12">{t('Cancel')}</Button></DialogClose>
               <Button type="submit" className="rounded-xl h-12 px-8 bg-slate-900 hover:bg-slate-800 transition-all font-bold text-xs uppercase tracking-widest shadow-lg">
-                <Save className="mr-2 h-4 w-4" /> {selectedType ? 'Save Changes' : 'Create Type'}
+                <Save className="mr-2 h-4 w-4" /> {selectedType ? t('Save Changes') : t('Create Type')}
               </Button>
             </DialogFooter>
           </form>
@@ -298,15 +302,15 @@ export function TypeManagement({ title, category }: TypeManagementProps) {
               <Trash2 className="h-8 w-8 text-destructive" />
             </div>
             <div className="space-y-2">
-              <AlertDialogTitle className="text-2xl font-bold text-slate-900">Delete Type?</AlertDialogTitle>
+              <AlertDialogTitle className="text-2xl font-bold text-slate-900">{t('Delete Type?')}</AlertDialogTitle>
               <AlertDialogDescription className="text-base font-medium text-slate-500 leading-relaxed">
-                Removing <strong>"{selectedType?.name}"</strong> is permanent. This may affect filtering and categorization of existing records.
+                {t('Removing')} <strong>"{selectedType?.name}"</strong> {t('is permanent. This may affect filtering and categorization of existing records.')}
               </AlertDialogDescription>
             </div>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-10 gap-3">
-            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">Keep Type</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg">Confirm Delete</AlertDialogAction>
+            <AlertDialogCancel className="rounded-2xl h-12 px-8 border-none bg-slate-100 font-bold text-slate-600 hover:bg-slate-200">{t('Keep Type')}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="rounded-2xl h-12 px-8 bg-destructive text-white hover:bg-destructive/90 font-bold shadow-lg">{t('Confirm Delete')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -53,6 +53,7 @@ import { cn } from '@/lib/utils';
 import { CreateOrderDialog } from '@/components/CreateOrderDialog';
 import Link from 'next/link';
 import type { DateRange } from 'react-day-picker';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 
 function RequestSkeleton() {
@@ -81,6 +82,7 @@ export default function RequestsPage() {
   const [selectedRequest, setSelectedRequest] = useState<PurchaseRequest | null>(null);
   const router = useRouter();
   const { toast } = useToast();
+  const { t } = useLanguage();
   const [allProjects, setAllProjects] = useState<any[]>([]);
   
   const [projectFilter, setProjectFilter] = useState('all');
@@ -306,25 +308,25 @@ export default function RequestsPage() {
       <div className="p-4 sm:p-8 space-y-4 bg-[#F5F2ED] min-h-full font-body">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
-          <Link href="/" className="hover:text-primary transition-colors">Dashboard</Link>
+          <Link href="/" className="hover:text-primary transition-colors">{t('Dashboard')}</Link>
           <ChevronRight className="h-3 w-3" />
-          <span className="text-primary">Procurement</span>
+          <span className="text-primary">{t('Procurement')}</span>
           <ChevronRight className="h-3 w-3" />
-          <span className="text-primary opacity-60">Purchase Requests</span>
+          <span className="text-primary opacity-60">{t('Purchase Requests')}</span>
         </div>
 
         {/* Header */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
           <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight flex items-center gap-3">
             <ClipboardList className="h-8 w-8 text-primary" />
-            Purchase Requests
+            {t('Purchase Requests')}
           </h1>
           <Button 
             onClick={() => setCreateDialogOpen(true)}
             className="h-10 px-5 rounded-xl font-bold text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20 bg-primary hover:bg-primary/90 text-white transition-all active:scale-95"
           >
             <PlusCircle className="mr-2 h-4 w-4" />
-            Create Request
+            {t('Create Request')}
           </Button>
         </div>
 
@@ -332,15 +334,15 @@ export default function RequestsPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
           <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4">
             <div className="size-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary"><ClipboardList className="h-5 w-5" /></div>
-            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Total Requests</p><h3 className="text-xl font-bold">{stats.total}</h3></div>
+            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('Total Requests')}</p><h3 className="text-xl font-bold">{stats.total}</h3></div>
           </Card>
           <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4">
             <div className="size-10 rounded-xl bg-warning/5 flex items-center justify-center text-warning"><Clock className="h-5 w-5" /></div>
-            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Pending Review</p><h3 className="text-xl font-bold">{stats.pending}</h3></div>
+            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('Pending Review')}</p><h3 className="text-xl font-bold">{stats.pending}</h3></div>
           </Card>
           <Card className="rounded-2xl border-none shadow-sm bg-white p-4 flex items-center gap-4">
             <div className="size-10 rounded-xl bg-success/5 flex items-center justify-center text-success"><CheckCircle2 className="h-5 w-5" /></div>
-            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Completed</p><h3 className="text-xl font-bold">{stats.completed}</h3></div>
+            <div><p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('Completed')}</p><h3 className="text-xl font-bold">{stats.completed}</h3></div>
           </Card>
         </div>
 
@@ -349,7 +351,7 @@ export default function RequestsPage() {
           <div className="relative flex-1 w-full flex items-center px-1">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
             <Input
-              placeholder="Filter by Request ID..."
+              placeholder={t('Filter by Request ID...')}
               value={requestIdFilter}
               onChange={(e) => setRequestIdFilter(e.target.value)}
               className="pl-10 h-10 bg-white border-none shadow-sm rounded-2xl text-xs font-medium w-full"
@@ -361,7 +363,7 @@ export default function RequestsPage() {
                 <SelectValue placeholder="Project" />
               </SelectTrigger>
               <SelectContent className="rounded-xl border-none shadow-2xl">
-                <SelectItem value="all" className="text-xs">All Projects</SelectItem>
+                <SelectItem value="all" className="text-xs">{t('All Projects')}</SelectItem>
                 {allProjects.map(proj => (
                   <SelectItem key={proj.id} value={proj.id} className="text-xs">{proj.name}</SelectItem>
                 ))}
@@ -388,7 +390,7 @@ export default function RequestsPage() {
                       format(dateFilter.from, 'LLL dd, y')
                     )
                   ) : (
-                    <span>Filter by date</span>
+                    <span>{t('Filter by date')}</span>
                   )}
                 </Button>
               </PopoverTrigger>
@@ -423,14 +425,14 @@ export default function RequestsPage() {
             <Table className="font-body w-full">
               <TableHeader className="bg-slate-50/50">
                 <TableRow className="h-12 border-b border-slate-100 bg-slate-50/50">
-                  <TableHead className="px-6 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[110px]">Request ID</TableHead>
-                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[130px]">Date</TableHead>
-                  <TableHead className="text-center text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[80px]">Items</TableHead>
-                  <TableHead className="text-center text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[120px]">Status</TableHead>
-                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Submitted By</TableHead>
-                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Confirmed By</TableHead>
-                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">Project</TableHead>
-                  <TableHead className="text-right pr-6 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[160px]">Actions</TableHead>
+                  <TableHead className="px-6 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[110px]">{t('Request ID')}</TableHead>
+                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[130px]">{t('Date')}</TableHead>
+                  <TableHead className="text-center text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[80px]">{t('Items')}</TableHead>
+                  <TableHead className="text-center text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[120px]">{t('Status')}</TableHead>
+                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">{t('Submitted By')}</TableHead>
+                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">{t('Confirmed By')}</TableHead>
+                  <TableHead className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50">{t('Project')}</TableHead>
+                  <TableHead className="text-right pr-6 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[160px]">{t('Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -521,7 +523,7 @@ export default function RequestsPage() {
                 ) : (
                   <TableRow>
                     <TableCell colSpan={8} className="h-64 text-center text-slate-300 font-bold uppercase tracking-widest italic border-none">
-                      No requests found matching your criteria.
+                      {t('No requests found matching your criteria.')}
                     </TableCell>
                   </TableRow>
                 )}
@@ -532,11 +534,11 @@ export default function RequestsPage() {
           {/* Pagination Footer */}
           <div className="flex items-center justify-between px-6 py-4 border-t border-slate-50">
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-              Page {page} of {totalPages || 1} · {filteredRequests.length} results
+              {t('Page')} {page} {t('of')} {totalPages || 1} · {filteredRequests.length} {t('results')}
             </p>
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Rows</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('Rows')}</span>
                 <Select
                   value={String(rowsPerPage)}
                   onValueChange={(value) => { setRowsPerPage(Number(value)); setPage(1); }}
@@ -581,9 +583,9 @@ export default function RequestsPage() {
       <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
         <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">Create New Purchase Request</DialogTitle>
+            <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">{t('Create New Purchase Request')}</DialogTitle>
             <DialogDescription className="text-xs text-slate-400">
-              Add items to your purchase request below.
+              {t('Add items to your purchase request below.')}
             </DialogDescription>
           </DialogHeader>
           <div className="flex-grow overflow-hidden">
@@ -597,9 +599,9 @@ export default function RequestsPage() {
         <Dialog open={isViewDialogOpen} onOpenChange={setViewDialogOpen}>
           <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl">
             <DialogHeader>
-              <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">View Purchase Request #{selectedRequest.id.substring(0, 8)}</DialogTitle>
+              <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">{t('View Purchase Request')} #{selectedRequest.id.substring(0, 8)}</DialogTitle>
               <DialogDescription className="text-xs text-slate-400">
-                Details of the purchase request. Approve or reject below.
+                {t('Details of the purchase request. Approve or reject below.')}
               </DialogDescription>
             </DialogHeader>
             <div className="flex-grow overflow-hidden">
@@ -617,9 +619,9 @@ export default function RequestsPage() {
         <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
           <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl">
             <DialogHeader>
-              <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">Update Purchase Request #{selectedRequest.id.substring(0, 8)}</DialogTitle>
+              <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">{t('Update Purchase Request')} #{selectedRequest.id.substring(0, 8)}</DialogTitle>
               <DialogDescription className="text-xs text-slate-400">
-                Update item quantities and prices below.
+                {t('Update item quantities and prices below.')}
               </DialogDescription>
             </DialogHeader>
             <div className="flex-grow overflow-hidden">
@@ -637,7 +639,7 @@ export default function RequestsPage() {
         <Dialog open={isCreateOrderDialogOpen} onOpenChange={setCreateOrderDialogOpen}>
           <DialogContent className="max-w-6xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl">
             <DialogHeader>
-              <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">Create New Purchase Order</DialogTitle>
+              <DialogTitle className="text-2xl font-serif font-bold text-slate-900 tracking-tight">{t('Create New Purchase Order')}</DialogTitle>
               <DialogDescription className="text-xs text-slate-400">
                 Select items from confirmed Purchase Request #{selectedRequest.id.substring(0, 8)} to generate a Purchase Order.
               </DialogDescription>
@@ -656,16 +658,16 @@ export default function RequestsPage() {
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent className="rounded-[2rem] border-none shadow-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-xl font-serif font-bold text-slate-900">Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogTitle className="text-xl font-serif font-bold text-slate-900">{t('Are you absolutely sure?')}</AlertDialogTitle>
             <AlertDialogDescription className="text-xs text-slate-500">
-              This action cannot be undone. This will permanently delete request
-              #{selectedRequest?.id.substring(0, 8)} and all its items.
+              {t('This action cannot be undone. This will permanently delete request')}
+              #{selectedRequest?.id.substring(0, 8)} {t('and all its items.')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:gap-0 mt-4">
-            <AlertDialogCancel className="rounded-xl font-bold h-10 hover:bg-slate-100">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-xl font-bold h-10 hover:bg-slate-100">{t('Cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={handleDeleteConfirm} className="rounded-xl font-bold h-10 bg-destructive hover:bg-destructive/90 text-white shadow-lg">
-              Delete Request
+              {t('Delete Request')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

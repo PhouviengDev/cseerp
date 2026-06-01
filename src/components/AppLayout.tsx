@@ -1,5 +1,5 @@
 'use client';
-
+ 
 import { AuthSession } from '@supabase/supabase-js';
 import {
   Sidebar,
@@ -41,12 +41,13 @@ import { cn } from '@/lib/utils';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-
+import { useLanguage } from '@/contexts/LanguageContext';
+ 
 interface AppLayoutProps {
   session: AuthSession | null;
   children: React.ReactNode;
 }
-
+ 
 const navGroups = [
   {
     group: "Intelligence",
@@ -56,20 +57,18 @@ const navGroups = [
         icon: LayoutDashboard,
         href: '/',
         subItems: [
-          { href: '/', label: 'Overview (D-I)', exact: true },
-          { href: '/dashboard/d-s', label: 'Spares (D-S)', exact: true },
           { href: '/asset/dashboard-a', label: 'Assets (D-A)', exact: true },
+          { href: '/', label: 'Inventory (D-I)', exact: true },
+          { href: '/dashboard/d-s', label: 'Spares (D-S)', exact: true },
         ],
       },
     ]
   },
   {
-    group: "Primary Registry",
+    group: "Inventory",
     items: [
-      { href: '/catalog', icon: Boxes, label: 'Spare Parts' },
-      { href: '/inventory', icon: FlaskConical, label: 'Inventory' },
       {
-        label: 'Fixed Assets',
+        label: 'Assets',
         icon: Archive,
         href: '/asset',
         subItems: [
@@ -79,6 +78,8 @@ const navGroups = [
           { href: '/asset/scan-barcode', label: 'Labeling Hub (QR)', exact: true },
         ],
       },
+      { href: '/inventory', icon: FlaskConical, label: 'Inventory' },
+      { href: '/catalog', icon: Boxes, label: 'Spare Parts' },
     ]
   },
   {
@@ -123,13 +124,6 @@ const navGroups = [
           { href: '/data-manage/floors', label: 'Floors' },
           { href: '/data-manage/employees', label: 'Employees' },
           { href: '/data-manage/suppliers', label: 'Suppliers' },
-          { href: '/data-manage/manufacturers', label: 'Manufacturers' },
-          { href: '/data-manage/colors', label: 'Colors' },
-          { href: '/data-manage/statuses', label: 'Statuses' },
-          { href: '/data-manage/uom', label: 'UOM' },
-          { href: '/data-manage/kits', label: 'Kits' },
-          { href: '/data-manage/picklist-checkout', label: 'Picklist Checkout' },
-          { href: '/data-manage/recycle-bin', label: 'Recycle Bin' },
         ],
       },
       {
@@ -149,7 +143,7 @@ const navGroups = [
     ]
   }
 ];
-
+ 
 export function AppLayout({ session: initialSession, children }: AppLayoutProps) {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
@@ -157,6 +151,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
   const sessionRef = useRef<AuthSession | null>(initialSession);
   const [openSections, setOpenSections] = useState<Set<string>>(new Set());
   const [mounted, setMounted] = useState(false);
+  const { t } = useLanguage();
   
   useEffect(() => {
     setMounted(true);
@@ -168,19 +163,19 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
       }
     };
     getSession();
-
+ 
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, newSession) => {
       if (newSession?.user.id !== sessionRef.current?.user.id) {
         sessionRef.current = newSession;
         setSession(newSession);
       }
     });
-
+ 
     return () => {
       authListener?.subscription.unsubscribe();
     };
   }, []);
-
+ 
   useEffect(() => {
     if (mounted) {
       setOpenMobile(false);
@@ -201,7 +196,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
     if (path === '/inspections') {
       return pathname.startsWith('/inspections');
     }
-
+ 
     if (path === '/data-manage') return pathname.startsWith('/data-manage');
     
     if (path === '/receive') return ['/receive', '/issue', '/movement'].some(p => pathname.startsWith(p));
@@ -209,7 +204,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
     
     return pathname.startsWith(path);
   }, [pathname]);
-
+ 
   useEffect(() => {
     if (!mounted) return;
     const currentOpen = new Set<string>();
@@ -222,7 +217,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
     });
     setOpenSections(currentOpen);
   }, [pathname, isActive, mounted]);
-
+ 
   const toggleSection = (label: string) => {
     setOpenSections(prev => {
       const next = new Set(prev);
@@ -231,9 +226,9 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
       return next;
     });
   };
-
+ 
   if (!mounted) return null;
-
+ 
   return (
     <div className="flex min-h-screen w-full bg-white" suppressHydrationWarning>
       <Sidebar collapsible="icon" className="border-none bg-slate-50/50" suppressHydrationWarning>
@@ -252,7 +247,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
           {navGroups.map((group) => (
             <SidebarGroup key={group.group} className="py-2">
               <SidebarGroupLabel className="px-4 text-[9px] font-black uppercase tracking-[0.25em] text-slate-400 mb-2 group-data-[collapsible=icon]:hidden">
-                {group.group}
+                {t(group.group)}
               </SidebarGroupLabel>
               <SidebarMenu className="gap-1">
                 {group.items.map((item) => {
@@ -274,7 +269,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                         <SidebarMenuItem>
                           <CollapsibleTrigger asChild>
                             <SidebarMenuButton 
-                              tooltip={item.label} 
+                              tooltip={t(item.label)} 
                               isActive={isItemActive}
                               className={cn(
                                 "h-10 px-4 rounded-xl transition-all duration-300",
@@ -284,7 +279,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                               )}
                             >
                               <item.icon className={cn("size-5 transition-transform duration-300", isItemActive ? "text-primary" : "text-slate-400 group-hover/collapsible:scale-110")} />
-                              <span className="text-[14px]">{item.label}</span>
+                              <span className="text-[14px]">{t(item.label)}</span>
                               <ChevronDown className={cn(
                                 "ml-auto h-3.5 w-3.5 shrink-0 opacity-40 transition-transform duration-300",
                                 isOpen && "rotate-180"
@@ -313,7 +308,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                                         : "text-slate-400 hover:text-slate-900 hover:bg-slate-100/50"
                                     )}>
                                       <Link href={subItem.href} onClick={() => setOpenMobile(false)}>
-                                        <span className="text-[13px] tracking-tight">{subItem.label}</span>
+                                        <span className="text-[13px] tracking-tight">{t(subItem.label)}</span>
                                       </Link>
                                     </SidebarMenuSubButton>
                                   </SidebarMenuSubItem>
@@ -325,15 +320,15 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                       </Collapsible>
                     );
                   }
-
+ 
                   return (
                     <SidebarMenuItem key={item.href}>
                       <SidebarMenuButton 
                         asChild 
                         isActive={isItemActive} 
-                        tooltip={item.label}
+                        tooltip={t(item.label)}
                         className={cn(
-                          "h-10 px-4 rounded-xl transition-all duration-300",
+                           "h-10 px-4 rounded-xl transition-all duration-300",
                           isItemActive 
                             ? "text-slate-900 font-bold bg-primary/5 shadow-sm" 
                             : "text-slate-500 hover:text-slate-900"
@@ -341,7 +336,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                       >
                         <Link href={item.href!} onClick={() => setOpenMobile(false)}>
                           <item.icon className={cn("size-5 transition-transform duration-300", isItemActive ? "text-primary" : "text-slate-400")} />
-                          <span className="text-[14px]">{item.label}</span>
+                          <span className="text-[14px]">{t(item.label)}</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -357,14 +352,14 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
               <SidebarMenuButton asChild className="h-10 px-4 text-slate-400 hover:text-slate-900 transition-all duration-200">
                 <Link href="#" onClick={() => setOpenMobile(false)}>
                   <HelpCircle className="size-5" />
-                  <span className="text-[13px] font-medium">Support Center</span>
+                  <span className="text-[13px] font-medium">{t('Support Center')}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
         </div>
       </Sidebar>
-
+ 
       <div className="flex flex-1 flex-col overflow-hidden h-screen bg-white">
         <Header session={session} />
         <SidebarInset className="flex-1 min-h-0 overflow-y-auto bg-[#F8FAFC] rounded-tl-[2.5rem] shadow-[inset_0_2px_10px_rgba(0,0,0,0.03)] border-t border-l border-slate-200/60">
