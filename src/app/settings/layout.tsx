@@ -9,11 +9,15 @@ import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 
+import { useLanguage } from '@/contexts/LanguageContext';
+
 function SettingsSidebar() {
   const pathname = usePathname();
+  const { t } = useLanguage();
   const navItems = [
-    { href: '/settings/branding', label: 'Branding' },
-    { href: '/settings/email-notifications', label: 'Email Notifications' },
+    { href: '/settings/branding', label: t('Branding') },
+    { href: '/settings/sidebar', label: t('Navigation Menu') },
+    { href: '/settings/email-notifications', label: t('Email Notifications') },
   ];
 
   return (
@@ -43,6 +47,7 @@ export default function SettingsLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const { t } = useLanguage();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
@@ -70,7 +75,7 @@ export default function SettingsLayout({
   return (
     <AppLayout session={session}>
       <div className="p-4 sm:p-8">
-        <h1 className="text-2xl font-bold mb-6">Settings</h1>
+        <h1 className="text-2xl font-bold mb-6">{t('Settings')}</h1>
         <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-5 gap-8">
           <div className="md:col-span-1">
             <SettingsSidebar />

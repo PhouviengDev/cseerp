@@ -7,6 +7,12 @@ export const translations: Record<Language, Record<string, string>> = {
     "Primary Registry": "Primary Registry",
     "Operational Flow": "Operational Flow",
     "System Governance": "System Governance",
+    "STOCK": "STOCK",
+    "Stock": "Stock",
+    "Navigation Menu": "Navigation Menu",
+    "Branding": "Branding",
+    "Email Notifications": "Email Notifications",
+    "Sidebar Navigation Groups": "Sidebar Navigation Groups",
 
     // Sidebar Menu Items
     "Dashboards": "Dashboards",
@@ -787,6 +793,12 @@ export const translations: Record<Language, Record<string, string>> = {
     "Primary Registry": "ທະບຽນຫຼັກ",
     "Operational Flow": "ຂັ້ນຕອນການດຳເນີນງານ",
     "System Governance": "ການບໍລິຫານລະບົບ",
+    "STOCK": "ສະຕັອກ",
+    "Stock": "ສະຕັອກ",
+    "Navigation Menu": "ເມນູນຳທາງ",
+    "Branding": "ແບຣນດິ້ງ",
+    "Email Notifications": "ການແຈ້ງເຕືອນອີເມວ",
+    "Sidebar Navigation Groups": "ກຸ່ມເມນູນຳທາງແຖບຂ້າງ",
 
     // Sidebar Menu Items
     "Dashboards": "ແດຊບອດ",

@@ -252,107 +252,128 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
             </Link>
         </SidebarHeader>
         <SidebarContent className="px-3 pb-4">
-          {navGroups.map((group) => (
-            <SidebarGroup key={group.group} className="py-2">
-              <SidebarGroupLabel className="px-4 text-[9px] font-black uppercase tracking-[0.25em] text-slate-400 mb-2 group-data-[collapsible=icon]:hidden">
-                {t(group.group)}
-              </SidebarGroupLabel>
-              <SidebarMenu className="gap-1">
-                {group.items.map((item) => {
-                  const hasSubItems = !!item.subItems;
-                  const isItemActive = hasSubItems 
-                    ? (isActive(item.href!) || item.subItems!.some(sub => isActive(sub.href, (sub as any).exact)))
-                    : isActive(item.href!);
-                  
-                  if (item.subItems) {
-                    const isOpen = openSections.has(item.label);
-                    return (
-                      <Collapsible
-                        key={item.label}
-                        asChild
-                        open={isOpen}
-                        onOpenChange={() => toggleSection(item.label)}
-                        className="group/collapsible"
-                      >
-                        <SidebarMenuItem>
-                          <CollapsibleTrigger asChild>
-                            <SidebarMenuButton 
-                              tooltip={t(item.label)} 
-                              isActive={isItemActive}
-                              className={cn(
-                                "h-10 px-4 rounded-xl transition-all duration-300",
-                                isItemActive 
-                                  ? "text-slate-900 font-bold bg-primary/5 shadow-sm" 
-                                  : "text-slate-500 hover:text-slate-900"
-                              )}
-                            >
-                              <item.icon className={cn("size-5 transition-transform duration-300", isItemActive ? "text-primary" : "text-slate-400 group-hover/collapsible:scale-110")} />
+          {navGroups.map((group) => {
+            let groupLabel = group.group;
+            let showLabel = true;
+
+            if (group.group === 'Intelligence') {
+              groupLabel = appSettings?.label_intelligence || 'Intelligence';
+              showLabel = appSettings?.show_intelligence ?? true;
+            } else if (group.group === 'Inventory') {
+              groupLabel = appSettings?.label_inventory || 'Inventory';
+              showLabel = appSettings?.show_inventory ?? true;
+            } else if (group.group === 'Operational Flow') {
+              groupLabel = appSettings?.label_operational_flow || 'Operational Flow';
+              showLabel = appSettings?.show_operational_flow ?? true;
+            } else if (group.group === 'System Governance') {
+              groupLabel = appSettings?.label_system_governance || 'System Governance';
+              showLabel = appSettings?.show_system_governance ?? true;
+            }
+
+            return (
+              <SidebarGroup key={group.group} className="py-0.5">
+                {showLabel && (
+                  <SidebarGroupLabel className="px-4 text-[9px] font-black uppercase tracking-[0.25em] text-slate-400 mb-0.5 mt-0.5 group-data-[collapsible=icon]:hidden">
+                    {t(groupLabel)}
+                  </SidebarGroupLabel>
+                )}
+                <SidebarMenu className="gap-1">
+                    {group.items.map((item) => {
+                      const hasSubItems = !!item.subItems;
+                      const isItemActive = hasSubItems 
+                        ? (isActive(item.href!) || item.subItems!.some(sub => isActive(sub.href, (sub as any).exact)))
+                        : isActive(item.href!);
+                      
+                      if (item.subItems) {
+                        const isOpen = openSections.has(item.label);
+                        return (
+                          <Collapsible
+                            key={item.label}
+                            asChild
+                            open={isOpen}
+                            onOpenChange={() => toggleSection(item.label)}
+                            className="group/collapsible"
+                          >
+                            <SidebarMenuItem>
+                              <CollapsibleTrigger asChild>
+                                <SidebarMenuButton 
+                                  tooltip={t(item.label)} 
+                                  isActive={isItemActive}
+                                  className={cn(
+                                    "h-10 px-4 rounded-xl transition-all duration-300",
+                                    isItemActive 
+                                      ? "text-slate-900 font-bold bg-primary/5 shadow-sm" 
+                                      : "text-slate-500 hover:text-slate-900"
+                                  )}
+                                >
+                                  <item.icon className={cn("size-5 transition-transform duration-300", isItemActive ? "text-primary" : "text-slate-400 group-hover/collapsible:scale-110")} />
+                                  <span className="text-[14px]">{t(item.label)}</span>
+                                  <ChevronDown className={cn(
+                                    "ml-auto h-3.5 w-3.5 shrink-0 opacity-40 transition-transform duration-300",
+                                    isOpen && "rotate-180"
+                                  )} />
+                                </SidebarMenuButton>
+                              </CollapsibleTrigger>
+                              <CollapsibleContent>
+                                <SidebarMenuSub className="ml-[18px] pl-0 border-none space-y-1 mt-1 relative gap-0">
+                                  {item.subItems.map((subItem, subIndex) => {
+                                    const isSubActive = isActive(subItem.href, (subItem as any).exact);
+                                    const isLast = subIndex === item.subItems!.length - 1;
+                                    return (
+                                      <SidebarMenuSubItem key={subItem.href} className="relative pl-6 py-0.5">
+                                        {/* Curved Branch Line System */}
+                                        <div className="absolute left-0 top-0 w-4 h-[18px] border-l border-b border-slate-200 rounded-bl-xl" />
+                                        
+                                        {/* Vertical line continuation for next items */}
+                                        {!isLast && (
+                                          <div className="absolute left-0 top-[18px] bottom-[-4px] w-px bg-slate-200" />
+                                        )}
+                                        
+                                        <SidebarMenuSubButton asChild isActive={isSubActive} className={cn(
+                                          "h-9 rounded-xl transition-all duration-300 relative px-4 w-full justify-start",
+                                          isSubActive 
+                                            ? "text-slate-900 font-bold bg-white shadow-[0_2px_10px_rgba(0,0,0,0.06)] border border-slate-100" 
+                                            : "text-slate-400 hover:text-slate-900 hover:bg-slate-100/50"
+                                        )}>
+                                          <Link href={subItem.href} onClick={() => setOpenMobile(false)}>
+                                            <span className="text-[13px] tracking-tight">{t(subItem.label)}</span>
+                                          </Link>
+                                        </SidebarMenuSubButton>
+                                      </SidebarMenuSubItem>
+                                    );
+                                  })}
+                                </SidebarMenuSub>
+                              </CollapsibleContent>
+                            </SidebarMenuItem>
+                          </Collapsible>
+                        );
+                      }
+     
+                      return (
+                        <SidebarMenuItem key={item.href}>
+                          <SidebarMenuButton 
+                            asChild 
+                            isActive={isItemActive} 
+                            tooltip={t(item.label)}
+                            className={cn(
+                               "h-10 px-4 rounded-xl transition-all duration-300",
+                              isItemActive 
+                                ? "text-slate-900 font-bold bg-primary/5 shadow-sm" 
+                                : "text-slate-500 hover:text-slate-900"
+                            )}
+                          >
+                            <Link href={item.href!} onClick={() => setOpenMobile(false)}>
+                              <item.icon className={cn("size-5 transition-transform duration-300", isItemActive ? "text-primary" : "text-slate-400")} />
                               <span className="text-[14px]">{t(item.label)}</span>
-                              <ChevronDown className={cn(
-                                "ml-auto h-3.5 w-3.5 shrink-0 opacity-40 transition-transform duration-300",
-                                isOpen && "rotate-180"
-                              )} />
-                            </SidebarMenuButton>
-                          </CollapsibleTrigger>
-                          <CollapsibleContent>
-                            <SidebarMenuSub className="ml-[18px] pl-0 border-none space-y-1 mt-1 relative gap-0">
-                              {item.subItems.map((subItem, subIndex) => {
-                                const isSubActive = isActive(subItem.href, (subItem as any).exact);
-                                const isLast = subIndex === item.subItems!.length - 1;
-                                return (
-                                  <SidebarMenuSubItem key={subItem.href} className="relative pl-6 py-0.5">
-                                    {/* Curved Branch Line System */}
-                                    <div className="absolute left-0 top-0 w-4 h-[18px] border-l border-b border-slate-200 rounded-bl-xl" />
-                                    
-                                    {/* Vertical line continuation for next items */}
-                                    {!isLast && (
-                                      <div className="absolute left-0 top-[18px] bottom-[-4px] w-px bg-slate-200" />
-                                    )}
-                                    
-                                    <SidebarMenuSubButton asChild isActive={isSubActive} className={cn(
-                                      "h-9 rounded-xl transition-all duration-300 relative px-4 w-full justify-start",
-                                      isSubActive 
-                                        ? "text-slate-900 font-bold bg-white shadow-[0_2px_10px_rgba(0,0,0,0.06)] border border-slate-100" 
-                                        : "text-slate-400 hover:text-slate-900 hover:bg-slate-100/50"
-                                    )}>
-                                      <Link href={subItem.href} onClick={() => setOpenMobile(false)}>
-                                        <span className="text-[13px] tracking-tight">{t(subItem.label)}</span>
-                                      </Link>
-                                    </SidebarMenuSubButton>
-                                  </SidebarMenuSubItem>
-                                );
-                              })}
-                            </SidebarMenuSub>
-                          </CollapsibleContent>
+                            </Link>
+                          </SidebarMenuButton>
                         </SidebarMenuItem>
-                      </Collapsible>
-                    );
-                  }
- 
-                  return (
-                    <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton 
-                        asChild 
-                        isActive={isItemActive} 
-                        tooltip={t(item.label)}
-                        className={cn(
-                           "h-10 px-4 rounded-xl transition-all duration-300",
-                          isItemActive 
-                            ? "text-slate-900 font-bold bg-primary/5 shadow-sm" 
-                            : "text-slate-500 hover:text-slate-900"
-                        )}
-                      >
-                        <Link href={item.href!} onClick={() => setOpenMobile(false)}>
-                          <item.icon className={cn("size-5 transition-transform duration-300", isItemActive ? "text-primary" : "text-slate-400")} />
-                          <span className="text-[14px]">{t(item.label)}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarGroup>
-          ))}
+                      );
+                    })}
+                  </SidebarMenu>
+                </SidebarGroup>
+              );
+            })}
         </SidebarContent>
         <div className="mt-auto p-4 border-t border-slate-50 group-data-[collapsible=icon]:hidden">
           <SidebarMenu>

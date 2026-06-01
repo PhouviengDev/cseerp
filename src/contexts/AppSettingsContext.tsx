@@ -7,6 +7,14 @@ interface AppSettings {
   app_name: string;
   app_subtitle: string;
   logo_url: string;
+  show_intelligence: boolean;
+  label_intelligence: string;
+  show_inventory: boolean;
+  label_inventory: string;
+  show_operational_flow: boolean;
+  label_operational_flow: string;
+  show_system_governance: boolean;
+  label_system_governance: string;
 }
 
 interface AppSettingsContextType {
@@ -19,6 +27,14 @@ const defaultSettings: AppSettings = {
   app_name: 'ISA SYSTEM',
   app_subtitle: 'Enterprise',
   logo_url: '',
+  show_intelligence: true,
+  label_intelligence: 'Intelligence',
+  show_inventory: true,
+  label_inventory: 'Inventory',
+  show_operational_flow: true,
+  label_operational_flow: 'Operational Flow',
+  show_system_governance: true,
+  label_system_governance: 'System Governance',
 };
 
 const AppSettingsContext = createContext<AppSettingsContextType | undefined>(undefined);
@@ -50,6 +66,14 @@ export function AppSettingsProvider({ children }: { children: React.ReactNode })
             app_name: data.app_name || defaultSettings.app_name,
             app_subtitle: data.app_subtitle || defaultSettings.app_subtitle,
             logo_url: data.logo_url || defaultSettings.logo_url,
+            show_intelligence: data.show_intelligence !== undefined ? data.show_intelligence : defaultSettings.show_intelligence,
+            label_intelligence: data.label_intelligence || defaultSettings.label_intelligence,
+            show_inventory: data.show_inventory !== undefined ? data.show_inventory : defaultSettings.show_inventory,
+            label_inventory: data.label_inventory || defaultSettings.label_inventory,
+            show_operational_flow: data.show_operational_flow !== undefined ? data.show_operational_flow : defaultSettings.show_operational_flow,
+            label_operational_flow: data.label_operational_flow || defaultSettings.label_operational_flow,
+            show_system_governance: data.show_system_governance !== undefined ? data.show_system_governance : defaultSettings.show_system_governance,
+            label_system_governance: data.label_system_governance || defaultSettings.label_system_governance,
           };
           setSettings(fetched);
           localStorage.setItem('app_settings', JSON.stringify(fetched));
