@@ -43,6 +43,8 @@ import { supabase } from '@/lib/supabase';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAppSettings } from '@/contexts/AppSettingsContext';
+import { useRole } from '@/contexts/RoleContext';
+import { useToast } from '@/hooks/use-toast';
  
 interface AppLayoutProps {
   session: AuthSession | null;
@@ -149,28 +151,147 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
   const [session, setSession] = useState<AuthSession | null>(initialSession);
+  const [loadingSession, setLoadingSession] = useState(true);
   const sessionRef = useRef<AuthSession | null>(initialSession);
   const [openSections, setOpenSections] = useState<Set<string>>(new Set());
   const [mounted, setMounted] = useState(false);
   const { t } = useLanguage();
   const { settings: appSettings } = useAppSettings();
+  const { hasAccess, isAdmin, role, loading: roleLoading } = useRole();
+  const { toast } = useToast();
+  const router = useRouter();
+
+  // Filter sidebar navigation groups based on permissions
+  const filteredNavGroups = navGroups.map(group => {
+    const filteredItems = group.items.map(item => {
+      if (item.subItems) {
+        const filteredSubs = item.subItems.filter(sub => hasAccess(item.label, sub.href));
+        if (filteredSubs.length === 0) return null;
+        return { ...item, subItems: filteredSubs };
+      }
+      return hasAccess(item.label, null) ? item : null;
+    }).filter((item): item is NonNullable<typeof item> => item !== null);
+
+    return { ...group, items: filteredItems };
+  }).filter(group => group.items.length > 0);
+
+  // Route protection logic
+  useEffect(() => {
+    if (!mounted) return;
+
+    // Allow auth-related, settings, help, public pages, etc.
+    const bypassRoutes = ['/login', '/unauthorized'];
+    if (bypassRoutes.includes(pathname)) return;
+
+    // Do not run route protection if we are still verifying/loading the session
+    if (loadingSession) return;
+
+    // If there is no active session and the page is not bypassed, redirect to login
+    if (!session) {
+      router.push('/login');
+      return;
+    }
+
+    // Wait for role data to finish loading before enforcing access
+    if (roleLoading) return;
+
+    // If role hasn't been determined yet, don't enforce (still initializing)
+    if (!role) return;
+
+    // Admin has access to everything
+    if (isAdmin) return;
+
+    // Check if the path corresponds to any item in our navGroups
+    let pathFoundInNav = false;
+    let isPathAllowed = false;
+
+    for (const group of navGroups) {
+      for (const item of group.items) {
+        if (item.subItems) {
+          for (const sub of item.subItems) {
+            const match = sub.exact ? pathname === sub.href : pathname.startsWith(sub.href);
+            if (match) {
+              pathFoundInNav = true;
+              if (hasAccess(item.label, sub.href)) {
+                isPathAllowed = true;
+              }
+              break;
+            }
+          }
+        } else if (item.href) {
+          const match = pathname.startsWith(item.href);
+          if (match) {
+            pathFoundInNav = true;
+            if (hasAccess(item.label, null)) {
+              isPathAllowed = true;
+            }
+            break;
+          }
+        }
+        if (pathFoundInNav) break;
+      }
+      if (pathFoundInNav) break;
+    }
+
+    if (pathname.startsWith('/settings')) {
+      pathFoundInNav = true;
+      isPathAllowed = false; // non-admins have no access to settings at all
+    }
+
+    if (pathFoundInNav && !isPathAllowed) {
+      // Find the first allowed route to redirect to
+      let fallbackRoute = '/';
+      outer:
+      for (const group of navGroups) {
+        for (const item of group.items) {
+          if (item.subItems) {
+            for (const sub of item.subItems) {
+              if (hasAccess(item.label, sub.href)) {
+                fallbackRoute = sub.href;
+                break outer;
+              }
+            }
+          } else if (item.href && hasAccess(item.label, null)) {
+            fallbackRoute = item.href;
+            break outer;
+          }
+        }
+      }
+
+      // Only redirect if we're not already on the fallback route
+      if (pathname !== fallbackRoute) {
+        router.push(fallbackRoute);
+      }
+      
+      if (pathname !== '/') {
+        toast({
+          title: t('Access Denied'),
+          description: t("You don't have permission to access this page."),
+          variant: 'destructive',
+        });
+      }
+    }
+  }, [pathname, mounted, session, loadingSession, roleLoading, role, isAdmin, hasAccess, router, t, toast]);
   
   useEffect(() => {
     setMounted(true);
     const getSession = async () => {
-      const { data: { session: currentSession } } = await supabase.auth.getSession();
-      if (currentSession?.user.id !== sessionRef.current?.user.id) {
+      try {
+        const { data: { session: currentSession } } = await supabase.auth.getSession();
         sessionRef.current = currentSession;
         setSession(currentSession);
+      } catch (err) {
+        console.error('Error fetching session:', err);
+      } finally {
+        setLoadingSession(false);
       }
     };
     getSession();
  
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      if (newSession?.user.id !== sessionRef.current?.user.id) {
-        sessionRef.current = newSession;
-        setSession(newSession);
-      }
+      sessionRef.current = newSession;
+      setSession(newSession);
+      setLoadingSession(false);
     });
  
     return () => {
@@ -251,8 +372,8 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
               </div>
             </Link>
         </SidebarHeader>
-        <SidebarContent className="px-3 pb-4">
-          {navGroups.map((group) => {
+        <SidebarContent className="px-3 pb-4 gap-1">
+          {filteredNavGroups.map((group) => {
             let groupLabel = group.group;
             let showLabel = true;
 

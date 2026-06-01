@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { LanguageProvider } from '@/contexts/LanguageContext';
 import { AppSettingsProvider } from '@/contexts/AppSettingsContext';
+import { RoleProvider } from '@/contexts/RoleContext';
 import { FaviconUpdater } from '@/components/FaviconUpdater';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
@@ -34,8 +35,10 @@ export default function RootLayout({
         <SidebarProvider>
           <LanguageProvider>
             <AppSettingsProvider>
-              <FaviconUpdater />
-              {children}
+              <RoleProvider>
+                <FaviconUpdater />
+                {children}
+              </RoleProvider>
             </AppSettingsProvider>
           </LanguageProvider>
         </SidebarProvider>

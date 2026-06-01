@@ -21,6 +21,7 @@ import Link from 'next/link';
 import { formatDistanceToNow, isPast, addDays, startOfToday } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useRole } from '@/contexts/RoleContext';
  
 interface HeaderProps {
   session: AuthSession | null;
@@ -39,6 +40,7 @@ export function Header({ session }: HeaderProps) {
   const [notificationList, setNotificationList] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(false);
   const { language, setLanguage, t } = useLanguage();
+  const { role, isAdmin } = useRole();
  
   const fetchNotifications = async () => {
     if (!session) return;
@@ -154,8 +156,7 @@ export function Header({ session }: HeaderProps) {
  
   const handleSignOut = async () => {
     await supabase.auth.signOut();
-    router.push('/login');
-    router.refresh();
+    window.location.href = '/login';
   };
   
   const getInitials = (email: string | undefined) => {
@@ -305,8 +306,8 @@ export function Header({ session }: HeaderProps) {
                   <p className="text-sm font-medium leading-none">
                     {session.user.email}
                   </p>
-                  <p className="text-xs leading-none text-muted-foreground mt-1">
-                    {t('Admin')}
+                  <p className="text-xs leading-none text-muted-foreground mt-1 font-bold uppercase tracking-wider text-primary">
+                    {role ? t(role.charAt(0).toUpperCase() + role.slice(1)) : t('User')}
                   </p>
                 </div>
               </DropdownMenuLabel>
@@ -315,12 +316,14 @@ export function Header({ session }: HeaderProps) {
                 <User className="mr-2 h-4 w-4" />
                 <span>{t('Profile')}</span>
               </DropdownMenuItem>
-              <DropdownMenuItem asChild className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold focus:bg-accent">
-                <Link href="/settings">
-                  <Settings className="mr-2 h-4 w-4" />
-                  <span>{t('Settings')}</span>
-                </Link>
-              </DropdownMenuItem>
+              {isAdmin && (
+                <DropdownMenuItem asChild className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold focus:bg-accent">
+                  <Link href="/settings">
+                    <Settings className="mr-2 h-4 w-4" />
+                    <span>{t('Settings')}</span>
+                  </Link>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-destructive focus:bg-destructive/10 focus:text-destructive">
                 <LogOut className="mr-2 h-4 w-4" />

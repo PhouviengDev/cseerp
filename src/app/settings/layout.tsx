@@ -11,6 +11,9 @@ import { Card } from '@/components/ui/card';
 
 import { useLanguage } from '@/contexts/LanguageContext';
 
+import { useRole } from '@/contexts/RoleContext';
+import { Loader2 } from 'lucide-react';
+
 function SettingsSidebar() {
   const pathname = usePathname();
   const { t } = useLanguage();
@@ -18,6 +21,7 @@ function SettingsSidebar() {
     { href: '/settings/branding', label: t('Branding') },
     { href: '/settings/sidebar', label: t('Navigation Menu') },
     { href: '/settings/email-notifications', label: t('Email Notifications') },
+    { href: '/settings/user-management', label: t('User Management') },
   ];
 
   return (
@@ -48,6 +52,7 @@ export default function SettingsLayout({
   children: React.ReactNode;
 }) {
   const { t } = useLanguage();
+  const { isAdmin, loading: roleLoading } = useRole();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
@@ -68,8 +73,26 @@ export default function SettingsLayout({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
   }, []);
 
-  if (loading || !session) {
-    return <AppLayout session={session}><div className="p-8">Loading...</div></AppLayout>;
+  useEffect(() => {
+    if (!loading && !roleLoading) {
+      if (session && !isAdmin) {
+        router.push('/');
+      }
+    }
+  }, [loading, roleLoading, session, isAdmin, router]);
+
+  if (loading || roleLoading) {
+    return (
+      <AppLayout session={session}>
+        <div className="p-8 flex items-center justify-center min-h-[50vh]">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      </AppLayout>
+    );
+  }
+
+  if (!session || !isAdmin) {
+    return null;
   }
 
   return (
@@ -88,3 +111,4 @@ export default function SettingsLayout({
     </AppLayout>
   );
 }
+

@@ -4,23 +4,9 @@ import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs"
 import { useToast } from '@/hooks/use-toast';
-import { Cpu, ArrowRight, Loader2, Mail, Lock } from 'lucide-react';
+import { Cpu, ArrowRight, Loader2, User, Key } from 'lucide-react';
 import Link from 'next/link';
 
 export default function LoginPage() {
@@ -66,171 +52,136 @@ export default function LoginPage() {
     setLoading(false);
   };
 
-  const handleSignUp = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setLoading(true);
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-    });
-    if (error) {
-      toast({
-        title: 'Registration Error',
-        description: error.message,
-        variant: 'destructive',
-      });
-    } else {
-      toast({
-        title: 'Account Initialized',
-        description: 'Verification link sent to your inbox.',
-      });
-    }
-    setLoading(false);
-  };
-
   return (
-    <div className="flex min-h-screen w-full overflow-hidden bg-slate-50">
-      {/* Left Side - Intelligence Branding (Desktop Only) */}
-      <div className="relative hidden w-1/2 flex-col justify-between bg-slate-900 p-12 text-white lg:flex">
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute -left-1/4 -top-1/4 h-1/2 w-1/2 rounded-full bg-primary/20 blur-[120px]" />
-          <div className="absolute -bottom-1/4 -right-1/4 h-1/2 w-1/2 rounded-full bg-blue-500/10 blur-[120px]" />
-          <div className="absolute inset-0 bg-[url('https://picsum.photos/seed/isa-login/1200/1200')] bg-cover bg-center opacity-20 mix-blend-overlay" />
-        </div>
-
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="size-10 rounded-2xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
-            <Cpu className="h-6 w-6 text-white" />
+    <div className="flex min-h-screen w-full flex-col md:flex-row overflow-hidden bg-white font-sans selection:bg-blue-100 selection:text-blue-900">
+      
+      {/* Left Side: Branding and Welcome */}
+      <div className="flex w-full md:w-[42%] flex-col justify-between p-8 md:p-14 bg-white relative z-10">
+        
+        {/* Top SSO Logo */}
+        <div className="flex items-center gap-3">
+          <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 border-[2.5px] border-blue-600">
+            <div className="h-5 w-5 rounded-full border-[2.5px] border-blue-600 flex items-center justify-center">
+              <div className="h-1.5 w-1.5 rounded-full bg-blue-600" />
+            </div>
+            {/* Target Cursor Icon Indicator */}
+            <div 
+              className="absolute bottom-1 right-1 translate-x-1.5 translate-y-1.5 rotate-[45deg]"
+              style={{
+                width: 0,
+                height: 0,
+                borderLeft: '5px solid transparent',
+                borderRight: '5px solid transparent',
+                borderBottom: '9px solid #2563eb'
+              }}
+            />
           </div>
-          <span className="text-xl font-black tracking-tighter uppercase">ISA SYSTEM</span>
+          <div>
+            <h2 className="text-xs font-black text-blue-900 uppercase tracking-tight leading-none">Single sign-on</h2>
+            <span className="text-[9px] font-black text-blue-500 uppercase tracking-widest leading-none">(SSO)</span>
+          </div>
         </div>
 
-        <div className="relative z-10 flex items-center gap-4 text-xs font-bold uppercase tracking-widest text-slate-500">
-          <span>V 1.0</span>
-          <div className="h-1 w-1 rounded-full bg-slate-700" />
-          <span>SECURED BY CSE</span>
+        {/* Center Text */}
+        <div className="my-auto py-12 md:py-0">
+          <h1 className="text-3xl md:text-4xl font-extrabold text-[#1d52d9] tracking-tight uppercase">
+            WELCOME BACK !
+          </h1>
+          <p className="text-base md:text-lg font-medium text-slate-500 mt-4 max-w-xs leading-snug">
+            Enter your ID and Password to continue
+          </p>
+        </div>
+
+        {/* Empty placeholder for alignment */}
+        <div className="hidden md:block text-[10px] text-slate-400 font-medium">
+          ISA SYSTEM V 1.0
         </div>
       </div>
 
-      {/* Right Side - Auth Forms */}
-      <div className="flex w-full flex-col items-center justify-center p-8 lg:w-1/2">
-        <div className="w-full max-w-[400px] space-y-8">
-          <div className="flex flex-col items-center text-center space-y-2 lg:hidden">
-             <div className="size-12 rounded-2xl bg-primary flex items-center justify-center shadow-xl shadow-primary/20 mb-2">
-                <Cpu className="h-7 w-7 text-white" />
-             </div>
-             <h2 className="text-2xl font-serif font-bold text-slate-900">ISA SYSTEM</h2>
-             <p className="text-sm text-slate-500 font-medium">Enterprise Asset Intelligence</p>
+      {/* Right Side: Form and Gradient */}
+      <div className="relative flex-1 flex flex-col justify-between p-8 md:p-14 bg-gradient-to-br from-[#244ad6] via-[#1b64e3] to-[#2593f0] overflow-hidden">
+        
+        {/* Wavy Divider (visible on desktop) */}
+        <svg 
+          className="absolute left-0 top-0 h-full w-24 fill-white text-white -translate-x-[1px] pointer-events-none hidden md:block" 
+          viewBox="0 0 100 100" 
+          preserveAspectRatio="none"
+        >
+          <path d="M 0,0 C 35,15 65,30 35,50 C 5,70 40,85 0,100 L 0,100 Z" />
+        </svg>
+
+        {/* Subtle Background SVG Icons / Grid */}
+        <div className="absolute inset-0 opacity-[0.04] pointer-events-none select-none">
+          <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="white" strokeWidth="1" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#grid)" />
+          </svg>
+        </div>
+
+        {/* Top empty spacer for desktop balance */}
+        <div className="hidden md:block" />
+
+        {/* Form Container */}
+        <div className="relative z-10 w-full max-w-[340px] mx-auto space-y-6 my-auto">
+          <div className="text-center space-y-1">
+            <h2 className="text-2xl font-bold text-white tracking-widest uppercase">
+              SIGN IN
+            </h2>
+            <p className="text-[10px] font-black text-blue-100/70 tracking-widest uppercase">
+              TO ACCESS THE PORTAL
+            </p>
           </div>
 
-          <Tabs defaultValue="sign-in" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 h-12 p-1 bg-slate-200/50 rounded-2xl mb-8">
-              <TabsTrigger value="sign-in" className="rounded-xl text-[10px] font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">Authorized Entry</TabsTrigger>
-              <TabsTrigger value="sign-up" className="rounded-xl text-[10px] font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">System Register</TabsTrigger>
-            </TabsList>
+          <form onSubmit={handleSignIn} className="space-y-4">
+            <div className="relative group">
+              <Input
+                id="email-signin"
+                type="email"
+                placeholder="Enter User Name Here"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="h-12 w-full rounded-full border-none bg-white text-slate-800 placeholder:text-slate-400 pl-12 pr-6 font-medium focus:ring-4 focus:ring-blue-300/30 transition-all shadow-md shadow-black/5"
+              />
+              <User className="absolute left-4.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 transition-colors group-focus-within:text-blue-600" />
+            </div>
 
-            <TabsContent value="sign-in" className="mt-0 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <Card className="border-none shadow-2xl rounded-[2.5rem] bg-white p-2">
-                <CardHeader className="pt-8 px-8 pb-4">
-                  <CardTitle className="text-2xl font-serif font-bold text-slate-900">Sign In</CardTitle>
-                  <CardDescription className="font-medium text-slate-500">
-                    Access your secure dashboard workspace.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="p-8 pt-4">
-                  <form onSubmit={handleSignIn} className="space-y-5">
-                    <div className="space-y-2.5">
-                      <Label htmlFor="email-signin" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Work Email</Label>
-                      <div className="relative">
-                        <Input
-                          id="email-signin"
-                          type="email"
-                          placeholder="name@company.com"
-                          required
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          className="h-12 rounded-2xl bg-slate-50 border-slate-100 pl-11 font-medium focus:bg-white transition-all shadow-inner"
-                        />
-                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
-                      </div>
-                    </div>
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between ml-1">
-                        <Label htmlFor="password-signin" className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Master Password</Label>
-                        <Link href="#" className="text-[10px] font-bold text-primary uppercase tracking-widest hover:underline">Recovery?</Link>
-                      </div>
-                      <div className="relative">
-                        <Input
-                          id="password-signin"
-                          type="password"
-                          required
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          className="h-12 rounded-2xl bg-slate-50 border-slate-100 pl-11 font-medium focus:bg-white transition-all shadow-inner"
-                        />
-                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
-                      </div>
-                    </div>
-                    <Button type="submit" className="w-full h-14 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-[0.2em] shadow-xl active:scale-95 transition-all mt-4" disabled={loading}>
-                      {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Sign In <ArrowRight className="ml-2 h-4 w-4" /></>}
-                    </Button>
-                  </form>
-                </CardContent>
-              </Card>
-            </TabsContent>
+            <div className="relative group">
+              <Input
+                id="password-signin"
+                type="password"
+                placeholder="Enter Password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="h-12 w-full rounded-full border-none bg-white text-slate-800 placeholder:text-slate-400 pl-12 pr-6 font-medium focus:ring-4 focus:ring-blue-300/30 transition-all shadow-md shadow-black/5"
+              />
+              <Key className="absolute left-4.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 transition-colors group-focus-within:text-blue-600" />
+            </div>
 
-            <TabsContent value="sign-up" className="mt-0 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <Card className="border-none shadow-2xl rounded-[2.5rem] bg-white p-2">
-                <CardHeader className="pt-8 px-8 pb-4">
-                  <CardTitle className="text-2xl font-serif font-bold text-slate-900">Register</CardTitle>
-                  <CardDescription className="font-medium text-slate-500">
-                    Create your organizational account.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="p-8 pt-4">
-                  <form onSubmit={handleSignUp} className="space-y-5">
-                    <div className="space-y-2.5">
-                      <Label htmlFor="email-signup" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Work Email</Label>
-                      <div className="relative">
-                        <Input
-                          id="email-signup"
-                          type="email"
-                          placeholder="name@company.com"
-                          required
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          className="h-12 rounded-2xl bg-slate-50 border-slate-100 pl-11 font-medium focus:bg-white transition-all shadow-inner"
-                        />
-                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
-                      </div>
-                    </div>
-                    <div className="space-y-2.5">
-                      <Label htmlFor="password-signup" className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Secure Password</Label>
-                      <div className="relative">
-                        <Input
-                          id="password-signup"
-                          type="password"
-                          required
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          className="h-12 rounded-2xl bg-slate-50 border-slate-100 pl-11 font-medium focus:bg-white transition-all shadow-inner"
-                        />
-                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
-                      </div>
-                    </div>
-                    <Button type="submit" className="w-full h-14 rounded-2xl bg-primary hover:bg-primary/90 text-white font-bold text-xs uppercase tracking-[0.2em] shadow-xl shadow-primary/20 active:scale-95 transition-all mt-4" disabled={loading}>
-                      {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Register Account <ArrowRight className="ml-2 h-4 w-4" /></>}
-                    </Button>
-                  </form>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
+            <Button 
+              type="submit" 
+              className="w-full h-12 rounded-full bg-[#00c875] hover:bg-[#00b268] text-white font-bold text-sm tracking-wider shadow-lg shadow-[#00c875]/20 active:scale-[0.98] transition-all duration-200 mt-2 flex items-center justify-center gap-2" 
+              disabled={loading}
+            >
+              {loading ? (
+                <Loader2 className="h-5 w-5 animate-spin text-white" />
+              ) : (
+                "Login"
+              )}
+            </Button>
+          </form>
+        </div>
 
-          <p className="text-center text-[10px] font-bold text-slate-400 uppercase tracking-widest px-8">
-            By accessing this system, you agree to our <br className="hidden sm:block" />
-            <Link href="#" className="text-primary hover:underline">Terms of Protocol</Link> and <Link href="#" className="text-primary hover:underline">Security Policy</Link>.
-          </p>
+        {/* Footer/Copyright */}
+        <div className="relative z-10 text-center mt-8 md:mt-0">
+          <span className="text-[10px] text-blue-100/60 font-semibold tracking-wider">
+            Copyright © 2026 CS Energy Co., Ltd. All rights reserved.
+          </span>
         </div>
       </div>
     </div>
