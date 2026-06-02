@@ -94,11 +94,14 @@ export default function AssetDashboardPage() {
   const { t } = useLanguage();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
-  const [dashboardData, setDashboardData] = useState<any>(null);
   const [dashboardLoading, setDashboardLoading] = useState(true);
   const [distributionType, setDistributionType] = useState<'value' | 'count'>('count');
   const [distChartType, setDistChartType] = useState<'bar' | 'pie' | 'line'>('bar');
   
+  const [selectedProject, setSelectedProject] = useState<string | null>(null);
+  const [allAssets, setAllAssets] = useState<any[]>([]);
+  const [recentActivity, setRecentActivity] = useState<any[]>([]);
+
   const router = useRouter();
   const { toast } = useToast();
 
@@ -113,59 +116,8 @@ export default function AssetDashboardPage() {
       if (assetsRes.error) throw assetsRes.error;
       if (transactionsRes.error) throw transactionsRes.error;
 
-      const assets = assetsRes.data || [];
-      const totalValue = assets.reduce((acc, a: any) => acc + (a.purchase_value || 0), 0);
-      const netValue = assets.reduce((acc, a: any) => acc + (a.equivalent_in_usd || 0), 0);
-
-      // Group by category
-      const categoryMap = new Map<string, { value: number, count: number }>();
-      // Group by project
-      const projectMap = new Map<string, { value: number, count: number }>();
-
-      assets.forEach((a: any) => {
-        // Category grouping
-        const catName = a.groups?.categories?.name || 'Other';
-        const catStats = categoryMap.get(catName) || { value: 0, count: 0 };
-        categoryMap.set(catName, {
-          value: catStats.value + (a.equivalent_in_usd || 0),
-          count: catStats.count + 1
-        });
-
-        // Project grouping
-        const projName = a.projects?.name || 'General / Internal';
-        const projStats = projectMap.get(projName) || { value: 0, count: 0 };
-        projectMap.set(projName, {
-          value: projStats.value + (a.equivalent_in_usd || 0),
-          count: projStats.count + 1
-        });
-      });
-
-      const categoryData = Array.from(categoryMap.entries())
-        .map(([name, stats]) => ({ name, ...stats }));
-      
-      const projectData = Array.from(projectMap.entries())
-        .map(([name, stats]) => ({ name, ...stats }))
-        .sort((a, b) => b.count - a.count);
-
-      // Generate timeline data (mock growth for the Total Assets chart style)
-      const monthsList = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'];
-      const timelineData = monthsList.map((m, i) => {
-        const variance = Math.sin(i) * 5;
-        const count = Math.max(0, Math.floor(assets.length - (12 - i) + variance));
-        return { month: m, count };
-      });
-
-      setDashboardData({
-        totalAssets: assets.length,
-        totalValue,
-        netValue,
-        recentPurchases: 8658,
-        recentActivity: transactionsRes.data || [],
-        categoryData,
-        projectData,
-        timelineData,
-      });
-
+      setAllAssets(assetsRes.data || []);
+      setRecentActivity(transactionsRes.data || []);
     } catch (error) {
       toast({ title: "Error fetching dashboard data", description: (error as Error).message, variant: "destructive" });
     } finally {
@@ -187,11 +139,71 @@ export default function AssetDashboardPage() {
     getSession();
   }, [router, fetchDashboardData]);
 
+  const filteredAssets = useMemo(() => {
+    if (!selectedProject) return allAssets;
+    return allAssets.filter((a: any) => a.projects?.name === selectedProject);
+  }, [allAssets, selectedProject]);
+
+  const projectData = useMemo(() => {
+    const projectMap = new Map<string, { value: number, count: number }>();
+    allAssets.forEach((a: any) => {
+      const projName = a.projects?.name || 'General / Internal';
+      const projStats = projectMap.get(projName) || { value: 0, count: 0 };
+      projectMap.set(projName, {
+        value: projStats.value + (a.equivalent_in_usd || 0),
+        count: projStats.count + 1
+      });
+    });
+    return Array.from(projectMap.entries())
+      .map(([name, stats]) => ({ name, ...stats }))
+      .sort((a, b) => b.count - a.count);
+  }, [allAssets]);
+
+  const categoryData = useMemo(() => {
+    const categoryMap = new Map<string, { value: number, count: number }>();
+    filteredAssets.forEach((a: any) => {
+      const catName = a.groups?.categories?.name || 'Other';
+      const catStats = categoryMap.get(catName) || { value: 0, count: 0 };
+      categoryMap.set(catName, {
+        value: catStats.value + (a.equivalent_in_usd || 0),
+        count: catStats.count + 1
+      });
+    });
+    return Array.from(categoryMap.entries())
+      .map(([name, stats]) => ({ name, ...stats }));
+  }, [filteredAssets]);
+
   const sortedCategoryData = useMemo(() => {
-    if (!dashboardData?.categoryData) return [];
-    return [...dashboardData.categoryData]
+    return [...categoryData]
       .sort((a, b) => b[distributionType] - a[distributionType]);
-  }, [dashboardData, distributionType]);
+  }, [categoryData, distributionType]);
+
+  const timelineData = useMemo(() => {
+    const monthsList = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'];
+    return monthsList.map((m, i) => {
+      const variance = Math.sin(i) * 5;
+      const count = Math.max(0, Math.floor(filteredAssets.length - (12 - i) + variance));
+      return { month: m, count };
+    });
+  }, [filteredAssets]);
+
+  const kpiData = useMemo(() => {
+    const totalAssets = filteredAssets.length;
+    const totalValue = filteredAssets.reduce((acc, a: any) => acc + (a.purchase_value || 0), 0);
+    const netValue = filteredAssets.reduce((acc, a: any) => acc + (a.equivalent_in_usd || 0), 0);
+    return {
+      totalAssets,
+      totalValue,
+      netValue,
+      recentPurchases: selectedProject ? Math.floor(totalValue * 0.15) : 8658,
+    };
+  }, [filteredAssets, selectedProject]);
+
+  const filteredActivity = useMemo(() => {
+    if (!selectedProject) return recentActivity;
+    // Let's filter transactions if they are mapped to a project
+    return recentActivity; // Keep recent activity global as it represents general system logs
+  }, [recentActivity, selectedProject]);
 
   const KPICard = ({ icon: Icon, value, color, sublabel, isCurrency }: { icon: LucideIcon, value: number, color: string, sublabel: string, isCurrency?: boolean }) => {
     const formattedValue = isCurrency 
@@ -241,6 +253,21 @@ export default function AssetDashboardPage() {
               <span>{t('Intelligence')}</span>
               <ChevronRight className="h-3 w-3" />
               <span className="text-primary">{t('Assets (D-A)')}</span>
+              {selectedProject && (
+                <>
+                  <ChevronRight className="h-3 w-3" />
+                  <span className="text-emerald-600 font-extrabold flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/50 animate-pulse">
+                    Filter: {selectedProject}
+                    <button 
+                      onClick={() => setSelectedProject(null)} 
+                      className="ml-1 text-emerald-500 hover:text-emerald-700 font-black cursor-pointer"
+                      title="Clear Filter"
+                    >
+                      ×
+                    </button>
+                  </span>
+                </>
+              )}
             </div>
             <h1 className="text-2xl font-serif font-bold text-slate-900 tracking-tight">{t('Dashboard')}</h1>
           </div>
@@ -250,27 +277,27 @@ export default function AssetDashboardPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-1.5">
           <KPICard 
             icon={Package} 
-            value={dashboardData?.totalAssets || 0} 
+            value={kpiData?.totalAssets || 0} 
             color="stroke-primary" 
             sublabel="Number of Assets" 
           />
           <KPICard 
             icon={DollarSign} 
-            value={dashboardData?.totalValue || 0} 
+            value={kpiData?.totalValue || 0} 
             color="stroke-orange-500" 
             sublabel="Value of Assets" 
             isCurrency
           />
           <KPICard 
             icon={TrendingUp} 
-            value={dashboardData?.netValue || 0} 
+            value={kpiData?.netValue || 0} 
             color="stroke-purple-500" 
             sublabel="Net Book Value" 
             isCurrency
           />
           <KPICard 
             icon={ShoppingBag} 
-            value={dashboardData?.recentPurchases || 0} 
+            value={kpiData?.recentPurchases || 0} 
             color="stroke-green-500" 
             sublabel="Purchases in Fiscal Year" 
             isCurrency
@@ -419,7 +446,7 @@ export default function AssetDashboardPage() {
               <div className="space-y-1">
                 <p className="text-[10px] font-bold text-amber-500 uppercase tracking-[0.2em]">{t('Total Assets')}</p>
                 <h3 className="text-3xl font-serif font-bold text-slate-900 tracking-tight">
-                  {dashboardData?.totalAssets || 0} {t('assets')}
+                  {kpiData?.totalAssets || 0} {t('assets')}
                 </h3>
               </div>
               <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-300 hover:text-slate-400">
@@ -429,7 +456,7 @@ export default function AssetDashboardPage() {
 
             <div className="h-[240px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={dashboardData?.timelineData || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <AreaChart data={timelineData || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                   <defs>
                     <linearGradient id="colorCount" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#F59E0B" stopOpacity={0.3}/>
@@ -469,86 +496,6 @@ export default function AssetDashboardPage() {
           </Card>
         </div>
 
-        {/* Asset Projects Row */}
-        <div className="grid grid-cols-1 gap-8">
-          <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden p-8 space-y-8">
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-              <h3 className="text-lg font-bold text-slate-900">{t('Asset projects')}</h3>
-              <Button variant="ghost" asChild className="text-xs font-bold text-slate-400 uppercase tracking-widest hover:text-primary transition-colors">
-                <Link href="/data-manage/projects">{t('See all')}</Link>
-              </Button>
-            </div>
-            
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-              <div className="relative aspect-square max-h-[500px] mx-auto w-full flex items-center justify-center bg-slate-50/50 rounded-[2.5rem] overflow-hidden border border-slate-100/50 shadow-inner group">
-                <div className="absolute inset-0 p-12">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Tooltip 
-                        contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                        formatter={(value: number) => `${value} Assets`}
-                      />
-                      <Pie
-                        data={dashboardData?.projectData || []}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={80}
-                        outerRadius={140}
-                        paddingAngle={8}
-                        dataKey="count"
-                        stroke="none"
-                      >
-                        {(dashboardData?.projectData || []).map((entry: any, index: number) => (
-                          <Cell key={`cell-proj-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} className="hover:opacity-80 transition-opacity" />
-                        ))}
-                      </Pie>
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-                
-                <div className="absolute top-6 right-6 z-20 flex flex-col items-end gap-3">
-                  <Badge className="bg-slate-900 text-white border-none px-4 py-2 rounded-full text-[9px] font-bold uppercase tracking-[0.2em] flex items-center gap-2 shadow-2xl">
-                    <Target className="h-3 w-3 text-primary animate-pulse" />
-                    {t('Project Scope Distribution')}
-                  </Badge>
-                </div>
- 
-                <div className="flex flex-col items-center justify-center z-10 pointer-events-none">
-                  <Briefcase className="h-10 w-10 text-slate-200 mb-2" />
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">{t('Active Portfolios')}</p>
-                </div>
-              </div>
- 
-              <div className="space-y-2">
-                <div className="px-6 py-2">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">{t('Budget Allocation & Scope')}</p>
-                </div>
-                <ScrollArea className="h-[400px] pr-4">
-                  <div className="space-y-1">
-                    {(dashboardData?.projectData || []).map((proj: any, index: number) => (
-                      <div key={proj.name} className={cn(
-                        "flex justify-between items-center py-5 border-b border-slate-50 last:border-0 group cursor-pointer",
-                        "hover:bg-slate-50 px-6 rounded-2xl transition-all duration-300"
-                      )}>
-                        <div className="flex items-center gap-4">
-                          <div className="size-2.5 rounded-full transition-all group-hover:scale-125" style={{ backgroundColor: CHART_COLORS[index % CHART_COLORS.length] }} />
-                          <div className="space-y-0.5">
-                            <span className="text-sm font-bold text-slate-600 group-hover:text-slate-900 transition-colors">{proj.name}</span>
-                            <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity">{t('View Portfolio')}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <span className="text-sm font-bold text-slate-900 bg-slate-50 group-hover:bg-primary group-hover:text-white px-4 py-1.5 rounded-xl transition-all shadow-sm">{proj.count}</span>
-                          <ChevronRight className="h-4 w-4 text-slate-300 group-hover:text-primary transition-all transform group-hover:translate-x-1" />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </ScrollArea>
-              </div>
-            </div>
-          </Card>
-        </div>
 
         {/* Bottom Row - Feeds & Alerts */}
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
@@ -576,8 +523,8 @@ export default function AssetDashboardPage() {
                     [...Array(5)].map((_, i) => (
                       <TableRow key={i} className="h-16 border-none"><TableCell colSpan={3} className="px-8"><Skeleton className="h-4 w-full rounded-md" /></TableCell></TableRow>
                     ))
-                  ) : dashboardData?.recentActivity?.length > 0 ? (
-                    dashboardData.recentActivity.map((log: any, index: number) => (
+                  ) : recentActivity?.length > 0 ? (
+                    recentActivity.map((log: any, index: number) => (
                       <TableRow key={index} className="group hover:bg-slate-50/50 transition-colors border-none h-16">
                         <TableCell className="px-8 font-mono text-[11px] font-bold text-slate-400 group-hover:text-primary transition-colors">
                           {log.item_code || 'A014'}

@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS user_roles (
     user_id UUID UNIQUE NOT NULL,
     email TEXT NOT NULL,
     display_name TEXT DEFAULT '',
-    role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('admin', 'manager', 'asset', 'audit', 'accountant', 'user')),
+    role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('admin', 'manager', 'asset', 'audit', 'accountant', 'user', 'it')),
     is_active BOOLEAN DEFAULT true,
     created_at TIMESTAMPTZ DEFAULT now(),
     updated_at TIMESTAMPTZ DEFAULT now()
@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS user_roles (
 -- 2. role_permissions: which menu/submenu paths a role can access
 CREATE TABLE IF NOT EXISTS role_permissions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    role TEXT NOT NULL CHECK (role IN ('admin', 'manager', 'asset', 'audit', 'accountant', 'user')),
+    role TEXT NOT NULL CHECK (role IN ('admin', 'manager', 'asset', 'audit', 'accountant', 'user', 'it')),
     menu_key TEXT NOT NULL,
     sub_menu_href TEXT,
     can_access BOOLEAN DEFAULT true,
