@@ -16,8 +16,8 @@ ON CONFLICT (id) DO NOTHING;
 -- Enable RLS but allow all authenticated users to read and write
 ALTER TABLE app_settings ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Allow authenticated users to read app_settings"
-    ON app_settings FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Allow all users (public) to read app_settings"
+    ON app_settings FOR SELECT TO public USING (true);
 
 CREATE POLICY "Allow authenticated users to update app_settings"
     ON app_settings FOR UPDATE TO authenticated USING (true);
