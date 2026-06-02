@@ -155,7 +155,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
   const sessionRef = useRef<AuthSession | null>(initialSession);
   const [openSections, setOpenSections] = useState<Set<string>>(new Set());
   const [mounted, setMounted] = useState(false);
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { settings: appSettings } = useAppSettings();
   const { hasAccess, isAdmin, role, loading: roleLoading } = useRole();
   const { toast } = useToast();
@@ -358,17 +358,17 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
         <SidebarHeader className="h-24 flex items-center justify-center border-b border-slate-50 mb-2">
             <Link href="/" className="flex items-center gap-3 group">
               {appSettings?.logo_url ? (
-                <div className="size-10 rounded-2xl overflow-hidden shadow-lg group-hover:scale-110 transition-transform duration-500 flex-shrink-0">
-                  <img src={appSettings.logo_url} alt="Logo" className="h-full w-full object-cover" />
+                <div className="size-10 rounded-xl flex-shrink-0 group-hover:scale-110 transition-transform duration-500">
+                  <img src={appSettings.logo_url} alt="Logo" className="h-full w-full object-contain" />
                 </div>
               ) : (
-                <div className="size-10 rounded-2xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform duration-500">
-                  <Cpu className="h-6 w-6 text-white animate-in zoom-in duration-700" />
+                <div className="size-10 rounded-xl bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center shadow-md group-hover:scale-110 transition-transform duration-500">
+                  <Cpu className="h-5 w-5 text-white/90 animate-in zoom-in duration-700" />
                 </div>
               )}
               <div className="flex flex-col group-data-[collapsible=icon]:hidden">
-                <span className="text-sm font-black text-slate-900 tracking-tighter leading-none">{appSettings?.app_name || 'ISA SYSTEM'}</span>
-                <span className="text-[10px] font-bold text-primary uppercase tracking-[0.2em] mt-1">{appSettings?.app_subtitle || 'Enterprise'}</span>
+                <span className="text-sm font-black text-slate-900 tracking-tighter leading-none">{(language === 'lo' && appSettings?.app_name_lo) ? appSettings.app_name_lo : (appSettings?.app_name || 'ISA SYSTEM')}</span>
+                <span className="text-[10px] font-bold text-primary uppercase tracking-[0.2em] mt-1">{(language === 'lo' && appSettings?.app_subtitle_lo) ? appSettings.app_subtitle_lo : (appSettings?.app_subtitle || 'Enterprise')}</span>
               </div>
             </Link>
         </SidebarHeader>

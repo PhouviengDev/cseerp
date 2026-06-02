@@ -6,6 +6,8 @@ import { supabase } from '@/lib/supabase';
 interface AppSettings {
   app_name: string;
   app_subtitle: string;
+  app_name_lo: string;
+  app_subtitle_lo: string;
   logo_url: string;
   show_intelligence: boolean;
   label_intelligence: string;
@@ -26,6 +28,8 @@ interface AppSettingsContextType {
 const defaultSettings: AppSettings = {
   app_name: 'ISA SYSTEM',
   app_subtitle: 'Enterprise',
+  app_name_lo: '',
+  app_subtitle_lo: '',
   logo_url: '',
   show_intelligence: true,
   label_intelligence: 'Intelligence',
@@ -65,6 +69,8 @@ export function AppSettingsProvider({ children }: { children: React.ReactNode })
           const fetched: AppSettings = {
             app_name: data.app_name || defaultSettings.app_name,
             app_subtitle: data.app_subtitle || defaultSettings.app_subtitle,
+            app_name_lo: data.app_name_lo || defaultSettings.app_name_lo,
+            app_subtitle_lo: data.app_subtitle_lo || defaultSettings.app_subtitle_lo,
             logo_url: data.logo_url || defaultSettings.logo_url,
             show_intelligence: data.show_intelligence !== undefined ? data.show_intelligence : defaultSettings.show_intelligence,
             label_intelligence: data.label_intelligence || defaultSettings.label_intelligence,
