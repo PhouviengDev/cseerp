@@ -7,7 +7,7 @@ export function FaviconUpdater() {
   const { settings } = useAppSettings();
 
   useEffect(() => {
-    const faviconUrl = settings.logo_url || '/favicon.ico';
+    const faviconUrl = settings.logo_url || '/icon.png';
 
     // 1. Find and remove all existing favicon link elements to clear cache/states
     const existingLinks = document.querySelectorAll("link[rel*='icon']");
