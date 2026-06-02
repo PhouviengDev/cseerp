@@ -15,6 +15,7 @@ CREATE OR REPLACE FUNCTION admin_create_user(
 RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER -- Runs with postgres permissions to insert into auth.users/auth.identities
+SET search_path = public, extensions
 AS $$
 DECLARE
   new_user_id UUID := gen_random_uuid();
@@ -43,22 +44,34 @@ BEGIN
     email,
     encrypted_password,
     email_confirmed_at,
+    recovery_sent_at,
+    last_sign_in_at,
     raw_app_meta_data,
     raw_user_meta_data,
     created_at,
-    updated_at
+    updated_at,
+    confirmation_token,
+    email_change,
+    email_change_token_new,
+    recovery_token
   ) VALUES (
     '00000000-0000-0000-0000-000000000000',
     new_user_id,
     'authenticated',
     'authenticated',
     new_email,
-    extensions.crypt(new_password, extensions.gen_salt('bf')),
+    crypt(new_password, gen_salt('bf')),
     now(), -- Auto-confirms email so user can sign in immediately
-    '{"provider": "email", "providers": ["email"]}',
+    null,
+    null,
+    '{"provider": "email", "providers": ["email"]}'::jsonb,
     jsonb_build_object('display_name', new_display_name),
     now(),
-    now()
+    now(),
+    '',
+    '',
+    '',
+    ''
   );
 
   -- 4. Insert into auth.identities
