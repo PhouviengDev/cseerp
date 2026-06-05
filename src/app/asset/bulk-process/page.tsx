@@ -55,6 +55,7 @@ import { format } from 'date-fns';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 type ScannedAsset = SparePart & { 
     part_type: PartType;
@@ -63,6 +64,7 @@ type ScannedAsset = SparePart & {
 };
 
 function BulkProcessContent() {
+    const { t } = useLanguage();
     const [session, setSession] = useState<AuthSession | null>(null);
     const [loading, setLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -502,9 +504,9 @@ function BulkProcessContent() {
                 {/* Header */}
                 <div className="space-y-2">
                     <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1">
-                        <Link href="/asset" className="hover:text-primary transition-colors">Inventory</Link>
+                        <Link href="/asset" className="hover:text-primary transition-colors">{t("Inventory")}</Link>
                         <ChevronRight className="h-3 w-3" />
-                        <span className="text-primary">Bulk Action Center</span>
+                        <span className="text-primary">{t("Bulk Action Center")}</span>
                     </div>
                     
                     <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
@@ -513,8 +515,8 @@ function BulkProcessContent() {
                                 <ArrowLeft className="h-4 w-4" />
                             </Button>
                             <div>
-                                <h1 className="text-xl font-serif font-bold text-slate-900 tracking-tight">Bulk Action Center</h1>
-                                <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest">Processing {scannedAssets.length} captured assets.</p>
+                                <h1 className="text-xl font-serif font-bold text-slate-900 tracking-tight">{t("Bulk Action Center")}</h1>
+                                <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest">{t("Processing {count} captured assets.").replace("{count}", String(scannedAssets.length))}</p>
                             </div>
                         </div>
 
@@ -524,7 +526,7 @@ function BulkProcessContent() {
                                     <div className="relative flex-1 w-full flex items-center px-1 lg:w-80">
                                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                                         <Input 
-                                            placeholder="Search by tag, name, serial or locations..." 
+                                            placeholder={t("Search by tag, name, serial or locations...")} 
                                             value={manualCode} 
                                             onChange={(e) => handleSearchInput(e.target.value)}
                                             onFocus={() => { if (manualCode.trim() && searchResults.length > 0) setSearchOpen(true); }}
@@ -543,18 +545,18 @@ function BulkProcessContent() {
                                             {isSearching ? (
                                                 <div className="p-4 text-center text-xs text-slate-400 flex flex-col items-center justify-center gap-2 h-28">
                                                     <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                                                    Searching assets...
+                                                    {t("Searching assets...")}
                                                 </div>
                                             ) : searchResults.length === 0 && manualCode.trim() !== '' ? (
-                                                <CommandEmpty className="py-6 text-center text-xs text-slate-500 font-medium h-28 flex items-center justify-center">No matching assets found.</CommandEmpty>
+                                                <CommandEmpty className="py-6 text-center text-xs text-slate-500 font-medium h-28 flex items-center justify-center">{t("No matching assets found.")}</CommandEmpty>
                                             ) : (
-                                                <CommandGroup heading={<span className="text-[9px] font-bold uppercase tracking-widest text-slate-400 px-2.5 py-1 block">Top Suggestions</span>} className="py-1">
+                                                <CommandGroup heading={<span className="text-[9px] font-bold uppercase tracking-widest text-slate-400 px-2.5 py-1 block">{t("Top Suggestions")}</span>} className="py-1">
                                                     {searchResults.map(asset => (
                                                         <CommandItem 
                                                             key={asset.id} 
                                                             value={asset.item_code} 
                                                             onSelect={() => handleSelectAsset(asset)}
-                                                            className="flex flex-col items-start px-4 py-3 cursor-pointer hover:bg-slate-50 transition-colors border-b border-slate-50/50 last:border-0 rounded-none w-full w-full data-[selected=true]:bg-slate-50"
+                                                            className="flex flex-col items-start px-4 py-3 cursor-pointer hover:bg-slate-50 transition-colors border-b border-slate-50/50 last:border-0 rounded-none w-full data-[selected=true]:bg-slate-50"
                                                         >
                                                             <div className="flex justify-between items-center w-full mb-1">
                                                                 <span className="font-bold text-slate-900 text-xs truncate mr-2">{asset.asset_name || asset.item_name}</span>
@@ -571,7 +573,7 @@ function BulkProcessContent() {
                                                                 )}
                                                                 <div className="flex items-center gap-1">
                                                                     <MapPin className="h-3 w-3 text-primary/40" />
-                                                                    {asset.locations?.name || asset.location_details || 'Unassigned Location'}
+                                                                    {asset.locations?.name || asset.location_details || t("Unassigned Location")}
                                                                 </div>
                                                             </div>
                                                         </CommandItem>
@@ -583,20 +585,20 @@ function BulkProcessContent() {
                                 </PopoverContent>
                             </Popover>
                             <Button onClick={(e) => handleAddManualCode(e as any)} disabled={isAdding || !manualCode.trim()} className="h-8 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] shadow-sm tracking-widest uppercase transition-all w-full lg:w-auto">
-                                {isAdding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Add Asset"}
+                                {isAdding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : t("Add Asset")}
                             </Button>
                         </div>
                     </div>
                 </div>
 
-                <div className="flex-1">
+                <div className="space-y-4">
                     <Tabs defaultValue={checkoutQueue.length > 0 ? "checkout" : "checkin"} className="w-full">
                         <TabsList className="bg-slate-200/50 p-1 w-full justify-start rounded-xl h-9 mb-2">
                             <TabsTrigger value="checkout" className="h-full gap-2 px-6 rounded-lg text-[10px] font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
-                                <ArrowUpRight className="h-3.5 w-3.5" /> Deployment ({checkoutQueue.length})
+                                <ArrowUpRight className="h-3.5 w-3.5" /> {t("Deployment ({count})").replace("{count}", String(checkoutQueue.length))}
                             </TabsTrigger>
                             <TabsTrigger value="checkin" className="h-full gap-2 px-6 rounded-lg text-[10px] font-bold uppercase tracking-widest data-[state=active]:shadow-md transition-all">
-                                <ArrowDownLeft className="h-3.5 w-3.5" /> Recovery ({checkinQueue.length})
+                                <ArrowDownLeft className="h-3.5 w-3.5" /> {t("Recovery ({count})").replace("{count}", String(checkinQueue.length))}
                             </TabsTrigger>
                         </TabsList>
 
@@ -611,39 +613,39 @@ function BulkProcessContent() {
                                                 <div className="size-8 rounded-xl bg-success/10 flex items-center justify-center text-success">
                                                     <ArrowUpRight className="h-4 w-4" />
                                                 </div>
-                                                Checkout Logic
+                                                {t("Checkout Logic")}
                                             </CardTitle>
                                         </CardHeader>
                                         <CardContent className="p-4 space-y-1">
                                             <div className="space-y-0.5">
-                                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Target Participant</Label>
+                                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Target Participant")}</Label>
                                                 <RadioGroup value={checkoutTo} onValueChange={(v: any) => setCheckoutTo(v)} className="flex items-center gap-4">
                                                     <div className="flex items-center space-x-2">
                                                         <RadioGroupItem value="employee" id="c1" />
-                                                        <Label htmlFor="c1" className="text-[11px] font-bold text-slate-700 cursor-pointer flex items-center gap-2"><User className="h-3.5 w-3.5 opacity-60" /> Staff</Label>
+                                                        <Label htmlFor="c1" className="text-[11px] font-bold text-slate-700 cursor-pointer flex items-center gap-2"><User className="h-3.5 w-3.5 opacity-60" /> {t("Staff")}</Label>
                                                     </div>
                                                     <div className="flex items-center space-x-2">
                                                         <RadioGroupItem value="project" id="c2" />
-                                                        <Label htmlFor="c2" className="text-[11px] font-bold text-slate-700 cursor-pointer flex items-center gap-2"><Briefcase className="h-3.5 w-3.5 opacity-60" /> Project</Label>
+                                                        <Label htmlFor="c2" className="text-[11px] font-bold text-slate-700 cursor-pointer flex items-center gap-2"><Briefcase className="h-3.5 w-3.5 opacity-60" /> {t("Project")}</Label>
                                                     </div>
                                                 </RadioGroup>
                                             </div>
 
                                             {checkoutTo === 'employee' ? (
                                                 <div className="space-y-0.5">
-                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Recipient Employee</Label>
+                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Recipient Employee")}</Label>
                                                     <Popover open={employeeOpen} onOpenChange={setEmployeeOpen}>
                                                         <PopoverTrigger asChild>
                                                             <Button variant="outline" role="combobox" className={cn("w-full justify-between h-8 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs shadow-sm", !selectedEmployee && "text-muted-foreground")}>
-                                                                {selectedEmployee || "Search staff..."}
+                                                                {selectedEmployee || t("Search staff...")}
                                                                 <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                                                             </Button>
                                                         </PopoverTrigger>
                                                         <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden">
                                                             <Command>
-                                                                <CommandInput placeholder="Type name..." className="h-10" />
+                                                                <CommandInput placeholder={t("Search staff...")} className="h-10" />
                                                                 <CommandList>
-                                                                    <CommandEmpty>No staff found.</CommandEmpty>
+                                                                    <CommandEmpty>{t("No staff found.")}</CommandEmpty>
                                                                     <CommandGroup>
                                                                         {employees.map(emp => (
                                                                             <CommandItem key={emp.id} value={emp.name} onSelect={() => { setSelectedEmployee(emp.name); setEmployeeOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
@@ -659,10 +661,10 @@ function BulkProcessContent() {
                                                 </div>
                                             ) : (
                                                 <div className="space-y-0.5">
-                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Allocated Project</Label>
+                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Allocated Project")}</Label>
                                                     <Select value={selectedProject} onValueChange={setSelectedProject}>
                                                         <SelectTrigger className="h-8 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs shadow-sm">
-                                                            <SelectValue placeholder="Select active project" />
+                                                            <SelectValue placeholder={t("Select active project")} />
                                                         </SelectTrigger>
                                                         <SelectContent className="rounded-xl border-none shadow-2xl">
                                                             {projects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs py-2.5">{p.name}</SelectItem>)}
@@ -673,7 +675,7 @@ function BulkProcessContent() {
 
                                             <div className="grid grid-cols-2 gap-2">
                                                 <div className="space-y-0.5">
-                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Deployment Date</Label>
+                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Deployment Date")}</Label>
                                                     <Popover open={checkoutDateOpen} onOpenChange={setCheckoutDateOpen}>
                                                         <PopoverTrigger asChild>
                                                             <Button variant="outline" className="w-full h-8 bg-slate-50/50 border-slate-200 rounded-xl font-bold text-[11px] justify-start shadow-sm">
@@ -687,12 +689,12 @@ function BulkProcessContent() {
                                                     </Popover>
                                                 </div>
                                                 <div className="space-y-0.5">
-                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Expected Return</Label>
+                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Expected Return")}</Label>
                                                     <Popover open={returnDateOpen} onOpenChange={setReturnDateOpen}>
                                                         <PopoverTrigger asChild>
                                                             <Button variant="outline" className={cn("w-full h-8 bg-slate-50/50 border-slate-200 rounded-xl font-bold text-[11px] justify-start shadow-sm", !expectedReturnDate && "text-muted-foreground")}>
                                                                 <Clock className="mr-2 h-3.5 w-3.5 opacity-40 text-primary" />
-                                                                {expectedReturnDate ? format(expectedReturnDate, "MMM d, yyyy") : "Indefinite"}
+                                                                {expectedReturnDate ? format(expectedReturnDate, "MMM d, yyyy") : t("Indefinite")}
                                                             </Button>
                                                         </PopoverTrigger>
                                                         <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start">
@@ -703,26 +705,26 @@ function BulkProcessContent() {
                                             </div>
 
                                             <div className="space-y-0.5">
-                                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Handover Condition</Label>
+                                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Handover Condition")}</Label>
                                                 <Select value={checkoutCondition} onValueChange={setCheckoutCondition}>
                                                     <SelectTrigger className="h-8 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs shadow-sm">
                                                         <SelectValue />
                                                     </SelectTrigger>
                                                     <SelectContent className="rounded-xl border-none shadow-2xl">
-                                                        <SelectItem value="New" className="text-xs py-2">New — Mint</SelectItem>
-                                                        <SelectItem value="Good" className="text-xs py-2">Good — Normal Wear</SelectItem>
-                                                        <SelectItem value="Fair" className="text-xs py-2">Fair — Functional</SelectItem>
-                                                        <SelectItem value="Damaged" className="text-xs py-2">Damaged — Warning</SelectItem>
+                                                        <SelectItem value="New" className="text-xs py-2">{t("New — Mint")}</SelectItem>
+                                                        <SelectItem value="Good" className="text-xs py-2">{t("Good — Normal Wear")}</SelectItem>
+                                                        <SelectItem value="Fair" className="text-xs py-2">{t("Fair — Functional")}</SelectItem>
+                                                        <SelectItem value="Damaged" className="text-xs py-2">{t("Damaged — Warning")}</SelectItem>
                                                     </SelectContent>
                                                 </Select>
                                             </div>
 
                                             <div className="space-y-1.5 pt-1.5 border-t border-slate-50">
                                                 <div className="space-y-0.5">
-                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Site Location *</Label>
+                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Site Location *")}</Label>
                                                     <Select value={destLocation} onValueChange={setDestLocation}>
                                                         <SelectTrigger className="h-8 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs shadow-sm">
-                                                            <SelectValue placeholder="Pick destination..." />
+                                                            <SelectValue placeholder={t("Pick destination...")} />
                                                         </SelectTrigger>
                                                         <SelectContent className="rounded-xl border-none shadow-2xl max-h-[200px]">
                                                             {locations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs py-2">{l.name}</SelectItem>)}
@@ -731,10 +733,10 @@ function BulkProcessContent() {
                                                 </div>
                                                 <div className="grid grid-cols-2 gap-2">
                                                     <div className="space-y-0.5">
-                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Dept. *</Label>
+                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Dept. *")}</Label>
                                                         <Select value={destDepartment} onValueChange={setDestDepartment}>
                                                             <SelectTrigger className="h-8 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] shadow-sm">
-                                                                <SelectValue placeholder="Dept..." />
+                                                                <SelectValue placeholder={t("Assign Dept...")} />
                                                             </SelectTrigger>
                                                             <SelectContent className="rounded-xl border-none shadow-2xl max-h-[200px]">
                                                                 {departments.map(d => <SelectItem key={d.id} value={d.id} className="text-xs py-2">{d.name}</SelectItem>)}
@@ -742,10 +744,10 @@ function BulkProcessContent() {
                                                         </Select>
                                                     </div>
                                                     <div className="space-y-0.5">
-                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Floor *</Label>
+                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Floor *")}</Label>
                                                         <Select value={destFloor} onValueChange={setDestFloor}>
                                                             <SelectTrigger className="h-8 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] shadow-sm">
-                                                                <SelectValue placeholder="Floor..." />
+                                                                <SelectValue placeholder={t("Floor *")} />
                                                             </SelectTrigger>
                                                             <SelectContent className="rounded-xl border-none shadow-2xl max-h-[200px]">
                                                                 {floors.map(f => <SelectItem key={f.id} value={f.id} className="text-xs py-2">{f.name}</SelectItem>)}
@@ -754,19 +756,19 @@ function BulkProcessContent() {
                                                     </div>
                                                 </div>
                                                 <div className="space-y-0.5">
-                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Visual Proof</Label>
+                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Visual Proof")}</Label>
                                                     <input type="file" ref={checkoutFileRef} className="hidden" onChange={(e) => setCheckoutFile(e.target.files?.[0] || null)} accept="image/*" />
                                                     <Button variant="outline" type="button" onClick={() => checkoutFileRef.current?.click()} className="w-full h-8 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] justify-start border-dashed hover:border-solid hover:bg-white transition-all shadow-sm">
                                                         <ImageIcon className="mr-2 h-3.5 w-3.5 opacity-40 text-primary" />
-                                                        <span className="truncate">{checkoutFile ? checkoutFile.name : "Capture Photo"}</span>
+                                                        <span className="truncate">{checkoutFile ? checkoutFile.name : t("Capture Photo")}</span>
                                                     </Button>
                                                 </div>
                                             </div>
 
                                             <div className="space-y-0.5">
-                                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Administrative Notes</Label>
+                                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Administrative Notes")}</Label>
                                                 <Textarea
-                                                    placeholder="Reason for deployment..."
+                                                    placeholder={t("Reason for deployment...")}
                                                     className="min-h-[40px] bg-slate-50/50 border-slate-200 rounded-xl font-medium focus:bg-white transition-all text-xs resize-none p-3 shadow-inner"
                                                     value={checkoutNotes}
                                                     onChange={(e) => setCheckoutNotes(e.target.value)}
@@ -775,7 +777,7 @@ function BulkProcessContent() {
 
                                             <Button onClick={handleBulkCheckout} disabled={isSubmitting || checkoutQueue.length === 0} className="w-full h-10 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-[0.2em] shadow-xl active:scale-95 transition-all mt-1">
                                                 {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                                                Confirm {checkoutQueue.length} Checkouts
+                                                {t("Confirm {count} Checkouts").replace("{count}", String(checkoutQueue.length))}
                                             </Button>
                                         </CardContent>
                                     </Card>
@@ -785,16 +787,16 @@ function BulkProcessContent() {
                                 <div className="lg:col-span-2 space-y-5">
                                     <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
                                         <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-3 px-8 flex flex-row items-center justify-between">
-                                            <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Deployment Queue ({checkoutQueue.length})</CardTitle>
+                                            <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500">{t("Deployment Queue ({count})").replace("{count}", String(checkoutQueue.length))}</CardTitle>
                                         </CardHeader>
                                         <CardContent className="p-0">
                                             <div className="overflow-x-auto">
                                                 <Table>
                                                     <TableHeader className="bg-slate-50/50 h-10">
                                                         <TableRow className="hover:bg-transparent border-b border-slate-100">
-                                                            <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Identity</TableHead>
-                                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Source site</TableHead>
-                                                            <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Execution</TableHead>
+                                                            <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t("Identity")}</TableHead>
+                                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t("Source site")}</TableHead>
+                                                            <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">{t("Execution")}</TableHead>
                                                         </TableRow>
                                                     </TableHeader>
                                                     <TableBody>
@@ -815,9 +817,9 @@ function BulkProcessContent() {
                                                                     <div className="flex flex-col items-center">
                                                                         <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
                                                                             <MapPin className="h-3 w-3 text-primary/40" />
-                                                                            {asset.locations?.name || 'Unassigned'}
+                                                                            {asset.locations?.name || t("Unassigned")}
                                                                         </div>
-                                                                        <span className="text-[9px] text-slate-400 font-medium uppercase tracking-wider">{asset.departments?.name || 'Inventory'}</span>
+                                                                        <span className="text-[9px] text-slate-400 font-medium uppercase tracking-wider">{asset.departments?.name || t("Inventory")}</span>
                                                                     </div>
                                                                 </TableCell>
                                                                 <TableCell className="text-right pr-10">
@@ -828,7 +830,7 @@ function BulkProcessContent() {
                                                             </TableRow>
                                                         ))}
                                                         {checkoutQueue.length === 0 && (
-                                                            <TableRow><TableCell colSpan={3} className="h-48 text-center text-slate-300 italic font-medium">To use this tab, scan items that are currently in storage.</TableCell></TableRow>
+                                                            <TableRow><TableCell colSpan={3} className="h-48 text-center text-slate-300 italic font-medium">{t("To use this tab, scan items that are currently in storage.")}</TableCell></TableRow>
                                                         )}
                                                     </TableBody>
                                                 </Table>
@@ -850,12 +852,12 @@ function BulkProcessContent() {
                                                 <div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
                                                     <ArrowDownLeft className="h-4 w-4" />
                                                 </div>
-                                                Recovery Logic
+                                                {t("Recovery Logic")}
                                             </CardTitle>
                                         </CardHeader>
                                         <CardContent className="p-4 space-y-1">
                                             <div className="space-y-0.5">
-                                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Receipt Date</Label>
+                                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Receipt Date")}</Label>
                                                 <Popover open={checkinDateOpen} onOpenChange={setCheckinDateOpen}>
                                                     <PopoverTrigger asChild>
                                                         <Button variant="outline" className="w-full h-8 bg-slate-50/50 border-slate-200 rounded-xl font-bold text-[11px] justify-start shadow-sm">
@@ -871,30 +873,30 @@ function BulkProcessContent() {
 
                                             <div className="grid grid-cols-2 gap-2">
                                                 <div className="space-y-0.5">
-                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Target Status</Label>
+                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Target Status")}</Label>
                                                     <Select value={checkinStatus} onValueChange={setCheckinStatus}>
                                                         <SelectTrigger className="h-8 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] shadow-sm">
                                                             <SelectValue />
                                                         </SelectTrigger>
                                                         <SelectContent className="rounded-xl border-none shadow-2xl">
-                                                            <SelectItem value="Ready to Deploy" className="text-xs py-2">Ready to Deploy</SelectItem>
-                                                            <SelectItem value="Being Repaired" className="text-xs py-2">Needs Repair</SelectItem>
-                                                            <SelectItem value="Broken" className="text-xs py-2">Broken / OOS</SelectItem>
-                                                            <SelectItem value="Missing" className="text-xs py-2">Missing</SelectItem>
+                                                            <SelectItem value="Ready to Deploy" className="text-xs py-2">{t("Ready to Deploy")}</SelectItem>
+                                                            <SelectItem value="Being Repaired" className="text-xs py-2">{t("Needs Repair")}</SelectItem>
+                                                            <SelectItem value="Broken" className="text-xs py-2">{t("Broken / OOS")}</SelectItem>
+                                                            <SelectItem value="Missing" className="text-xs py-2">{t("Missing")}</SelectItem>
                                                         </SelectContent>
                                                     </Select>
                                                 </div>
                                                 <div className="space-y-0.5">
-                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Return State</Label>
+                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Return State")}</Label>
                                                     <Select value={checkinCondition} onValueChange={setCheckinCondition}>
                                                         <SelectTrigger className="h-8 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] shadow-sm">
                                                             <SelectValue />
                                                         </SelectTrigger>
                                                         <SelectContent className="rounded-xl border-none shadow-2xl">
-                                                            <SelectItem value="New" className="text-xs py-2">As New</SelectItem>
-                                                            <SelectItem value="Good" className="text-xs py-2">Good</SelectItem>
-                                                            <SelectItem value="Fair" className="text-xs py-2">Fair</SelectItem>
-                                                            <SelectItem value="Damaged" className="text-xs py-2">Damaged</SelectItem>
+                                                            <SelectItem value="New" className="text-xs py-2">{t("As New")}</SelectItem>
+                                                            <SelectItem value="Good" className="text-xs py-2">{t("Good")}</SelectItem>
+                                                            <SelectItem value="Fair" className="text-xs py-2">{t("Fair")}</SelectItem>
+                                                            <SelectItem value="Damaged" className="text-xs py-2">{t("Damaged")}</SelectItem>
                                                         </SelectContent>
                                                     </Select>
                                                 </div>
@@ -902,10 +904,10 @@ function BulkProcessContent() {
 
                                             <div className="space-y-1.5 pt-1.5 border-t border-slate-50">
                                                 <div className="space-y-0.5">
-                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Storage Site *</Label>
+                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Storage Site *")}</Label>
                                                     <Select value={returnLocation} onValueChange={setReturnLocation}>
                                                         <SelectTrigger className="h-8 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs shadow-sm">
-                                                            <SelectValue placeholder="Pick vault/site..." />
+                                                            <SelectValue placeholder={t("Pick vault/site...")} />
                                                         </SelectTrigger>
                                                         <SelectContent className="rounded-xl border-none shadow-2xl max-h-[200px]">
                                                             {locations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs py-2">{l.name}</SelectItem>)}
@@ -914,10 +916,10 @@ function BulkProcessContent() {
                                                 </div>
                                                 <div className="grid grid-cols-2 gap-2">
                                                     <div className="space-y-0.5">
-                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Dept. *</Label>
+                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Dept. *")}</Label>
                                                         <Select value={returnDepartment} onValueChange={setReturnDepartment}>
                                                             <SelectTrigger className="h-8 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] shadow-sm">
-                                                                <SelectValue placeholder="Dept..." />
+                                                                <SelectValue placeholder={t("Assign Dept...")} />
                                                             </SelectTrigger>
                                                             <SelectContent className="rounded-xl border-none shadow-2xl max-h-[200px]">
                                                                 {departments.map(d => <SelectItem key={d.id} value={d.id} className="text-xs py-2">{d.name}</SelectItem>)}
@@ -925,10 +927,10 @@ function BulkProcessContent() {
                                                         </Select>
                                                     </div>
                                                     <div className="space-y-0.5">
-                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Floor *</Label>
+                                                        <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Floor *")}</Label>
                                                         <Select value={returnFloor} onValueChange={setReturnFloor}>
                                                             <SelectTrigger className="h-8 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] shadow-sm">
-                                                                <SelectValue placeholder="Floor..." />
+                                                                <SelectValue placeholder={t("Floor *")} />
                                                             </SelectTrigger>
                                                             <SelectContent className="rounded-xl border-none shadow-2xl max-h-[200px]">
                                                                 {floors.map(f => <SelectItem key={f.id} value={f.id} className="text-xs py-2">{f.name}</SelectItem>)}
@@ -937,19 +939,19 @@ function BulkProcessContent() {
                                                     </div>
                                                 </div>
                                                 <div className="space-y-0.5">
-                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Evidence Capture</Label>
+                                                    <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Evidence Capture")}</Label>
                                                     <input type="file" ref={checkinFileRef} className="hidden" onChange={(e) => setCheckinFile(e.target.files?.[0] || null)} accept="image/*" />
                                                     <Button variant="outline" type="button" onClick={() => checkinFileRef.current?.click()} className="w-full h-8 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-[11px] justify-start border-dashed hover:border-solid hover:bg-white transition-all shadow-sm">
                                                         <ImageIcon className="mr-2 h-3.5 w-3.5 opacity-40 text-primary" />
-                                                        <span className="truncate">{checkinFile ? checkinFile.name : "Log Condition Photo"}</span>
+                                                        <span className="truncate">{checkinFile ? checkinFile.name : t("Log Condition Photo")}</span>
                                                     </Button>
                                                 </div>
                                             </div>
 
                                             <div className="space-y-0.5">
-                                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Recovery Remarks</Label>
+                                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Recovery Remarks")}</Label>
                                                 <Textarea
-                                                    placeholder="Context for return..."
+                                                    placeholder={t("Context for return...")}
                                                     className="min-h-[40px] bg-slate-50/50 border-slate-200 rounded-xl font-medium focus:bg-white transition-all text-xs resize-none p-3 shadow-inner"
                                                     value={checkinNotes}
                                                     onChange={(e) => setCheckinNotes(e.target.value)}
@@ -958,7 +960,7 @@ function BulkProcessContent() {
 
                                             <Button onClick={handleBulkCheckin} disabled={isSubmitting || checkinQueue.length === 0} className="w-full h-10 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-[0.2em] shadow-xl active:scale-95 transition-all mt-1">
                                                 {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                                                Confirm {checkinQueue.length} Returns
+                                                {t("Confirm {count} Returns").replace("{count}", String(checkinQueue.length))}
                                             </Button>
                                         </CardContent>
                                     </Card>
@@ -968,16 +970,16 @@ function BulkProcessContent() {
                                 <div className="lg:col-span-2 space-y-5">
                                     <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
                                         <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-3 px-8 flex flex-row items-center justify-between">
-                                            <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Recovery Queue ({checkinQueue.length})</CardTitle>
+                                            <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500">{t("Recovery Queue ({count})").replace("{count}", String(checkinQueue.length))}</CardTitle>
                                         </CardHeader>
                                         <CardContent className="p-0">
                                             <div className="overflow-x-auto">
                                                 <Table>
                                                     <TableHeader className="bg-slate-50/50 h-10">
                                                         <TableRow className="hover:bg-transparent border-b border-slate-100">
-                                                            <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Identity</TableHead>
-                                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Current Custodian</TableHead>
-                                                            <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">Execution</TableHead>
+                                                            <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t("Identity")}</TableHead>
+                                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t("Current Custodian")}</TableHead>
+                                                            <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase text-center">{t("Execution")}</TableHead>
                                                         </TableRow>
                                                     </TableHeader>
                                                     <TableBody>
@@ -1010,7 +1012,7 @@ function BulkProcessContent() {
                                                             </TableRow>
                                                         ))}
                                                         {checkinQueue.length === 0 && (
-                                                            <TableRow><TableCell colSpan={3} className="h-48 text-center text-muted-foreground italic font-medium">To use this tab, scan items that are currently deployed to staff.</TableCell></TableRow>
+                                                            <TableRow><TableCell colSpan={3} className="h-48 text-center text-muted-foreground italic font-medium">{t("To use this tab, scan items that are currently deployed to staff.")}</TableCell></TableRow>
                                                         )}
                                                     </TableBody>
                                                 </Table>

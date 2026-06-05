@@ -58,6 +58,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 import { Textarea } from '@/components/ui/textarea';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const formatWithCommas = (value: string | number | undefined | null) => {
   if (value === undefined || value === null || value === '') return '';
@@ -93,6 +94,7 @@ const formSchema = z.object({
 type CreateInventoryPartFormValues = z.infer<typeof formSchema>;
 
 export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () => void }) {
+  const { t } = useLanguage();
   const { toast } = useToast();
   const [categories, setAllCategories] = useState<Category[]>([]);
   const [allGroups, setAllGroups] = useState<Group[]>([]);
@@ -327,7 +329,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
               <ImageIcon className="h-3.5 w-3.5 text-primary"/>
-              Inventory Identity & Media
+              {t('Inventory Identity & Media')}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
@@ -335,7 +337,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                 <FormItem className="mb-8">
                   <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
                     <ImageIcon className="h-3.5 w-3.5" />
-                    Reference Photo
+                    {t('Reference Photo')}
                   </FormLabel>
                   <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
                   <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 mt-2">
@@ -350,16 +352,16 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                       <div className="flex wrap items-center gap-2">
                         <Button type="button" variant="outline" onClick={handleUploadClick} disabled={isUploading} size="sm" className="rounded-xl h-10 border-slate-200 font-bold text-[10px] uppercase tracking-widest px-5">
                           {isUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" /> : <Upload className="mr-2 h-3.5 w-3.5" />}
-                          {field.value ? 'Replace' : 'Upload Image'}
+                          {field.value ? t('Replace') : t('Upload Image')}
                         </Button>
                         {field.value && (
                           <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-destructive/5 rounded-xl h-10 font-bold text-[10px] uppercase tracking-widest px-5" onClick={() => field.onChange('')}>
-                            <Trash2 className="mr-2 h-3.5 w-3.5" />Remove
+                            <Trash2 className="mr-2 h-3.5 w-3.5" />{t('Remove')}
                           </Button>
                         )}
                       </div>
                       <p className="text-[10px] text-slate-400 font-medium max-w-[240px] leading-relaxed">
-                        Attach a photo of the inventory item for clear visual recognition.
+                        {t('Attach a photo of the inventory item for clear visual recognition.')}
                       </p>
                     </div>
                   </div>
@@ -370,21 +372,21 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   <FormField control={form.control} name="project_id" render={({ field }) => (
                     <FormItem className="flex flex-col">
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Briefcase className="h-3.5 w-3.5" />Budget/Project</FormLabel>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Briefcase className="h-3.5 w-3.5" />{t('Budget/Project')}</FormLabel>
                       <Popover open={projectPopoverOpen} onOpenChange={setProjectPopoverOpen}>
                         <PopoverTrigger asChild>
                           <FormControl>
                             <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                              <span className="truncate">{field.value ? projects.find(p => p.id === field.value)?.name : "General / Internal"}</span>
+                              <span className="truncate">{field.value ? projects.find(p => p.id === field.value)?.name : t('General / Internal')}</span>
                               <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
                         <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
                           <Command>
-                            <CommandInput placeholder="Search project..." className="h-10" />
+                            <CommandInput placeholder={t('Search project...')} className="h-10" />
                             <CommandList>
-                              <CommandEmpty>No project found.</CommandEmpty>
+                              <CommandEmpty>{t('No project found.')}</CommandEmpty>
                               <CommandGroup>
                                 {projects.map(p => (
                                   <CommandItem key={p.id} value={p.name} onSelect={() => { field.onChange(p.id); setProjectPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
@@ -403,21 +405,21 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
 
                   <FormField control={form.control} name="category_id" render={({ field }) => (
                     <FormItem className="flex flex-col">
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Tag className="h-3.5 w-3.5" />Classification</FormLabel>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Tag className="h-3.5 w-3.5" />{t('Classification')}</FormLabel>
                       <Popover open={categoryPopoverOpen} onOpenChange={setCategoryPopoverOpen}>
                         <PopoverTrigger asChild>
                           <FormControl>
                             <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                              <span className="truncate">{field.value ? categories.find(c => c.id === field.value)?.name : "Select category"}</span>
+                              <span className="truncate">{field.value ? categories.find(c => c.id === field.value)?.name : t('Select category')}</span>
                               <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
                         <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
                           <Command>
-                            <CommandInput placeholder="Search category..." className="h-10" />
+                            <CommandInput placeholder={t('Search category...')} className="h-10" />
                             <CommandList>
-                              <CommandEmpty>No category found.</CommandEmpty>
+                              <CommandEmpty>{t('No category found.')}</CommandEmpty>
                               <CommandGroup>
                                 {categories.map(c => (
                                   <CommandItem key={c.id} value={c.name} onSelect={() => { handleCategoryChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
@@ -436,21 +438,21 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                   
                   <FormField control={form.control} name="group_id" render={({ field }) => (
                     <FormItem className="flex flex-col">
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Package className="h-3.5 w-3.5" />Inventory Group *</FormLabel>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Package className="h-3.5 w-3.5" />{t('Inventory Group')} *</FormLabel>
                       <Popover open={groupPopoverOpen} onOpenChange={setGroupPopoverOpen}>
                         <PopoverTrigger asChild>
                           <FormControl>
                             <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")} disabled={!watchedCategoryId}>
-                              <span className="truncate">{field.value ? allGroups.find(g => g.id === field.value)?.name : (watchedCategoryId ? "Select group" : "Pick category first")}</span>
+                              <span className="truncate">{field.value ? allGroups.find(g => g.id === field.value)?.name : (watchedCategoryId ? t('Select group') : t('Pick category first'))}</span>
                               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
                         <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
                           <Command>
-                            <CommandInput placeholder="Search group..." className="h-10" />
+                            <CommandInput placeholder={t('Search group...')} className="h-10" />
                             <CommandList>
-                              <CommandEmpty>No group found.</CommandEmpty>
+                              <CommandEmpty>{t('No group found.')}</CommandEmpty>
                               <CommandGroup>
                                 {filteredGroups.map(g => (
                                   <CommandItem key={g.id} value={g.name} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
@@ -469,8 +471,8 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
 
                   <FormField control={form.control} name="item_name" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />Part Name *</FormLabel>
-                      <FormControl><Input {...field} placeholder="e.g. Ethernet Cable 2m" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />{t('Part Name')} *</FormLabel>
+                      <FormControl><Input {...field} placeholder={t('e.g. Ethernet Cable 2m')} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
@@ -479,12 +481,12 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                     <FormItem>
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
                         <Hash className="h-3.5 w-3.5" />
-                        Internal SKU / Code *
+                        {t('Internal SKU / Code')} *
                         {isGeneratingCode && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
                       </FormLabel>
                       <FormControl>
                         <div className="relative group">
-                          <Input {...field} value={field.value ?? ''} className="h-10 font-mono pr-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs" placeholder="AUTO-GENERATED" />
+                          <Input {...field} value={field.value ?? ''} className="h-10 pr-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs" placeholder={t('AUTO-GENERATED')} />
                           <Button 
                             type="button" 
                             variant="ghost" 
@@ -503,16 +505,16 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
 
                   <FormField control={form.control} name="brand" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />Brand</FormLabel>
-                      <FormControl><Input {...field} placeholder="e.g. Belden" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />{t('Brand')}</FormLabel>
+                      <FormControl><Input {...field} placeholder={t('e.g. Belden')} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
 
                   <FormField control={form.control} name="size" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Maximize className="h-3.5 w-3.5" />Size</FormLabel>
-                      <FormControl><Input {...field} placeholder="e.g. 2 Meters" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Maximize className="h-3.5 w-3.5" />{t('Size')}</FormLabel>
+                      <FormControl><Input {...field} placeholder={t('e.g. 2 Meters')} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
@@ -524,18 +526,18 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
               <Boxes className="h-3.5 w-3.5 text-primary"/>
-              Inventory Controls
+              {t('Inventory Controls')}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   <FormField control={form.control} name="uom_id" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Boxes className="h-3.5 w-3.5" />Unit of Measure *</FormLabel>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Boxes className="h-3.5 w-3.5" />{t('Unit of Measure')} *</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value || ''}>
                         <FormControl>
                           <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs">
-                            <SelectValue placeholder="Select UoM" />
+                            <SelectValue placeholder={t('Select UoM')} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -548,7 +550,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
 
                   <FormField control={form.control} name="opening_balance_quantity" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ClipboardList className="h-3.5 w-3.5" />Initial Stock Level</FormLabel>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ClipboardList className="h-3.5 w-3.5" />{t('Initial Stock Level')}</FormLabel>
                       <FormControl><Input type="number" {...field} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                       <FormMessage />
                     </FormItem>
@@ -556,8 +558,8 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
 
                   <FormField control={form.control} name="minimum_quantity" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />Reorder Threshold (Alert)</FormLabel>
-                      <FormControl><Input type="number" {...field} placeholder="Alert when below..." className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />{t('Reorder Threshold (Alert)')}</FormLabel>
+                      <FormControl><Input type="number" {...field} placeholder={t('Alert when below...')} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
@@ -565,18 +567,19 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
           </CardContent>
         </Card>
 
+
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
               <Banknote className="h-3.5 w-3.5 text-primary"/>
-              Financial Recognition
+              {t('Financial Recognition')}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               <div className="flex gap-0 items-end">
                 <FormField control={form.control} name="original_currency" render={({ field }) => (
                   <FormItem className="w-[80px] shrink-0">
-                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Curr.</FormLabel>
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />{t('Curr.')}</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl><SelectTrigger className="rounded-r-none border-r-0 h-10 bg-slate-50/50 border-slate-200 rounded-l-xl font-bold px-3 text-xs"><SelectValue /></SelectTrigger></FormControl>
                       <SelectContent className="rounded-xl border-none shadow-2xl">
@@ -589,7 +592,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
                 )} />
                 <FormField control={form.control} name="opening_balance_value" render={({ field }) => (
                   <FormItem className="flex-1">
-                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Total Opening Value</FormLabel>
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">{t('Total Opening Value')}</FormLabel>
                     <FormControl>
                       <Input 
                         type="text" 
@@ -610,7 +613,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
               {watchedCurrency !== 'USD' && (
                 <FormField control={form.control} name="exchange_rate" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><RefreshCw className="h-3.5 w-3.5" />Exchange Rate</FormLabel>
+                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><RefreshCw className="h-3.5 w-3.5" />{t('Exchange Rate')}</FormLabel>
                     <FormControl><Input {...field} value={formatWithCommas(field.value)} onChange={(e) => { const val = e.target.value.replace(/,/g, ''); if (val === '' || /^\d*\.?\d*$/.test(val)) field.onChange(val); }} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                     <FormMessage />
                   </FormItem>
@@ -619,7 +622,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
 
               <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Total Value (USD)</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />{t('Total Value (USD)')}</FormLabel>
                   <FormControl><Input readOnly value={formatWithCommas(field.value)} className="h-10 bg-primary/5 border-primary/10 rounded-xl font-bold px-4 text-xs text-primary shadow-inner"/></FormControl>
                   <FormMessage />
                 </FormItem>
@@ -627,7 +630,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
 
               <FormField control={form.control} name="unit_price_usd" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />Derived Unit Cost (USD)</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />{t('Derived Unit Cost (USD)')}</FormLabel>
                   <FormControl><Input readOnly value={formatWithCommas(field.value)} className="h-10 bg-success/5 border-success/10 rounded-xl font-bold px-4 text-xs text-success shadow-inner"/></FormControl>
                   <FormMessage />
                 </FormItem>
@@ -639,25 +642,25 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
             <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
               <User className="h-3.5 w-3.5 text-primary"/>
-              Audit & Archival Context
+              {t('Audit & Archival Context')}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
               <FormField control={form.control} name="recorded_by" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />Recorded By</FormLabel>
-                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="Handler Name" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><User className="h-3.5 w-3.5" />{t('Recorded By')}</FormLabel>
+                  <FormControl><Input {...field} value={field.value ?? ''} placeholder={t('Handler Name')} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
               <FormField control={form.control} name="record_date" render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Recorded Date</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />{t('Recorded Date')}</FormLabel>
                   <Popover open={recordDateOpen} onOpenChange={setRecordDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
-                          {field.value ? format(field.value, 'MMM do, yyyy') : <span>Pick a date</span>}
+                          {field.value ? format(field.value, 'MMM do, yyyy') : <span>{t('Pick a date')}</span>}
                           <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
                         </Button>
                       </FormControl>
@@ -674,26 +677,26 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
 
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
-            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-primary"/>Logistics Scope</CardTitle>
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-primary"/>{t('Logistics Scope')}</CardTitle>
           </CardHeader>
           <CardContent className="p-6">
               <FormField control={form.control} name="location_id" render={({ field }) => (
                 <FormItem className="flex flex-col max-w-sm">
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />Physical Site *</FormLabel>
+                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />{t('Physical Site')} *</FormLabel>
                   <Popover open={locationPopoverOpen} onOpenChange={setLocationPopoverOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                          <span className="truncate">{field.value ? locations.find(l => l.id === field.value)?.name : "Select site"}</span>
+                          <span className="truncate">{field.value ? locations.find(l => l.id === field.value)?.name : t('Select site')}</span>
                           <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
                     <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
                       <Command>
-                        <CommandInput placeholder="Search location..." className="h-10" />
+                        <CommandInput placeholder={t('Search location...')} className="h-10" />
                         <CommandList>
-                          <CommandEmpty>No location found.</CommandEmpty>
+                          <CommandEmpty>{t('No location found.')}</CommandEmpty>
                           <CommandGroup>
                             {locations.map(l => (
                               <CommandItem key={l.id} value={l.name} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }}>
@@ -714,12 +717,12 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
 
         <Card className={cn("border shadow-sm", cardStyle)}>
           <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
-            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2"><MessageSquare className="h-3.5 w-3.5 text-primary"/>Remarks & Notes</CardTitle>
+            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2"><MessageSquare className="h-3.5 w-3.5 text-primary"/>{t('Remarks & Notes')}</CardTitle>
           </CardHeader>
           <CardContent className="p-6">
               <FormField control={form.control} name="notes" render={({ field }) => (
                 <FormItem>
-                  <FormControl><Textarea placeholder="Any additional information about this asset..." className="min-h-[120px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs shadow-inner" {...field} value={field.value ?? ''}/></FormControl>
+                  <FormControl><Textarea placeholder={t('Any additional information about this asset...')} className="min-h-[120px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs shadow-inner" {...field} value={field.value ?? ''}/></FormControl>
                 </FormItem>
               )} />
           </CardContent>
@@ -728,7 +731,7 @@ export function CreateInventoryPartForm({ onPartCreated }: { onPartCreated: () =
         <div className="flex justify-end pt-4 pb-10">
             <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95 uppercase tracking-widest">
               {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              {isSubmitting ? 'Archiving Records...' : 'Save Inventory'}
+              {isSubmitting ? t('Archiving Records...') : t('Save Inventory')}
             </Button>
         </div>
       </form>

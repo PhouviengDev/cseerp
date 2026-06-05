@@ -39,6 +39,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 type ProcessItem = SparePart & {
     newQty: number;
@@ -49,6 +50,7 @@ type ProcessItem = SparePart & {
 };
 
 function BulkProcessContent() {
+    const { t } = useLanguage();
     const [session, setSession] = useState<AuthSession | null>(null);
     const [loading, setLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -317,9 +319,9 @@ function BulkProcessContent() {
                 {/* Header */}
                 <div className="space-y-2">
                     <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 mb-1">
-                        <Link href="/inventory" className="hover:text-primary transition-colors">Inventory</Link>
+                        <Link href="/inventory" className="hover:text-primary transition-colors">{t("Inventory")}</Link>
                         <ChevronRight className="h-3 w-3" />
-                        <span className="text-primary">Bulk Management</span>
+                        <span className="text-primary">{t("Bulk Management")}</span>
                     </div>
                     
                     <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
@@ -328,8 +330,8 @@ function BulkProcessContent() {
                                 <ArrowLeft className="h-4 w-4" />
                             </Button>
                             <div>
-                                <h1 className="text-xl font-serif font-bold text-slate-900 tracking-tight">Technical Multi-Process</h1>
-                                <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest">Batched handling for {items.length} inventory items.</p>
+                                <h1 className="text-xl font-serif font-bold text-slate-900 tracking-tight">{t("Technical Multi-Process")}</h1>
+                                <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest">{t("Batched handling for {count} inventory items.").replace("{count}", String(items.length))}</p>
                             </div>
                         </div>
                     </div>
@@ -343,10 +345,10 @@ function BulkProcessContent() {
                                 <Tabs value={processMode} onValueChange={(v: any) => setProcessMode(v)} className="w-full sm:w-[240px] shrink-0">
                                     <TabsList className="bg-slate-200/50 p-1 rounded-xl h-9 w-full">
                                         <TabsTrigger value="Receive" className="h-full flex-1 gap-2 px-2 sm:px-4 rounded-lg text-[9px] font-bold uppercase tracking-widest data-[state=active]:bg-success data-[state=active]:text-white">
-                                            <ArrowDownLeft className="h-3.5 w-3.5" /> Stock-In
+                                            <ArrowDownLeft className="h-3.5 w-3.5" /> {t("Stock-In")}
                                         </TabsTrigger>
                                         <TabsTrigger value="Issue" className="h-full flex-1 gap-2 px-2 sm:px-4 rounded-lg text-[9px] font-bold uppercase tracking-widest data-[state=active]:bg-destructive data-[state=active]:text-white">
-                                            <ArrowUpRight className="h-3.5 w-3.5" /> Stock-Out
+                                            <ArrowUpRight className="h-3.5 w-3.5" /> {t("Stock-Out")}
                                         </TabsTrigger>
                                     </TabsList>
                                 </Tabs>
@@ -357,7 +359,7 @@ function BulkProcessContent() {
                                             <div className="relative w-full">
                                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                                                 <Input 
-                                                    placeholder="Search to add part (Code, Name)..." 
+                                                    placeholder={t("Search to add part (Code, Name)...")} 
                                                     value={searchQuery}
                                                     onChange={(e) => handleSearchInput(e.target.value)}
                                                     onFocus={(e) => handleSearchInput(e.target.value)}
@@ -374,11 +376,11 @@ function BulkProcessContent() {
                                             <Command className="bg-white" shouldFilter={false}>
                                                 <CommandList>
                                                     {isSearching ? (
-                                                        <div className="p-4 flex items-center justify-center text-xs text-slate-500 font-medium whitespace-pre-wrap"><Loader2 className="h-4 w-4 animate-spin mr-2" /> Searching database...</div>
+                                                        <div className="p-4 flex items-center justify-center text-xs text-slate-500 font-medium whitespace-pre-wrap"><Loader2 className="h-4 w-4 animate-spin mr-2" /> {t("Searching database...")}</div>
                                                     ) : searchResults.length === 0 && searchQuery.length >= 2 ? (
-                                                        <CommandEmpty className="py-6 text-center text-xs text-slate-500 font-medium">No identical records found.</CommandEmpty>
+                                                        <CommandEmpty className="py-6 text-center text-xs text-slate-500 font-medium">{t("No identical records found.")}</CommandEmpty>
                                                     ) : (
-                                                        <CommandGroup heading="Matching Results">
+                                                        <CommandGroup heading={t("Matching Results")}>
                                                             {searchResults.map((result) => (
                                                                 <CommandItem 
                                                                     key={result.id} 
@@ -391,7 +393,7 @@ function BulkProcessContent() {
                                                                     </div>
                                                                     <div className="flex flex-col flex-1 min-w-0">
                                                                         <span className="text-xs font-bold text-slate-900 group-hover:text-primary transition-colors line-clamp-1">{result.item_name}</span>
-                                                                        <span className="text-[9px] font-mono font-bold text-slate-400 uppercase">TAG: {result.item_code} • {result.locations?.name || 'N/A'}</span>
+                                                                        <span className="text-[9px] font-mono font-bold text-slate-400 uppercase tracking-tighter">TAG: {result.item_code} • {result.locations?.name || 'N/A'}</span>
                                                                     </div>
                                                                 </CommandItem>
                                                             ))}
@@ -412,7 +414,7 @@ function BulkProcessContent() {
                             <div className="flex sm:hidden w-full relative">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                                 <Input 
-                                    placeholder="Search to add part..." 
+                                    placeholder={t("Search to add part (Code, Name)...")} 
                                     value={searchQuery}
                                     onChange={(e) => handleSearchInput(e.target.value)}
                                     className="pl-9 h-9 border-none shadow-sm rounded-xl text-xs bg-slate-100 font-bold placeholder:text-slate-400 focus-visible:ring-primary/20 w-full"
@@ -431,14 +433,14 @@ function BulkProcessContent() {
                         </CardHeader>
                         <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                             <div className="space-y-1.5">
-                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Responsible Handler</Label>
+                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Responsible Handler")}</Label>
                                 <div className="relative">
                                     <User className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-300" />
                                     <Input value={globalHandler} onChange={e => setGlobalHandler(e.target.value)} className="h-10 pl-10 bg-slate-50 border-none rounded-xl text-xs font-bold" />
                                 </div>
                             </div>
                             <div className="space-y-1.5">
-                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Event Date</Label>
+                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Event Date")}</Label>
                                 <Popover open={dateOpen} onOpenChange={setDateOpen}>
                                     <PopoverTrigger asChild>
                                         <Button variant="outline" className="w-full h-10 bg-slate-50 border-none rounded-xl font-bold text-xs justify-start shadow-inner">
@@ -452,10 +454,10 @@ function BulkProcessContent() {
                                 </Popover>
                             </div>
                             <div className="space-y-1.5">
-                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Site Location *</Label>
+                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Site Location *")}</Label>
                                 <Select value={globalLocation} onValueChange={setGlobalLocation}>
                                     <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs shadow-inner">
-                                        <SelectValue placeholder="Pick a location..." />
+                                        <SelectValue placeholder={t("Pick a location...")} />
                                     </SelectTrigger>
                                     <SelectContent className="rounded-xl border-none shadow-2xl max-h-[200px]">
                                         {locations.map(l => <SelectItem key={l.id} value={l.id} className="text-xs py-2.5">{l.name}</SelectItem>)}
@@ -463,13 +465,13 @@ function BulkProcessContent() {
                                 </Select>
                             </div>
                             <div className="space-y-1.5">
-                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Associated Project</Label>
+                                <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t("Associated Project")}</Label>
                                 <Select value={globalProject} onValueChange={setGlobalProject}>
                                     <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs shadow-inner">
-                                        <SelectValue placeholder="None / Internal" />
+                                        <SelectValue placeholder={t("None / Internal")} />
                                     </SelectTrigger>
                                     <SelectContent className="rounded-xl border-none shadow-2xl">
-                                        <SelectItem value="none" className="text-xs">None / Internal</SelectItem>
+                                        <SelectItem value="none" className="text-xs">{t("None / Internal")}</SelectItem>
                                         {projects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs py-2.5">{p.name}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
@@ -480,20 +482,20 @@ function BulkProcessContent() {
                     {/* Items Grid */}
                     <Card className="rounded-[2rem] border-none shadow-xl bg-white overflow-hidden">
                         <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-3 px-8">
-                            <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Batch Queue ({items.length})</CardTitle>
+                            <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-500">{t("Batch Queue ({count})").replace("{count}", String(items.length))}</CardTitle>
                         </CardHeader>
                         <CardContent className="p-0">
                             <div className="overflow-x-auto">
                                 <Table>
                                     <TableHeader className="bg-slate-50/50 h-12">
                                         <TableRow className="hover:bg-transparent border-b border-slate-100">
-                                            <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">Identity</TableHead>
-                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Remaining</TableHead>
-                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Batch Quantity</TableHead>
-                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">Unit Price (USD)</TableHead>
-                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Notes / Recipient</TableHead>
-                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Recipient Dept.</TableHead>
-                                            <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">Remove</TableHead>
+                                            <TableHead className="px-8 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t("Identity")}</TableHead>
+                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t("Remaining")}</TableHead>
+                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t("Batch Quantity")}</TableHead>
+                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t("Unit Price (USD)")}</TableHead>
+                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t("Notes / Recipient")}</TableHead>
+                                            <TableHead className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t("Recipient Dept.")}</TableHead>
+                                            <TableHead className="text-right pr-10 text-[10px] font-bold tracking-widest text-slate-400 uppercase">{t("Remove")}</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
@@ -515,7 +517,7 @@ function BulkProcessContent() {
                                                     <TableCell className="text-center">
                                                         <div className="flex flex-col items-center">
                                                             <span className="text-xs font-bold text-slate-900">{item.remaining_quantity ?? 0}</span>
-                                                            <span className="text-[9px] text-slate-400 font-bold uppercase">{item.uom?.name || 'Units'}</span>
+                                                            <span className="text-[9px] text-slate-400 font-bold uppercase">{item.uom?.name ? t(item.uom.name) : t("Units")}</span>
                                                         </div>
                                                     </TableCell>
                                                     <TableCell className="text-center px-4 min-w-[140px]">
@@ -543,7 +545,7 @@ function BulkProcessContent() {
                                                     </TableCell>
                                                     <TableCell className="px-4">
                                                         <Input 
-                                                            placeholder={processMode === 'Receive' ? "Batch notes..." : "Requested by / reason"} 
+                                                            placeholder={processMode === 'Receive' ? t("Batch notes...") : t("Requested by / reason")} 
                                                             className="h-10 bg-slate-50 border-none rounded-xl text-xs font-medium shadow-inner focus-visible:ring-primary/20" 
                                                             value={item.newRemarks} 
                                                             onChange={e => handleUpdateItem(item.id, 'newRemarks', e.target.value)} 
@@ -555,10 +557,10 @@ function BulkProcessContent() {
                                                             onValueChange={val => handleUpdateItem(item.id, 'newDeptId', val)}
                                                         >
                                                             <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl text-xs font-bold shadow-inner focus:ring-primary/20">
-                                                                <SelectValue placeholder="Assign Dept..." />
+                                                                <SelectValue placeholder={t("Assign Dept...")} />
                                                             </SelectTrigger>
                                                             <SelectContent className="rounded-xl border-none shadow-2xl">
-                                                                <SelectItem value="none" className="text-xs">Unassigned</SelectItem>
+                                                                <SelectItem value="none" className="text-xs">{t("Unassigned")}</SelectItem>
                                                                 {departments.map(d => (
                                                                     <SelectItem key={d.id} value={d.id} className="text-xs py-2.5">{d.name}</SelectItem>
                                                                 ))}
@@ -590,7 +592,7 @@ function BulkProcessContent() {
                             )}
                         >
                             {isSubmitting ? <Loader2 className="mr-3 h-5 w-5 animate-spin" /> : <Save className="mr-3 h-5 w-5" />}
-                            {isSubmitting ? 'Archiving Records...' : `Finalize ${items.length} ${processMode === 'Receive' ? 'Receipts' : 'Issuances'}`}
+                            {isSubmitting ? t("Saving...") : processMode === 'Receive' ? t("Finalize {count} Receipts").replace("{count}", String(items.length)) : t("Finalize {count} Issuances").replace("{count}", String(items.length))}
                         </Button>
                     </div>
                 </div>

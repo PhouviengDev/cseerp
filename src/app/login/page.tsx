@@ -56,13 +56,22 @@ export default function LoginPage() {
     <div className="flex min-h-screen w-full flex-col md:flex-row overflow-hidden bg-white font-sans selection:bg-blue-100 selection:text-blue-900">
       
       {/* Left Side: Branding and Welcome */}
-      <div className="flex w-full md:w-[42%] flex-col justify-between p-8 md:p-14 bg-white relative z-10">
-        
+      <div className="flex w-full md:w-[42%] flex-col justify-between p-8 md:p-14 relative z-10 overflow-hidden bg-slate-950 border-b md:border-b-0 md:border-r border-white/5">
+        {/* Colorful Hydropower Sunset Background Image */}
+        <img 
+          src="/hydropower-bg.png" 
+          alt="CS Energy Hydro-power Plant" 
+          className="absolute inset-0 h-full w-full object-cover opacity-50 scale-105 transition-all duration-1000 filter brightness-95 saturate-125 pointer-events-none select-none z-0"
+        />
+        {/* Sleek Gradient Overlay for Text Visibility */}
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-950/80 via-slate-950/70 to-slate-950/90 mix-blend-multiply z-0" />
+        <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500/10 via-transparent to-blue-500/10 z-0" />
+
         {/* Top SSO Logo */}
-        <div className="flex items-center gap-3">
-          <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 border-[2.5px] border-blue-600">
-            <div className="h-5 w-5 rounded-full border-[2.5px] border-blue-600 flex items-center justify-center">
-              <div className="h-1.5 w-1.5 rounded-full bg-blue-600" />
+        <div className="flex items-center gap-3 relative z-10">
+          <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white/10 backdrop-blur-md border-[2px] border-white/80 shadow-inner">
+            <div className="h-5 w-5 rounded-full border-[2px] border-white/80 flex items-center justify-center">
+              <div className="h-1.5 w-1.5 rounded-full bg-[#00c875] animate-pulse" />
             </div>
             {/* Target Cursor Icon Indicator */}
             <div 
@@ -72,28 +81,28 @@ export default function LoginPage() {
                 height: 0,
                 borderLeft: '5px solid transparent',
                 borderRight: '5px solid transparent',
-                borderBottom: '9px solid #2563eb'
+                borderBottom: '9px solid #00c875'
               }}
             />
           </div>
           <div>
-            <h2 className="text-xs font-black text-blue-900 uppercase tracking-tight leading-none">Single sign-on</h2>
-            <span className="text-[9px] font-black text-blue-500 uppercase tracking-widest leading-none">(SSO)</span>
+            <h2 className="text-xs font-bold text-white uppercase tracking-wider leading-none">Single sign-on</h2>
+            <span className="text-[9px] font-black text-cyan-400 uppercase tracking-widest leading-none">(SSO)</span>
           </div>
         </div>
 
         {/* Center Text */}
-        <div className="my-auto py-12 md:py-0">
-          <h1 className="text-3xl md:text-4xl font-extrabold text-[#1d52d9] tracking-tight uppercase">
+        <div className="my-auto py-12 md:py-0 relative z-10 space-y-3">
+          <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight uppercase drop-shadow-sm">
             WELCOME BACK !
           </h1>
-          <p className="text-base md:text-lg font-medium text-slate-500 mt-4 max-w-xs leading-snug">
+          <p className="text-sm md:text-base font-semibold text-slate-200/90 max-w-xs leading-relaxed">
             Enter your ID and Password to continue
           </p>
         </div>
 
-        {/* Empty placeholder for alignment */}
-        <div className="hidden md:block text-[10px] text-slate-400 font-medium">
+        {/* System Version */}
+        <div className="hidden md:block text-[10px] text-slate-400/90 font-bold tracking-wider relative z-10">
           ISA SYSTEM V 1.0
         </div>
       </div>

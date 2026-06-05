@@ -69,6 +69,16 @@
     @apply bg-background text-foreground;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
+  input:not(.font-mono),
+  textarea:not(.font-mono),
+  select:not(.font-mono),
+  button:not(.font-mono) {
+    font-family: var(--font-inter), var(--font-noto-sans-lao), sans-serif;
+  }
+  input:not(.font-mono)::placeholder,
+  textarea:not(.font-mono)::placeholder {
+    font-family: var(--font-inter), var(--font-noto-sans-lao), sans-serif;
+  }
 }
 
 @media print {
