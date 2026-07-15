@@ -75,12 +75,16 @@ function InspectionFormComponent() {
     
     const batchId = searchParams.get('batchId');
     const projectId = searchParams.get('projectId');
+    const fromProjectId = searchParams.get('fromProjectId');
+    const returnProjectId = fromProjectId || projectId;
+
+    const [campaigns, setCampaigns] = useState<{ id: string, name: string }[]>(inspectionBatches);
 
     const activeBatchName = useMemo(() => {
         if (!batchId) return 'Campaign Inspection';
-        const found = inspectionBatches.find(b => b.id === batchId);
+        const found = campaigns.find(b => b.id === batchId);
         return found ? found.name : 'Campaign Inspection';
-    }, [batchId]);
+    }, [batchId, campaigns]);
 
     // Form state
     const [assetFound, setAssetFound] = useState(true);
@@ -118,6 +122,17 @@ function InspectionFormComponent() {
                     setAsset(assetData as SparePart);
                     setCurrentMileage(assetData.mileage?.toString() || '');
                 }
+            }
+            
+            try {
+                const { data: dbBatches } = await supabase
+                    .from('inspection_batches')
+                    .select('id, name');
+                if (dbBatches && dbBatches.length > 0) {
+                    setCampaigns(dbBatches);
+                }
+            } catch (e) {
+                console.warn(e);
             }
             
             setLoading(false);
@@ -199,7 +214,7 @@ function InspectionFormComponent() {
             }
 
             toast({ title: "Success", description: "Inspection record saved successfully." });
-            router.push(`/inspections?batchId=${batchId}&projectId=${projectId}`);
+            router.push(`/inspections?batchId=${batchId}&projectId=${returnProjectId}`);
         } catch (error: any) {
             toast({ title: "Error", description: error.message || "An unexpected error occurred during submission.", variant: "destructive" });
             setIsSubmitting(false);
@@ -233,7 +248,7 @@ function InspectionFormComponent() {
                     <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.3em] text-slate-400 mb-1">
                         <Link href="/inspections" className="hover:text-primary transition-colors">Campaigns</Link>
                         <ChevronRight className="h-3 w-3" />
-                        <Link href={`/inspections?batchId=${batchId}&projectId=${projectId}`} className="hover:text-primary transition-colors">Audit</Link>
+                        <Link href={`/inspections?batchId=${batchId}&projectId=${returnProjectId}`} className="hover:text-primary transition-colors">Audit</Link>
                         <ChevronRight className="h-3 w-3" />
                         <span className="text-primary">Record</span>
                     </div>
@@ -241,7 +256,7 @@ function InspectionFormComponent() {
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                         <div className="flex items-center gap-4">
                             <Button variant="outline" size="icon" className="bg-white rounded-xl h-9 w-9 shadow-sm border-slate-200" asChild>
-                                <Link href={`/inspections?batchId=${batchId}&projectId=${projectId}`}>
+                                <Link href={`/inspections?batchId=${batchId}&projectId=${returnProjectId}`}>
                                    <ArrowLeft className="h-4 w-4" />
                                 </Link>
                             </Button>

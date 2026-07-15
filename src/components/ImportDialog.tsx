@@ -33,13 +33,11 @@ const ASSET_IMPORT_HEADERS = [
   'location_code', 'location_name', 'location_details', 'department_code', 'department_name', 'project_code', 
   'project_name', 'floor_code', 'floor_name', 'color_code', 'color_name', 'purchase_value', 
   'original_currency', 'purchase_date', 'receive_date', 'warranty_period', 'status', 
-  'condition', 'size', 'notes', 'asset_po_number', 'order_number', 'brand', 'vehicle_model', 
-  'license_plate', 'engine_no', 'vin', 'year', 'mileage', 'cpu', 'gpu', 'ram', 
-  'storage_size', 'screen_size', 'operating_system', 'equivalent_in_usd', 'exchange_rate', 'unit_of_measure', 'owner'
+  'condition', 'size', 'notes', 'asset_po_number', 'order_number', 'equivalent_in_usd', 'exchange_rate', 'unit_of_measure', 'owner'
 ];
 
 const NUMERIC_COLUMNS = [
-  'purchase_value', 'exchange_rate', 'equivalent_in_usd', 'warranty_period', 'year', 'mileage', 'useful_life', 'opening_balance_quantity', 'opening_balance_value', 'unit_price_usd'
+  'purchase_value', 'exchange_rate', 'equivalent_in_usd', 'warranty_period', 'useful_life', 'opening_balance_quantity', 'opening_balance_value', 'unit_price_usd'
 ];
 
 const DATE_COLUMNS = [
@@ -50,9 +48,7 @@ const PRIMITIVE_DB_COLUMNS = [
   'item_code', 'item_name', 'asset_name', 'serial_number', 'manufacturer', 'model_number',
   'purchase_value', 'original_currency', 'exchange_rate', 'equivalent_in_usd', 'purchase_date', 
   'receive_date', 'warranty_period', 'warranty_expiry', 'status', 'condition', 'size', 'notes', 
-  'asset_po_number', 'order_number', 'brand', 'vehicle_model', 'license_plate', 
-  'engine_no', 'vin', 'year', 'mileage', 'cpu', 'gpu', 'ram', 'storage_size', 
-  'screen_size', 'operating_system', 'location_details', 'useful_life', 'opening_balance_quantity', 'opening_balance_value', 'unit_price_usd', 'owner'
+  'asset_po_number', 'order_number', 'location_details', 'useful_life', 'opening_balance_quantity', 'opening_balance_value', 'unit_price_usd', 'owner'
 ];
 
 const HEADER_MAP: { [key: string]: string } = {
@@ -165,7 +161,10 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                     groups: new Map(grps?.map(g => [g.name!.toLowerCase(), g.id])),
                     locations: new Map(locs?.map(l => [l.name!.toLowerCase(), l.id])),
                     departments: new Map(depts?.map(d => [d.name!.toLowerCase(), d.id])),
-                    projects: new Map(projs?.map(p => [p.name!.toLowerCase(), p.id])),
+                    projects: new Map([
+                      ...(projs?.map(p => [p.name!.toLowerCase(), p.id]) || []),
+                      ...(projs?.filter(p => p.code).map(p => [p.code!.toLowerCase(), p.id]) || [])
+                    ]),
                     floors: new Map(flrs?.map(f => [f.name!.toLowerCase(), f.id])),
                     types: new Map(typs?.map(t => [t.name!.toLowerCase(), t.id])),
                     colors: new Map(clrs?.map(c => [c.name!.toLowerCase(), c.id])),
@@ -237,7 +236,7 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
                     if (locId) part.location_id = locId;
                     const deptId = getLookupId('department_name', lookup.departments);
                     if (deptId) part.department_id = deptId;
-                    const projId = getLookupId('project_name', lookup.projects);
+                    const projId = getLookupId('project_name', lookup.projects) || getLookupId('project_code', lookup.projects);
                     if (projId) part.project_id = projId;
                     const flrId = getLookupId('floor_name', lookup.floors);
                     if (flrId) part.floor_id = flrId;

@@ -67,6 +67,7 @@ export default function InspectionReportPage() {
   const [inspections, setInspections] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBatchId, setSelectedBatchId] = useState<string>('all');
+  const [campaigns, setCampaigns] = useState<{ id: string, name: string }[]>(inspectionBatches);
   const router = useRouter();
   const { toast } = useToast();
 
@@ -100,6 +101,17 @@ export default function InspectionReportPage() {
 
         if (error) throw error;
         setInspections(data || []);
+
+        try {
+          const { data: dbBatches } = await supabase
+            .from('inspection_batches')
+            .select('id, name');
+          if (dbBatches && dbBatches.length > 0) {
+            setCampaigns(dbBatches);
+          }
+        } catch (e) {
+          console.warn("Could not fetch inspection batches:", e);
+        }
       } catch (error) {
         toast({ title: 'Error', description: (error as Error).message, variant: 'destructive' });
       } finally {
@@ -141,7 +153,7 @@ export default function InspectionReportPage() {
 
     const exportData = filteredInspections.map(item => ({
       'Date': format(new Date(item.created_at), 'yyyy-MM-dd HH:mm'),
-      'Campaign': inspectionBatches.find(b => b.id === item.batch_id)?.name || 'N/A',
+      'Campaign': campaigns.find(b => b.id === item.batch_id)?.name || 'N/A',
       'Asset Code': item.asset_parts?.item_code || '',
       'Asset Name': item.asset_parts?.item_name || '',
       'Status': item.status,
@@ -281,7 +293,7 @@ export default function InspectionReportPage() {
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-none shadow-2xl">
                   <SelectItem value="all" className="text-xs">{t('All Campaigns')}</SelectItem>
-                  {inspectionBatches.map(batch => (
+                  {campaigns.map(batch => (
                     <SelectItem key={batch.id} value={batch.id} className="text-xs">{batch.name}</SelectItem>
                   ))}
                 </SelectContent>

@@ -70,11 +70,13 @@ function BulkInspectionContent() {
 
     const codes = useMemo(() => codesStr ? codesStr.split(',') : [], [codesStr]);
 
+    const [campaigns, setCampaigns] = useState<{ id: string, name: string }[]>(inspectionBatches);
+
     const activeBatchName = useMemo(() => {
         if (!batchId) return 'Campaign Inspection';
-        const found = inspectionBatches.find(b => b.id === batchId);
+        const found = campaigns.find(b => b.id === batchId);
         return found ? found.name : 'Campaign Inspection';
-    }, [batchId]);
+    }, [batchId, campaigns]);
 
     // Form state
     const [assetFound, setAssetFound] = useState(true);
@@ -111,6 +113,17 @@ function BulkInspectionContent() {
                 }
             }
             
+            try {
+                const { data: dbBatches } = await supabase
+                    .from('inspection_batches')
+                    .select('id, name');
+                if (dbBatches && dbBatches.length > 0) {
+                    setCampaigns(dbBatches);
+                }
+            } catch (e) {
+                console.warn(e);
+            }
+
             setLoading(false);
         };
         getSessionAndData();
