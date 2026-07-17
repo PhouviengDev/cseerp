@@ -533,27 +533,7 @@ export default function AssetDetailPage() {
                         </div>
                     </div>
 
-                    {categoryType === 'computer' && (
-                        <div className="mt-6 pt-4 border-t border-slate-50">
-                            <h4 className="font-bold text-[10px] uppercase tracking-[0.2em] text-slate-400 mb-4 flex items-center gap-2">
-                              <Cpu className="h-3.5 w-3.5" /> Technical Specifications
-                            </h4>
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                                <div className="space-y-3">
-                                    <div className="space-y-1"><p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Processor</p><p className="text-xs font-bold text-slate-900 flex items-center gap-2"><Cpu className="size-3.5 text-primary/40"/>{asset.cpu || '-'}</p></div>
-                                    <div className="space-y-1"><p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Graphics Unit</p><p className="text-xs font-bold text-slate-900 flex items-center gap-2"><Monitor className="size-3.5 text-primary/40"/>{asset.gpu || '-'}</p></div>
-                                </div>
-                                <div className="space-y-3">
-                                    <div className="space-y-1"><p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Memory Capacity</p><p className="text-xs font-bold text-slate-900 flex items-center gap-2"><Layers className="size-3.5 text-primary/40"/>{asset.ram || '-'}</p></div>
-                                    <div className="space-y-1"><p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Storage Type</p><p className="text-xs font-bold text-slate-900 flex items-center gap-2"><ImageIcon className="size-3.5 text-primary/40"/>{asset.storage_size || '-'}</p></div>
-                                </div>
-                                <div className="space-y-3">
-                                    <div className="space-y-1"><p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">OS Environment</p><p className="text-xs font-bold text-slate-900 flex items-center gap-2"><Settings className="size-3.5 text-primary/40"/>{asset.operating_system || '-'}</p></div>
-                                    <div className="space-y-1"><p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Screen Diameter</p><p className="text-xs font-bold text-slate-900 flex items-center gap-2"><Maximize className="size-3.5 text-primary/40"/>{asset.screen_size || '-'}</p></div>
-                                </div>
-                            </div>
-                        </div>
-                    )}
+
 
                     {categoryType === 'vehicle' && (
                         <div className="mt-6 pt-4 border-t border-slate-50">

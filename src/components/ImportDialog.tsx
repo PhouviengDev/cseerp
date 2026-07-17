@@ -28,12 +28,12 @@ interface ImportDialogProps {
 }
 
 const ASSET_IMPORT_HEADERS = [
-  'item_code', 'item_name', 'asset_name', 'serial_number', 'manufacturer', 'model_number', 
-  'category_code', 'category_name', 'group_code', 'group_name', 'type_code', 'type_name', 
-  'location_code', 'location_name', 'location_details', 'department_code', 'department_name', 'project_code', 
-  'project_name', 'floor_code', 'floor_name', 'color_code', 'color_name', 'purchase_value', 
-  'original_currency', 'purchase_date', 'receive_date', 'warranty_period', 'status', 
-  'condition', 'size', 'notes', 'asset_po_number', 'order_number', 'equivalent_in_usd', 'exchange_rate', 'unit_of_measure', 'owner'
+  'item_code', 'item_name', 'asset_description', 'additional_information',
+  'category_name', 'group_name', 'type_name', 
+  'location_name', 'location_details', 'department_name', 'project_name', 
+  'floor_name', 'color_name', 'purchase_value', 'original_currency', 'purchase_date', 
+  'receive_date', 'warranty_period', 'status', 'condition', 'size', 'notes', 
+  'asset_po_number', 'equivalent_in_usd', 'exchange_rate', 'owner', 'useful_life'
 ];
 
 const NUMERIC_COLUMNS = [
@@ -48,7 +48,8 @@ const PRIMITIVE_DB_COLUMNS = [
   'item_code', 'item_name', 'asset_name', 'serial_number', 'manufacturer', 'model_number',
   'purchase_value', 'original_currency', 'exchange_rate', 'equivalent_in_usd', 'purchase_date', 
   'receive_date', 'warranty_period', 'warranty_expiry', 'status', 'condition', 'size', 'notes', 
-  'asset_po_number', 'order_number', 'location_details', 'useful_life', 'opening_balance_quantity', 'opening_balance_value', 'unit_price_usd', 'owner'
+  'asset_po_number', 'order_number', 'location_details', 'useful_life', 'opening_balance_quantity', 'opening_balance_value', 'unit_price_usd', 'owner',
+  'asset_description', 'additional_information'
 ];
 
 const HEADER_MAP: { [key: string]: string } = {
@@ -74,7 +75,9 @@ const HEADER_MAP: { [key: string]: string } = {
   'useful_life_years': 'useful_life',
   'unit_cost': 'unit_price_usd',
   'custodian': 'owner',
-  'assigned_to': 'owner'
+  'assigned_to': 'owner',
+  'additional_infomation': 'additional_information',
+  'description': 'asset_description'
 };
 
 export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {

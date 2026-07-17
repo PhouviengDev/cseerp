@@ -127,6 +127,7 @@ const navGroups = [
           { href: '/data-manage/floors', label: 'Floors' },
           { href: '/data-manage/employees', label: 'Employees' },
           { href: '/data-manage/suppliers', label: 'Suppliers' },
+          { href: '/data-manage/colors', label: 'Colors' },
         ],
       },
       {
@@ -510,9 +511,9 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
         </div>
       </Sidebar>
  
-      <div className="flex flex-1 flex-col overflow-hidden h-screen bg-white">
+      <div className="flex flex-1 flex-col overflow-hidden h-screen bg-white min-w-0">
         <Header session={session} />
-        <SidebarInset className="flex-1 min-h-0 overflow-y-auto bg-[#F8FAFC] rounded-tl-[2.5rem] shadow-[inset_0_2px_10px_rgba(0,0,0,0.03)] border-t border-l border-slate-200/60">
+        <SidebarInset className="flex-1 min-h-0 min-w-0 overflow-y-auto bg-[#F8FAFC] rounded-tl-[2.5rem] shadow-[inset_0_2px_10px_rgba(0,0,0,0.03)] border-t border-l border-slate-200/60">
           {children}
         </SidebarInset>
       </div>

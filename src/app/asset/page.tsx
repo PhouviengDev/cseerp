@@ -125,53 +125,41 @@ import { useLanguage } from '@/contexts/LanguageContext';
 
 const initialColumnsList = [
     { id: 'image_url', label: 'Image', visible: true, sortable: false },
+    { id: 'project_name', label: 'Project Name', visible: true, sortable: true },
     { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
-    { id: 'status', label: 'Status', visible: true, sortable: true },
     { id: 'checkout_in', label: 'Checkout/In', visible: true, sortable: false },
-    { id: 'useful_life', label: 'Useful Life', visible: true, sortable: true },
-    { id: 'project_name', label: 'Project', visible: true, sortable: true },
-    { id: 'serial_number', label: 'Serial', visible: true, sortable: true },
-    { id: 'purchase_date', label: 'Purchase Date', visible: true, sortable: true },
-    { id: 'purchase_value', label: 'Purchase Cost', visible: true, sortable: true },
-    { id: 'exchange_rate', label: 'Exchange Rate', visible: true, sortable: true },
-    { id: 'equivalent_in_usd', label: 'COST USD', visible: true, sortable: true },
-    { id: 'warranty_period', label: 'Warranty Period (Months)', visible: true, sortable: true },
-    { id: 'warranty_expiry', label: 'Warranty Expiry', visible: true, sortable: true },
-    { id: 'type_name', label: 'Type', visible: true, sortable: true },
-    { id: 'category_name', label: 'Category', visible: true, sortable: true },
-    { id: 'group_name', label: 'Group', visible: true, sortable: true },
-    { id: 'manufacturer', label: 'Manufacturer', visible: true, sortable: true },
-    { id: 'asset_po_number', label: 'Asset PO Number', visible: true, sortable: true },
-    { id: 'receive_date', label: 'Receive Date', visible: true, sortable: true },
-    { id: 'color_name', label: 'Color', visible: true, sortable: true },
-    { id: 'size', label: 'Size', visible: true, sortable: true },
-    { id: 'license_plate', label: 'License Plate', visible: true, sortable: true },
-    { id: 'engine_no', label: 'Engine No', visible: true, sortable: true },
-    { id: 'vin', label: 'VIN', visible: true, sortable: true },
-    { id: 'brand', label: 'Brand', visible: true, sortable: true },
-    { id: 'vehicle_model', label: 'Model', visible: true, sortable: true },
-    { id: 'year', label: 'Year', visible: true, sortable: true },
-    { id: 'mileage', label: 'Mileage', visible: true, sortable: true },
-    { id: 'location_name', label: 'Location', visible: true, sortable: true },
+    { id: 'status', label: 'Status', visible: true, sortable: true },
+    { id: 'asset_description', label: 'Asset Description', visible: true, sortable: true },
+    { id: 'additional_information', label: 'Additional Information', visible: true, sortable: true },
+    { id: 'category_code', label: 'Category Code', visible: true, sortable: true },
+    { id: 'category_name', label: 'Category Name', visible: true, sortable: true },
+    { id: 'group_code', label: 'Group Code', visible: true, sortable: true },
+    { id: 'group_name', label: 'Group Name', visible: true, sortable: true },
+    { id: 'type_name', label: 'Type Name', visible: true, sortable: true },
+    { id: 'location_name', label: 'Location Name', visible: true, sortable: true },
     { id: 'location_details', label: 'Location Details', visible: true, sortable: true },
-    { id: 'notes', label: 'NOTES', visible: true, sortable: true },
-    { id: 'model_number', label: 'Model Number', visible: true, sortable: true },
-    { id: 'cpu', label: 'CPU', visible: true, sortable: true },
-    { id: 'gpu', label: 'GPU', visible: true, sortable: true },
-    { id: 'operating_system', label: 'OS', visible: true, sortable: true },
-    { id: 'ram', label: 'RAM', visible: true, sortable: true },
-    { id: 'screen_size', label: 'Screen Size', visible: true, sortable: true },
-    { id: 'storage_size', label: 'Storage', visible: true, sortable: true },
-    { id: 'floor_id', label: 'Floor', visible: true, sortable: true },
-    { id: 'department_id', label: 'Department', visible: true, sortable: true },
+    { id: 'department_name', label: 'Department Name', visible: true, sortable: true },
+    { id: 'floor_name', label: 'Floor Name', visible: true, sortable: true },
+    { id: 'color_name', label: 'Color Name', visible: true, sortable: true },
+    { id: 'purchase_value', label: 'Purchase Value', visible: true, sortable: true },
+    { id: 'original_currency', label: 'Original Currency', visible: true, sortable: true },
+    { id: 'receive_date', label: 'Receive Date', visible: true, sortable: true },
+    { id: 'warranty_period', label: 'Warranty Period', visible: true, sortable: true },
     { id: 'condition', label: 'Condition', visible: true, sortable: true },
+    { id: 'size', label: 'Size', visible: true, sortable: true },
+    { id: 'asset_po_number', label: 'Asset PO Number', visible: true, sortable: true },
+    { id: 'purchase_date', label: 'PO Date', visible: true, sortable: true },
+    { id: 'equivalent_in_usd', label: 'Equivalent In USD', visible: true, sortable: true },
+    { id: 'exchange_rate', label: 'Exchange Rate', visible: true, sortable: true },
     { id: 'owner', label: 'Owner', visible: true, sortable: true },
+    { id: 'useful_life', label: 'Useful Life', visible: true, sortable: true },
+    { id: 'notes', label: 'Notes', visible: true, sortable: true },
 ];
 
-const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v10';
-const COLUMN_WIDTHS_KEY = 'assetColumnWidths_v10';
-const COLUMN_TEMPLATES_KEY = 'assetColumnTemplates_v10';
+const COLUMN_STORAGE_KEY = 'assetColumnsOrder_v16';
+const COLUMN_WIDTHS_KEY = 'assetColumnWidths_v16';
+const COLUMN_TEMPLATES_KEY = 'assetColumnTemplates_v16';
 const VIEW_MODE_KEY = 'assetViewMode_v10';
 
 function AssetSkeleton() {
@@ -330,6 +318,10 @@ function AssetPageContent() {
       operating_system: 150, ram: 120, screen_size: 120, storage_size: 120,
       floor_id: 120, department_id: 150, condition: 120, owner: 150,
       id: 100, created_at: 150,
+      asset_description: 250, additional_information: 250, category_code: 120,
+      group_code: 120, type_code: 120, location_code: 120, department_code: 120,
+      department_name: 150, project_code: 120, floor_code: 120, floor_name: 120,
+      color_code: 100, original_currency: 100, unit_of_measure: 120,
   });
 
   const [savedViews, setSavedViews] = useState<any[]>([]);
@@ -573,6 +565,7 @@ function AssetPageContent() {
           groups (
             id,
             name,
+            code,
             useful_life,
             category_id,
             categories (
@@ -581,12 +574,13 @@ function AssetPageContent() {
               code
             )
           ),
-          locations (name),
-          types (name),
-          departments (name),
-          colors (name),
-          projects(name),
-          floors(name)
+          locations (name, code),
+          types (name, code),
+          departments (name, code),
+          colors (name, code),
+          projects(name, code),
+          floors(name, code),
+          uom(name, code)
         `)
         .order('created_at', { ascending: false });
 
@@ -639,12 +633,23 @@ function AssetPageContent() {
         const getNestedValue = (part: SparePart, column: string) => {
           switch(column) {
             case 'category_name': return part.groups?.categories?.name;
+            case 'category_code': return part.groups?.categories?.code;
             case 'group_name': return part.groups?.name;
+            case 'group_code': return part.groups?.code;
             case 'location_name': return part.locations?.name;
+            case 'location_code': return part.locations?.code;
             case 'type_name': return part.types?.name;
+            case 'type_code': return part.types?.code;
             case 'color_name': return (part as any).colors?.name;
-            case 'department_id': return part.departments?.name;
+            case 'color_code': return (part as any).colors?.code;
+            case 'department_name': return part.departments?.name;
+            case 'department_code': return part.departments?.code;
             case 'project_name': return part.projects?.name;
+            case 'project_code': return part.projects?.code;
+            case 'floor_name': return part.floors?.name;
+            case 'floor_code': return part.floors?.code;
+            case 'unit_of_measure': return (part as any).uom?.name;
+            case 'department_id': return part.departments?.name;
             case 'floor_id': return part.floors?.name;
             case 'status': return part.owner ? 'Deployed' : (part.status || 'Ready to Deploy');
             case 'useful_life': return part.useful_life || part.groups?.useful_life || 0;
@@ -749,7 +754,7 @@ function AssetPageContent() {
           supabase.from('asset_parts').select('*', { count: 'exact', head: true }).neq('status', 'Disposed'),
           supabase.from('asset_parts').select('*', { count: 'exact', head: true }).is('owner', null).neq('status', 'Disposed'),
           supabase.from('asset_parts').select('*', { count: 'exact', head: true }).not('owner', 'is', null).neq('status', 'Disposed'),
-          supabase.from('asset_parts').select(`*, image_url, groups (id, name, useful_life, category_id, categories (id, name, code)), locations (name), types (name), departments (name), colors (name), projects(name), floors(name)`).order('created_at', { ascending: false }).limit(50),
+          supabase.from('asset_parts').select(`*, image_url, groups (id, name, code, useful_life, category_id, categories (id, name, code)), locations (name, code), types (name, code), departments (name, code), colors (name, code), projects(name, code), floors(name, code), uom(name, code)`).order('created_at', { ascending: false }).limit(50),
           supabase.from('locations').select('*').order('name'),
           supabase.from('projects').select('*').order('name'),
           supabase.from('categories').select('*').eq('module', 'asset_parts').order('name'),
@@ -769,7 +774,7 @@ function AssetPageContent() {
 
         // Background progressive load full payload
         const { data: allData } = await supabase.from('asset_parts')
-            .select(`*, image_url, groups (id, name, useful_life, category_id, categories (id, name, code)), locations (name), types (name), departments (name), colors (name), projects(name), floors(name)`)
+            .select(`*, image_url, groups (id, name, code, useful_life, category_id, categories (id, name, code)), locations (name, code), types (name, code), departments (name, code), colors (name, code), projects(name, code), floors(name, code), uom(name, code)`)
             .order('created_at', { ascending: false });
         
         if (active && allData) {
@@ -801,12 +806,28 @@ function AssetPageContent() {
       case 'image_url': return <Link href={`/asset/${part.id}`} className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div></Link>;
       case 'item_code': return <Link href={`/asset/${part.id}`} className="font-bold text-foreground hover:text-primary transition-colors font-mono text-[10px] block text-center truncate">{part.item_code || 'N/A'}</Link>;
       case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words leading-tight px-2">{part.item_name || 'N/A'}</span>;
+      case 'asset_description': return <span className="text-[10px] block text-center whitespace-normal break-words px-2 leading-tight">{part.asset_description || '—'}</span>;
+      case 'additional_information': return <span className="text-[10px] block text-center whitespace-normal break-words px-2 leading-tight">{part.additional_information || '—'}</span>;
+      case 'category_code': return <span className="text-[10px] font-mono font-bold text-muted-foreground block text-center">{part.groups?.categories?.code || '—'}</span>;
       case 'category_name': return <span className="text-[10px] font-bold text-muted-foreground block text-center">{part.groups?.categories?.name || 'N/A'}</span>;
+      case 'group_code': return <span className="text-[10px] font-mono block text-center truncate px-2">{part.groups?.code || '—'}</span>;
       case 'group_name': return <span className="text-[10px] block text-center truncate px-2">{part.groups?.name || '—'}</span>;
+      case 'type_code': return <span className="text-[10px] font-mono block text-center truncate px-2">{part.types?.code || '—'}</span>;
       case 'type_name': return <span className="text-[10px] block text-center truncate px-2">{part.types?.name || '—'}</span>;
+      case 'location_code': return <span className="text-[10px] font-mono block text-center truncate px-2">{part.locations?.code || '—'}</span>;
+      case 'location_name': return <span className="text-[10px] font-medium flex items-center justify-center gap-1 truncate px-2"><MapPin className="h-3 w-3 text-muted-foreground" /> {part.locations?.name || 'N/A'}</span>;
+      case 'department_code': return <span className="text-[10px] font-mono block text-center truncate px-2">{part.departments?.code || '—'}</span>;
+      case 'department_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.departments?.name || '—'}</span>;
+      case 'project_code': return <span className="text-[10px] font-mono block text-center truncate px-2">{part.projects?.code || '—'}</span>;
       case 'project_name': return <span className="text-[10px] block text-center truncate px-2">{part.projects?.name || '—'}</span>;
+      case 'floor_code': return <span className="text-[10px] font-mono block text-center truncate px-2">{part.floors?.code || '—'}</span>;
+      case 'floor_name': return <span className="text-[10px] block text-center truncate px-2">{part.floors?.name || '—'}</span>;
+      case 'color_code': return <span className="text-[10px] font-mono block text-center truncate px-2">{(part as any).colors?.code || '—'}</span>;
+      case 'color_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).colors?.name || '—'}</span>;
       case 'floor_id': return <span className="text-[10px] block text-center truncate px-2">{part.floors?.name || '—'}</span>;
       case 'useful_life': return <span className="text-[10px] block text-center px-2">{part.useful_life || part.groups?.useful_life || '—'}</span>;
+      case 'original_currency': return <span className="text-[10px] block text-center truncate px-2">{part.original_currency || '—'}</span>;
+      case 'unit_of_measure': return <span className="text-[10px] block text-center truncate px-2">{(part as any).uom?.name || '—'}</span>;
       case 'purchase_date':
       case 'receive_date':
       case 'warranty_expiry':
@@ -832,11 +853,11 @@ function AssetPageContent() {
         );
       }
       case 'purchase_value': return <span className="font-mono text-[10px] block text-center">{part.purchase_value !== null ? formatCurrency(part.purchase_value, part.original_currency) : 'N/A'}</span>;
+      case 'exchange_rate': return <span className="font-mono text-[10px] block text-center">{part.exchange_rate !== null ? Number(part.exchange_rate).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 4 }) : '—'}</span>;
       case 'equivalent_in_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">{part.equivalent_in_usd !== null ? formatCurrency(part.equivalent_in_usd, 'USD') : 'N/A'}</span>;
       case 'owner': return <span className="text-[10px] font-bold text-primary block text-center truncate px-2">{part.owner || '—'}</span>;
       case 'location_name': return <span className="text-[10px] font-medium flex items-center justify-center gap-1 truncate px-2"><MapPin className="h-3 w-3 text-muted-foreground" /> {part.locations?.name || 'N/A'}</span>;
       case 'department_id': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.departments?.name || '—'}</span>;
-      case 'color_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).colors?.name || '—'}</span>;
       default: return <span className="text-[10px] block text-center whitespace-normal break-words px-2 leading-tight">{(part as any)[columnId] || '—'}</span>;
     }
   };
@@ -893,13 +914,24 @@ function AssetPageContent() {
       activeCols.forEach(col => {
         let val: any = (part as any)[col.id];
         if (col.id === 'category_name') val = part.groups?.categories?.name;
+        if (col.id === 'category_code') val = part.groups?.categories?.code;
         if (col.id === 'group_name') val = part.groups?.name;
+        if (col.id === 'group_code') val = part.groups?.code;
         if (col.id === 'project_name') val = part.projects?.name;
+        if (col.id === 'project_code') val = part.projects?.code;
         if (col.id === 'location_name') val = part.locations?.name;
+        if (col.id === 'location_code') val = part.locations?.code;
         if (col.id === 'type_name') val = part.types?.name;
+        if (col.id === 'type_code') val = part.types?.code;
+        if (col.id === 'department_name') val = part.departments?.name;
+        if (col.id === 'department_code') val = part.departments?.code;
+        if (col.id === 'floor_name') val = part.floors?.name;
+        if (col.id === 'floor_code') val = part.floors?.code;
+        if (col.id === 'color_name') val = (part as any).colors?.name;
+        if (col.id === 'color_code') val = (part as any).colors?.code;
+        if (col.id === 'unit_of_measure') val = (part as any).uom?.name;
         if (col.id === 'department_id') val = part.departments?.name;
         if (col.id === 'floor_id') val = part.floors?.name;
-        if (col.id === 'color_name') val = (part as any).colors?.name;
         if (col.id === 'status') val = part.owner ? 'Deployed' : (part.status || 'Ready to Deploy');
         
         const lowerId = col.id.toLowerCase();
@@ -928,7 +960,7 @@ function AssetPageContent() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-1.5 bg-[#F5F2ED] min-h-full">
+      <div className="p-4 sm:p-8 space-y-1.5 bg-[#F5F2ED] min-h-full w-full max-w-full min-w-0 overflow-x-hidden">
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
             <span>{t('Assets')}</span>

@@ -83,6 +83,8 @@ const formSchema = z.object({
   group_id: z.string().min(1, 'Group is required.'),
   item_code: z.string().optional().or(z.literal('')),
   item_name: z.string().min(2, 'Item Name must be at least 2 characters.'),
+  asset_description: z.string().optional().or(z.literal('')),
+  additional_information: z.string().optional().or(z.literal('')),
   image_url: z.string().url().optional().or(z.literal('')),
   category_id: z.string().optional(),
   type_id: z.string().optional(),
@@ -111,6 +113,7 @@ const formSchema = z.object({
   order_number: z.string().optional().or(z.literal('')),
   project_id: z.string().optional(),
   location_id: z.string().optional(),
+  location_name: z.string().optional().or(z.literal('')),
   location_details: z.string().optional(),
   department_id: z.string().optional(),
   floor_id: z.string().optional(),
@@ -157,7 +160,9 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
   const [projectPopoverOpen, setProjectPopoverOpen] = useState(false);
   const [typePopoverOpen, setTypePopoverOpen] = useState(false);
   const [colorPopoverOpen, setColorPopoverOpen] = useState(false);
+  const [colorSearch, setColorSearch] = useState('');
   const [conditionPopoverOpen, setConditionPopoverOpen] = useState(false);
+  const [conditionSearch, setConditionSearch] = useState('');
   const [locationPopoverOpen, setLocationPopoverOpen] = useState(false);
   const [floorPopoverOpen, setFloorPopoverOpen] = useState(false);
   const [departmentPopoverOpen, setDepartmentPopoverOpen] = useState(false);
@@ -167,7 +172,8 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
         item_name: '', item_code: '', image_url: '', category_id: '', group_id: '', type_id: '',
         color_id: '', owner: '', asset_po_number: '', purchase_value: 0, original_currency: 'USD',
         receive_date: new Date(), exchange_rate: 1, equivalent_in_usd: 0, notes: '', asset_name: '',
-        serial_number: '', order_number: '', project_id: '', location_id: '', department_id: '',
+        asset_description: '', additional_information: '',
+        serial_number: '', order_number: '', project_id: '', location_id: '', location_name: '', department_id: '',
         floor_id: '', status: 'Ready to Deploy', condition: '', size: '', cpu: '', gpu: '', operating_system: '',
         ram: '', screen_size: '', storage_size: '', brand: '', vehicle_model: '',
         license_plate: '', engine_no: '', vin: '', year: 0, mileage: 0, warranty_period: 0, useful_life: undefined,
@@ -184,6 +190,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
             else if (value !== null && value !== undefined) (clonedValues as any)[key] = value;
         }
     }
+    if (part.locations?.name) clonedValues.location_name = part.locations.name;
     if (part.groups?.category_id) clonedValues.category_id = part.groups.category_id;
     
     const effectiveUsefulLife = part.useful_life ?? part.groups?.useful_life;
@@ -396,9 +403,34 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const uuidFields = ['group_id', 'type_id', 'color_id', 'project_id', 'location_id', 'department_id', 'floor_id', 'category_id'];
+
+      let finalLocationId = values.location_id;
+      if (values.location_name?.trim()) {
+        const trimmedName = values.location_name.trim();
+        const existingLoc = locations.find(l => l.name.toLowerCase() === trimmedName.toLowerCase());
+        if (existingLoc) {
+          finalLocationId = existingLoc.id;
+        } else {
+          const code = trimmedName.toUpperCase().replace(/\s+/g, '-').slice(0, 10);
+          const { data: newLoc, error: insertLocError } = await supabase
+            .from('locations')
+            .insert({ name: trimmedName, code, user_id: user.id })
+            .select()
+            .single();
+          if (insertLocError) throw insertLocError;
+          if (newLoc) {
+            finalLocationId = newLoc.id;
+          }
+        }
+      } else {
+        finalLocationId = null;
+      }
+
+      const uuidFields = ['group_id', 'type_id', 'color_id', 'project_id', 'department_id', 'floor_id', 'category_id'];
+      const { location_name, ...restValues } = values;
       const submissionValues: any = {
-        ...values,
+        ...restValues,
+        location_id: finalLocationId,
         purchase_date: toDateString(values.purchase_date),
         receive_date: toDateString(values.receive_date),
         warranty_expiry: toDateString(values.warranty_expiry),
@@ -597,6 +629,20 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                       <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Dell Latitude 5420" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
                     </FormItem>
                   )} />
+
+                  <FormField control={form.control} name="asset_description" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />{t('Asset Description')}</FormLabel>
+                      <FormControl><Input {...field} value={field.value ?? ''} placeholder={t('e.g. High-performance developer laptop')} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
+
+                  <FormField control={form.control} name="additional_information" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />{t('Additional Information')}</FormLabel>
+                      <FormControl><Input {...field} value={field.value ?? ''} placeholder={t('e.g. Sent with bag and mouse')} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                    </FormItem>
+                  )} />
                   
                   <FormField control={form.control} name="item_code" render={({ field }) => (
                     <FormItem>
@@ -623,17 +669,11 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                     </FormItem>
                   )} />
 
-                  <FormField control={form.control} name="serial_number" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />{t('Serial Number')}</FormLabel>
-                      <FormControl><Input {...field} value={field.value ?? ''} placeholder={t('S/N or Service Tag')} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
-                    </FormItem>
-                  )} />
                   
                   <FormField control={form.control} name="color_id" render={({ field }) => (
                     <FormItem className="flex flex-col">
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Palette className="h-3.5 w-3.5" />{t('Visual Theme (Color)')}</FormLabel>
-                      <Popover open={colorPopoverOpen} onOpenChange={setColorPopoverOpen}>
+                      <Popover open={colorPopoverOpen} onOpenChange={(open) => { setColorPopoverOpen(open); if (!open) setColorSearch(''); }}>
                         <PopoverTrigger asChild>
                           <FormControl>
                             <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
@@ -644,12 +684,42 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                         </PopoverTrigger>
                         <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
                           <Command>
-                            <CommandInput placeholder="Search color..." className="h-10" />
+                            <CommandInput placeholder="Search color..." className="h-10" value={colorSearch} onValueChange={setColorSearch} />
                             <CommandList>
-                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No color found.</CommandEmpty>
+                              <CommandEmpty className="py-3 px-4 text-xs text-muted-foreground flex flex-col gap-2">
+                                <span className="text-center block">{t('No color found.')}</span>
+                                {colorSearch.trim() && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="w-full text-[10px] h-8 rounded-lg uppercase tracking-wider font-bold"
+                                    onClick={async () => {
+                                      const name = colorSearch.trim();
+                                      const code = name.toUpperCase().slice(0, 10);
+                                      const { data: newColor, error } = await supabase
+                                        .from('colors')
+                                        .insert({ name, code })
+                                        .select()
+                                        .single();
+                                      if (error) {
+                                        toast({ title: 'Error creating color', description: error.message, variant: 'destructive' });
+                                        return;
+                                      }
+                                      setColors(prev => [...prev, newColor]);
+                                      field.onChange(newColor.id);
+                                      setColorSearch('');
+                                      setColorPopoverOpen(false);
+                                      toast({ title: 'Color created successfully!' });
+                                    }}
+                                  >
+                                    + Add "{colorSearch.trim()}"
+                                  </Button>
+                                )}
+                              </CommandEmpty>
                               <CommandGroup>
                                 {colors.map(c => (
-                                  <CommandItem key={c.id} onSelect={() => { field.onChange(c.id); setColorPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <CommandItem key={c.id} value={c.name} onSelect={() => { field.onChange(c.id); setColorPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                     <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.id === field.value ? "opacity-100" : "opacity-0")} />
                                     {c.name}
                                   </CommandItem>
@@ -665,7 +735,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                   <FormField control={form.control} name="condition" render={({ field }) => (
                     <FormItem className="flex flex-col">
                       <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5" />{t('Initial State')}</FormLabel>
-                      <Popover open={conditionPopoverOpen} onOpenChange={setConditionPopoverOpen}>
+                      <Popover open={conditionPopoverOpen} onOpenChange={(open) => { setConditionPopoverOpen(open); if (!open) setConditionSearch(''); }}>
                         <PopoverTrigger asChild>
                           <FormControl>
                             <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
@@ -676,12 +746,43 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                         </PopoverTrigger>
                         <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
                           <Command>
-                            <CommandInput placeholder="Search condition..." className="h-10" />
+                            <CommandInput placeholder="Search condition..." className="h-10" value={conditionSearch} onValueChange={setConditionSearch} />
                             <CommandList>
-                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No condition found.</CommandEmpty>
+                              <CommandEmpty className="py-3 px-4 text-xs text-muted-foreground flex flex-col gap-2">
+                                <span className="text-center block">{t('No condition found.')}</span>
+                                {conditionSearch.trim() && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="w-full text-[10px] h-8 rounded-lg uppercase tracking-wider font-bold"
+                                    onClick={async () => {
+                                      const name = conditionSearch.trim();
+                                      const { data: { user } } = await supabase.auth.getUser();
+                                      if (!user) return;
+                                      const { data: newCond, error } = await supabase
+                                        .from('conditions')
+                                        .insert({ name, user_id: user.id })
+                                        .select()
+                                        .single();
+                                      if (error) {
+                                        toast({ title: 'Error creating condition', description: error.message, variant: 'destructive' });
+                                        return;
+                                      }
+                                      setConditions(prev => [...prev, newCond]);
+                                      field.onChange(newCond.name);
+                                      setConditionSearch('');
+                                      setConditionPopoverOpen(false);
+                                      toast({ title: 'Condition created successfully!' });
+                                    }}
+                                  >
+                                    + Add "{conditionSearch.trim()}"
+                                  </Button>
+                                )}
+                              </CommandEmpty>
                               <CommandGroup>
                                 {conditions.map(c => (
-                                  <CommandItem key={c.name} onSelect={() => { field.onChange(c.name); setConditionPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <CommandItem key={c.name} value={c.name} onSelect={() => { field.onChange(c.name); setConditionPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
                                     <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.name === field.value ? "opacity-100" : "opacity-0")} />
                                     {c.name}
                                   </CommandItem>
@@ -697,49 +798,9 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
           </CardContent>
         </Card>
 
-        {categoryType === 'computer' && (
-          <Card className={cn("border shadow-sm", cardStyle)}>
-            <CardHeader className="bg-primary/5 pb-4 border-b border-primary/10">
-              <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-primary flex items-center gap-2">
-                <Monitor className="h-3.5 w-3.5"/>
-                Technical Specifications
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              <FormField control={form.control} name="cpu" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Cpu className="h-3.5 w-3.5" />CPU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Intel i7-1185G7" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
-              <FormField control={form.control} name="ram" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Layers className="h-3.5 w-3.5" />RAM</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 16GB DDR4" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
-              <FormField control={form.control} name="storage_size" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><HardDrive className="h-3.5 w-3.5" />Storage</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 512GB NVMe SSD" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
-              <FormField control={form.control} name="gpu" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Cpu className="h-3.5 w-3.5" />GPU</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Intel Iris Xe" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
-              <FormField control={form.control} name="screen_size" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Maximize className="h-3.5 w-3.5" />Display</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 14-inch" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
-              <FormField control={form.control} name="operating_system" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Settings className="h-3.5 w-3.5" />OS Environment</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Windows 11 Pro" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
-            </CardContent>
-          </Card>
-        )}
 
-        {categoryType === 'vehicle' && (
-          <Card className={cn("border shadow-sm", cardStyle)}>
-            <CardHeader className="bg-amber-500/5 pb-4 border-b border-amber-500/10">
-              <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-amber-700 flex items-center gap-2">
-                <Car className="h-3.5 w-3.5"/>
-                Fleet Details
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              <FormField control={form.control} name="brand" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Car className="h-3.5 w-3.5" />Brand</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Toyota" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
-              <FormField control={form.control} name="vehicle_model" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Car className="h-3.5 w-3.5" />Model</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Hilux Revo" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
-              <FormField control={form.control} name="license_plate" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />License Plate</FormLabel><FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. ກກ 1234" className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
-              <FormField control={form.control} name="engine_no" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />Engine No</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
-              <FormField control={form.control} name="vin" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />VIN / Chassis</FormLabel><FormControl><Input {...field} value={field.value ?? ''} className="h-10 font-mono bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
-              <FormField control={form.control} name="year" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />Mfg. Year</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? 0} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl></FormItem>)} />
-              <FormField control={form.control} name="mileage" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Gauge className="h-3.5 w-3.5" />Odometer (km)</FormLabel>
-                  <FormControl><Input type="number" {...field} value={field.value ?? 0} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
-                </FormItem>
-              )} />
-            </CardContent>
-          </Card>
-        )}
+
+
 
         {categoryType === 'general' && (
           <Card className={cn("border shadow-sm", cardStyle)}>
@@ -948,35 +1009,12 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              <FormField control={form.control} name="location_id" render={({ field }) => (
-                <FormItem className="flex flex-col">
+              <FormField control={form.control} name="location_name" render={({ field }) => (
+                <FormItem>
                   <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />{t('Storage Location')}</FormLabel>
-                  <Popover open={locationPopoverOpen} onOpenChange={setLocationPopoverOpen}>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                          <span className="truncate">{field.value ? locations.find(l => l.id === field.value)?.name : t('Select location')}</span>
-                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
-                      <Command>
-                        <CommandInput placeholder={t('Search location...')} className="h-10" />
-                        <CommandList>
-                          <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No location found.</CommandEmpty>
-                          <CommandGroup>
-                            {locations.map(l => (
-                              <CommandItem key={l.id} onSelect={() => { field.onChange(l.id); setLocationPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
-                                <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", l.id === field.value ? "opacity-100" : "opacity-0")} />
-                                {l.name}
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
+                  <FormControl>
+                    <Input placeholder={t('Enter storage location...')} {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs" />
+                  </FormControl>
                 </FormItem>
               )} />
               <FormField control={form.control} name="floor_id" render={({ field }) => (

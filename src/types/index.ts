@@ -204,6 +204,9 @@ export interface SparePart {
   item_name?: string;
   image_url?: string;
   
+  asset_description?: string;
+  additional_information?: string;
+  
   group_id?: string;
   category_id?: string;
   subgroup_id?: string;

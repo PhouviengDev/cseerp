@@ -127,6 +127,7 @@ const allMenuItems = [
           { href: '/data-manage/floors', label: 'Floors' },
           { href: '/data-manage/employees', label: 'Employees' },
           { href: '/data-manage/suppliers', label: 'Suppliers' },
+          { href: '/data-manage/colors', label: 'Colors' },
         ],
       },
       {
