@@ -256,10 +256,9 @@ export function CheckinForm({ part, onCheckin, tableName }: CheckinFormProps) {
                       <SelectTrigger className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"><SelectValue placeholder="Assess return condition" /></SelectTrigger>
                     </FormControl>
                     <SelectContent className="rounded-xl border-none shadow-2xl">
-                      <SelectItem value="new" className="text-xs py-2.5">New — Mint</SelectItem>
-                      <SelectItem value="good" className="text-xs py-2.5">Good — Normal Wear</SelectItem>
-                      <SelectItem value="fair" className="text-xs py-2.5">Fair — Functional Wear</SelectItem>
-                      <SelectItem value="damaged" className="text-xs py-2.5">Damaged — Needs Attention</SelectItem>
+                      <SelectItem value="Good" className="text-xs py-2.5">Good</SelectItem>
+                      <SelectItem value="Old" className="text-xs py-2.5">Old</SelectItem>
+                      <SelectItem value="Broken" className="text-xs py-2.5">Broken</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />

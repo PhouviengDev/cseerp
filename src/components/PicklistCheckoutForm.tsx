@@ -342,10 +342,9 @@ export function PicklistCheckoutForm() {
                               <SelectTrigger><SelectValue placeholder="Select Asset Conditions" /></SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                              <SelectItem value="new">New</SelectItem>
-                              <SelectItem value="good">Good</SelectItem>
-                              <SelectItem value="fair">Fair</SelectItem>
-                              <SelectItem value="damaged">Damaged</SelectItem>
+                              <SelectItem value="Good">Good</SelectItem>
+                              <SelectItem value="Old">Old</SelectItem>
+                              <SelectItem value="Broken">Broken</SelectItem>
                               </SelectContent>
                           </Select>
                           <FormMessage />

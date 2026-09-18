@@ -58,7 +58,12 @@ import {
   Briefcase,
   Clock,
   ChevronsUpDown,
-  Check
+  ChevronDown,
+  Check,
+  Boxes,
+  FileText,
+  X,
+  PlusCircle,
 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { format, addMonths, isValid } from 'date-fns';
@@ -134,11 +139,12 @@ interface CreatePartFormProps {
   onPartCreated: () => void;
   tableName: 'spare_parts' | 'inventory_parts' | 'asset_parts';
   partToClone?: SparePart | null;
+  onClose?: () => void;
 }
 
-export function CreatePartForm({ onPartCreated, tableName, partToClone }: CreatePartFormProps) {
+export function CreatePartForm({ onPartCreated, tableName, partToClone, onClose }: CreatePartFormProps) {
   const { toast } = useToast();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [allCategories, setAllCategories] = useState<Category[]>([]);
   const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -368,8 +374,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
 
   const handleUploadClick = () => fileInputRef.current?.click();
 
-  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const handleFileUpload = async (file: File) => {
     if (!file) return;
     setIsUploading(true);
     try {
@@ -389,6 +394,24 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
+  };
+
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) handleFileUpload(file);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFileUpload(e.dataTransfer.files[0]);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
   };
 
   const toDateString = (date: Date | undefined) => {
@@ -448,394 +471,601 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
     }
   }
 
-  const cardStyle = "transition-all duration-200 border-l-4 border-l-slate-200 focus-within:border-l-primary focus-within:shadow-md rounded-2xl";
-
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
-            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-              <ImageIcon className="h-3.5 w-3.5 text-primary"/>
-              {t('Identity & Media')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-6">
-              <FormField control={form.control} name="image_url" render={({ field }) => (
-                <FormItem className="mb-8">
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                    <ImageIcon className="h-3.5 w-3.5" />
-                    {t('Asset Identity Image')}
-                  </FormLabel>
-                  <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
-                  <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 mt-2">
-                    <div className="h-32 w-32 rounded-2xl border-2 border-dashed bg-slate-50 flex items-center justify-center overflow-hidden shrink-0 transition-all hover:bg-slate-100">
-                      {field.value ? (
-                        <img src={field.value} alt="Preview" className="h-full w-full object-cover" />
-                      ) : (
-                        <ImageIcon className="h-10 w-10 text-slate-200" />
-                      )}
-                    </div>
-                    <div className="flex flex-col gap-3 justify-center">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button type="button" variant="outline" onClick={handleUploadClick} disabled={isUploading} size="sm" className="rounded-xl h-10 border-slate-200 font-bold text-[10px] uppercase tracking-widest px-5">
-                          {isUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-2" /> : <Upload className="mr-2 h-3.5 w-3.5" />}
-                          {field.value ? t('Replace') : t('Upload Image')}
-                        </Button>
-                        {field.value && (
-                          <Button type="button" variant="ghost" size="sm" className="text-destructive hover:bg-destructive/5 rounded-xl h-10 font-bold text-[10px] uppercase tracking-widest px-5" onClick={() => field.onChange('')}>
-                            <Trash2 className="mr-2 h-3.5 w-3.5" />{t('Remove')}
+      <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col min-h-0">
+        {/* Top Header Bar matching the screenshot */}
+        <div className="flex items-center justify-between px-7 py-5 bg-white border-b border-slate-100 shrink-0 sticky top-0 z-30 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+          <div className="flex items-center gap-3.5">
+            <div className="size-11 rounded-2xl bg-blue-50/90 border border-blue-100 flex items-center justify-center text-blue-600 shadow-sm shrink-0">
+              <Package className="size-6 stroke-[1.8]" />
+            </div>
+            <div>
+              <h2 className="text-xl font-black text-slate-900 tracking-tight">
+                {language === 'lo' ? 'ເພີ່ມຊັບສິນໃໝ່' : t('New Asset')}
+              </h2>
+              <p className="text-xs text-slate-400 font-medium mt-0.5">
+                {language === 'lo' ? 'ກອກຂໍ້ມູນເພື່ອເພີ່ມຊັບສິນເຂົ້າລະບົບ' : t('Fill in the details to add an asset to the system')}
+              </p>
+            </div>
+          </div>
+
+          {/* Right illustration / badge */}
+          <div className="flex items-center gap-4">
+            <div className="hidden sm:flex items-center gap-3 px-3.5 py-1.5 rounded-2xl bg-gradient-to-r from-blue-50/70 to-indigo-50/50 border border-blue-100/60 shadow-sm">
+              <div className="text-right">
+                <div className="text-[11px] font-bold text-slate-700 leading-tight">
+                  {language === 'lo' ? 'ຈັດການຊັບສິນ' : 'Asset Management'}
+                </div>
+                <div className="text-[11px] font-black text-blue-600 leading-tight">
+                  {language === 'lo' ? 'ຢ່າງມື້ອາຊີບ' : 'Professional'}
+                </div>
+              </div>
+              <div className="size-8 rounded-xl bg-blue-100/70 flex items-center justify-center text-blue-600 shadow-sm">
+                <Boxes className="size-4" />
+              </div>
+            </div>
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="size-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+              >
+                <X className="size-4" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Scrollable Form Content */}
+        <div className="p-6 md:p-8 space-y-6 bg-[#F8FAFC] overflow-y-auto flex-1">
+          {/* SECTION 1: PROFILE PICTURE & COLOR (ຮູບພາບປະຈຳຕົວ & ສີ) */}
+          <div className="bg-white rounded-2xl border border-slate-200/70 shadow-sm p-6 space-y-5">
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+              <div className="size-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                <ImageIcon className="size-4.5 stroke-[1.8]" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-800 tracking-tight">
+                  {language === 'lo' ? 'ຮູບພາບປະຈຳຕົວ & ສີ' : t('Profile Picture & Color')}
+                </h3>
+                <p className="text-[11px] text-slate-400 font-medium">
+                  {language === 'lo' ? 'ອັບໂຫລດຮູບພາບຊັບສິນ ແລະ ຕົວເລືອກສີ' : t('Upload asset image and color options')}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              {/* Drag and Drop Box */}
+              <div className="lg:col-span-4">
+                <FormField control={form.control} name="image_url" render={({ field }) => (
+                  <FormItem className="space-y-0">
+                    <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
+                    {field.value ? (
+                      <div className="relative h-36 rounded-2xl border-2 border-blue-200 bg-blue-50/20 overflow-hidden group shadow-sm">
+                        <img src={field.value} alt="Asset Preview" className="h-full w-full object-cover" />
+                        <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                          <Button type="button" size="sm" variant="secondary" onClick={handleUploadClick} className="h-8 rounded-lg text-xs font-bold px-3">
+                            {language === 'lo' ? 'ປ່ຽນຮູບ' : 'Change'}
                           </Button>
-                        )}
-                      </div>
-                      <p className="text-[10px] text-slate-400 font-medium max-w-[240px] leading-relaxed">
-                        {t('High-resolution images assist in audits and visual identification.')}
-                      </p>
-                    </div>
-                  </div>
-                </FormItem>
-              )} />
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  <FormField control={form.control} name="category_id" render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Tag className="h-3.5 w-3.5" />{t('Category')}</FormLabel>
-                      <Popover open={categoryPopoverOpen} onOpenChange={setCategoryPopoverOpen}>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                              <span className="truncate">{field.value ? allCategories.find(c => c.id === field.value)?.name : t('Select asset category')}</span>
-                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
-                          <Command>
-                            <CommandInput placeholder="Search category..." className="h-10" />
-                            <CommandList>
-                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No category found.</CommandEmpty>
-                              <CommandGroup>
-                                {allCategories.map(c => (
-                                  <CommandItem key={c.id} onSelect={() => { handleCategoryChange(c.id); field.onChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
-                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.id === field.value ? "opacity-100" : "opacity-0")} />
-                                    {c.code} — {c.name}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="group_id" render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Package className="h-3.5 w-3.5" />{t('Group')}</FormLabel>
-                      <Popover open={groupPopoverOpen} onOpenChange={setGroupPopoverOpen}>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")} disabled={!watchedCategoryId}>
-                              <span className="truncate">{field.value ? allGroups.find(g => g.id === field.value)?.name : (watchedCategoryId ? t('Select group') : t('Pick category first'))}</span>
-                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
-                          <Command>
-                            <CommandInput placeholder="Search group..." className="h-10" />
-                            <CommandList>
-                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No group found.</CommandEmpty>
-                              <CommandGroup>
-                                {filteredGroups.map(g => (
-                                  <CommandItem key={g.id} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
-                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", g.id === field.value ? "opacity-100" : "opacity-0")} />
-                                    {g.code} — {g.name}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
-                    </FormItem>
-                  )} />
-                  
-                  <FormField control={form.control} name="project_id" render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Settings2 className="h-3.5 w-3.5" />{t('Project')}</FormLabel>
-                      <Popover open={projectPopoverOpen} onOpenChange={setProjectPopoverOpen}>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                              <span className="truncate">{field.value ? projects.find(p => p.id === field.value)?.name : t('Select project')}</span>
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
-                          <Command>
-                            <CommandInput placeholder="Search project..." className="h-10" />
-                            <CommandList>
-                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No project found.</CommandEmpty>
-                              <CommandGroup>
-                                {projects.map(p => (
-                                  <CommandItem key={p.id} onSelect={() => { field.onChange(p.id); setProjectPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
-                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", p.id === field.value ? "opacity-100" : "opacity-0")} />
-                                    {p.name}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="type_id" render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Tag className="h-3.5 w-3.5" />{t('Asset Type')}</FormLabel>
-                      <Popover open={typePopoverOpen} onOpenChange={setTypePopoverOpen}>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                              <span className="truncate">{field.value ? types.find(t => t.id === field.value)?.name : t('Select type')}</span>
-                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
-                          <Command>
-                            <CommandInput placeholder="Search type..." className="h-10" />
-                            <CommandList>
-                              <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No type found.</CommandEmpty>
-                              <CommandGroup>
-                                {types.map(t => (
-                                  <CommandItem key={t.id} onSelect={() => { field.onChange(t.id); setTypePopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
-                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", t.id === field.value ? "opacity-100" : "opacity-0")} />
-                                    {t.name}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
-                    </FormItem>
-                  )} />
-
-                  <FormField control={form.control} name="item_name" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />{t('Item Name')} *</FormLabel>
-                      <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Dell Latitude 5420" className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
-                    </FormItem>
-                  )} />
-
-                  <FormField control={form.control} name="asset_description" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />{t('Asset Description')}</FormLabel>
-                      <FormControl><Input {...field} value={field.value ?? ''} placeholder={t('e.g. High-performance developer laptop')} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
-                    </FormItem>
-                  )} />
-
-                  <FormField control={form.control} name="additional_information" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Info className="h-3.5 w-3.5" />{t('Additional Information')}</FormLabel>
-                      <FormControl><Input {...field} value={field.value ?? ''} placeholder={t('e.g. Sent with bag and mouse')} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
-                    </FormItem>
-                  )} />
-                  
-                  <FormField control={form.control} name="item_code" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                        <Hash className="h-3.5 w-3.5" />
-                        {t('Item Code')}
-                        {isGeneratingCode && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
-                      </FormLabel>
-                      <FormControl>
-                        <div className="relative group">
-                           <Input {...field} value={field.value ?? ''} className="h-10 pr-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs" placeholder={t('AUTO-GENERATED')} />
-                          <Button 
-                            type="button" 
-                            variant="ghost" 
-                            size="icon" 
-                            className="absolute right-0 top-0 h-10 w-10 opacity-50 hover:opacity-100 transition-opacity"
-                            onClick={handleAutoGenerateItemCode}
-                            disabled={isGeneratingCode || !watchedProjectId || !watchedTypeId || !watchedGroupId}
-                          >
-                            <RefreshCw className={cn("h-3.5 w-3.5", isGeneratingCode && "animate-spin")} />
+                          <Button type="button" size="sm" variant="destructive" onClick={() => field.onChange('')} className="h-8 rounded-lg text-xs font-bold px-3">
+                            <Trash2 className="size-3.5" />
                           </Button>
                         </div>
-                      </FormControl>
-                    </FormItem>
-                  )} />
-
-                  
-                  <FormField control={form.control} name="color_id" render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Palette className="h-3.5 w-3.5" />{t('Visual Theme (Color)')}</FormLabel>
-                      <Popover open={colorPopoverOpen} onOpenChange={(open) => { setColorPopoverOpen(open); if (!open) setColorSearch(''); }}>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                              <span className="truncate">{field.value ? colors.find(c => c.id === field.value)?.name : t('Select color')}</span>
-                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
-                          <Command>
-                            <CommandInput placeholder="Search color..." className="h-10" value={colorSearch} onValueChange={setColorSearch} />
-                            <CommandList>
-                              <CommandEmpty className="py-3 px-4 text-xs text-muted-foreground flex flex-col gap-2">
-                                <span className="text-center block">{t('No color found.')}</span>
-                                {colorSearch.trim() && (
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    className="w-full text-[10px] h-8 rounded-lg uppercase tracking-wider font-bold"
-                                    onClick={async () => {
-                                      const name = colorSearch.trim();
-                                      const code = name.toUpperCase().slice(0, 10);
-                                      const { data: newColor, error } = await supabase
-                                        .from('colors')
-                                        .insert({ name, code })
-                                        .select()
-                                        .single();
-                                      if (error) {
-                                        toast({ title: 'Error creating color', description: error.message, variant: 'destructive' });
-                                        return;
-                                      }
-                                      setColors(prev => [...prev, newColor]);
-                                      field.onChange(newColor.id);
-                                      setColorSearch('');
-                                      setColorPopoverOpen(false);
-                                      toast({ title: 'Color created successfully!' });
-                                    }}
-                                  >
-                                    + Add "{colorSearch.trim()}"
-                                  </Button>
-                                )}
-                              </CommandEmpty>
-                              <CommandGroup>
-                                {colors.map(c => (
-                                  <CommandItem key={c.id} value={c.name} onSelect={() => { field.onChange(c.id); setColorPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
-                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.id === field.value ? "opacity-100" : "opacity-0")} />
-                                    {c.name}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
-                    </FormItem>
-                  )} />
-
-                  <FormField control={form.control} name="condition" render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5" />{t('Initial State')}</FormLabel>
-                      <Popover open={conditionPopoverOpen} onOpenChange={(open) => { setConditionPopoverOpen(open); if (!open) setConditionSearch(''); }}>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                              <span className="truncate">{field.value ? conditions.find(c => c.name === field.value)?.name : t('Select condition')}</span>
-                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
-                          <Command>
-                            <CommandInput placeholder="Search condition..." className="h-10" value={conditionSearch} onValueChange={setConditionSearch} />
-                            <CommandList>
-                              <CommandEmpty className="py-3 px-4 text-xs text-muted-foreground flex flex-col gap-2">
-                                <span className="text-center block">{t('No condition found.')}</span>
-                                {conditionSearch.trim() && (
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    className="w-full text-[10px] h-8 rounded-lg uppercase tracking-wider font-bold"
-                                    onClick={async () => {
-                                      const name = conditionSearch.trim();
-                                      const { data: { user } } = await supabase.auth.getUser();
-                                      if (!user) return;
-                                      const { data: newCond, error } = await supabase
-                                        .from('conditions')
-                                        .insert({ name, user_id: user.id })
-                                        .select()
-                                        .single();
-                                      if (error) {
-                                        toast({ title: 'Error creating condition', description: error.message, variant: 'destructive' });
-                                        return;
-                                      }
-                                      setConditions(prev => [...prev, newCond]);
-                                      field.onChange(newCond.name);
-                                      setConditionSearch('');
-                                      setConditionPopoverOpen(false);
-                                      toast({ title: 'Condition created successfully!' });
-                                    }}
-                                  >
-                                    + Add "{conditionSearch.trim()}"
-                                  </Button>
-                                )}
-                              </CommandEmpty>
-                              <CommandGroup>
-                                {conditions.map(c => (
-                                  <CommandItem key={c.name} value={c.name} onSelect={() => { field.onChange(c.name); setConditionPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
-                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.name === field.value ? "opacity-100" : "opacity-0")} />
-                                    {c.name}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
-                    </FormItem>
-                  )} />
+                      </div>
+                    ) : (
+                      <div
+                        onClick={handleUploadClick}
+                        onDrop={handleDrop}
+                        onDragOver={handleDragOver}
+                        className="h-36 rounded-2xl border-2 border-dashed border-blue-200/90 hover:border-blue-400 bg-blue-50/25 hover:bg-blue-50/40 transition-all flex flex-col items-center justify-center text-center p-4 cursor-pointer group"
+                      >
+                        <ImageIcon className="size-8 text-blue-300 group-hover:scale-110 group-hover:text-blue-400 transition-all mb-2 stroke-[1.5]" />
+                        <span className="text-xs font-bold text-slate-700">
+                          {language === 'lo' ? 'ລາກຮູບພາບມາວາງທີ່ນີ້' : 'Drag photo here'}
+                        </span>
+                        <span className="text-[10px] text-slate-400 mt-0.5">
+                          {language === 'lo' ? 'ຫຼື ກົດເພື່ອເລືອກໄຟລ໌' : 'or click to choose file'}
+                        </span>
+                        <span className="text-[9px] text-slate-400 mt-1.5">
+                          {language === 'lo' ? 'ຮອງຮັບ: JPG, PNG, WEBP ຂະໜາດສູງສຸດ 5MB' : 'Supports: JPG, PNG, WEBP max 5MB'}
+                        </span>
+                      </div>
+                    )}
+                  </FormItem>
+                )} />
               </div>
-          </CardContent>
-        </Card>
 
+              {/* Middle Upload Action */}
+              <div className="lg:col-span-4 flex flex-col items-start gap-2.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleUploadClick}
+                  disabled={isUploading}
+                  className="h-10 px-5 rounded-xl border border-blue-200 text-blue-600 hover:bg-blue-50 hover:text-blue-700 font-bold text-xs shadow-sm inline-flex items-center"
+                >
+                  {isUploading ? (
+                    <>
+                      <Loader2 className="size-4 mr-2 animate-spin text-blue-600" />
+                      {language === 'lo' ? 'ກຳລັງອັບໂຫຼດ...' : 'Uploading...'}
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="size-4 mr-2" />
+                      {language === 'lo' ? 'ອັບໂຫຼດຮູບພາບ' : t('Upload Image')}
+                    </>
+                  )}
+                </Button>
+                <p className="text-[11px] text-slate-400 font-medium leading-relaxed max-w-xs">
+                  {language === 'lo' 
+                    ? 'ຮູບພາບທີ່ຊັດເຈນຈະຊ່ວຍໃຫ້ການກວດສອບ ແລະ ການລະບຸຕົວຕົນງ່າຍຂຶ້ນ.' 
+                    : 'A clear image helps with verification and identification.'}
+                </p>
+              </div>
 
+              {/* Right Illustration Card */}
+              <div className="lg:col-span-4 flex flex-col items-center justify-center p-4 rounded-2xl bg-gradient-to-br from-blue-50/50 via-slate-50/40 to-indigo-50/30 border border-blue-100/40">
+                <div className="relative size-20 rounded-2xl bg-white shadow-md border border-slate-100 flex items-center justify-center mb-2.5">
+                  <ImageIcon className="size-9 text-blue-200 stroke-[1.5]" />
+                  <div className="absolute -bottom-1 -right-1 size-6 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/30">
+                    <PlusCircle className="size-4" />
+                  </div>
+                </div>
+                <span className="text-[11px] font-bold text-slate-600 text-center">
+                  {language === 'lo' ? 'ຮູບພາບທີ່ດີ ຊ່ວຍໃຫ້ຈັດການງ່າຍຂຶ້ນ' : 'Good photos make management easier'}
+                </span>
+                <div className="w-6 h-1 rounded-full bg-blue-600 mt-2" />
+              </div>
+            </div>
+          </div>
 
+          {/* SECTION 2: ASSET INFORMATION (ຂໍ້ມູນຊັບສິນ) - 3 Columns matching the screenshot */}
+          <div className="bg-white rounded-2xl border border-slate-200/70 shadow-sm p-6 space-y-5">
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+              <div className="size-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                <FileText className="size-4.5 stroke-[1.8]" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-800 tracking-tight">
+                  {language === 'lo' ? 'ຂໍ້ມູນຊັບສິນ' : t('Asset Information')}
+                </h3>
+                <p className="text-[11px] text-slate-400 font-medium">
+                  {language === 'lo' ? 'ລະບຸລາຍລະອຽດຂອງຊັບສິນ' : t('Specify asset details')}
+                </p>
+              </div>
+            </div>
 
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {/* COLUMN 1 */}
+              <div className="space-y-4">
+                {/* Category */}
+                <FormField control={form.control} name="category_id" render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                      <Tag className="h-3.5 w-3.5 text-slate-400" />
+                      {language === 'lo' ? 'ໝວດຊັບສິນ' : t('Category')} <span className="text-red-500 font-bold ml-0.5">*</span>
+                    </FormLabel>
+                    <Popover open={categoryPopoverOpen} onOpenChange={setCategoryPopoverOpen}>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl font-semibold px-4 text-xs h-11 shadow-none transition-all", !field.value && "text-slate-400 font-normal")}>
+                            <span className="truncate">{field.value ? allCategories.find(c => c.id === field.value)?.name : (language === 'lo' ? 'ເລືອກໝວດໝູ່ຊັບສິນ' : t('Select asset category'))}</span>
+                            <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-slate-400 opacity-70" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border border-slate-100 shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                        <Command>
+                          <CommandInput placeholder={language === 'lo' ? 'ຄົ້ນຫາໝວດໝູ່...' : 'Search category...'} className="h-10 text-xs" />
+                          <CommandList>
+                            <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No category found.</CommandEmpty>
+                            <CommandGroup>
+                              {allCategories.map(c => (
+                                <CommandItem key={c.id} onSelect={() => { handleCategoryChange(c.id); field.onChange(c.id); setCategoryPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.id === field.value ? "opacity-100" : "opacity-0")} />
+                                  {c.code} — {c.name}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                  </FormItem>
+                )} />
 
-        {categoryType === 'general' && (
-          <Card className={cn("border shadow-sm", cardStyle)}>
-            <CardHeader className="bg-slate-400/5 pb-4 border-b border-slate-400/10">
-              <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-700 flex items-center gap-2">
-                <Settings2 className="h-3.5 w-3.5"/>
-                {t('Extended Attributes')}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <FormField control={form.control} name="size" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Maximize className="h-3.5 w-3.5" />{t('Physical Size')}</FormLabel>
-                  <FormControl><Input {...field} value={field.value ?? ''} placeholder={t('e.g. Small, 14 inch, XL')} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
-                </FormItem>
-              )} />
-            </CardContent>
-          </Card>
-        )}
+                {/* Asset Type */}
+                <FormField control={form.control} name="type_id" render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                      <Tag className="h-3.5 w-3.5 text-slate-400" />
+                      {language === 'lo' ? 'ປະເພດຊັບສິນ' : t('Asset Type')}
+                    </FormLabel>
+                    <Popover open={typePopoverOpen} onOpenChange={setTypePopoverOpen}>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl font-semibold px-4 text-xs h-11 shadow-none transition-all", !field.value && "text-slate-400 font-normal")}>
+                            <span className="truncate">{field.value ? types.find(t => t.id === field.value)?.name : (language === 'lo' ? 'ເລືອກປະເພດ' : t('Select type'))}</span>
+                            <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-slate-400 opacity-70" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border border-slate-100 shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                        <Command>
+                          <CommandInput placeholder={language === 'lo' ? 'ຄົ້ນຫາປະເພດ...' : 'Search type...'} className="h-10 text-xs" />
+                          <CommandList>
+                            <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No type found.</CommandEmpty>
+                            <CommandGroup>
+                              {types.map(t => (
+                                <CommandItem key={t.id} onSelect={() => { field.onChange(t.id); setTypePopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", t.id === field.value ? "opacity-100" : "opacity-0")} />
+                                  {t.name}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                  </FormItem>
+                )} />
 
-        <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
-            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-              <Banknote className="h-3.5 w-3.5 text-primary"/>
-              {t('Finance & Lifecycle')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {/* Additional Information */}
+                <FormField control={form.control} name="additional_information" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                      <Info className="h-3.5 w-3.5 text-slate-400" />
+                      {language === 'lo' ? 'ຂໍ້ມູນເພີ່ມເຕີມ' : t('Additional Information')}
+                    </FormLabel>
+                    <FormControl>
+                      <Input {...field} value={field.value ?? ''} placeholder={language === 'lo' ? 'ຕົວຢ່າງ: ມາພ້ອມກະເປົາ ແລະ ເມົາສ໌' : 'e.g. Sent with bag and mouse'} className="h-11 rounded-xl bg-white border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-semibold px-4 text-xs shadow-none transition-all"/>
+                    </FormControl>
+                  </FormItem>
+                )} />
+
+                {/* Condition */}
+                <FormField control={form.control} name="condition" render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-slate-400" />
+                      {language === 'lo' ? 'ສະພາບເລີ່ມຕົ້ນ' : t('Initial State')}
+                    </FormLabel>
+                    <Popover open={conditionPopoverOpen} onOpenChange={setConditionPopoverOpen}>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl font-semibold px-4 text-xs h-11 shadow-none transition-all", !field.value && "text-slate-400 font-normal")}>
+                            <span className="truncate">
+                              {field.value ? (
+                                <span className="flex items-center gap-2">
+                                  <span className={cn(
+                                    "size-2 rounded-full inline-block",
+                                    field.value === 'Good' ? "bg-emerald-500" : field.value === 'Old' ? "bg-amber-500" : "bg-rose-500"
+                                  )} />
+                                  <span>{field.value}</span>
+                                  {language === 'lo' && (
+                                    <span className="text-[11px] font-normal text-slate-400">
+                                      ({field.value === 'Good' ? 'ດີ' : field.value === 'Old' ? 'ເກົ່າ' : 'ເພ'})
+                                    </span>
+                                  )}
+                                </span>
+                              ) : (
+                                language === 'lo' ? 'ເລືອກສະພາບ' : t('Select condition')
+                              )}
+                            </span>
+                            <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-slate-400 opacity-70" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-1.5 border border-slate-100 shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                        <div className="space-y-1">
+                          {[
+                            { name: 'Good', lo: 'ດີ', desc: 'ສະພາບດີ / ພ້ອມໃຊ້ງານ', color: 'bg-emerald-500' },
+                            { name: 'Old', lo: 'ເກົ່າ', desc: 'ສະພາບເກົ່າ / ຜ່ານການນໍາໃຊ້', color: 'bg-amber-500' },
+                            { name: 'Broken', lo: 'ເພ', desc: 'ຊໍາລຸດ / ເພເສຍຫາຍ', color: 'bg-rose-500' },
+                          ].map(c => (
+                            <div
+                              key={c.name}
+                              onClick={() => {
+                                field.onChange(c.name);
+                                setConditionPopoverOpen(false);
+                              }}
+                              className={cn(
+                                "flex items-center justify-between py-2.5 px-3 rounded-xl cursor-pointer transition-colors hover:bg-slate-50",
+                                field.value === c.name ? "bg-blue-50/80 text-blue-700 font-bold" : "text-slate-700"
+                              )}
+                            >
+                              <div className="flex items-center gap-2.5">
+                                <span className={cn("size-2.5 rounded-full shrink-0", c.color)} />
+                                <div className="flex flex-col">
+                                  <span className="text-xs font-semibold leading-tight">
+                                    {c.name} {language === 'lo' && <span className="font-normal text-slate-500">({c.lo})</span>}
+                                  </span>
+                                  {language === 'lo' && (
+                                    <span className="text-[10px] text-slate-400 font-normal leading-tight mt-0.5">{c.desc}</span>
+                                  )}
+                                </div>
+                              </div>
+                              {field.value === c.name && (
+                                <Check className="h-4 w-4 text-blue-600 shrink-0" />
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  </FormItem>
+                )} />
+              </div>
+
+              {/* COLUMN 2 */}
+              <div className="space-y-4">
+                {/* Group */}
+                <FormField control={form.control} name="group_id" render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                      <Boxes className="h-3.5 w-3.5 text-slate-400" />
+                      {language === 'lo' ? 'ກຸ່ມ' : t('Group')} <span className="text-red-500 font-bold ml-0.5">*</span>
+                    </FormLabel>
+                    <Popover open={groupPopoverOpen} onOpenChange={setGroupPopoverOpen}>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl font-semibold px-4 text-xs h-11 shadow-none transition-all", !field.value && "text-slate-400 font-normal")} disabled={!watchedCategoryId}>
+                            <span className="truncate">{field.value ? allGroups.find(g => g.id === field.value)?.name : (watchedCategoryId ? (language === 'lo' ? 'ເລືອກໝວດໝູ່ຍ່ອຍ' : t('Select group')) : (language === 'lo' ? 'ເລືອກໝວດໝູ່ກ່ອນ' : t('Pick category first')))}</span>
+                            <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-slate-400 opacity-70" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border border-slate-100 shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                        <Command>
+                          <CommandInput placeholder={language === 'lo' ? 'ຄົ້ນຫາກຸ່ມ...' : 'Search group...'} className="h-10 text-xs" />
+                          <CommandList>
+                            <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No group found.</CommandEmpty>
+                            <CommandGroup>
+                              {filteredGroups.map(g => (
+                                <CommandItem key={g.id} onSelect={() => { field.onChange(g.id); setGroupPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", g.id === field.value ? "opacity-100" : "opacity-0")} />
+                                  {g.code} — {g.name}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+
+                {/* Item Name */}
+                <FormField control={form.control} name="item_name" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                      <Info className="h-3.5 w-3.5 text-slate-400" />
+                      {language === 'lo' ? 'ຊື່ລາຍການຊັບສິນ' : t('Item Name')} <span className="text-red-500 font-bold ml-0.5">*</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input {...field} value={field.value ?? ''} placeholder="e.g. Dell Latitude 5420" className="h-11 rounded-xl bg-white border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-semibold px-4 text-xs shadow-none transition-all"/>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+
+                {/* Item Code (Asset Code) */}
+                <FormField control={form.control} name="item_code" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                      <Hash className="h-3.5 w-3.5 text-slate-400" />
+                      {language === 'lo' ? 'ລະຫັດຊັບສິນ' : t('Item Code')}
+                      {isGeneratingCode && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground ml-1" />}
+                    </FormLabel>
+                    <FormControl>
+                      <div className="relative group">
+                        <Input 
+                          {...field} 
+                          value={field.value ?? ''} 
+                          className="h-11 pr-11 bg-white border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl font-semibold px-4 text-xs shadow-none transition-all" 
+                          placeholder={language === 'lo' ? 'ສ້າງອັດຕະໂນມັດ' : t('AUTO-GENERATED')} 
+                        />
+                        <Button 
+                          type="button" 
+                          variant="ghost" 
+                          size="icon" 
+                          className="absolute right-1 top-1 h-9 w-9 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                          onClick={handleAutoGenerateItemCode}
+                          disabled={isGeneratingCode || !watchedProjectId || !watchedTypeId || !watchedGroupId}
+                        >
+                          <RefreshCw className={cn("h-4 w-4", isGeneratingCode && "animate-spin text-blue-600")} />
+                        </Button>
+                      </div>
+                    </FormControl>
+                  </FormItem>
+                )} />
+              </div>
+
+              {/* COLUMN 3 */}
+              <div className="space-y-4">
+                {/* Project */}
+                <FormField control={form.control} name="project_id" render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                      <Settings2 className="h-3.5 w-3.5 text-slate-400" />
+                      {language === 'lo' ? 'ໂຄງການ' : t('Project')}
+                    </FormLabel>
+                    <Popover open={projectPopoverOpen} onOpenChange={setProjectPopoverOpen}>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl font-semibold px-4 text-xs h-11 shadow-none transition-all", !field.value && "text-slate-400 font-normal")}>
+                            <span className="truncate">{field.value ? projects.find(p => p.id === field.value)?.name : (language === 'lo' ? 'ເລືອກໂຄງການ' : t('Select project'))}</span>
+                            <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-slate-400 opacity-70" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border border-slate-100 shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                        <Command>
+                          <CommandInput placeholder={language === 'lo' ? 'ຄົ້ນຫາໂຄງການ...' : 'Search project...'} className="h-10 text-xs" />
+                          <CommandList>
+                            <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No project found.</CommandEmpty>
+                            <CommandGroup>
+                              {projects.map(p => (
+                                <CommandItem key={p.id} onSelect={() => { field.onChange(p.id); setProjectPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", p.id === field.value ? "opacity-100" : "opacity-0")} />
+                                  {p.name}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                  </FormItem>
+                )} />
+
+                {/* Asset Description */}
+                <FormField control={form.control} name="asset_description" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                      <Info className="h-3.5 w-3.5 text-slate-400" />
+                      {language === 'lo' ? 'ລາຍລະອຽດຊັບສິນ' : t('Asset Description')}
+                    </FormLabel>
+                    <FormControl>
+                      <Input {...field} value={field.value ?? ''} placeholder="e.g. High-performance developer laptop..." className="h-11 rounded-xl bg-white border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-semibold px-4 text-xs shadow-none transition-all"/>
+                    </FormControl>
+                  </FormItem>
+                )} />
+
+                {/* Color */}
+                <FormField control={form.control} name="color_id" render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                      <Palette className="h-3.5 w-3.5 text-slate-400" />
+                      {language === 'lo' ? 'ໂທນສີ (ສີ)' : t('Visual Theme (Color)')}
+                    </FormLabel>
+                    <Popover open={colorPopoverOpen} onOpenChange={(open) => { setColorPopoverOpen(open); if (!open) setColorSearch(''); }}>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl font-semibold px-4 text-xs h-11 shadow-none transition-all", !field.value && "text-slate-400 font-normal")}>
+                            <span className="truncate">{field.value ? colors.find(c => c.id === field.value)?.name : (language === 'lo' ? 'ເລືອກສີ' : t('Select color'))}</span>
+                            <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-slate-400 opacity-70" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border border-slate-100 shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                        <Command>
+                          <CommandInput placeholder={language === 'lo' ? 'ຄົ້ນຫາສີ...' : 'Search color...'} className="h-10 text-xs" value={colorSearch} onValueChange={setColorSearch} />
+                          <CommandList>
+                            <CommandEmpty className="py-3 px-4 text-xs text-muted-foreground flex flex-col gap-2">
+                              <span className="text-center block">{t('No color found.')}</span>
+                              {colorSearch.trim() && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  className="w-full text-[10px] h-8 rounded-lg uppercase tracking-wider font-bold"
+                                  onClick={async () => {
+                                    const name = colorSearch.trim();
+                                    const code = name.toUpperCase().slice(0, 10);
+                                    const { data: newColor, error } = await supabase
+                                      .from('colors')
+                                      .insert({ name, code })
+                                      .select()
+                                      .single();
+                                    if (error) {
+                                      toast({ title: 'Error creating color', description: error.message, variant: 'destructive' });
+                                      return;
+                                    }
+                                    setColors(prev => [...prev, newColor]);
+                                    field.onChange(newColor.id);
+                                    setColorSearch('');
+                                    setColorPopoverOpen(false);
+                                    toast({ title: 'Color created successfully!' });
+                                  }}
+                                >
+                                  + Add "{colorSearch.trim()}"
+                                </Button>
+                              )}
+                            </CommandEmpty>
+                            <CommandGroup>
+                              {colors.map(c => (
+                                <CommandItem key={c.id} value={c.name} onSelect={() => { field.onChange(c.id); setColorPopoverOpen(false); }} className="py-2.5 px-4 text-xs font-medium">
+                                  <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", c.id === field.value ? "opacity-100" : "opacity-0")} />
+                                  {c.name}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                  </FormItem>
+                )} />
+              </div>
+            </div>
+          </div>
+
+          {/* EXTENDED ATTRIBUTES (If general) */}
+          {categoryType === 'general' && (
+            <div className="bg-white rounded-2xl border border-slate-200/70 shadow-sm p-6 space-y-5">
+              <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+                <div className="size-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                  <Settings2 className="size-4.5 stroke-[1.8]" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-800 tracking-tight">
+                    {language === 'lo' ? 'ຄຸນລັກສະນະເພີ່ມເຕີມ' : t('Extended Attributes')}
+                  </h3>
+                  <p className="text-[11px] text-slate-400 font-medium">
+                    {language === 'lo' ? 'ການວັດແທກ ແລະ ຂະໜາດເພີ່ມເຕີມ' : t('Additional physical measurements')}
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <FormField control={form.control} name="size" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                      <Maximize className="h-3.5 w-3.5 text-slate-400" />
+                      {language === 'lo' ? 'ຂະໜາດ' : t('Physical Size')}
+                    </FormLabel>
+                    <FormControl>
+                      <Input {...field} value={field.value ?? ''} placeholder={t('e.g. Small, 14 inch, XL')} className="h-11 rounded-xl bg-white border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 font-semibold px-4 text-xs shadow-none transition-all"/>
+                    </FormControl>
+                  </FormItem>
+                )} />
+              </div>
+            </div>
+          )}
+
+          {/* FINANCE & LIFECYCLE */}
+          <div className="bg-white rounded-2xl border border-slate-200/70 shadow-sm p-6 space-y-5">
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+              <div className="size-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                <Banknote className="size-4.5 stroke-[1.8]" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-800 tracking-tight">
+                  {language === 'lo' ? 'ການເງິນ & ວົງຈອນຊີວິດ' : t('Finance & Lifecycle')}
+                </h3>
+                <p className="text-[11px] text-slate-400 font-medium">
+                  {language === 'lo' ? 'ຕິດຕາມຕົ້ນທຶນ ແລະ ການຮັບປະກັນ' : t('Cost and warranty tracking')}
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               <div className="flex gap-0 items-end">
                 <FormField control={form.control} name="original_currency" render={({ field }) => (
-                  <FormItem className="w-[80px] shrink-0">
-                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Banknote className="h-3.5 w-3.5" />{t('Curr.')}</FormLabel>
+                  <FormItem className="w-[85px] shrink-0">
+                    <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                      <Banknote className="h-3.5 w-3.5 text-slate-400" />
+                      {language === 'lo' ? 'ສະກຸນເງິນ' : t('Curr.')}
+                    </FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl><SelectTrigger className="rounded-r-none border-r-0 h-10 bg-slate-50/50 border-slate-200 rounded-l-xl font-bold px-3 text-xs"><SelectValue /></SelectTrigger></FormControl>
-                      <SelectContent className="rounded-xl border-none shadow-2xl">
+                      <FormControl>
+                        <SelectTrigger className="rounded-r-none border-r-0 h-11 bg-white border-slate-200 rounded-l-xl font-semibold px-3 text-xs shadow-none">
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent className="rounded-xl border border-slate-100 shadow-2xl">
                         <SelectItem value="USD">USD</SelectItem>
                         <SelectItem value="LAK">LAK</SelectItem>
                         <SelectItem value="THB">THB</SelectItem>
@@ -845,12 +1075,14 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                 )} />
                 <FormField control={form.control} name="purchase_value" render={({ field }) => (
                   <FormItem className="flex-1">
-                    <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400">{t('Acquisition Cost')}</FormLabel>
+                    <FormLabel className="text-[11px] font-bold text-slate-700 mb-1.5 block">
+                      {language === 'lo' ? 'ມູນຄ່າຊື້' : t('Acquisition Cost')}
+                    </FormLabel>
                     <FormControl>
                       <Input 
                         type="text" 
                         placeholder="0" 
-                        className="rounded-l-none h-10 bg-slate-50/50 border-slate-200 rounded-r-xl font-bold px-4 text-xs" 
+                        className="rounded-l-none h-11 bg-white border-slate-200 rounded-r-xl font-semibold px-4 text-xs shadow-none" 
                         value={formatWithCommas(field.value)}
                         onChange={(e) => {
                           const val = e.target.value.replace(/,/g, '');
@@ -868,15 +1100,15 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                 <>
                   <FormField control={form.control} name="exchange_rate" render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                        <RefreshCw className="h-3.5 w-3.5" />
-                        {t('Exchange Rate')}
+                      <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                        <RefreshCw className="h-3.5 w-3.5 text-slate-400" />
+                        {language === 'lo' ? 'ອັດຕາແລກປ່ຽນ' : t('Exchange Rate')}
                       </FormLabel>
                       <FormControl>
                         <Input 
                           type="text" 
                           placeholder={t('Rate to 1 USD')} 
-                          className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"
+                          className="h-11 bg-white border-slate-200 rounded-xl font-semibold px-4 text-xs shadow-none"
                           value={formatWithCommas(field.value)}
                           onChange={(e) => {
                             const val = e.target.value.replace(/,/g, '');
@@ -891,29 +1123,29 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                   )} />
                   <FormField control={form.control} name="equivalent_in_usd" render={({ field }) => (
                     <FormItem>
-                      <div className="flex items-center justify-between">
-                        <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
-                          <Banknote className="h-3.5 w-3.5" />
+                      <div className="flex items-center justify-between mb-1.5">
+                        <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                          <Banknote className="h-3.5 w-3.5 text-slate-400" />
                           {t('Cost (USD)')}
                         </FormLabel>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-6 px-2 text-[9px] uppercase font-bold text-primary hover:bg-primary/5 rounded-md">
-                              <RefreshCw className="h-3 w-3 mr-1" />
+                            <Button variant="ghost" size="sm" className="h-5 px-1.5 text-[9px] uppercase font-bold text-primary hover:bg-primary/5 rounded-md">
+                              <RefreshCw className="h-2.5 w-2.5 mr-1" />
                               {t('Auto-Fill')}
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl">
+                          <DropdownMenuContent align="end" className="rounded-xl border border-slate-100 shadow-2xl">
                             <DropdownMenuItem onClick={() => {
                               const val = (form.getValues('purchase_value') || 0);
                               form.setValue('equivalent_in_usd', val, { shouldDirty: true });
-                            }} className="text-xs py-2.5">
+                            }} className="text-xs py-2">
                               {t('Cost directly')}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => {
                               const val = (form.getValues('purchase_value') || 0) * (form.getValues('exchange_rate') || 1);
                               form.setValue('equivalent_in_usd', val, { shouldDirty: true });
-                            }} className="text-xs py-2.5">
+                            }} className="text-xs py-2">
                               {t('Multiply (Cost * Rate)')}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
@@ -923,7 +1155,7 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
                         <Input 
                           type="text" 
                           placeholder="0"
-                          className="h-10 bg-primary/5 border-primary/10 rounded-xl font-bold px-4 text-xs text-primary shadow-inner" 
+                          className="h-11 bg-primary/5 border-primary/20 rounded-xl font-bold px-4 text-xs text-primary shadow-none" 
                           value={formatWithCommas(field.value)}
                           onChange={(e) => {
                             const val = e.target.value.replace(/,/g, '');
@@ -941,24 +1173,32 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
 
               <FormField control={form.control} name="asset_po_number" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Hash className="h-3.5 w-3.5" />{t('Asset PO Number')}</FormLabel>
-                  <FormControl><Input {...field} value={field.value ?? ''} placeholder={t('PO Reference')} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                  <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                    <Hash className="h-3.5 w-3.5 text-slate-400" />
+                    {language === 'lo' ? 'ເລກທີ PO ຊັບສິນ' : t('Asset PO Number')}
+                  </FormLabel>
+                  <FormControl>
+                    <Input {...field} value={field.value ?? ''} placeholder={t('PO Reference')} className="h-11 bg-white border-slate-200 rounded-xl font-semibold px-4 text-xs shadow-none"/>
+                  </FormControl>
                 </FormItem>
               )} />
 
               <FormField control={form.control} name="receive_date" render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5" />{t('Receive Date')}</FormLabel>
+                  <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                    <CalendarIcon className="h-3.5 w-3.5 text-slate-400" />
+                    {language === 'lo' ? 'ວັນທີໄດ້ຮັບ' : t('Receive Date')}
+                  </FormLabel>
                   <Popover open={receiveDateOpen} onOpenChange={setReceiveDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
+                        <Button type="button" variant={'outline'} className={cn('w-full h-11 pl-4 text-left font-semibold bg-white border-slate-200 rounded-xl text-xs shadow-none', !field.value && 'text-muted-foreground')}>
                           {field.value ? format(field.value, 'MMM do, yyyy') : <span>{t('Pick a date')}</span>}
-                          <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
+                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50 text-primary" />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                    <PopoverContent className="w-auto p-0 border border-slate-100 shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                       <CalendarComponent mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setReceiveDateOpen(false); }} defaultMonth={field.value || new Date()} initialFocus />
                     </PopoverContent>
                   </Popover>
@@ -967,71 +1207,98 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
               
               <FormField control={form.control} name="useful_life" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Clock className="h-3.5 w-3.5" />{t('Service Life (Yrs)')}</FormLabel>
-                  <FormControl><Input type="number" placeholder={t('e.g. 5')} {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                  <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                    <Clock className="h-3.5 w-3.5 text-slate-400" />
+                    {language === 'lo' ? 'ອາຍຸການນຳໃຊ້ (ປີ)' : t('Service Life (Yrs)')}
+                  </FormLabel>
+                  <FormControl>
+                    <Input type="number" placeholder={t('e.g. 5')} {...field} value={field.value ?? ''} className="h-11 bg-white border-slate-200 rounded-xl font-semibold px-4 text-xs shadow-none"/>
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
 
               <FormField control={form.control} name="warranty_period" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />{t('Warranty (Months)')}</FormLabel>
-                  <FormControl><Input type="number" placeholder={t('e.g. 12')} {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs"/></FormControl>
+                  <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                    <ShieldCheck className="h-3.5 w-3.5 text-slate-400" />
+                    {language === 'lo' ? 'ໄລຍະປະກັນໄພ (ເດືອນ)' : t('Warranty (Months)')}
+                  </FormLabel>
+                  <FormControl>
+                    <Input type="number" placeholder={t('e.g. 12')} {...field} value={field.value ?? ''} className="h-11 bg-white border-slate-200 rounded-xl font-semibold px-4 text-xs shadow-none"/>
+                  </FormControl>
                 </FormItem>
               )} />
 
               <FormField control={form.control} name="warranty_expiry" render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><ShieldCheck className="h-3.5 w-3.5" />{t('Warranty Expiry')}</FormLabel>
+                  <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                    <ShieldCheck className="h-3.5 w-3.5 text-slate-400" />
+                    {language === 'lo' ? 'ວັນໝົດປະກັນ' : t('Warranty Expiry')}
+                  </FormLabel>
                   <Popover open={warrantyDateOpen} onOpenChange={setWarrantyDateOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button type="button" variant={'outline'} className={cn('w-full h-10 pl-4 h-10 text-left font-bold bg-slate-50/50 border-slate-200 rounded-xl text-xs shadow-sm', !field.value && 'text-muted-foreground')}>
+                        <Button type="button" variant={'outline'} className={cn('w-full h-11 pl-4 text-left font-semibold bg-white border-slate-200 rounded-xl text-xs shadow-none', !field.value && 'text-muted-foreground')}>
                           {field.value ? format(field.value, 'MMM do, yyyy') : <span>mm/dd/yyyy</span>}
-                          <CalendarIcon className="ml-auto h-3.5 w-3.5 opacity-50 text-primary" />
+                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50 text-primary" />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0 border-none shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
+                    <PopoverContent className="w-auto p-0 border border-slate-100 shadow-2xl rounded-2xl overflow-hidden" align="start" portal={false} onOpenAutoFocus={(e) => e.preventDefault()}>
                       <CalendarComponent mode="single" selected={field.value} onSelect={(date) => { field.onChange(date); setWarrantyDateOpen(false); }} initialFocus />
                     </PopoverContent>
                   </Popover>
                 </FormItem>
               )} />
-          </CardContent>
-        </Card>
+            </div>
+          </div>
 
-        <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
-            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-              <MapPin className="h-3.5 w-3.5 text-primary"/>
-              {t('Logistics & Storage')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {/* LOGISTICS & STORAGE */}
+          <div className="bg-white rounded-2xl border border-slate-200/70 shadow-sm p-6 space-y-5">
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+              <div className="size-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                <MapPin className="size-4.5 stroke-[1.8]" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-800 tracking-tight">
+                  {language === 'lo' ? 'ສະຖານທີ່ & ການເກັບຮັກສາ' : t('Logistics & Storage')}
+                </h3>
+                <p className="text-[11px] text-slate-400 font-medium">
+                  {language === 'lo' ? 'ສະຖານທີ່ຈັດວາງ ແລະ ເກັບຮັກສາຊັບສິນ' : t('Where the asset is located')}
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               <FormField control={form.control} name="location_name" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />{t('Storage Location')}</FormLabel>
+                  <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                    {language === 'lo' ? 'ສະຖານທີ່ເກັບຮັກສາ' : t('Storage Location')}
+                  </FormLabel>
                   <FormControl>
-                    <Input placeholder={t('Enter storage location...')} {...field} value={field.value ?? ''} className="h-10 bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs" />
+                    <Input placeholder={language === 'lo' ? 'ປ້ອນສະຖານທີ່ເກັບຮັກສາ...' : t('Enter storage location...')} {...field} value={field.value ?? ''} className="h-11 bg-white border-slate-200 rounded-xl font-semibold px-4 text-xs shadow-none" />
                   </FormControl>
                 </FormItem>
               )} />
               <FormField control={form.control} name="floor_id" render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Layers className="h-3.5 w-3.5" />{t('Floor Level')}</FormLabel>
+                  <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                    <Layers className="h-3.5 w-3.5 text-slate-400" />
+                    {language === 'lo' ? 'ຊັ້ນ' : t('Floor Level')}
+                  </FormLabel>
                   <Popover open={floorPopoverOpen} onOpenChange={setFloorPopoverOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                          <span className="truncate">{field.value ? floors.find(f => f.id === field.value)?.name : t('Select floor')}</span>
-                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl font-semibold px-4 text-xs h-11 shadow-none transition-all", !field.value && "text-slate-400 font-normal")}>
+                          <span className="truncate">{field.value ? floors.find(f => f.id === field.value)?.name : (language === 'lo' ? 'ເລືອກຊັ້ນ' : t('Select floor'))}</span>
+                          <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-slate-400 opacity-70" />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border border-slate-100 shadow-2xl rounded-2xl overflow-hidden" portal={false}>
                       <Command>
-                        <CommandInput placeholder={t('Search floor...')} className="h-10" />
+                        <CommandInput placeholder={language === 'lo' ? 'ຄົ້ນຫາຊັ້ນ...' : t('Search floor...')} className="h-10 text-xs" />
                         <CommandList>
                           <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No floor found.</CommandEmpty>
                           <CommandGroup>
@@ -1050,19 +1317,22 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
               )} />
               <FormField control={form.control} name="department_id" render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><Briefcase className="h-3.5 w-3.5" />{t('Department')}</FormLabel>
+                  <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                    <Briefcase className="h-3.5 w-3.5 text-slate-400" />
+                    {language === 'lo' ? 'ພະແນກ' : t('Department')}
+                  </FormLabel>
                   <Popover open={departmentPopoverOpen} onOpenChange={setDepartmentPopoverOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
-                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-slate-50/50 border-slate-200 rounded-xl font-bold px-4 text-xs h-10", !field.value && "text-muted-foreground")}>
-                          <span className="truncate">{field.value ? departments.find(d => d.id === field.value)?.name : t('Select department')}</span>
-                          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+                        <Button variant="outline" role="combobox" className={cn("w-full justify-between bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl font-semibold px-4 text-xs h-11 shadow-none transition-all", !field.value && "text-slate-400 font-normal")}>
+                          <span className="truncate">{field.value ? departments.find(d => d.id === field.value)?.name : (language === 'lo' ? 'ເລືອກພະແນກ' : t('Select department'))}</span>
+                          <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-slate-400 opacity-70" />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border-none shadow-2xl rounded-2xl overflow-hidden" portal={false}>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0 border border-slate-100 shadow-2xl rounded-2xl overflow-hidden" portal={false}>
                       <Command>
-                        <CommandInput placeholder={t('Search department...')} className="h-10" />
+                        <CommandInput placeholder={language === 'lo' ? 'ຄົ້ນຫາພະແນກ...' : t('Search department...')} className="h-10 text-xs" />
                         <CommandList>
                           <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">No department found.</CommandEmpty>
                           <CommandGroup>
@@ -1082,36 +1352,65 @@ export function CreatePartForm({ onPartCreated, tableName, partToClone }: Create
               
               <FormField control={form.control} name="location_details" render={({ field }) => (
                 <FormItem className="md:col-span-3">
-                  <FormLabel className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2"><MapPin className="h-3.5 w-3.5" />{t('Location Details')}</FormLabel>
+                  <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                    {language === 'lo' ? 'ລາຍລະອຽດສະຖານທີ່' : t('Location Details')}
+                  </FormLabel>
                   <FormControl>
-                    <Textarea placeholder={t('Specific shelf, bin, or room notes...')} {...field} value={field.value ?? ''} className="min-h-[80px] bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-colors py-3 text-xs" />
+                    <Textarea placeholder={language === 'lo' ? 'ໝາຍເຫດ ຊັ້ນວາງ, ກ່ອງ, ຫຼື ຫ້ອງສະເພາະ...' : t('Specific shelf, bin, or room notes...')} {...field} value={field.value ?? ''} className="min-h-[75px] bg-white border-slate-200 rounded-xl font-medium focus:bg-white transition-colors py-2.5 px-4 text-xs shadow-none" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
-          </CardContent>
-        </Card>
+            </div>
+          </div>
 
-        <Card className={cn("border shadow-sm", cardStyle)}>
-          <CardHeader className="bg-slate-50/50 pb-4 border-b border-slate-100">
-            <CardTitle className="text-[11px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2"><MessageSquare className="h-3.5 w-3.5 text-primary"/>{t('Remarks & Notes')}</CardTitle>
-          </CardHeader>
-          <CardContent className="p-6">
-              <FormField control={form.control} name="notes" render={({ field }) => (
-                <FormItem>
-                  <FormControl>
-                    <Textarea placeholder={t('Any additional information about this asset...')} className="min-h-[120px] resize-none bg-slate-50/50 border-slate-200 rounded-2xl font-medium focus:bg-white transition-all py-3 text-xs" {...field} value={field.value ?? ''}/>
-                  </FormControl>
-                </FormItem>
-              )} />
-          </CardContent>
-        </Card>
+          {/* REMARKS & NOTES */}
+          <div className="bg-white rounded-2xl border border-slate-200/70 shadow-sm p-6 space-y-4">
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+              <div className="size-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                <MessageSquare className="size-4.5 stroke-[1.8]" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-800 tracking-tight">
+                  {language === 'lo' ? 'ໝາຍເຫດ & ຂໍ້ມູນເພີ່ມເຕີມ' : t('Remarks & Notes')}
+                </h3>
+                <p className="text-[11px] text-slate-400 font-medium">
+                  {language === 'lo' ? 'ຄໍາແນະນໍາ ຫຼື ຂໍ້ສັງເກດເພີ່ມເຕີມ' : t('Any additional instructions or comments')}
+                </p>
+              </div>
+            </div>
+            <FormField control={form.control} name="notes" render={({ field }) => (
+              <FormItem>
+                <FormControl>
+                  <Textarea placeholder={language === 'lo' ? 'ຂໍ້ມູນເພີ່ມເຕີມກ່ຽວກັບຊັບສິນນີ້...' : t('Any additional information about this asset...')} className="min-h-[90px] resize-none bg-white border-slate-200 rounded-xl font-medium focus:bg-white transition-all py-3 px-4 text-xs shadow-none" {...field} value={field.value ?? ''}/>
+                </FormControl>
+              </FormItem>
+            )} />
+          </div>
 
-        <div className="flex flex-col sm:flex-row justify-end gap-3 pt-4 pb-8">
-            <Button type="submit" size="lg" disabled={form.formState.isSubmitting} className="min-w-[180px] h-12 rounded-xl shadow-lg font-bold text-sm bg-slate-900 hover:bg-slate-800 transition-all active:scale-95">
+          {/* FOOTER ACTIONS */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 pb-6">
+            {onClose ? (
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={onClose} 
+                className="w-full sm:w-auto h-11 px-6 rounded-xl border-slate-200 font-bold text-xs text-slate-600 hover:bg-slate-100"
+              >
+                {language === 'lo' ? 'ຍົກເລີກ' : t('Cancel')}
+              </Button>
+            ) : <div />}
+            <Button 
+              type="submit" 
+              size="lg" 
+              disabled={form.formState.isSubmitting} 
+              className="w-full sm:w-auto min-w-[220px] h-11 px-8 rounded-xl font-bold text-xs text-white bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 shadow-lg shadow-blue-500/25 transition-all active:scale-95"
+            >
               {form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              {t('Save Changes')}
+              {language === 'lo' ? 'ບັນທຶກຊັບສິນ' : t('Save Changes')}
             </Button>
+          </div>
         </div>
       </form>
     </Form>

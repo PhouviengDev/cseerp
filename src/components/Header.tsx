@@ -2,7 +2,7 @@
  
 import { supabase } from '@/lib/supabase';
 import { AuthSession } from '@supabase/supabase-js';
-import { LogOut, Settings, User, Bell, Trash2, ArrowLeft, Loader2, Check } from 'lucide-react';
+import { LogOut, Settings, User, Bell, Trash2, ArrowLeft, Loader2, Check, Shield } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Button } from './ui/button';
 import {
@@ -317,12 +317,20 @@ export function Header({ session }: HeaderProps) {
                 <span>{t('Profile')}</span>
               </DropdownMenuItem>
               {isAdmin && (
-                <DropdownMenuItem asChild className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold focus:bg-accent">
-                  <Link href="/settings">
-                    <Settings className="mr-2 h-4 w-4" />
-                    <span>{t('Settings')}</span>
-                  </Link>
-                </DropdownMenuItem>
+                <>
+                  <DropdownMenuItem asChild className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold focus:bg-accent">
+                    <Link href="/settings/user-management">
+                      <Shield className="mr-2 h-4 w-4 text-blue-600" />
+                      <span>{t('User Management')}</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold focus:bg-accent">
+                    <Link href="/settings">
+                      <Settings className="mr-2 h-4 w-4" />
+                      <span>{t('Settings')}</span>
+                    </Link>
+                  </DropdownMenuItem>
+                </>
               )}
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-destructive focus:bg-destructive/10 focus:text-destructive">

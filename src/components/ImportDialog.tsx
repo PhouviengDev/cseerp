@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -10,13 +10,14 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
-import { Loader2, Upload, FileDown } from 'lucide-react';
+import { Loader2, Upload, FileDown, FileSpreadsheet, X } from 'lucide-react';
 import { format, isValid, parse } from 'date-fns';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { cn } from '@/lib/utils';
 
 interface ImportDialogProps {
   isOpen: boolean;
@@ -81,8 +82,11 @@ const HEADER_MAP: { [key: string]: string } = {
 };
 
 export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, templateFileName, columns }: ImportDialogProps) {
+  const { t, language } = useLanguage();
   const [file, setFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const parseCSVDate = (dateStr: any) => {
@@ -271,39 +275,175 @@ export function ImportDialog({ isOpen, onOpenChange, onImported, tableName, temp
     }
   };
 
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const droppedFile = e.dataTransfer.files?.[0];
+    if (droppedFile && (droppedFile.name.endsWith('.csv') || droppedFile.type === 'text/csv')) {
+      setFile(droppedFile);
+    } else {
+      toast({
+        title: language === 'lo' ? 'ໄຟລ໌ບໍ່ຖືກຕ້ອງ' : 'Invalid File',
+        description: language === 'lo' ? 'ກະລຸນາເລືອກໄຟລ໌ປະເພດ .CSV ເທົ່ານັ້ນ' : 'Please upload a valid .csv file.',
+        variant: 'destructive',
+      });
+    }
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
-        <div className="bg-slate-50 p-4 border-b border-slate-100 shrink-0">
+      <DialogContent className="max-w-xl rounded-3xl border border-slate-200/80 shadow-2xl p-0 overflow-hidden bg-white">
+        {/* Header */}
+        <div className="p-6 pb-4 bg-white border-b border-slate-100">
           <DialogHeader>
-            <div className="flex items-center gap-2 mb-1">
-              <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center"><Upload className="h-5 w-5 text-primary" /></div>
-              <DialogTitle className="text-3xl font-serif font-bold text-slate-900">Bulk Import</DialogTitle>
-            </div>
-            <DialogDescription className="text-slate-500 font-medium">Onboard multiple records via CSV ingestion.</DialogDescription>
-          </DialogHeader>
-        </div>
-        <div className="p-6 space-y-6">
-          <div className="p-5 bg-slate-50/50 rounded-2xl border border-slate-100 flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <FileDown className="h-6 w-6 text-primary/60" />
-              <div className="space-y-0.5">
-                <p className="text-sm font-bold text-slate-900">Schema Template</p>
-                <p className="text-[11px] text-slate-500 font-medium">Download the required structure.</p>
+            <div className="flex items-center gap-3">
+              <div className="size-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100/80 shadow-xs">
+                <Upload className="h-5 w-5" />
+              </div>
+              <div>
+                <DialogTitle className="text-xl font-bold tracking-tight text-slate-900">
+                  {language === 'lo' ? 'ນຳເຂົ້າຂໍ້ມູນຫຼາຍລາຍການ' : 'Bulk Import'}
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  {language === 'lo' ? 'ນຳເຂົ້າຂໍ້ມູນຫຼາຍລາຍການຜ່ານໄຟລ໌ CSV ເຂົ້າສູ່ລະບົບ.' : 'Onboard multiple records via CSV ingestion.'}
+                </DialogDescription>
               </div>
             </div>
-            <Button variant="outline" size="sm" onClick={handleDownloadTemplate} className="rounded-xl h-10 border-slate-200 bg-white font-bold text-[10px] uppercase tracking-widest px-5 hover:bg-primary transition-all shadow-sm">Download CSV</Button>
+          </DialogHeader>
+        </div>
+
+        {/* Content Body */}
+        <div className="p-6 space-y-5">
+          {/* Schema Template Card */}
+          <div className="p-4 bg-slate-50/80 hover:bg-slate-50 border border-slate-200/80 rounded-2xl flex items-center justify-between transition-colors">
+            <div className="flex items-center gap-3">
+              <div className="size-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100/60">
+                <FileDown className="h-5 w-5" />
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-xs font-semibold text-slate-800">
+                  {language === 'lo' ? 'ໄຟລ໌ຮູບແບບມາດຕະຖານ' : 'Schema Template'}
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  {language === 'lo' ? 'ດາວໂຫຼດໂຄງສ້າງໄຟລ໌ທີ່ຖືກຕ້ອງເພື່ອຕື່ມຂໍ້ມູນ.' : 'Download the required CSV structure.'}
+                </p>
+              </div>
+            </div>
+            <Button 
+              type="button"
+              variant="outline" 
+              size="sm" 
+              onClick={handleDownloadTemplate} 
+              className="h-9 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 font-semibold text-xs shadow-xs transition-all active:scale-95 flex items-center gap-1.5"
+            >
+              <FileDown className="h-3.5 w-3.5 text-blue-600" />
+              <span>{language === 'lo' ? 'ດາວໂຫຼດ CSV' : 'Download CSV'}</span>
+            </Button>
           </div>
-          <div className="space-y-3">
-            <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Source CSV File</Label>
-            <Input type="file" accept=".csv" onChange={(e) => setFile(e.target.files?.[0] || null)} className="rounded-2xl h-14 bg-slate-50 border-slate-100 cursor-pointer file:bg-slate-900 file:text-white file:font-bold file:text-xs file:uppercase file:tracking-widest file:rounded-xl file:mr-4 file:px-6 file:h-10 file:border-none file:mt-1 shadow-inner" />
+
+          {/* Upload Area */}
+          <div className="space-y-2">
+            <Label className="text-xs font-semibold text-slate-600 ml-0.5">
+              {language === 'lo' ? 'ໄຟລ໌ CSV ຕົ້ນສະບັບ' : 'Source CSV File'}
+            </Label>
+
+            <input 
+              ref={fileInputRef}
+              type="file" 
+              accept=".csv" 
+              onChange={(e) => setFile(e.target.files?.[0] || null)} 
+              className="hidden" 
+            />
+
+            {file ? (
+              <div className="p-4 bg-blue-50/40 border border-blue-200/80 rounded-2xl flex items-center justify-between transition-all">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="size-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                    <FileSpreadsheet className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-slate-900 truncate max-w-[280px]">
+                      {file.name}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {(file.size / 1024).toFixed(1)} KB • CSV Ready
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => {
+                    setFile(null);
+                    if (fileInputRef.current) fileInputRef.current.value = '';
+                  }}
+                  className="size-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                  title="Remove file"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ) : (
+              <div
+                onClick={() => fileInputRef.current?.click()}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                className={cn(
+                  "border-2 border-dashed rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-all group",
+                  isDragging 
+                    ? "border-blue-500 bg-blue-50/50 scale-[1.01]" 
+                    : "border-slate-200 hover:border-blue-400 bg-slate-50/40 hover:bg-blue-50/20"
+                )}
+              >
+                <div className="size-12 rounded-2xl bg-blue-50 group-hover:bg-blue-100 text-blue-600 flex items-center justify-center mb-2.5 transition-colors">
+                  <Upload className="h-5 w-5" />
+                </div>
+                <p className="text-xs font-semibold text-slate-800 mb-0.5">
+                  {language === 'lo' ? 'ກົດເພື່ອເລືອກໄຟລ໌ ຫຼື ລາກໄຟລ໌ມາທີ່ນີ້' : 'Click to browse or drag and drop CSV here'}
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  {language === 'lo' ? 'ຮອງຮັບໄຟລ໌ .CSV (UTF-8)' : 'Supports .csv format (UTF-8 encoded)'}
+                </p>
+              </div>
+            )}
           </div>
         </div>
-        <DialogFooter className="gap-2 p-6 pt-3 bg-slate-50/50 border-t border-slate-100">
-          <Button variant="ghost" onClick={() => onOpenChange(false)} className="rounded-xl font-bold text-xs uppercase tracking-widest h-12 px-8">Cancel</Button>
-          <Button onClick={handleImport} disabled={!file || isImporting} className="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold px-10 shadow-lg h-12 min-w-[180px] uppercase text-xs tracking-widest">
-            {isImporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-            {isImporting ? 'Processing...' : 'Begin Import'}
+
+        {/* Footer */}
+        <DialogFooter className="px-6 py-4 bg-slate-50/70 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <Button 
+            type="button"
+            variant="ghost" 
+            onClick={() => onOpenChange(false)} 
+            className="h-10 px-5 rounded-xl font-semibold text-xs text-slate-600 hover:bg-slate-100 transition-colors"
+          >
+            {language === 'lo' ? 'ຍົກເລີກ' : 'Cancel'}
+          </Button>
+          <Button 
+            type="button"
+            onClick={handleImport} 
+            disabled={!file || isImporting} 
+            className="h-10 px-6 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-xs shadow-md shadow-blue-500/20 active:scale-95 transition-all flex items-center gap-2 disabled:opacity-50 disabled:pointer-events-none disabled:shadow-none"
+          >
+            {isImporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+            <span>
+              {isImporting 
+                ? (language === 'lo' ? 'ກຳລັງປະມວນຜົນ...' : 'Processing...') 
+                : (language === 'lo' ? 'ເລີ່ມນຳເຂົ້າຂໍ້ມູນ' : 'Begin Import')
+              }
+            </span>
           </Button>
         </DialogFooter>
       </DialogContent>

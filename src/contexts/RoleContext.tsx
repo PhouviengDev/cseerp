@@ -59,22 +59,57 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      // Fetch user role
+      // 1. Fetch via /api/rbac/me for fast, reliable server-side RBAC resolution
+      let ssoUsername = '';
+      try {
+        const ssoUserRaw = localStorage.getItem('sso_user');
+        if (ssoUserRaw) {
+          const parsed = JSON.parse(ssoUserRaw);
+          ssoUsername = parsed.USER_NAME || parsed.username || '';
+        }
+      } catch {}
+
+      const params = new URLSearchParams();
+      if (session.user.id) params.set('id', session.user.id);
+      if (session.user.email) params.set('email', session.user.email);
+      if (ssoUsername) params.set('username', ssoUsername);
+
+      try {
+        const rbacRes = await fetch(`/api/rbac/me?${params.toString()}`);
+        if (thisFetchId !== fetchCounterRef.current) return;
+
+        if (rbacRes.ok) {
+          const rbacData = await rbacRes.json();
+          if (rbacData.success && rbacData.user) {
+            const userRole = (rbacData.role || 'user') as AppRole;
+            setRole(userRole);
+            setUserRoleInfo({
+              id: rbacData.user.id,
+              user_id: rbacData.user.user_id,
+              email: rbacData.user.email,
+              display_name: rbacData.user.display_name,
+              role: userRole,
+              is_active: rbacData.user.is_active,
+            });
+            setPermissions((rbacData.permissions || []) as RolePermission[]);
+            setLoading(false);
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('API rbac fetch notice, falling back to Supabase:', e);
+      }
+
+      // 2. Fallback to direct Supabase query
       const { data: roleData, error: roleError } = await (supabase as any)
         .from('user_roles')
         .select('*')
         .eq('user_id', session.user.id)
         .single();
 
-      // If a newer fetch was started, abandon this one
       if (thisFetchId !== fetchCounterRef.current) return;
 
-      console.log('RBAC DEBUG: user_id =', session.user.id);
-      console.log('RBAC DEBUG: roleData =', roleData);
-      console.log('RBAC DEBUG: roleError =', roleError);
-
       if (roleError || !roleData) {
-        // No role assigned — treat as basic user with no permissions
         setRole(null);
         setUserRoleInfo(null);
         setPermissions([]);
@@ -86,21 +121,18 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
       setRole(userRole);
       setUserRoleInfo(roleData as UserRoleInfo);
 
-      // Admin gets full access — no need to fetch permissions
       if (userRole === 'admin') {
         setPermissions([]);
         setLoading(false);
         return;
       }
 
-      // Fetch permissions for this role
       const { data: permData } = await (supabase as any)
         .from('role_permissions')
         .select('menu_key, sub_menu_href, can_access')
         .eq('role', userRole)
         .eq('can_access', true);
 
-      // If a newer fetch was started, abandon this one
       if (thisFetchId !== fetchCounterRef.current) return;
 
       setPermissions((permData || []) as RolePermission[]);

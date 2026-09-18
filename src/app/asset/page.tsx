@@ -57,7 +57,8 @@ import {
   ArrowRight,
   Package,
   ArrowRightLeft,
-  ImagePlus
+  ImagePlus,
+  Calendar as CalendarIcon
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -164,12 +165,12 @@ const VIEW_MODE_KEY = 'assetViewMode_v10';
 
 function AssetSkeleton() {
   return (
-    <div className="p-4 sm:p-8 space-y-5 bg-[#F5F2ED] min-h-full">
+    <div className="p-4 sm:p-8 space-y-6 bg-[#F8FAFC] min-h-full">
       <Skeleton className="h-4 w-48 rounded-md" />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-[1.25rem]" />)}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-2xl" />)}
       </div>
-      <Skeleton className="h-[500px] w-full rounded-[2.5rem]" />
+      <Skeleton className="h-[500px] w-full rounded-2xl" />
     </div>
   );
 }
@@ -227,7 +228,7 @@ const SortableHeader = ({
       ref={setNodeRef} 
       style={style} 
       {...attributes} 
-      className="h-14 px-2 bg-slate-50/50 group/header relative border-none align-middle"
+      className="h-12 px-2 bg-slate-50/80 group/header relative border-none align-middle"
     >
         <div className="relative flex items-center justify-center h-full w-full group">
             <span {...listeners} className="absolute left-0 cursor-grab p-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -237,22 +238,22 @@ const SortableHeader = ({
                 <button 
                   type="button"
                   onClick={() => onSort?.(id)} 
-                  className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
+                  className="flex items-center justify-center w-full h-full px-5 transition-colors focus:outline-none group/btn"
                 >
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 group-hover/btn:text-slate-900 text-center whitespace-normal break-words leading-tight">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 group-hover/btn:text-slate-900 text-center whitespace-normal break-words leading-tight">
                     {t(label)}
                   </span>
-                  <ArrowUpDown className="absolute right-2 h-3 w-3 opacity-0 group-hover/btn:opacity-100 transition-opacity" />
+                  <ArrowUpDown className="absolute right-1.5 h-3 w-3 text-slate-400 opacity-0 group-hover/btn:opacity-100 transition-opacity" />
                 </button>
             ) : (
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center px-4 whitespace-normal break-words leading-tight">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 text-center px-4 whitespace-normal break-words leading-tight">
                   {t(label)}
                 </span>
             )}
             
             <div 
               onMouseDown={handleMouseDown}
-              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover/header:opacity-100 transition-opacity hover:bg-primary/50 bg-slate-200 z-20"
+              className="absolute right-0 top-0 h-full w-1 cursor-col-resize opacity-0 group-hover/header:opacity-100 transition-opacity hover:bg-blue-500 bg-slate-200 z-20"
             />
         </div>
     </TableHead>
@@ -271,7 +272,7 @@ const formatCurrency = (amount: number | null | undefined, currency?: string | n
 }
 
 function AssetPageContent() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
@@ -328,6 +329,7 @@ function AssetPageContent() {
   const [isSaveViewDialogOpen, setSaveViewDialogOpen] = useState(false);
   const [newViewName, setNewViewName] = useState('');
   const [selectedViewId, setSelectedViewId] = useState<string>('default');
+  const [isLayoutOpen, setLayoutOpen] = useState(false);
 
   const router = useRouter();
   const { toast } = useToast();
@@ -372,13 +374,22 @@ function AssetPageContent() {
         }
       });
       controlsRef.current = controls;
-    } catch (err) {
-      console.error('Scanner error:', err);
-      toast({ 
-        title: "Scanner Error", 
-        description: "Failed to initialize camera. Please check permissions.", 
-        variant: "destructive" 
-      });
+    } catch (err: any) {
+      if (err?.name === 'NotFoundError') {
+        console.warn('No camera device found on this system.');
+        toast({ 
+          title: "Camera Not Found", 
+          description: "No camera device found on this system. You can enter or search asset tags manually.", 
+          variant: "destructive" 
+        });
+      } else {
+        console.warn('Scanner error:', err);
+        toast({ 
+          title: "Scanner Error", 
+          description: "Failed to initialize camera. Please check permissions.", 
+          variant: "destructive" 
+        });
+      }
     }
   };
 
@@ -803,62 +814,161 @@ function AssetPageContent() {
 
   const renderCellContent = (part: SparePart, columnId: string) => {
     switch (columnId) {
-      case 'image_url': return <Link href={`/asset/${part.id}`} className="flex justify-center"><div className="size-12 rounded-xl border bg-white flex items-center justify-center overflow-hidden transition-all hover:scale-105 shadow-sm"><img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" /></div></Link>;
-      case 'item_code': return <Link href={`/asset/${part.id}`} className="font-bold text-foreground hover:text-primary transition-colors font-mono text-[10px] block text-center truncate">{part.item_code || 'N/A'}</Link>;
-      case 'item_name': return <span className="font-bold text-[11px] block text-center whitespace-normal break-words leading-tight px-2">{part.item_name || 'N/A'}</span>;
-      case 'asset_description': return <span className="text-[10px] block text-center whitespace-normal break-words px-2 leading-tight">{part.asset_description || '—'}</span>;
-      case 'additional_information': return <span className="text-[10px] block text-center whitespace-normal break-words px-2 leading-tight">{part.additional_information || '—'}</span>;
-      case 'category_code': return <span className="text-[10px] font-mono font-bold text-muted-foreground block text-center">{part.groups?.categories?.code || '—'}</span>;
-      case 'category_name': return <span className="text-[10px] font-bold text-muted-foreground block text-center">{part.groups?.categories?.name || 'N/A'}</span>;
-      case 'group_code': return <span className="text-[10px] font-mono block text-center truncate px-2">{part.groups?.code || '—'}</span>;
-      case 'group_name': return <span className="text-[10px] block text-center truncate px-2">{part.groups?.name || '—'}</span>;
-      case 'type_code': return <span className="text-[10px] font-mono block text-center truncate px-2">{part.types?.code || '—'}</span>;
-      case 'type_name': return <span className="text-[10px] block text-center truncate px-2">{part.types?.name || '—'}</span>;
-      case 'location_code': return <span className="text-[10px] font-mono block text-center truncate px-2">{part.locations?.code || '—'}</span>;
-      case 'location_name': return <span className="text-[10px] font-medium flex items-center justify-center gap-1 truncate px-2"><MapPin className="h-3 w-3 text-muted-foreground" /> {part.locations?.name || 'N/A'}</span>;
-      case 'department_code': return <span className="text-[10px] font-mono block text-center truncate px-2">{part.departments?.code || '—'}</span>;
-      case 'department_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.departments?.name || '—'}</span>;
-      case 'project_code': return <span className="text-[10px] font-mono block text-center truncate px-2">{part.projects?.code || '—'}</span>;
-      case 'project_name': return <span className="text-[10px] block text-center truncate px-2">{part.projects?.name || '—'}</span>;
-      case 'floor_code': return <span className="text-[10px] font-mono block text-center truncate px-2">{part.floors?.code || '—'}</span>;
-      case 'floor_name': return <span className="text-[10px] block text-center truncate px-2">{part.floors?.name || '—'}</span>;
-      case 'color_code': return <span className="text-[10px] font-mono block text-center truncate px-2">{(part as any).colors?.code || '—'}</span>;
-      case 'color_name': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{(part as any).colors?.name || '—'}</span>;
-      case 'floor_id': return <span className="text-[10px] block text-center truncate px-2">{part.floors?.name || '—'}</span>;
-      case 'useful_life': return <span className="text-[10px] block text-center px-2">{part.useful_life || part.groups?.useful_life || '—'}</span>;
-      case 'original_currency': return <span className="text-[10px] block text-center truncate px-2">{part.original_currency || '—'}</span>;
-      case 'unit_of_measure': return <span className="text-[10px] block text-center truncate px-2">{(part as any).uom?.name || '—'}</span>;
+      case 'image_url': 
+        return (
+          <Link href={`/asset/${part.id}`} className="flex justify-center">
+            <div className="size-10 rounded-xl border border-slate-200/80 bg-slate-50 flex items-center justify-center overflow-hidden transition-transform hover:scale-105 shadow-xs">
+              <img src={part.image_url || 'https://placehold.co/100'} alt="" className="h-full w-full object-cover" />
+            </div>
+          </Link>
+        );
+      case 'item_code': 
+        return (
+          <Link href={`/asset/${part.id}`} className="inline-flex justify-center">
+            <span className="font-mono text-xs font-semibold text-slate-800 bg-slate-100/90 hover:bg-blue-50 hover:text-blue-600 transition-colors px-2.5 py-1 rounded-lg border border-slate-200/60">
+              {part.item_code || 'N/A'}
+            </span>
+          </Link>
+        );
+      case 'item_name': 
+        return (
+          <Link href={`/asset/${part.id}`} className="font-semibold text-xs text-slate-800 hover:text-blue-600 transition-colors block text-center truncate px-2">
+            {part.item_name || 'N/A'}
+          </Link>
+        );
+      case 'asset_description': 
+        return <span className="text-xs text-slate-500 block text-center whitespace-normal break-words px-2 leading-snug">{part.asset_description || '—'}</span>;
+      case 'additional_information': 
+        return <span className="text-xs text-slate-500 block text-center whitespace-normal break-words px-2 leading-snug">{part.additional_information || '—'}</span>;
+      case 'category_code': 
+        return <span className="text-xs font-mono font-semibold text-slate-500 block text-center">{part.groups?.categories?.code || '—'}</span>;
+      case 'category_name': 
+        return <span className="text-xs font-medium text-slate-600 block text-center">{part.groups?.categories?.name || 'N/A'}</span>;
+      case 'group_code': 
+        return <span className="text-xs font-mono text-slate-500 block text-center truncate px-2">{part.groups?.code || '—'}</span>;
+      case 'group_name': 
+        return <span className="text-xs font-medium text-slate-600 block text-center truncate px-2">{part.groups?.name || '—'}</span>;
+      case 'type_code': 
+        return <span className="text-xs font-mono text-slate-500 block text-center truncate px-2">{part.types?.code || '—'}</span>;
+      case 'type_name': 
+        return <span className="text-xs font-medium text-slate-600 block text-center truncate px-2">{part.types?.name || '—'}</span>;
+      case 'location_code': 
+        return <span className="text-xs font-mono text-slate-500 block text-center truncate px-2">{part.locations?.code || '—'}</span>;
+      case 'location_name': 
+        return <span className="text-xs font-medium flex items-center justify-center gap-1 truncate px-2 text-slate-600"><MapPin className="h-3.5 w-3.5 text-slate-400" /> {part.locations?.name || 'N/A'}</span>;
+      case 'department_code': 
+        return <span className="text-xs font-mono text-slate-500 block text-center truncate px-2">{part.departments?.code || '—'}</span>;
+      case 'department_name': 
+        return <span className="text-xs font-medium text-slate-600 block text-center truncate px-2">{part.departments?.name || '—'}</span>;
+      case 'project_code': 
+        return <span className="text-xs font-mono text-slate-500 block text-center truncate px-2">{part.projects?.code || '—'}</span>;
+      case 'project_name': 
+        return <span className="text-xs font-medium text-slate-700 block text-center truncate px-2">{part.projects?.name || '—'}</span>;
+      case 'floor_code': 
+        return <span className="text-xs font-mono text-slate-500 block text-center truncate px-2">{part.floors?.code || '—'}</span>;
+      case 'floor_name': 
+        return <span className="text-xs font-medium text-slate-600 block text-center truncate px-2">{part.floors?.name || '—'}</span>;
+      case 'color_code': 
+        return <span className="text-xs font-mono text-slate-500 block text-center truncate px-2">{(part as any).colors?.code || '—'}</span>;
+      case 'color_name': 
+        return <span className="text-xs font-medium text-slate-600 block text-center truncate px-2">{(part as any).colors?.name || '—'}</span>;
+      case 'floor_id': 
+        return <span className="text-xs font-medium text-slate-600 block text-center truncate px-2">{part.floors?.name || '—'}</span>;
+      case 'useful_life': 
+        return <span className="text-xs font-medium text-slate-600 block text-center px-2">{part.useful_life || part.groups?.useful_life || '—'}</span>;
+      case 'original_currency': 
+        return <span className="text-xs font-medium text-slate-600 block text-center truncate px-2">{part.original_currency || '—'}</span>;
+      case 'unit_of_measure': 
+        return <span className="text-xs font-medium text-slate-600 block text-center truncate px-2">{(part as any).uom?.name || '—'}</span>;
       case 'purchase_date':
       case 'receive_date':
       case 'warranty_expiry':
-      case 'end_of_life_date':
+      case 'end_of_life_date': {
         const dateVal = (part as any)[columnId];
-        return <span className="text-[10px] block text-center whitespace-nowrap">{dateVal ? format(new Date(dateVal), 'dd/MM/yyyy') : '—'}</span>;
+        return <span className="text-xs font-medium text-slate-600 block text-center whitespace-nowrap">{dateVal ? format(new Date(dateVal), 'dd/MM/yyyy') : '—'}</span>;
+      }
       case 'status': {
         const { owner, status } = part;
-        if (owner) return <div className="flex justify-center"><Badge variant="outline" className="border-primary/20 bg-primary/5 text-primary text-[9px] font-bold uppercase rounded-md py-0.5">{t('Deployed')}</Badge></div>;
-        if (status === 'Disposed') return <div className="flex justify-center"><Badge variant="outline" className="text-[9px] font-bold uppercase rounded-md py-0.5 bg-destructive/5 text-destructive border-destructive/20">{t('Disposed')}</Badge></div>;
-        return <div className="flex justify-center"><Badge variant="outline" className="text-[9px] font-bold uppercase rounded-md py-0.5 bg-success/5 text-success border-success/20">{t(status || 'Ready to Deploy')}</Badge></div>;
+        if (owner) {
+          return (
+            <div className="flex justify-center">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200/70 shadow-xs">
+                <span className="size-1.5 rounded-full bg-blue-600 animate-pulse" />
+                {t('Deployed')}
+              </span>
+            </div>
+          );
+        }
+        if (status === 'Disposed') {
+          return (
+            <div className="flex justify-center">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200/70 shadow-xs">
+                <span className="size-1.5 rounded-full bg-rose-600" />
+                {t('Disposed')}
+              </span>
+            </div>
+          );
+        }
+        return (
+          <div className="flex justify-center">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70 shadow-xs">
+              <span className="size-1.5 rounded-full bg-emerald-500" />
+              {t(status || 'Ready to Deploy')}
+            </span>
+          </div>
+        );
+      }
+      case 'condition': {
+        const cond = (part as any).condition;
+        if (!cond) return <span className="text-xs text-slate-400 block text-center">—</span>;
+        return (
+          <div className="flex justify-center">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-50 border border-slate-200/80 text-slate-700">
+              <span className={cn(
+                "size-1.5 rounded-full",
+                cond === 'Good' || cond === 'New' || cond === 'Excellent' ? "bg-emerald-500" :
+                cond === 'Old' || cond === 'Fair' ? "bg-amber-500" : "bg-rose-500"
+              )} />
+              {t(cond)}
+            </span>
+          </div>
+        );
       }
       case 'checkout_in': {
-        if (part.status === 'Disposed') return <div className="flex justify-center"><span className="text-[9px] font-bold text-slate-300 uppercase tracking-tighter italic">{t('Retired')}</span></div>;
+        if (part.status === 'Disposed') {
+          return <div className="flex justify-center"><span className="text-xs font-semibold text-slate-300 uppercase tracking-tight italic">{t('Retired')}</span></div>;
+        }
         return (
-          <div className="flex justify-center gap-1">
+          <div className="flex justify-center">
             {part.owner ? (
-              <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckinOpen(true); }} className="h-7 px-2 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 font-bold text-[9px] uppercase tracking-tighter">{t('In')}</Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => { setSelectedPart(part); setCheckinOpen(true); }} 
+                className="h-7 px-3.5 rounded-full border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 hover:border-blue-300 font-semibold text-xs shadow-xs transition-all active:scale-95"
+              >
+                {language === 'lo' ? 'ຮັບຄືນ' : t('In')}
+              </Button>
             ) : (
-              <Button variant="outline" size="sm" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} className="h-7 px-2 rounded-lg border-green-200 bg-green-50/50 text-green-600 font-bold text-[9px] uppercase tracking-tighter">{t('Out')}</Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} 
+                className="h-7 px-3.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 hover:border-emerald-300 font-semibold text-xs shadow-xs transition-all active:scale-95"
+              >
+                {language === 'lo' ? 'ກົດມອບ' : t('Out')}
+              </Button>
             )}
           </div>
         );
       }
-      case 'purchase_value': return <span className="font-mono text-[10px] block text-center">{part.purchase_value !== null ? formatCurrency(part.purchase_value, part.original_currency) : 'N/A'}</span>;
-      case 'exchange_rate': return <span className="font-mono text-[10px] block text-center">{part.exchange_rate !== null ? Number(part.exchange_rate).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 4 }) : '—'}</span>;
-      case 'equivalent_in_usd': return <span className="font-mono text-[10px] font-bold text-foreground block text-center">{part.equivalent_in_usd !== null ? formatCurrency(part.equivalent_in_usd, 'USD') : 'N/A'}</span>;
-      case 'owner': return <span className="text-[10px] font-bold text-primary block text-center truncate px-2">{part.owner || '—'}</span>;
-      case 'location_name': return <span className="text-[10px] font-medium flex items-center justify-center gap-1 truncate px-2"><MapPin className="h-3 w-3 text-muted-foreground" /> {part.locations?.name || 'N/A'}</span>;
-      case 'department_id': return <span className="text-[10px] font-medium text-slate-600 block text-center truncate px-2">{part.departments?.name || '—'}</span>;
-      default: return <span className="text-[10px] block text-center whitespace-normal break-words px-2 leading-tight">{(part as any)[columnId] || '—'}</span>;
+      case 'purchase_value': return <span className="font-mono text-xs font-medium text-slate-700 block text-center">{part.purchase_value !== null ? formatCurrency(part.purchase_value, part.original_currency) : 'N/A'}</span>;
+      case 'exchange_rate': return <span className="font-mono text-xs font-medium text-slate-700 block text-center">{part.exchange_rate !== null ? Number(part.exchange_rate).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 4 }) : '—'}</span>;
+      case 'equivalent_in_usd': return <span className="font-mono text-xs font-bold text-slate-800 block text-center">{part.equivalent_in_usd !== null ? formatCurrency(part.equivalent_in_usd, 'USD') : 'N/A'}</span>;
+      case 'owner': return <span className="text-xs font-semibold text-blue-600 block text-center truncate px-2">{part.owner || '—'}</span>;
+      case 'location_details': return <span className="text-xs font-medium text-slate-600 block text-center truncate px-2">{(part as any).location_details || '—'}</span>;
+      case 'department_id': return <span className="text-xs font-medium text-slate-600 block text-center truncate px-2">{part.departments?.name || '—'}</span>;
+      default: return <span className="text-xs text-slate-600 block text-center whitespace-normal break-words px-2 leading-tight">{(part as any)[columnId] || '—'}</span>;
     }
   };
 
@@ -896,6 +1006,17 @@ function AssetPageContent() {
     setSaveViewDialogOpen(false);
     setSelectedViewId(newView.id);
     toast({ title: 'View Template Saved', description: `"${newView.name}" is now available.` });
+  };
+
+  const handleDeleteView = (viewId: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    const updated = savedViews.filter(v => v.id !== viewId);
+    setSavedViews(updated);
+    if (typeof window !== 'undefined') localStorage.setItem(COLUMN_TEMPLATES_KEY, JSON.stringify(updated));
+    if (selectedViewId === viewId) {
+      handleApplyView('default');
+    }
+    toast({ title: 'View Deleted' });
   };
 
   const handleColumnVisibilityChange = (columnId: string, checked: boolean) => {
@@ -960,268 +1081,536 @@ function AssetPageContent() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-1.5 bg-[#F5F2ED] min-h-full w-full max-w-full min-w-0 overflow-x-hidden">
-        <div className="space-y-4">
-          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">
-            <span>{t('Assets')}</span>
-            <ChevronRight className="h-3 w-3" />
-            <span className="text-primary">{t('Inventory')}</span>
-          </div>
-          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-            <h1 className="text-4xl font-serif font-bold text-slate-900 tracking-tight">{t('Physical Assets')}</h1>
-            <div className="flex items-center gap-2 w-full lg:w-auto">
-              <Button 
-                variant="outline" 
-                onClick={() => setScannerOpen(true)}
-                className="flex-1 lg:flex-none h-8 px-4 rounded-xl border-slate-200 bg-white text-slate-600 font-bold text-[10px] uppercase tracking-widest transition-all active:scale-95"
-              >
-                <ScanLine className="mr-2 h-3.5 w-3.5 text-primary" /> {t('Scan')}
-              </Button>
-              <Button 
-                onClick={handleBulkProcessManual}
-                variant="outline" 
-                className={cn(
-                    "flex-1 lg:flex-none h-8 px-4 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all shadow-sm active:scale-95",
-                    selectedIds.size > 0 ? "bg-primary text-white border-primary" : "bg-white text-slate-800 border-slate-200 hover:bg-slate-50"
-                )}
-              >
-                <ArrowRightLeft className="mr-2 h-3.5 w-3.5" /> {t('Multi-Action')} {selectedIds.size > 0 && `(${selectedIds.size})`}
-              </Button>
-              <Button onClick={() => setCreateDialogOpen(true)} className="flex-1 lg:flex-none h-8 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] uppercase tracking-widest">
-                <PlusCircle className="mr-2 h-4 w-4" /> {t('New')}
-              </Button>
-              <input 
-                type="file" 
-                multiple 
-                accept="image/*" 
-                ref={fileInputRef} 
-                onChange={handleBulkImageUpload} 
-                className="hidden" 
-              />
-              <Button 
-                variant="outline" 
-                disabled={isUploadingImages}
-                onClick={() => fileInputRef.current?.click()} 
-                className="bg-white h-8 px-3 rounded-xl border-slate-200" 
-                title="Bulk Map Images by Item Code"
-              >
-                {isUploadingImages ? <Loader2 className="h-3.5 w-3.5 text-slate-400 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5 text-slate-400" />}
-              </Button>
-              <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white h-8 px-3 rounded-xl border-slate-200" title="Import CSV"><Upload className="h-3.5 w-3.5 text-slate-400" /></Button>
-              <Button onClick={handleExportCSV} variant="outline" className="bg-white h-8 px-3 rounded-xl border-slate-200" title="Export CSV"><Download className="h-3.5 w-3.5 text-slate-400" /></Button>
+      <div className="p-4 sm:p-6 lg:p-8 space-y-6 bg-[#F8FAFC] min-h-screen w-full max-w-full min-w-0 overflow-x-hidden">
+        {/* Header & Main Actions */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 mb-1.5">
+              <span className="hover:text-slate-800 transition-colors cursor-pointer">{t('Assets')}</span>
+              <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+              <span className="text-blue-600 font-semibold">{t('Physical Assets')}</span>
             </div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+              {t('Physical Assets')}
+            </h1>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+            <Button 
+              variant="outline" 
+              onClick={() => setScannerOpen(true)}
+              className="h-10 px-3.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 font-semibold text-xs shadow-xs transition-all active:scale-95"
+            >
+              <ScanLine className="mr-2 h-4 w-4 text-blue-600" /> 
+              {t('Scan')}
+            </Button>
+
+            <Button 
+              onClick={handleBulkProcessManual}
+              variant="outline" 
+              className={cn(
+                "h-10 px-3.5 rounded-xl font-semibold text-xs transition-all shadow-xs active:scale-95 border",
+                selectedIds.size > 0 
+                  ? "bg-blue-600 text-white border-blue-600 hover:bg-blue-700" 
+                  : "bg-white text-slate-700 border-slate-200/80 hover:bg-slate-50 hover:border-slate-300"
+              )}
+            >
+              <ArrowRightLeft className="mr-2 h-4 w-4 text-blue-600" /> 
+              {t('Multi-Action')} 
+              {selectedIds.size > 0 && (
+                <span className="ml-1.5 bg-blue-100 text-blue-700 rounded-md px-1.5 py-0.5 text-[10px] font-bold">
+                  {selectedIds.size}
+                </span>
+              )}
+            </Button>
+
+            <Button 
+              onClick={() => setCreateDialogOpen(true)} 
+              className="h-10 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-xs shadow-md shadow-blue-500/20 transition-all active:scale-95 flex items-center gap-2"
+            >
+              <PlusCircle className="h-4 w-4" /> 
+              <span>{language === 'lo' ? 'ເພີ່ມໃໝ່' : t('New')}</span>
+            </Button>
+
+            <div className="h-6 w-px bg-slate-200 mx-0.5 hidden sm:block" />
+
+            <input 
+              type="file" 
+              multiple 
+              accept="image/*" 
+              ref={fileInputRef} 
+              onChange={handleBulkImageUpload} 
+              className="hidden" 
+            />
+            <Button 
+              variant="outline" 
+              disabled={isUploadingImages}
+              onClick={() => fileInputRef.current?.click()} 
+              className="size-10 p-0 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-600 shadow-xs" 
+              title={language === 'lo' ? 'ອັບໂຫລດຮູບພາບ' : "Bulk Map Images by Item Code"}
+            >
+              {isUploadingImages ? <Loader2 className="h-4 w-4 text-blue-600 animate-spin" /> : <ImagePlus className="h-4 w-4 text-slate-600" />}
+            </Button>
+
+            <Button 
+              variant="outline" 
+              onClick={() => setImportDialogOpen(true)} 
+              className="size-10 p-0 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-600 shadow-xs" 
+              title={language === 'lo' ? 'ນຳເຂົ້າ CSV' : "Import CSV"}
+            >
+              <Upload className="h-4 w-4 text-slate-600" />
+            </Button>
+
+            <Button 
+              onClick={handleExportCSV} 
+              variant="outline" 
+              className="size-10 p-0 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-600 shadow-xs" 
+              title={language === 'lo' ? 'ສົ່ງອອກ CSV' : "Export CSV"}
+            >
+              <Download className="h-4 w-4 text-slate-600" />
+            </Button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-1">
-          <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5">
-            <div className="size-6 bg-primary/5 rounded-lg flex items-center justify-center"><Archive className="h-3.5 w-3.5 text-primary" /></div>
-            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">{t('Total Assets')}</p><h3 className="text-sm font-bold text-slate-900">{currentStats.total}</h3></div>
-          </Card>
-          <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5">
-            <div className="size-6 bg-success/5 rounded-lg flex items-center justify-center"><CheckCircle2 className="h-3.5 w-3.5 text-success" /></div>
-            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">{t('Available')}</p><h3 className="text-sm font-bold text-success">{currentStats.available}</h3></div>
-          </Card>
-          <Card className="rounded-xl border-none shadow-sm bg-white p-1 px-3 flex items-center gap-2.5">
-            <div className="size-6 bg-primary/5 rounded-lg flex items-center justify-center"><User className="h-3.5 w-3.5 text-primary" /></div>
-            <div className="flex-1"><p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">{t('Deployments')}</p><h3 className="text-sm font-bold text-primary">{currentStats.deployed}</h3></div>
-          </Card>
-        </div>
-
-        <div className="flex flex-col lg:flex-row items-center gap-2 bg-white/40 p-1.5 rounded-[1.5rem] border border-white/60 shadow-sm backdrop-blur-sm">
-            <div className="relative flex-1 w-full flex items-center px-1">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-                <Input 
-                  placeholder={t("Search by tag, name, serial or locations...")} 
-                  value={searchQuery} 
-                  onChange={(e) => setSearchQuery(e.target.value)} 
-                  className="pl-10 pr-24 h-8 bg-white border-none shadow-sm rounded-2xl focus-visible:ring-primary/20 text-[10px] w-full" 
-                />
-                <div className="absolute right-2 flex items-center gap-1">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-primary">
-                        <Columns className="mr-1 h-3 w-3 text-primary" /> {t('Layout')}
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent className="h-96 w-64 p-2 rounded-2xl shadow-xl border-none">
-                      <ScrollArea className="h-full">
-                        <div className="px-3 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-2">{t('Visible Columns')}</div>
-                        {columns.map(col => (
-                          <DropdownMenuCheckboxItem 
-                            key={col.id} 
-                            checked={col.visible} 
-                            onCheckedChange={(v) => handleColumnVisibilityChange(col.id, v)} 
-                            onSelect={(e) => e.preventDefault()}
-                            className="rounded-xl text-xs font-medium py-2.5"
-                          >
-                            {t(col.label)}
-                          </DropdownMenuCheckboxItem>
-                        ))}
-                      </ScrollArea>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" className="h-8 px-2 rounded-lg bg-white/50 border-none shadow-sm min-w-[80px] justify-between text-[10px] font-bold uppercase tracking-widest text-primary">
-                        <div className="flex items-center">
-                          <List className="h-3 w-3 mr-1 text-primary" />
-                          <span className="truncate">
-                            {selectedViewId === 'default' ? t('Default View') : 
-                             selectedViewId === 'custom' ? t('Custom View') : 
-                             savedViews.find(v => v.id === selectedViewId)?.name || 'View'}
-                          </span>
-                        </div>
-                        <ChevronDown className="h-2.5 w-2.5 opacity-50 ml-1" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-[240px] p-2 rounded-2xl shadow-xl border-none">
-                      <DropdownMenuItem onClick={() => handleApplyView('default')} className="rounded-xl text-xs py-2.5 font-semibold">
-                        {t('Restore Default View')}
-                      </DropdownMenuItem>
-                      {selectedViewId === 'custom' && (
-                        <DropdownMenuItem disabled className="text-[10px] italic text-muted-foreground px-3 py-1">
-                          {t('Unsaved Custom View')}
-                        </DropdownMenuItem>
-                      )}
-                      {savedViews.length > 0 && <DropdownMenuSeparator className="bg-slate-50" />}
-                      {savedViews.map(view => (
-                        <div key={view.id} className="flex items-center justify-between group px-1 py-0.5">
-                          <DropdownMenuItem 
-                            onClick={() => handleApplyView(view.id)} 
-                            className="flex-1 rounded-xl text-xs py-2.5 font-semibold"
-                          >
-                            {view.name}
-                          </DropdownMenuItem>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/5 rounded-lg"
-                            onClick={(e) => { e.stopPropagation(); }}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      ))}
-                      <DropdownMenuSeparator className="bg-slate-50" />
-                      <DropdownMenuItem onClick={() => setSaveViewDialogOpen(true)} className="rounded-xl text-xs py-3 text-primary font-bold">
-                        <Save className="h-4 w-4 mr-2" /> {t('Save Current View')}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+        {/* 3 Modern KPI Stat Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Card className="rounded-2xl border border-slate-200/80 shadow-xs bg-white p-5 hover:shadow-md transition-shadow">
+            <div className="flex items-center justify-between">
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                  {t('Total Assets')}
+                </p>
+                <div className="flex items-baseline gap-2">
+                  <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                    {currentStats.total}
+                  </h3>
+                  <span className="text-[11px] font-medium text-slate-400">
+                    {language === 'lo' ? 'ລາຍການທັງໝົດ' : 'total items'}
+                  </span>
                 </div>
-            </div>
-            
-            <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto px-1">
-              <div className={cn(
-                "flex items-center bg-white rounded-xl shadow-sm px-2 border-none h-8",
-                (receiveDateStart || receiveDateEnd) && "ring-1 ring-primary/20 bg-primary/5"
-              )}>
-                <Input 
-                  type="date"
-                  value={receiveDateStart}
-                  onChange={(e) => setReceiveDateStart(e.target.value)}
-                  className="h-6 px-1 border-none bg-transparent shadow-none text-[10px] font-medium text-slate-600 focus-visible:ring-0 p-0 w-[95px]"
-                  title="Start Receive Date"
-                />
-                <span className="text-slate-300 text-[10px] px-1 font-bold">-</span>
-                <Input 
-                  type="date"
-                  value={receiveDateEnd}
-                  onChange={(e) => setReceiveDateEnd(e.target.value)}
-                  className="h-6 px-1 border-none bg-transparent shadow-none text-[10px] font-medium text-slate-600 focus-visible:ring-0 p-0 w-[95px]"
-                  title="End Receive Date"
-                />
               </div>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" className={cn(
-                    "h-8 px-3 rounded-xl bg-white border-none shadow-sm text-[10px] font-bold uppercase tracking-widest text-slate-600 flex-1 lg:flex-none",
-                    (selectedCategories.length > 0 || selectedGroups.length > 0 || selectedProjects.length > 0) && "text-primary bg-primary/5"
-                  )}>
-                    <FilterIcon className="mr-1.5 h-3.5 w-3.5 text-primary" /> {t('Filter')}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-80 p-0 border-none shadow-2xl rounded-[2rem] overflow-hidden" align="end">
-                  <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                    <h3 className="font-bold text-sm text-slate-900">{t('Refine Results')}</h3>
+              <div className="size-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100 shadow-xs">
+                <Archive className="h-6 w-6" />
+              </div>
+            </div>
+          </Card>
+
+          <Card className="rounded-2xl border border-slate-200/80 shadow-xs bg-white p-5 hover:shadow-md transition-shadow">
+            <div className="flex items-center justify-between">
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                  {t('Available')}
+                </p>
+                <div className="flex items-baseline gap-2">
+                  <h3 className="text-2xl sm:text-3xl font-black text-emerald-600 tracking-tight">
+                    {currentStats.available}
+                  </h3>
+                  <span className="text-[11px] font-medium text-emerald-600/70">
+                    {language === 'lo' ? 'ພ້ອມໃຊ້ງານ' : 'ready to deploy'}
+                  </span>
+                </div>
+              </div>
+              <div className="size-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100 shadow-xs">
+                <CheckCircle2 className="h-6 w-6" />
+              </div>
+            </div>
+          </Card>
+
+          <Card className="rounded-2xl border border-slate-200/80 shadow-xs bg-white p-5 hover:shadow-md transition-shadow">
+            <div className="flex items-center justify-between">
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                  {t('Deployments')}
+                </p>
+                <div className="flex items-baseline gap-2">
+                  <h3 className="text-2xl sm:text-3xl font-black text-blue-600 tracking-tight">
+                    {currentStats.deployed}
+                  </h3>
+                  <span className="text-[11px] font-medium text-blue-600/70">
+                    {language === 'lo' ? 'ຖືກນຳໃຊ້ແລ້ວ' : 'currently active'}
+                  </span>
+                </div>
+              </div>
+              <div className="size-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100 shadow-xs">
+                <User className="h-6 w-6" />
+              </div>
+            </div>
+          </Card>
+        </div>
+
+        {/* Filter & Search Toolbar */}
+        <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
+          <div className="relative flex-1 flex items-center">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+            <Input 
+              placeholder={language === 'lo' ? "ຄົ້ນຫາດ້ວຍປ້າຍ, ຊື່, ຊີຣຽວ ຫຼື ສະຖານທີ່..." : t("Search by tag, name, serial or locations...")} 
+              value={searchQuery} 
+              onChange={(e) => setSearchQuery(e.target.value)} 
+              className="pl-10 pr-4 h-10 bg-slate-50/80 border border-slate-200/80 hover:border-slate-300 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 w-full transition-all" 
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Unified Integrated Layout & Views Popover */}
+            <Popover open={isLayoutOpen} onOpenChange={setLayoutOpen}>
+              <PopoverTrigger asChild>
+                <Button 
+                  variant="outline" 
+                  className={cn(
+                    "h-10 px-3.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-xs flex items-center gap-2 transition-all",
+                    selectedViewId !== 'default' && "border-blue-300 bg-blue-50/30 text-blue-700"
+                  )}
+                >
+                  <Columns className="h-4 w-4 text-blue-600 shrink-0" />
+                  <span className="truncate max-w-[130px]">
+                    {selectedViewId === 'default' 
+                      ? (language === 'lo' ? 'ຮູບແບບ & ມຸມມອງ' : 'Layout & Views') 
+                      : selectedViewId === 'custom' 
+                      ? (language === 'lo' ? 'ມຸມມອງກຳນົດເອງ*' : 'Custom View*') 
+                      : (savedViews.find(v => v.id === selectedViewId)?.name || (language === 'lo' ? 'ຮູບແບບ' : 'Layout'))
+                    }
+                  </span>
+                  <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-80 p-0 border border-slate-100 shadow-2xl rounded-2xl overflow-hidden bg-white">
+                {/* Top View Selector & Save View Section */}
+                <div className="bg-slate-50 p-4 border-b border-slate-100 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                      <List className="h-3.5 w-3.5 text-blue-600" />
+                      <span>{language === 'lo' ? 'ມຸມມອງ (View)' : 'Saved Views'}</span>
+                    </span>
+                    {selectedViewId !== 'default' && (
+                      <button 
+                        type="button" 
+                        onClick={() => handleApplyView('default')} 
+                        className="text-[11px] text-blue-600 hover:text-blue-700 font-semibold hover:underline"
+                      >
+                        {language === 'lo' ? 'ຄືນຄ່າເລີ່ມຕົ້ນ' : 'Reset to Default'}
+                      </button>
+                    )}
+                  </div>
+
+                  {/* View dropdown selector */}
+                  <Select value={selectedViewId} onValueChange={(v) => handleApplyView(v)}>
+                    <SelectTrigger className="h-9 bg-white border border-slate-200 rounded-xl text-xs font-medium px-3 text-slate-800">
+                      <SelectValue placeholder={t('Default View')} />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border border-slate-100 shadow-xl">
+                      <SelectItem value="default" className="text-xs font-medium cursor-pointer">
+                        {language === 'lo' ? 'ມຸມມອງເລີ່ມຕົ້ນ (Default View)' : 'Default View'}
+                      </SelectItem>
+                      {selectedViewId === 'custom' && (
+                        <SelectItem value="custom" disabled className="text-xs italic text-slate-400">
+                          {language === 'lo' ? 'ມຸມມອງກຳນົດເອງ (ຍັງບໍ່ທັນບັນທຶກ)*' : 'Unsaved Custom View*'}
+                        </SelectItem>
+                      )}
+                      {savedViews.map(view => (
+                        <SelectItem key={view.id} value={view.id} className="text-xs font-medium cursor-pointer">
+                          {view.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  {/* Quick Inline Save View */}
+                  <div className="flex items-center gap-1.5 pt-0.5">
+                    <Input 
+                      placeholder={language === 'lo' ? 'ຕັ້ງຊື່ມຸມມອງໃໝ່...' : 'Save view as...'} 
+                      value={newViewName} 
+                      onChange={(e) => setNewViewName(e.target.value)} 
+                      onKeyDown={(e) => { if (e.key === 'Enter') handleSaveView(); }}
+                      className="h-8 text-xs bg-white rounded-lg border-slate-200 px-2.5 flex-1 shadow-none focus-visible:ring-1 focus-visible:ring-blue-500"
+                    />
                     <Button 
-                      variant="ghost" 
                       size="sm" 
-                      onClick={() => { setSelectedCategories([]); setSelectedGroups([]); setSelectedProjects([]); setReceiveDateStart(''); setReceiveDateEnd(''); }}
-                      className="h-7 px-2 text-[10px] font-bold text-primary hover:bg-primary/5 rounded-lg"
+                      onClick={handleSaveView} 
+                      disabled={!newViewName.trim()} 
+                      className="h-8 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shrink-0 shadow-xs flex items-center gap-1.5 disabled:opacity-40 transition-all"
                     >
-                      <FilterX className="h-3 w-3 mr-1.5" /> {t('Reset')}
+                      <Save className="h-3.5 w-3.5" />
+                      <span>{language === 'lo' ? 'ບັນທຶກ' : 'Save'}</span>
                     </Button>
                   </div>
-                  <div className="p-6 space-y-6">
-                    <div className="space-y-2">
-                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t('Allocated Project')}</Label>
-                      <Select value={selectedProjects[0] || 'all'} onValueChange={(v) => setSelectedProjects(v === 'all' ? [] : [v])}>
-                        <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs">
-                          <SelectValue placeholder={t("All Projects")} />
-                        </SelectTrigger>
-                        <SelectContent className="rounded-xl border-none shadow-2xl">
-                          <SelectItem value="all" className="text-xs">{t('All Projects')}</SelectItem>
-                          {allProjects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs">{p.name}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
+
+                  {/* List of saved views with delete option if any */}
+                  {savedViews.length > 0 && (
+                    <div className="pt-1 space-y-1">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">
+                        {language === 'lo' ? 'ລາຍການມຸມມອງທີ່ບັນທຶກ' : 'Manage Saved Views'}
+                      </div>
+                      <div className="space-y-1 max-h-24 overflow-y-auto">
+                        {savedViews.map(view => (
+                          <div key={view.id} className="flex items-center justify-between px-2 py-1 bg-white rounded-lg border border-slate-100 text-xs">
+                            <span className="truncate font-medium text-slate-700 flex-1">{view.name}</span>
+                            <div className="flex items-center gap-1">
+                              <button 
+                                type="button" 
+                                onClick={() => handleApplyView(view.id)} 
+                                className="text-[10px] text-blue-600 hover:underline px-1"
+                              >
+                                {language === 'lo' ? 'ເລືອກ' : 'Apply'}
+                              </button>
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-6 w-6 text-rose-500 hover:bg-rose-50 rounded"
+                                onClick={(e) => handleDeleteView(view.id, e)}
+                                title="Delete view"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t('Category')}</Label>
-                      <Select value={selectedCategories[0] || 'all'} onValueChange={(v) => setSelectedCategories(v === 'all' ? [] : [v])}>
-                        <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs">
-                          <SelectValue placeholder={t("All Categories")} />
-                        </SelectTrigger>
-                        <SelectContent className="rounded-xl border-none shadow-2xl">
-                          <SelectItem value="all" className="text-xs">{t('All Categories')}</SelectItem>
-                          {allCategories.map(c => <SelectItem key={c.id} value={c.id} className="text-xs">{c.name}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">{t('Hardware Group')}</Label>
-                      <Select value={selectedGroups[0] || 'all'} onValueChange={(v) => setSelectedGroups(v === 'all' ? [] : [v])}>
-                        <SelectTrigger className="h-10 bg-slate-50 border-none rounded-xl font-bold px-4 text-xs">
-                          <SelectValue placeholder={t("All Groups")} />
-                        </SelectTrigger>
-                        <SelectContent className="rounded-xl border-none shadow-2xl">
-                          <SelectItem value="all" className="text-xs">{t('All Groups')}</SelectItem>
-                          {allGroups.filter(g => selectedCategories.length === 0 || selectedCategories.includes(g.category_id!)).map(g => <SelectItem key={g.id} value={g.id} className="text-xs">{g.name}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                  )}
+                </div>
+
+                {/* Visible Columns Header */}
+                <div className="px-4 pt-3 pb-1.5 flex items-center justify-between border-b border-slate-50">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    {language === 'lo' ? 'ຖັນທີ່ສະແດງ' : 'Visible Columns'} ({columns.filter(c => c.visible).length}/{columns.length})
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button 
+                      type="button" 
+                      onClick={() => {
+                        setColumns(prev => prev.map(c => ({ ...c, visible: true })));
+                        setSelectedViewId('custom');
+                      }} 
+                      className="text-[11px] text-blue-600 hover:underline font-semibold"
+                    >
+                      {language === 'lo' ? 'ເລືອກທັງໝົດ' : 'Select All'}
+                    </button>
+                    <span className="text-slate-300 text-xs">•</span>
+                    <button 
+                      type="button" 
+                      onClick={() => handleApplyView('default')} 
+                      className="text-[11px] text-slate-500 hover:underline font-semibold"
+                    >
+                      {language === 'lo' ? 'ຄືນຄ່າ' : 'Reset'}
+                    </button>
                   </div>
-                </PopoverContent>
-              </Popover>
- 
-              <div className="flex items-center gap-1.5 bg-white/50 p-1 rounded-xl border border-slate-200/50 flex-1 lg:flex-none">
-                <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="w-full">
-                  <TabsList className="bg-transparent h-8 p-0 gap-1 w-full">
-                    <TabsTrigger value="list" className="rounded-lg h-7 px-2.5 flex-1 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
-                      <List className="h-3 w-3 mr-1.5" /> {t('List')}
-                    </TabsTrigger>
-                    <TabsTrigger value="grid" className="rounded-lg h-7 px-2.5 flex-1 data-[state=active]:bg-white data-[state=active]:shadow-sm text-[10px] font-bold uppercase tracking-widest">
-                      <LayoutGrid className="h-3 w-3 mr-1.5" /> {t('Grid')}
-                    </TabsTrigger>
-                  </TabsList>
-                </Tabs>
-              </div>
+                </div>
+
+                {/* Visible Columns Checkbox List */}
+                <ScrollArea className="h-64 px-2 py-1.5">
+                  <div className="space-y-0.5">
+                    {columns.map(col => (
+                      <label 
+                        key={col.id} 
+                        className="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 rounded-xl cursor-pointer transition-colors text-xs font-medium text-slate-700 select-none"
+                      >
+                        <Checkbox 
+                          checked={col.visible} 
+                          onCheckedChange={(checked) => handleColumnVisibilityChange(col.id, !!checked)} 
+                          className="rounded-md border-slate-300 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+                        />
+                        <span className="truncate flex-1">{t(col.label)}</span>
+                      </label>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </PopoverContent>
+            </Popover>
+            {/* Compact Date Range Popover */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button 
+                  variant="outline" 
+                  className={cn(
+                    "h-10 px-3 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-xs flex items-center gap-2 transition-all",
+                    (receiveDateStart || receiveDateEnd) && "border-blue-300 bg-blue-50/40 text-blue-700 font-bold"
+                  )}
+                >
+                  <CalendarIcon className="h-4 w-4 text-blue-600 shrink-0" />
+                  <span className="truncate max-w-[150px]">
+                    {receiveDateStart && receiveDateEnd
+                      ? `${receiveDateStart.slice(5).replace('-', '/')} - ${receiveDateEnd.slice(5).replace('-', '/')}`
+                      : receiveDateStart 
+                      ? `${receiveDateStart.slice(5).replace('-', '/')} - ...`
+                      : receiveDateEnd 
+                      ? `... - ${receiveDateEnd.slice(5).replace('-', '/')}`
+                      : (language === 'lo' ? 'ວັນທີ' : 'Date')
+                    }
+                  </span>
+                  {(receiveDateStart || receiveDateEnd) ? (
+                    <span 
+                      role="button"
+                      onClick={(e) => { 
+                        e.stopPropagation(); 
+                        setReceiveDateStart(''); 
+                        setReceiveDateEnd(''); 
+                      }} 
+                      className="p-0.5 hover:bg-blue-100 rounded text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
+                      title={language === 'lo' ? 'ລ້າງຄ່າວັນທີ' : 'Clear dates'}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </span>
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-72 p-4 rounded-2xl border border-slate-100 shadow-2xl bg-white space-y-3 z-50" align="start">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <span className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                    <CalendarIcon className="h-3.5 w-3.5 text-blue-600" />
+                    <span>{language === 'lo' ? 'ຊ່ວງວັນທີຮັບເຂົ້າ' : 'Receive Date Range'}</span>
+                  </span>
+                  {(receiveDateStart || receiveDateEnd) && (
+                    <button 
+                      type="button"
+                      onClick={() => { setReceiveDateStart(''); setReceiveDateEnd(''); }}
+                      className="text-[11px] text-blue-600 hover:underline font-semibold"
+                    >
+                      {language === 'lo' ? 'ລ້າງຄ່າ' : 'Clear'}
+                    </button>
+                  )}
+                </div>
+                <div className="space-y-2.5">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-slate-600">
+                      {language === 'lo' ? 'ຈາກວັນທີ (From)' : 'Date From'}
+                    </label>
+                    <Input 
+                      type="date"
+                      value={receiveDateStart}
+                      onChange={(e) => setReceiveDateStart(e.target.value)}
+                      className="h-9 bg-slate-50 border-slate-200 rounded-xl text-xs font-medium text-slate-800"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-slate-600">
+                      {language === 'lo' ? 'ຫາວັນທີ (To)' : 'Date To'}
+                    </label>
+                    <Input 
+                      type="date"
+                      value={receiveDateEnd}
+                      onChange={(e) => setReceiveDateEnd(e.target.value)}
+                      className="h-9 bg-slate-50 border-slate-200 rounded-xl text-xs font-medium text-slate-800"
+                    />
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+
+            {/* Filter Popover */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className={cn(
+                  "h-10 px-3.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-xs flex items-center gap-2",
+                  (selectedCategories.length > 0 || selectedGroups.length > 0 || selectedProjects.length > 0) && "text-blue-600 bg-blue-50/50 border-blue-200"
+                )}>
+                  <FilterIcon className="h-4 w-4 text-blue-600" />
+                  <span>{t('Filter')}</span>
+                  {(selectedCategories.length > 0 || selectedGroups.length > 0 || selectedProjects.length > 0) && (
+                    <span className="size-2 rounded-full bg-blue-600" />
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80 p-0 border border-slate-100 shadow-2xl rounded-2xl overflow-hidden" align="end">
+                <div className="bg-slate-50 px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                  <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider">{t('Refine Results')}</h3>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => { setSelectedCategories([]); setSelectedGroups([]); setSelectedProjects([]); setReceiveDateStart(''); setReceiveDateEnd(''); }}
+                    className="h-7 px-2 text-xs font-semibold text-blue-600 hover:bg-blue-50 rounded-lg"
+                  >
+                    <FilterX className="h-3 w-3 mr-1" /> {t('Reset')}
+                  </Button>
+                </div>
+                <div className="p-5 space-y-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-slate-600 ml-0.5">{t('Allocated Project')}</Label>
+                    <Select value={selectedProjects[0] || 'all'} onValueChange={(v) => setSelectedProjects(v === 'all' ? [] : [v])}>
+                      <SelectTrigger className="h-10 bg-slate-50 border border-slate-200 rounded-xl font-medium px-3 text-xs">
+                        <SelectValue placeholder={t("All Projects")} />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl border border-slate-100 shadow-xl">
+                        <SelectItem value="all" className="text-xs">{t('All Projects')}</SelectItem>
+                        {allProjects.map(p => <SelectItem key={p.id} value={p.id} className="text-xs">{p.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-slate-600 ml-0.5">{t('Category')}</Label>
+                    <Select value={selectedCategories[0] || 'all'} onValueChange={(v) => setSelectedCategories(v === 'all' ? [] : [v])}>
+                      <SelectTrigger className="h-10 bg-slate-50 border border-slate-200 rounded-xl font-medium px-3 text-xs">
+                        <SelectValue placeholder={t("All Categories")} />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl border border-slate-100 shadow-xl">
+                        <SelectItem value="all" className="text-xs">{t('All Categories')}</SelectItem>
+                        {allCategories.map(c => <SelectItem key={c.id} value={c.id} className="text-xs">{c.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-slate-600 ml-0.5">{t('Hardware Group')}</Label>
+                    <Select value={selectedGroups[0] || 'all'} onValueChange={(v) => setSelectedGroups(v === 'all' ? [] : [v])}>
+                      <SelectTrigger className="h-10 bg-slate-50 border border-slate-200 rounded-xl font-medium px-3 text-xs">
+                        <SelectValue placeholder={t("All Groups")} />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-xl border border-slate-100 shadow-xl">
+                        <SelectItem value="all" className="text-xs">{t('All Groups')}</SelectItem>
+                        {allGroups.filter(g => selectedCategories.length === 0 || selectedCategories.includes(g.category_id!)).map(g => <SelectItem key={g.id} value={g.id} className="text-xs">{g.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+
+            {/* List / Grid Segmented Control */}
+            <div className="bg-slate-100/90 p-1 rounded-xl flex items-center">
+              <button 
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={cn(
+                  "flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-all",
+                  viewMode === 'list' 
+                    ? "bg-white text-slate-900 shadow-xs" 
+                    : "text-slate-500 hover:text-slate-800"
+                )}
+              >
+                <List className="h-3.5 w-3.5" /> 
+                <span>{language === 'lo' ? 'ລາຍການ' : t('List')}</span>
+              </button>
+              <button 
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={cn(
+                  "flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-all",
+                  viewMode === 'grid' 
+                    ? "bg-white text-slate-900 shadow-xs" 
+                    : "text-slate-500 hover:text-slate-800"
+                )}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" /> 
+                <span>{language === 'lo' ? 'ຕາຕະລາງ' : t('Grid')}</span>
+              </button>
             </div>
+          </div>
         </div>
 
+        {/* Table / Grid Container */}
         {viewMode === 'list' ? (
-          <Card className="rounded-[2.5rem] border-none shadow-xl bg-white overflow-hidden">
+          <Card className="rounded-2xl border border-slate-200/80 shadow-xs bg-white overflow-hidden">
             <DndContext id="asset-column-reorder" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleColumnDragEnd}>
               <div className="overflow-x-auto">
                 <Table className="table-fixed w-full">
-                  <TableHeader className="bg-slate-50/50">
-                    <TableRow className="hover:bg-transparent border-b border-slate-100">
-                      <TableHead className="w-[50px] px-6">
+                  <TableHeader className="bg-slate-50/80 border-b border-slate-200/80">
+                    <TableRow className="hover:bg-transparent border-b border-slate-200/80">
+                      <TableHead className="w-[50px] px-4">
                         <Checkbox 
                           onCheckedChange={handleToggleSelectAll} 
                           checked={selectedIds.size > 0 && selectedIds.size === paginatedParts.length}
+                          className="rounded-md border-slate-300 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
                         />
                       </TableHead>
                       <SortableContext items={visibleColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
@@ -1237,34 +1626,63 @@ function AssetPageContent() {
                           />
                         ))}
                       </SortableContext>
-                      <TableHead className="text-right pr-10 text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase bg-slate-50/50 w-[100px]">Actions</TableHead>
+                      <TableHead className="text-right pr-6 text-xs font-bold uppercase tracking-wider text-slate-500 w-[90px]">
+                        {language === 'lo' ? 'ຈັດການ' : 'Actions'}
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {filteredAndSortedParts.length > 0 ? (
                       paginatedParts.map((part) => (
-                        <TableRow key={part.id} className="group transition-all hover:bg-slate-50/80 border-b border-slate-50 last:border-0 h-24">
-                          <TableCell className="px-6">
+                        <TableRow 
+                          key={part.id} 
+                          className="group transition-colors hover:bg-blue-50/20 border-b border-slate-100 last:border-0 h-16"
+                        >
+                          <TableCell className="px-4">
                             <Checkbox 
                               checked={selectedIds.has(part.id)} 
                               onCheckedChange={(checked) => handleToggleRow(part.id, !!checked)} 
+                              className="rounded-md border-slate-300 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
                             />
                           </TableCell>
                           {visibleColumns.map(column => (
-                            <TableCell key={column.id} className="py-4 align-middle border-none">
+                            <TableCell key={column.id} className="py-2.5 align-middle border-none">
                               {renderCellContent(part, column.id)}
                             </TableCell>
                           ))}
-                          <TableCell className="text-right pr-10 py-4 align-middle">
-                            <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
-                              <Button variant="ghost" size="icon" onClick={() => { setSelectedPart(part); setEditDialogOpen(true); }} className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-sm transition-all text-slate-600" title="Edit Record"><Edit className="h-4 w-4" /></Button>
-                              <Button variant="ghost" size="icon" onClick={() => { setSelectedPart(part); setDeleteDialogOpen(true); }} className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/5 hover:shadow-sm"><Trash2 className="h-4 w-4" /></Button>
+                          <TableCell className="text-right pr-4 py-2.5 align-middle">
+                            <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                onClick={() => { setSelectedPart(part); setEditDialogOpen(true); }} 
+                                className="size-8 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition-colors" 
+                                title={t('Edit Record')}
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                onClick={() => { setSelectedPart(part); setDeleteDialogOpen(true); }} 
+                                className="size-8 rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                                title={t('Delete Asset')}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
                             </div>
                           </TableCell>
                         </TableRow>
                       ))
                     ) : (
-                      <TableRow><TableCell colSpan={visibleColumns.length + 2} className="h-64 text-center text-muted-foreground italic">No assets found matching current criteria.</TableCell></TableRow>
+                      <TableRow>
+                        <TableCell colSpan={visibleColumns.length + 2} className="h-64 text-center text-slate-400 italic">
+                          <div className="flex flex-col items-center justify-center gap-2">
+                            <Package className="h-8 w-8 text-slate-300" />
+                            <p className="text-xs font-medium">{t('No assets found matching current criteria.')}</p>
+                          </div>
+                        </TableCell>
+                      </TableRow>
                     )}
                   </TableBody>
                 </Table>
@@ -1275,13 +1693,13 @@ function AssetPageContent() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filteredAndSortedParts.length > 0 ? (
               paginatedParts.map((part) => (
-                <Card key={part.id} className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-xl transition-all duration-500 hover:-translate-y-1 flex flex-col">
-                  <div className="p-4 pb-3 flex justify-between items-start border-b border-slate-50">
-                    <div className="size-12 rounded-2xl border bg-white shadow-sm flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-110 transition-transform duration-500">
+                <Card key={part.id} className="rounded-2xl border border-slate-200/80 shadow-xs bg-white overflow-hidden group hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 flex flex-col">
+                  <div className="p-4 pb-3 flex justify-between items-start border-b border-slate-100">
+                    <div className="size-12 rounded-xl border border-slate-200/80 bg-slate-50 shadow-xs flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-105 transition-transform duration-300">
                       {part.image_url ? (
                         <img src={part.image_url} alt="" className="h-full w-full object-cover" />
                       ) : (
-                        <Package className="h-6 w-6 text-slate-200" />
+                        <Package className="h-6 w-6 text-slate-300" />
                       )}
                     </div>
                     <div className="flex flex-col items-end gap-1.5">
@@ -1289,46 +1707,53 @@ function AssetPageContent() {
                         <Checkbox 
                           checked={selectedIds.has(part.id)} 
                           onCheckedChange={(checked) => handleToggleRow(part.id, !!checked)} 
-                          className="rounded-lg h-5 w-5 bg-white shadow-sm border-slate-200 data-[state=checked]:bg-primary"
+                          className="rounded-md h-4 w-4 border-slate-300 data-[state=checked]:bg-blue-600"
                         />
                         <Badge 
                           variant={part.status === 'Disposed' ? 'destructive' : part.owner ? 'default' : 'success'} 
-                          className="text-[8px] font-bold uppercase tracking-widest px-2.5 py-0.5 border-none shadow-sm"
+                          className="text-[10px] font-bold tracking-wider px-2.5 py-0.5 border-none shadow-xs"
                         >
-                          {part.status === 'Disposed' ? 'Disposed' : part.owner ? 'Deployed' : (part.status || 'Ready to Deploy')}
+                          {language === 'lo'
+                            ? (part.status === 'Disposed' ? 'ສະສາງ' : part.owner ? 'ຖືກນຳໃຊ້' : 'ພ້ອມໃຊ້ງານ')
+                            : (part.status === 'Disposed' ? 'DISPOSED' : part.owner ? 'DEPLOYED' : (part.status?.toUpperCase() || 'READY TO DEPLOY'))
+                          }
                         </Badge>
                       </div>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg opacity-40 hover:opacity-100">
-                            <MoreVertical className="h-3.5 w-3.5" />
+                          <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-slate-400 hover:text-slate-700">
+                            <MoreVertical className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl w-40 p-1.5">
-                          <DropdownMenuItem onClick={() => { setSelectedPart(part); setEditDialogOpen(true); }} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />Edit Record</DropdownMenuItem>
-                          <DropdownMenuSeparator className="bg-slate-50" />
-                          <DropdownMenuItem onClick={() => { setSelectedPart(part); setDeleteDialogOpen(true); }} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />Delete Asset</DropdownMenuItem>
+                        <DropdownMenuContent align="end" className="rounded-xl border border-slate-100 shadow-xl w-40 p-1.5">
+                          <DropdownMenuItem onClick={() => { setSelectedPart(part); setEditDialogOpen(true); }} className="rounded-lg text-xs py-2 cursor-pointer">
+                            <Edit className="h-3.5 w-3.5 mr-2" />{t('Edit Record')}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator className="bg-slate-100 my-1" />
+                          <DropdownMenuItem onClick={() => { setSelectedPart(part); setDeleteDialogOpen(true); }} className="rounded-lg text-xs py-2 text-rose-600 hover:bg-rose-50 cursor-pointer">
+                            <Trash2 className="h-3.5 w-3.5 mr-2" />{t('Delete Asset')}
+                          </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
                   </div>
                   
-                  <CardContent className="p-4 space-y-4 flex-1 flex flex-col">
+                  <CardContent className="p-4 space-y-3.5 flex-1 flex flex-col">
                     <div className="space-y-1">
-                      <h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1 text-sm text-center">
+                      <h3 className="font-semibold text-slate-900 leading-snug group-hover:text-blue-600 transition-colors line-clamp-1 text-sm text-center">
                         <Link href={`/asset/${part.id}`}>{part.item_name}</Link>
                       </h3>
-                      <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider text-center">{part.groups?.name || t('Generic Asset')}</p>
+                      <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider text-center">{part.groups?.name || t('Generic Asset')}</p>
                     </div>
 
-                    <div className="space-y-2 bg-slate-50/50 p-3 rounded-xl border border-slate-100/50">
-                      <div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400">
-                        <span className="flex items-center gap-1"><Hash className="h-2.5 w-2.5" /> {t('Tag')}</span>
-                        <span className="text-slate-900 font-mono">{part.item_code}</span>
+                    <div className="space-y-2 bg-slate-50/80 p-3 rounded-xl border border-slate-100">
+                      <div className="flex justify-between items-center text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                        <span className="flex items-center gap-1"><Hash className="h-3 w-3" /> {t('Tag')}</span>
+                        <span className="text-slate-800 font-mono font-medium">{part.item_code}</span>
                       </div>
-                      <div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400">
-                        <span className="flex items-center gap-1"><User className="h-2.5 w-2.5" /> {t('Owner')}</span>
-                        <span className="text-slate-900 truncate max-w-[100px]">{part.owner || '—'}</span>
+                      <div className="flex justify-between items-center text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                        <span className="flex items-center gap-1"><User className="h-3 w-3" /> {t('Owner')}</span>
+                        <span className="text-slate-800 truncate max-w-[120px] font-medium">{part.owner || '—'}</span>
                       </div>
                     </div>
 
@@ -1337,24 +1762,24 @@ function AssetPageContent() {
                         <Button 
                           disabled
                           variant="outline"
-                          className="w-full h-9 rounded-xl border-slate-100 bg-slate-50 text-slate-300 font-bold text-[9px] uppercase tracking-widest shadow-none"
+                          className="w-full h-9 rounded-xl border-slate-200 bg-slate-50 text-slate-400 font-semibold text-xs shadow-none"
                         >
                           <Trash2 className="h-3.5 w-3.5 mr-1.5 opacity-40" /> {t('Retired')}
                         </Button>
                       ) : part.owner ? (
                         <Button 
                           variant="outline"
-                          className="w-full h-9 rounded-xl border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-bold text-[9px] uppercase tracking-widest shadow-sm active:scale-95 transition-all"
+                          className="w-full h-9 rounded-xl border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 hover:text-blue-800 font-semibold text-xs shadow-xs active:scale-95 transition-all"
                           onClick={() => { setSelectedPart(part); setCheckinOpen(true); }}
                         >
-                          <ArrowDownLeft className="h-3.5 w-3.5 mr-1.5" /> {t('Return Asset')}
+                          <ArrowDownLeft className="h-3.5 w-3.5 mr-1.5" /> {language === 'lo' ? 'ຮັບຄືນ' : t('Return Asset')}
                         </Button>
                       ) : (
                         <Button 
-                          className="w-full h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[9px] uppercase tracking-widest shadow-lg active:scale-95 transition-all"
+                          className="w-full h-9 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-xs shadow-xs active:scale-95 transition-all"
                           onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }}
                         >
-                          <ArrowUpRight className="h-3.5 w-3.5 mr-1.5" /> {t('Deploy Asset')}
+                          <ArrowUpRight className="h-3.5 w-3.5 mr-1.5" /> {language === 'lo' ? 'ກົດມອບ' : t('Deploy Asset')}
                         </Button>
                       )}
                     </div>
@@ -1362,37 +1787,58 @@ function AssetPageContent() {
                 </Card>
               ))
             ) : (
-              <div className="col-span-full h-64 flex flex-col items-center justify-center bg-white/50 rounded-[2.5rem] border border-dashed border-slate-200">
-                <Package className="h-10 w-10 text-slate-200 mb-2" />
-                <p className="text-sm font-medium text-slate-400">{t('No assets matching current filters.')}</p>
+              <div className="col-span-full h-64 flex flex-col items-center justify-center bg-white rounded-2xl border border-dashed border-slate-200">
+                <Package className="h-10 w-10 text-slate-300 mb-2" />
+                <p className="text-xs font-medium text-slate-400">{t('No assets matching current filters.')}</p>
               </div>
             )}
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 bg-white/40 p-4 rounded-[2rem] border border-white/60 shadow-sm backdrop-blur-sm">
-          <div className="flex items-center gap-8">
-            <div className="flex items-center gap-2 px-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center">{t('Inventory Scope')}</span>
-              <span className="font-bold text-slate-900 text-center">{filteredAndSortedParts.length} {t('Records')}</span>
+        {/* Pagination & Scope Footer */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 bg-white p-3.5 px-5 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-slate-600">{t('Inventory Scope')}</span>
+              <span className="font-bold text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded-md">
+                {filteredAndSortedParts.length} {language === 'lo' ? 'ລາຍການ' : t('Records')}
+              </span>
             </div>
-            <div className="h-4 w-px bg-slate-300 hidden sm:block" />
-            <div className="flex items-center gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('Rows:')}</span>
-                <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
-                    <SelectTrigger className="w-[60px] h-9 bg-white border-none shadow-sm rounded-xl font-bold text-[10px]"><SelectValue /></SelectTrigger>
-                    <SelectContent className="rounded-xl border-none shadow-2xl">
-                      {[10, 20, 50, 100].map(v => <SelectItem key={v} value={String(v)}>{v}</SelectItem>)}
-                    </SelectContent>
-                </Select>
+            <div className="h-4 w-px bg-slate-200 hidden sm:block" />
+            <div className="flex items-center gap-2">
+              <span className="text-slate-500 font-medium">{language === 'lo' ? 'ແຖວ:' : t('Rows:')}</span>
+              <Select value={String(rowsPerPage)} onValueChange={(v) => { setRowsPerPage(Number(v)); setPage(1); }}>
+                <SelectTrigger className="w-[70px] h-8 bg-slate-50 border border-slate-200 rounded-lg font-semibold text-xs text-slate-800">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border border-slate-100 shadow-xl">
+                  {[10, 20, 25, 50, 100].map(v => <SelectItem key={v} value={String(v)} className="text-xs">{v}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">{t('Previous')}</Button>
-            <div className="h-8 px-4 flex items-center justify-center bg-primary/5 text-primary rounded-xl font-bold text-[10px] tracking-widest shadow-inner">
-              {t('Page')} {page} {t('of')} {totalPages || 1}
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => setPage(p => Math.max(1, p - 1))} 
+              disabled={page === 1} 
+              className="h-8 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 disabled:opacity-40"
+            >
+              {language === 'lo' ? 'ກ່ອນໜ້າ' : t('Previous')}
+            </Button>
+            <div className="h-8 px-3.5 flex items-center justify-center bg-blue-50 text-blue-700 rounded-xl font-bold text-xs">
+              {language === 'lo' ? `ໜ້າ ${page} ຂອງ ${totalPages || 1}` : `${t('Page')} ${page} ${t('of')} ${totalPages || 1}`}
             </div>
-            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="h-8 px-4 rounded-xl bg-white border-none shadow-sm font-bold text-[10px] uppercase tracking-widest">{t('Next')} &gt;</Button>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))} 
+              disabled={page >= totalPages} 
+              className="h-8 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 disabled:opacity-40"
+            >
+              {language === 'lo' ? 'ຖັດໄປ >' : `${t('Next')} >`}
+            </Button>
           </div>
         </div>
       </div>
@@ -1478,13 +1924,11 @@ function AssetPageContent() {
       </Dialog>
 
       <Dialog open={isCreateDialogOpen} onOpenChange={setCreateDialogOpen}>
-          <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
-            <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-              <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">{t('New Asset')}</DialogTitle></DialogHeader>
-            </div>
-            <div className="p-8 overflow-y-auto flex-1">
-              <CreatePartForm onPartCreated={handleActionComplete} tableName="asset_parts" />
-            </div>
+          <DialogContent className="max-w-5xl max-h-[92vh] flex flex-col rounded-[2rem] border border-slate-200/80 shadow-2xl p-0 overflow-hidden bg-[#F8FAFC] [&>button]:hidden">
+            <DialogHeader className="sr-only">
+              <DialogTitle>{t('New Asset')}</DialogTitle>
+            </DialogHeader>
+            <CreatePartForm onPartCreated={handleActionComplete} tableName="asset_parts" onClose={() => setCreateDialogOpen(false)} />
           </DialogContent>
       </Dialog>
 
@@ -1493,24 +1937,36 @@ function AssetPageContent() {
       {selectedPart && (
         <>
           <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
-            <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
-              <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">{t('Edit Asset')}</DialogTitle></DialogHeader>
+            <DialogContent className="max-w-4xl max-h-[92vh] flex flex-col rounded-[2rem] border border-slate-200/80 shadow-2xl p-0 overflow-hidden bg-[#F8FAFC]">
+              <div className="bg-white px-6 md:px-8 py-5 border-b border-slate-100 shrink-0 flex items-center justify-between">
+                <DialogHeader className="space-y-1 text-left">
+                  <div className="flex items-center gap-2.5">
+                    <DialogTitle className="text-xl font-black text-slate-900 tracking-tight">
+                      {language === 'lo' ? 'ແກ້ໄຂຂໍ້ມູນຊັບສິນ' : 'Update Asset Record'}
+                    </DialogTitle>
+                    {selectedPart?.item_code && (
+                      <span className="px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-700 font-mono font-bold text-[11px] border border-blue-100">
+                        {selectedPart.item_code}
+                      </span>
+                    )}
+                  </div>
+                  <DialogDescription className="text-slate-500 font-medium text-xs">
+                    {language === 'lo' ? 'ປັບປຸງລາຍລະອຽດທາງເຕັກນິກ, ສະຖານທີ່ ແລະ ຂໍ້ມູນຕິດຕາມ' : 'Modify specifications, logistics, and tracking data for this asset.'}
+                  </DialogDescription>
+                </DialogHeader>
               </div>
-              <div className="p-8 overflow-y-auto flex-1">
-                <EditPartForm part={selectedPart} onPartUpdated={handleActionComplete} tableName="asset_parts" />
+              <div className="p-6 md:p-8 overflow-y-auto flex-1">
+                <EditPartForm part={selectedPart} onPartUpdated={handleActionComplete} tableName="asset_parts" onClose={() => setEditDialogOpen(false)} />
               </div>
             </DialogContent>
           </Dialog>
 
           <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
-            <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col rounded-[2.5rem] border-none shadow-2xl p-0 overflow-hidden">
-              <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-                <DialogHeader><DialogTitle className="text-3xl font-serif font-bold text-slate-900">{t('Deploy Asset')}</DialogTitle></DialogHeader>
-              </div>
-              <div className="p-8 overflow-y-auto flex-1">
-                <CheckoutForm part={selectedPart} onCheckout={handleActionComplete} tableName="asset_parts" />
-              </div>
+            <DialogContent className="max-w-4xl max-h-[92vh] flex flex-col rounded-[2rem] border border-slate-200/80 shadow-2xl p-0 overflow-hidden bg-[#F8FAFC] [&>button]:hidden">
+              <DialogHeader className="sr-only">
+                <DialogTitle>{t('Deploy Asset')}</DialogTitle>
+              </DialogHeader>
+              <CheckoutForm part={selectedPart} onCheckout={handleActionComplete} tableName="asset_parts" onClose={() => setCheckoutDialogOpen(false)} />
             </DialogContent>
           </Dialog>
 

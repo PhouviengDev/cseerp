@@ -206,13 +206,12 @@ export function UserManagementForm() {
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     try {
-      const { data, error } = await (supabase as any)
-        .from('user_roles')
-        .select('*')
-        .order('created_at', { ascending: true });
-
-      if (error) throw error;
-      setUsers((data || []) as UserRole[]);
+      const res = await fetch('/api/rbac/users');
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to fetch users');
+      }
+      setUsers((data.users || []) as UserRole[]);
     } catch (err: any) {
       toast({ title: 'Error', description: err.message, variant: 'destructive' });
     } finally {
@@ -249,7 +248,7 @@ export function UserManagementForm() {
   // ── Save User (Create or Update) ──
   const handleSaveUser = async () => {
     if (!formEmail.trim()) {
-      toast({ title: 'Error', description: 'Email is required.', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Email or User Name is required.', variant: 'destructive' });
       return;
     }
 
@@ -257,35 +256,34 @@ export function UserManagementForm() {
     try {
       if (editingUser) {
         // Update existing user role
-        const { error } = await (supabase as any)
-          .from('user_roles')
-          .update({
-            email: formEmail.trim(),
-            display_name: formDisplayName.trim(),
+        const res = await fetch('/api/rbac/users', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: editingUser.id || editingUser.user_id,
             role: formRole,
             is_active: formActive,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', editingUser.id);
+            displayName: formDisplayName.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Failed to update user');
 
-        if (error) throw error;
         toast({ title: 'User Updated', description: `${formEmail} has been updated.` });
       } else {
-        // Create new user via RPC to bypass email confirmation and avoid logging out the admin
-        if (!formPassword || formPassword.length < 6) {
-          toast({ title: 'Error', description: 'Password must be at least 6 characters.', variant: 'destructive' });
-          setSaving(false);
-          return;
-        }
-
-        const { error: rpcError } = await supabase.rpc('admin_create_user', {
-          new_email: formEmail.trim(),
-          new_password: formPassword,
-          new_role: formRole,
-          new_display_name: formDisplayName.trim(),
+        // Create new user
+        const res = await fetch('/api/rbac/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: formEmail.trim(),
+            displayName: formDisplayName.trim(),
+            role: formRole,
+          }),
         });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || 'Failed to create user');
 
-        if (rpcError) throw rpcError;
         toast({ title: 'User Created', description: `${formEmail} has been added as ${formRole}.` });
       }
 
@@ -302,12 +300,12 @@ export function UserManagementForm() {
   const handleDeleteUser = async () => {
     if (!deletingUser) return;
     try {
-      const { error } = await (supabase as any)
-        .from('user_roles')
-        .delete()
-        .eq('id', deletingUser.id);
+      const res = await fetch(`/api/rbac/users?id=${encodeURIComponent(deletingUser.id || deletingUser.user_id)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || 'Failed to remove user');
 
-      if (error) throw error;
       toast({ title: 'User Removed', description: `${deletingUser.email} has been removed.` });
       setDeleteDialogOpen(false);
       setDeletingUser(null);
@@ -320,12 +318,17 @@ export function UserManagementForm() {
   // ── Toggle user active status inline ──
   const toggleUserActive = async (user: UserRole) => {
     try {
-      const { error } = await (supabase as any)
-        .from('user_roles')
-        .update({ is_active: !user.is_active, updated_at: new Date().toISOString() })
-        .eq('id', user.id);
+      const res = await fetch('/api/rbac/users', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: user.id || user.user_id,
+          is_active: !user.is_active,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || 'Failed to toggle status');
 
-      if (error) throw error;
       await fetchUsers();
     } catch (err: any) {
       toast({ title: 'Error', description: err.message, variant: 'destructive' });
@@ -340,14 +343,11 @@ export function UserManagementForm() {
     setExpandedGroups(new Set(allMenuItems.map(g => g.group)));
 
     try {
-      const { data, error } = await (supabase as any)
-        .from('role_permissions')
-        .select('menu_key, sub_menu_href, can_access')
-        .eq('role', role)
-        .eq('can_access', true);
+      const res = await fetch(`/api/rbac/permissions?role=${role}`);
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || 'Failed to fetch permissions');
 
-      if (error) throw error;
-      setPermEntries((data || []) as PermissionEntry[]);
+      setPermEntries((data.permissions || []) as PermissionEntry[]);
     } catch (err: any) {
       toast({ title: 'Error', description: err.message, variant: 'destructive' });
     } finally {
@@ -440,28 +440,18 @@ export function UserManagementForm() {
     if (!permRole) return;
     setPermSaving(true);
     try {
-      // Delete all existing permissions for this role
-      const { error: delError } = await (supabase as any)
-        .from('role_permissions')
-        .delete()
-        .eq('role', permRole);
-
-      if (delError) throw delError;
-
-      // Insert new permissions
-      if (permEntries.length > 0) {
-        const rows = permEntries.map((p) => ({
+      const res = await fetch('/api/rbac/permissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
           role: permRole,
-          menu_key: p.menu_key,
-          sub_menu_href: p.sub_menu_href,
-          can_access: true,
-        }));
+          permissions: permEntries,
+        }),
+      });
 
-        const { error: insError } = await (supabase as any)
-          .from('role_permissions')
-          .insert(rows);
-
-        if (insError) throw insError;
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to save permissions');
       }
 
       toast({

@@ -10,7 +10,7 @@ import { Cpu, ArrowRight, Loader2, User, Key } from 'lucide-react';
 import Link from 'next/link';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -32,24 +32,64 @@ export default function LoginPage() {
   const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-    if (error) {
+
+    try {
+      // 1. Authenticate through /api/auth/login
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_name: username, password }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Invalid User Name or Password.');
+      }
+
+      // Store SSO profile if returned
+      if (data.user) {
+        localStorage.setItem('sso_user', JSON.stringify(data.user));
+      }
+
+      // Establish clean first-party browser session in Supabase
+      if (data.email && data.password) {
+        const { error: sbError } = await supabase.auth.signInWithPassword({
+          email: data.email,
+          password: data.password,
+        });
+        if (sbError && !data.user) {
+          throw sbError;
+        }
+      } else if (data.session?.access_token && data.session?.refresh_token) {
+        await supabase.auth.setSession({
+          access_token: data.session.access_token,
+          refresh_token: data.session.refresh_token,
+        });
+      }
+
+      if (data.auth_mode === 'supabase_fallback') {
+        toast({
+          title: 'Welcome Back (Offline Mode)',
+          description: data.user?.FULL_NAME_LA || data.user?.name || 'Connected via Supabase Database backup',
+        });
+      } else {
+        toast({
+          title: 'Welcome Back',
+          description: data.user?.FULL_NAME_LA || data.user?.name || 'Accessing secure intelligence hub...',
+        });
+      }
+
+      router.push('/');
+    } catch (err: any) {
       toast({
         title: 'Authentication Error',
-        description: error.message,
+        description: err.message || 'Login failed. Please check your credentials.',
         variant: 'destructive',
       });
-    } else {
-      toast({
-        title: 'Welcome Back',
-        description: 'Accessing secure intelligence hub...',
-      });
-      router.push('/');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
@@ -148,12 +188,13 @@ export default function LoginPage() {
           <form onSubmit={handleSignIn} className="space-y-4">
             <div className="relative group">
               <Input
-                id="email-signin"
-                type="email"
+                id="username-signin"
+                type="text"
+                autoComplete="username"
                 placeholder="Enter User Name Here"
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
                 className="h-12 w-full rounded-full border-none bg-white text-slate-800 placeholder:text-slate-400 pl-12 pr-6 font-medium focus:ring-4 focus:ring-blue-300/30 transition-all shadow-md shadow-black/5"
               />
               <User className="absolute left-4.5 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 transition-colors group-focus-within:text-blue-600" />

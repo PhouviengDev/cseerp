@@ -554,8 +554,12 @@ function InspectionsContent() {
                 if (result) scanHandlerRef.current(result.getText());
             });
             controlsRef.current = controls;
-        } catch (err) {
-            console.error("Camera error:", err);
+        } catch (err: any) {
+            if (err?.name === 'NotFoundError') {
+                console.warn("No camera device found on this system.");
+            } else {
+                console.warn("Camera access error:", err);
+            }
             setHasCameraPermission(false);
         }
     };

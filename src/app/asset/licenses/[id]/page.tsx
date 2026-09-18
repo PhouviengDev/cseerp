@@ -16,7 +16,7 @@ import {
   ArrowLeft, Edit, Trash2, Download, User, Monitor, Search, Upload, 
   Link as LinkIcon, DownloadCloud, Loader2, ChevronRight, 
   KeyRound, Users, ShieldCheck, Banknote, Building, Package, 
-  Info, History, PlusCircle, MessageSquare, Clock, Layout
+  Info, History, PlusCircle, MessageSquare, Clock, Layout, ExternalLink
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -541,21 +541,47 @@ export default function LicenseDetailPage() {
                       </TableHeader>
                       <TableBody>
                         {license.attachments && license.attachments.length > 0 ? (
-                          license.attachments.map(att => (
-                            <TableRow key={att.id} className="hover:bg-slate-50/50 group transition-colors">
-                              <TableCell className="px-8">
-                                <a href={att.file_url} target="_blank" rel="noopener noreferrer" className="font-bold text-sm text-primary hover:underline flex items-center gap-2">
-                                  <DownloadCloud className="h-4 w-4" />{att.file_name}
-                                </a>
-                                {att.notes && <p className="text-[10px] text-slate-400 italic mt-0.5">{att.notes}</p>}
-                              </TableCell>
+                          license.attachments.map(att => {
+                            const isImage = /\.(jpg|jpeg|png|webp|gif|svg|bmp|avif)(\?.*)?$/i.test(att.file_name || '') ||
+                              /\.(jpg|jpeg|png|webp|gif|svg|bmp|avif)(\?.*)?$/i.test(att.file_url || '');
+
+                            return (
+                              <TableRow key={att.id} className="hover:bg-slate-50/50 group transition-colors">
+                                <TableCell className="px-8 py-3">
+                                  {isImage ? (
+                                    <a 
+                                      href={att.file_url} 
+                                      target="_blank" 
+                                      rel="noopener noreferrer" 
+                                      className="group/img relative inline-block rounded-xl overflow-hidden border border-slate-200/80 shadow-xs hover:shadow-md transition-all bg-slate-100"
+                                    >
+                                      <img 
+                                        src={att.file_url} 
+                                        alt={att.file_name || 'Attachment'} 
+                                        className="h-16 w-24 sm:h-20 sm:w-28 object-cover rounded-xl group-hover/img:scale-105 transition-transform duration-300"
+                                      />
+                                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-end p-1.5">
+                                        <span className="text-[10px] font-bold text-white flex items-center gap-1 drop-shadow-sm truncate max-w-full">
+                                          <ExternalLink className="size-3 shrink-0" />
+                                          <span className="truncate">{att.file_name}</span>
+                                        </span>
+                                      </div>
+                                    </a>
+                                  ) : (
+                                    <a href={att.file_url} target="_blank" rel="noopener noreferrer" className="font-bold text-sm text-primary hover:underline flex items-center gap-2">
+                                      <DownloadCloud className="h-4 w-4" />{att.file_name}
+                                    </a>
+                                  )}
+                                  {att.notes && <p className="text-[10px] text-slate-400 italic mt-1">{att.notes}</p>}
+                                </TableCell>
                               <TableCell className="text-xs text-slate-500">{format(new Date(att.created_at), 'PP')}</TableCell>
                               <TableCell className="text-right pr-8">
                                 <Button variant="ghost" size="icon" onClick={() => setAttachmentToDelete(att)} className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100 hover:bg-destructive/5 rounded-lg"><Trash2 className="h-4 w-4"/></Button>
                               </TableCell>
                             </TableRow>
-                          ))
-                        ) : (
+                          );
+                        })
+                      ) : (
                           <TableRow><TableCell colSpan={3} className="text-center h-32 text-slate-400 italic">No attachments uploaded.</TableCell></TableRow>
                         )}
                       </TableBody>

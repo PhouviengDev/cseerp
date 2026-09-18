@@ -68,9 +68,10 @@ type MaintenanceFormValues = z.infer<typeof formSchema>;
 interface MaintenanceFormProps {
   maintenance: AssetMaintenance | null;
   onFormSubmitted: () => void;
+  defaultAssetId?: string;
 }
 
-export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFormProps) {
+export function MaintenanceForm({ maintenance, onFormSubmitted, defaultAssetId }: MaintenanceFormProps) {
   const { toast } = useToast();
   const [assets, setAssets] = useState<SparePart[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -85,7 +86,7 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
   const form = useForm<MaintenanceFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-        asset_id: maintenance?.asset_id || '',
+        asset_id: maintenance?.asset_id || defaultAssetId || '',
         maintenance_type: maintenance?.maintenance_type || undefined,
         title: maintenance?.title || '',
         start_date: maintenance?.start_date ? new Date(maintenance.start_date) : new Date(),
@@ -96,6 +97,12 @@ export function MaintenanceForm({ maintenance, onFormSubmitted }: MaintenanceFor
         notes: maintenance?.notes || '',
     },
   });
+
+  useEffect(() => {
+    if (!maintenance && defaultAssetId) {
+      form.setValue('asset_id', defaultAssetId);
+    }
+  }, [defaultAssetId, maintenance, form]);
 
   useEffect(() => {
     async function fetchData() {

@@ -15,7 +15,7 @@ import {
   ArrowLeft, Edit, Trash2, Search, Columns, Filter, Download, PlusCircle, User, MapPin, 
   ArrowUpRight, ArrowDownLeft, MessageSquare, Clock, Layers, Briefcase, History, 
   Image as ImageIcon, ChevronRight, Info, ShieldCheck, Mail, Hash, UserCheck, Ticket, Package,
-  Building
+  Building, ExternalLink
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -513,10 +513,19 @@ export default function EmployeeDetailPage() {
                                       href={entry.photo_url} 
                                       target="_blank" 
                                       rel="noopener noreferrer" 
-                                      className="inline-flex items-center gap-2 text-[10px] font-bold text-primary hover:bg-primary/10 px-5 py-2.5 rounded-xl border border-primary/10 transition-all active:scale-95 shadow-sm uppercase tracking-widest"
+                                      className="group relative inline-block rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs hover:shadow-md transition-all duration-200 bg-slate-100"
                                     >
-                                      <ImageIcon className="h-3.5 w-3.5" />
-                                      Inspection Evidence
+                                      <img 
+                                        src={entry.photo_url} 
+                                        alt="Evidence" 
+                                        className="h-28 w-44 sm:h-32 sm:w-52 object-cover rounded-2xl group-hover:scale-105 transition-transform duration-300"
+                                      />
+                                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2.5">
+                                        <span className="text-[11px] font-bold text-white flex items-center gap-1.5 drop-shadow-sm">
+                                          <ExternalLink className="size-3.5" />
+                                          <span>View Full Image</span>
+                                        </span>
+                                      </div>
                                     </a>
                                   </div>
                                 )}

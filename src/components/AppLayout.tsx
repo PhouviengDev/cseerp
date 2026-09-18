@@ -33,6 +33,7 @@ import {
   Ticket,
   ChevronRight,
   ClipboardCheck,
+  Lock,
 } from 'lucide-react';
 import { Header } from './Header';
 import { usePathname, useRouter } from 'next/navigation';
@@ -158,7 +159,7 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
   const [mounted, setMounted] = useState(false);
   const { t, language } = useLanguage();
   const { settings: appSettings } = useAppSettings();
-  const { hasAccess, isAdmin, role, loading: roleLoading } = useRole();
+  const { hasAccess, isAdmin, role, permissions, loading: roleLoading } = useRole();
   const { toast } = useToast();
   const router = useRouter();
 
@@ -356,20 +357,20 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
   return (
     <div className="flex min-h-screen w-full bg-white" suppressHydrationWarning>
       <Sidebar collapsible="icon" className="border-none bg-slate-50/50" suppressHydrationWarning>
-        <SidebarHeader className="h-24 flex items-center justify-center border-b border-slate-50 mb-2">
-            <Link href="/" className="flex items-center gap-3 group">
+        <SidebarHeader className="h-24 sm:h-28 flex items-center justify-center border-b border-slate-100/70 mb-2 px-3">
+            <Link href="/" className="flex items-center gap-3.5 group px-1">
               {appSettings?.logo_url ? (
-                <div className="size-10 rounded-xl flex-shrink-0 group-hover:scale-110 transition-transform duration-500">
+                <div className="size-12 sm:size-[52px] rounded-2xl flex-shrink-0 group-hover:scale-105 transition-transform duration-300 flex items-center justify-center">
                   <img src={appSettings.logo_url} alt="Logo" className="h-full w-full object-contain" />
                 </div>
               ) : (
-                <div className="size-10 rounded-xl bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center shadow-md group-hover:scale-110 transition-transform duration-500">
-                  <Cpu className="h-5 w-5 text-white/90 animate-in zoom-in duration-700" />
+                <div className="size-12 sm:size-[52px] rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform duration-300 flex-shrink-0">
+                  <Cpu className="h-6 w-6 text-white/90 animate-in zoom-in duration-700" />
                 </div>
               )}
               <div className="flex flex-col group-data-[collapsible=icon]:hidden">
-                <span className="text-sm font-black text-slate-900 tracking-tighter leading-none">{(language === 'lo' && appSettings?.app_name_lo) ? appSettings.app_name_lo : (appSettings?.app_name || 'ISA SYSTEM')}</span>
-                <span className="text-[10px] font-bold text-primary uppercase tracking-[0.2em] mt-1">{(language === 'lo' && appSettings?.app_subtitle_lo) ? appSettings.app_subtitle_lo : (appSettings?.app_subtitle || 'Enterprise')}</span>
+                <span className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">{(language === 'lo' && appSettings?.app_name_lo) ? appSettings.app_name_lo : (appSettings?.app_name || 'ISA SYSTEM')}</span>
+                <span className="text-xs font-bold text-blue-600 uppercase tracking-wider mt-0.5">{(language === 'lo' && appSettings?.app_subtitle_lo) ? appSettings.app_subtitle_lo : (appSettings?.app_subtitle || 'Enterprise')}</span>
               </div>
             </Link>
         </SidebarHeader>
@@ -424,14 +425,15 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                                   className={cn(
                                     "h-10 px-4 rounded-xl transition-all duration-300",
                                     isItemActive 
-                                      ? "text-slate-900 font-bold bg-primary/5 shadow-sm" 
-                                      : "text-slate-500 hover:text-slate-900"
+                                      ? "!text-white hover:!text-white font-bold !bg-gradient-to-r !from-blue-600 !to-blue-500 shadow-md shadow-blue-500/25 data-[active=true]:!text-white data-[active=true]:!bg-blue-600 data-[active=true]:hover:!text-white" 
+                                      : "text-slate-500 hover:text-slate-900 hover:bg-slate-100/60"
                                   )}
                                 >
-                                  <item.icon className={cn("size-5 transition-transform duration-300", isItemActive ? "text-primary" : "text-slate-400 group-hover/collapsible:scale-110")} />
-                                  <span className="text-[14px]">{t(item.label)}</span>
+                                  <item.icon className={cn("size-5 transition-transform duration-300", isItemActive ? "!text-white" : "text-slate-400 group-hover/collapsible:scale-110")} />
+                                  <span className={cn("text-[14px]", isItemActive ? "!text-white font-bold" : "")}>{t(item.label)}</span>
                                   <ChevronDown className={cn(
-                                    "ml-auto h-3.5 w-3.5 shrink-0 opacity-40 transition-transform duration-300",
+                                    "ml-auto h-3.5 w-3.5 shrink-0 transition-transform duration-300",
+                                    isItemActive ? "!text-white" : "opacity-40 text-slate-400",
                                     isOpen && "rotate-180"
                                   )} />
                                 </SidebarMenuButton>
@@ -454,11 +456,13 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                                         <SidebarMenuSubButton asChild isActive={isSubActive} className={cn(
                                           "h-9 rounded-xl transition-all duration-300 relative px-4 w-full justify-start",
                                           isSubActive 
-                                            ? "text-slate-900 font-bold bg-white shadow-[0_2px_10px_rgba(0,0,0,0.06)] border border-slate-100" 
+                                            ? "!text-blue-600 data-[active=true]:!text-blue-600 font-bold bg-slate-100/80 shadow-sm" 
                                             : "text-slate-400 hover:text-slate-900 hover:bg-slate-100/50"
                                         )}>
                                           <Link href={subItem.href} onClick={() => setOpenMobile(false)}>
-                                            <span className="text-[13px] tracking-tight">{t(subItem.label)}</span>
+                                            <span className={cn("text-[13px] tracking-tight", isSubActive ? "!text-blue-600 font-bold" : "text-slate-400")}>
+                                              {t(subItem.label)}
+                                            </span>
                                           </Link>
                                         </SidebarMenuSubButton>
                                       </SidebarMenuSubItem>
@@ -480,13 +484,13 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                             className={cn(
                                "h-10 px-4 rounded-xl transition-all duration-300",
                               isItemActive 
-                                ? "text-slate-900 font-bold bg-primary/5 shadow-sm" 
-                                : "text-slate-500 hover:text-slate-900"
+                                ? "!text-white hover:!text-white font-bold !bg-gradient-to-r !from-blue-600 !to-blue-500 shadow-md shadow-blue-500/25 data-[active=true]:!text-white data-[active=true]:!bg-blue-600 data-[active=true]:hover:!text-white" 
+                                : "text-slate-500 hover:text-slate-900 hover:bg-slate-100/60"
                             )}
                           >
                             <Link href={item.href!} onClick={() => setOpenMobile(false)}>
-                              <item.icon className={cn("size-5 transition-transform duration-300", isItemActive ? "text-primary" : "text-slate-400")} />
-                              <span className="text-[14px]">{t(item.label)}</span>
+                              <item.icon className={cn("size-5 transition-transform duration-300", isItemActive ? "!text-white" : "text-slate-400")} />
+                              <span className={cn("text-[14px]", isItemActive ? "!text-white font-bold" : "")}>{t(item.label)}</span>
                             </Link>
                           </SidebarMenuButton>
                         </SidebarMenuItem>
@@ -514,7 +518,21 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
       <div className="flex flex-1 flex-col overflow-hidden h-screen bg-white min-w-0">
         <Header session={session} />
         <SidebarInset className="flex-1 min-h-0 min-w-0 overflow-y-auto bg-[#F8FAFC] rounded-tl-[2.5rem] shadow-[inset_0_2px_10px_rgba(0,0,0,0.03)] border-t border-l border-slate-200/60">
-          {children}
+          {!isAdmin && role === 'user' && (!permissions || permissions.length === 0) ? (
+            <div className="flex flex-col items-center justify-center min-h-[70vh] p-8 text-center select-none">
+              <div className="h-16 w-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mb-4 text-amber-600 shadow-sm">
+                <Lock className="h-8 w-8" />
+              </div>
+              <h2 className="text-xl font-bold text-slate-800 mb-2">
+                {t('No Menu Access Assigned')}
+              </h2>
+              <p className="text-sm text-slate-500 max-w-md leading-relaxed">
+                {t('Your account is active, but an ERP Administrator has not assigned menu access to your role yet. Please contact the administrator.')}
+              </p>
+            </div>
+          ) : (
+            children
+          )}
         </SidebarInset>
       </div>
     </div>
