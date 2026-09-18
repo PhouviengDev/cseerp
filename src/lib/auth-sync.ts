@@ -206,6 +206,7 @@ export async function authenticateWithSupabaseFallback(params: {
   session?: any;
   user?: any;
   email?: string;
+  password?: string;
   erpRole?: string;
   erpUser?: UserRoleRecord | null;
   auth_mode: string;

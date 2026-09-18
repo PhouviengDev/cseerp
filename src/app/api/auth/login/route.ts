@@ -19,11 +19,17 @@ export async function POST(request: Request) {
       );
     }
 
-    const loginApiUrl = process.env.LOGIN_API_URL || process.env.NEXT_PUBLIC_LOGIN_API_URL;
-    const loginApiKey = process.env.LOGIN_API_KEY;
-    const loginApiHeader = process.env.LOGIN_API_HEADER || 'x-api-key';
-    const loginProjectId = process.env.LOGIN_PROJECT_ID || 'PR0001';
-    const loginDetail = process.env.LOGIN_DETAIL || '1';
+    const DEFAULT_LOGIN_API_URL = 'http://114.129.29.42:2024/api/login';
+    const DEFAULT_LOGIN_API_KEY = 'CSE-PROJECT-CENTER';
+    const DEFAULT_LOGIN_API_HEADER = 'x-api-key';
+    const DEFAULT_LOGIN_PROJECT_ID = 'PR0001';
+    const DEFAULT_LOGIN_DETAIL = '1';
+
+    const loginApiUrl = process.env.LOGIN_API_URL || process.env.NEXT_PUBLIC_LOGIN_API_URL || DEFAULT_LOGIN_API_URL;
+    const loginApiKey = process.env.LOGIN_API_KEY !== undefined ? process.env.LOGIN_API_KEY : DEFAULT_LOGIN_API_KEY;
+    const loginApiHeader = process.env.LOGIN_API_HEADER || DEFAULT_LOGIN_API_HEADER;
+    const loginProjectId = process.env.LOGIN_PROJECT_ID || DEFAULT_LOGIN_PROJECT_ID;
+    const loginDetail = process.env.LOGIN_DETAIL || DEFAULT_LOGIN_DETAIL;
     let loginApiPrefix = process.env.LOGIN_API_PREFIX;
     if (loginApiPrefix === undefined) {
       loginApiPrefix = loginApiHeader.toLowerCase().includes('api-key') ? '' : 'Bearer ';
@@ -55,13 +61,13 @@ export async function POST(request: Request) {
       let apiResponse: Response | null = null;
 
       try {
-        // Set a 5-second timeout so offline external servers don't stall the user
+        // Set a 12-second timeout so remote servers have sufficient time to respond
         apiResponse = await fetch(loginApiUrl, {
           method: 'POST',
           headers,
           body: JSON.stringify(payload),
           cache: 'no-store',
-          signal: AbortSignal.timeout(5000),
+          signal: AbortSignal.timeout(12000),
         });
 
         // 502/503/504 Bad Gateway or Service Unavailable means server connection error

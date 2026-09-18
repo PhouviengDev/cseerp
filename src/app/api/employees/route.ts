@@ -4,9 +4,13 @@ import { supabase } from '@/lib/supabase';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
-  const apiUrl = process.env.EMPLOYEE_API_URL || process.env.NEXT_PUBLIC_EMPLOYEE_API_URL;
-  const apiKey = process.env.EMPLOYEE_API_KEY || process.env.EMPLOYEE_API_TOKEN;
-  const apiHeader = process.env.EMPLOYEE_API_HEADER || 'Authorization';
+  const DEFAULT_EMPLOYEE_API_URL = 'http://114.129.29.42:2024/api/user';
+  const DEFAULT_EMPLOYEE_API_KEY = 'CSE-PROJECT-CENTER';
+  const DEFAULT_EMPLOYEE_API_HEADER = 'x-api-key';
+
+  const apiUrl = process.env.EMPLOYEE_API_URL || process.env.NEXT_PUBLIC_EMPLOYEE_API_URL || DEFAULT_EMPLOYEE_API_URL;
+  const apiKey = process.env.EMPLOYEE_API_KEY || process.env.EMPLOYEE_API_TOKEN || DEFAULT_EMPLOYEE_API_KEY;
+  const apiHeader = process.env.EMPLOYEE_API_HEADER || DEFAULT_EMPLOYEE_API_HEADER;
   
   // Smart prefix detection: if header is x-api-key, default prefix is empty ("")
   let apiPrefix = process.env.EMPLOYEE_API_PREFIX;
